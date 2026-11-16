@@ -47,7 +47,8 @@ Shared by every stage:
   piece the night, the weekly job, the laptop and a person take, with its
   files, owner, cadence, judge rules, stillness limit and shape -- read and
   its shape checked; preflight holds it to the code, and the night writes its
-  lines of its sources from it;
+  lines of its sources from it, and a line for each piece it does not ask,
+  dated by the reader the declaration gives it (`last_changed`);
 - `gr_ids`: Granite Record's own ids, `gr-` and a serial, for a person the
   record names and the General Court gives no number, kept in their own field
   (`granite_id`) and never in `gc_employee_number`: the register's reader and

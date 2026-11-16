@@ -379,6 +379,26 @@ read, read off the sentence each take says, since the takes do not change
 before the New term run), `rows` and `rows_before` where the line counts
 what it installed, and `changed`, whether it brought something new tonight.
 
+**What the night does not ask** (16 November 2026). The weekly of that day
+stopped at its preflight and took nothing, and no night said so: the lines
+spoke only of what the night asks. Now every piece the declaration gives to
+the weekly job, the laptop or a person -- but those whose files stay on the
+laptop, which no night can see -- has a line in the verdict
+(`sources_not_asked`) and the night's log (`nightly.sources_not_asked`):
+how it comes, and when it last changed by the declaration's reader of it
+(the kit's day, the file's own date, or its last commit where the
+checkout's history is whole). Two kinds have a limit, and the run's page
+gives their lines and counts the rest: the weekly's pieces, against twice
+the weekly cadence since the weekly's verdict last installed each -- not
+the kit's day, which records a change, and an unchanged roster taken every
+Sunday keeps the day it last changed -- or, with no take on record yet, two
+weeklies running that did not take it; and each file of the laptop's
+share, how far its last change is behind the docket's newest line, against
+`STILL_DAYS`, except on a night the share's own warning stands for them
+all. Past its limit a piece warns, of a kind the gate never holds a night
+for, and never on a night that did not fetch; a source kept by hand gets a
+limit with its refresh date, the sources design's step 6.
+
 **The sources, declared** (16 November 2026). Every piece of the record the
 night, the weekly job, the laptop and a person take is named once, in
 `src/sources/nh.json` -- one file a state, named by `state_settings.json`'s
