@@ -21,6 +21,7 @@ src/
   checks/         looks at something and reports
     suite/        preflight's registry, runner and shared helpers
   lib/            the few modules every stage shares
+  sources/        the state's sources, declared: nh.json, read by lib/sources.py
   ops/            keeps the site running: the bucket, the livestreams, the
                   reader reports, a session's first commands
 corrections/      what a person corrects or adds to the record by hand
@@ -98,9 +99,11 @@ session's first commands -- or the person chose it. Everything else goes here:
 - **A data source.** Its fetcher goes in `fetch/<whose server>/` and saves raw
   files; its reader goes in `parse/`, or in `towns/` if it is about a town,
   a district or a county. It gets one `Step()` in
-  `build_all.plan()`, and a `cloud_kit.json` entry if the night needs what it
-  saved. If it asks gc.nh.gov it calls `refusal.check()` straight after its
-  arguments, and `refusal.note()` on a refusal it meets.
+  `build_all.plan()`, a `cloud_kit.json` entry if the night needs what it
+  saved, and a piece in the state's declaration, `src/sources/nh.json`,
+  which preflight holds to all of these. If it asks gc.nh.gov it calls
+  `refusal.check()` straight after its arguments, and `refusal.note()` on a
+  refusal it meets.
 - **A build step.** `parse/` if it decides a fact, `hearings/` if it is about
   a proceeding or a recording, `pages/` if it writes what a reader gets.
 - **A page.** `pages/build_<page>.py` on `shell.py`, plus a `Step()`.

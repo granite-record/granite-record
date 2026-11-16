@@ -446,7 +446,9 @@ that nothing is found missing a session later. Every one ends the same way:
 2. An input git does not track and no step produces is named in preflight's
    `ic_SOURCES`, with what writes it -- and in `cloud_kit.json`, so the
    nightly's empty machine is given it. A file the step reads and then
-   rewrites goes in `build_all.CARRIED` and the kit.
+   rewrites goes in `build_all.CARRIED` and the kit. Every kit entry is a
+   piece of `src/sources/nh.json` or one of its things made, and so is a
+   new fetcher's file: `_sources_declared` fails until it is.
 3. A step that can finish having made nothing gets a guard that says so.
 4. `python3 build_all.py --dry-run` shows the plan with it in place.
 

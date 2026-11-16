@@ -370,7 +370,53 @@ record shows for the season (`SOURCE_STILL`: 113 and 27 days, 17 and 51, and
 this disk as `STILL_DAYS` was), the current term's data where the docket moved on for
 longer than `STILL_DAYS` and it did not move at all, and none on a night that
 did not fetch; the rest are left to the warnings that already watch them.
-Each is of a kind the gate never holds a night for.
+Each is of a kind the gate never holds a night for. The lines are the
+declaration's output (below): they come in its order, under its names and
+with its limits, word for word as before, and each carries for a program
+the declaration's pieces, owner and cadence, and tonight's `outcome`
+(installed, kept, refused, held, deferred, not_asked, failed, by_hand or
+read, read off the sentence each take says, since the takes do not change
+before the New term run), `rows` and `rows_before` where the line counts
+what it installed, and `changed`, whether it brought something new tonight.
+
+**What the night does not ask** (16 November 2026). The weekly of that day
+stopped at its preflight and took nothing, and no night said so: the lines
+spoke only of what the night asks. Now every piece the declaration gives to
+the weekly job, the laptop or a person -- but those whose files stay on the
+laptop, which no night can see -- has a line in the verdict
+(`sources_not_asked`) and the night's log (`nightly.sources_not_asked`):
+how it comes, and when it last changed by the declaration's reader of it
+(the kit's day, the file's own date, or its last commit where the
+checkout's history is whole). Two kinds have a limit, and the run's page
+gives their lines and counts the rest: the weekly's pieces, against twice
+the weekly cadence since the weekly's verdict last installed each -- not
+the kit's day, which records a change, and an unchanged roster taken every
+Sunday keeps the day it last changed -- or, with no take on record yet, two
+weeklies running that did not take it; and each file of the laptop's
+share, how far its last change is behind the docket's newest line, against
+`STILL_DAYS`, except on a night the share's own warning stands for them
+all. Past its limit a piece warns, of a kind the gate never holds a night
+for, and never on a night that did not fetch; a source kept by hand gets a
+limit with its refresh date, the sources design's step 6.
+
+**The sources, declared** (16 November 2026). Every piece of the record the
+night, the weekly job, the laptop and a person take is named once, in
+`src/sources/nh.json` -- one file a state, named by `state_settings.json`'s
+abbreviation and read by `src/lib/sources.py` -- with its host, its files as
+`cloud_kit.json` writes them, who takes it and how often, its judge rules as
+values (whole or each, what it is weighed by, the fall refused, seeded,
+judged by term), how long it may stand still and what the days count, and
+its shape; the kit's entries that no source gives are its things made, and
+the fetchers that take no piece its tools. `preflight`'s `_sources_declared`
+holds it to the code both ways: every kit entry declared on the same side of
+the kit; every script under `src/fetch/` taking a piece, making a thing or a
+tool; every take of `nightly.py` and the night's workflow -- each
+`take_views` and `take_json` read where it is called, with its shrink, its
+count and whether it is seeded -- one piece of the night's or the weekly's
+with those rules, and every such piece taken; the night's lines and their
+limits; and the files of `corrections/` and `review/`. The rules are still
+the code's: the declaration says them, and the check fails the day the two
+part.
 
 **The checks of the night's own build.** `preflight.py --code` runs beside the
 night (before it fetched or built, until 16 November 2026), never on a built
