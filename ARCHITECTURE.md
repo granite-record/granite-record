@@ -370,7 +370,14 @@ record shows for the season (`SOURCE_STILL`: 113 and 27 days, 17 and 51, and
 this disk as `STILL_DAYS` was), the current term's data where the docket moved on for
 longer than `STILL_DAYS` and it did not move at all, and none on a night that
 did not fetch; the rest are left to the warnings that already watch them.
-Each is of a kind the gate never holds a night for.
+Each is of a kind the gate never holds a night for. The lines are the
+declaration's output (below): they come in its order, under its names and
+with its limits, word for word as before, and each carries for a program
+the declaration's pieces, owner and cadence, and tonight's `outcome`
+(installed, kept, refused, held, deferred, not_asked, failed, by_hand or
+read, read off the sentence each take says, since the takes do not change
+before the New term run), `rows` and `rows_before` where the line counts
+what it installed, and `changed`, whether it brought something new tonight.
 
 **The sources, declared** (16 November 2026). Every piece of the record the
 night, the weekly job, the laptop and a person take is named once, in

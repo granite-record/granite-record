@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.97
+# GRANITE_VERSION: 2026-09-04.98
 """
 The nightly run. Fetch the day's bulk files, rebuild, check, compile what
 readers reported and what changed -- and publish only if told to.
@@ -155,7 +155,11 @@ night itself does is here, and what differs on that machine is behind --runner:
                       something new, and what stood in; the study meetings,
                       the calendars and journals, the recordings and the
                       term's data warn past the record's longest stillness
-                      for the season (ONE LINE PER SOURCE)
+                      for the season (ONE LINE PER SOURCE). The lines are
+                      the state's declaration's, src/sources/nh.json: its
+                      order, names and limits, and in the verdict its
+                      pieces, owner and cadence, with tonight's outcome,
+                      rows and whether each changed (THE DECLARATION'S)
   the gates           against archive/census.json, the last good build's
                       counts, which cloud.py carries in R2's state/, because
                       site/ starts empty. No census is no baseline, and that
@@ -5974,9 +5978,25 @@ def expiries_warned(rec, private=False):
 # the statutes change on the days new laws take effect; next session's bill
 # requests come in a season this disk keeps no dates of; and production is
 # read for the gate, which says when it could not be.
-SOURCE_STILL = {"study": {"session": 113, "interim": 27},
-                "documents": {"session": 8, "interim": 14},
-                "recordings": {"session": 17, "interim": 51}}
+#
+# THE DECLARATION'S (the refactor's stage 3, step 2, 16 November 2026). The
+# limits above, what each line calls its source and the order the lines come
+# in are the state's declaration's (src/sources/nh.json, read by
+# src/lib/sources.py), which preflight holds to these figures and to what the
+# night takes (_night_sources, _sources_declared). Read once, here: a
+# declaration that will not read leaves both empty, and sources_record says
+# why in the night's log, as for any line about the sources, and stops
+# nothing else.
+def _sources():
+    import sources
+    return sources
+
+
+try:
+    SOURCE_STILL = _sources().still_own()
+    SOURCE_NAMES = _sources().names()
+except Exception:                                               # noqa: BLE001
+    SOURCE_STILL, SOURCE_NAMES = {}, ()
 KIND_SOURCE_STILL = KIND_HEALTH + "a source standing still: "
 STUDY_TABLE = Path("db/StatStudMeetings.psv")
 STUDY_ENTERED = re.compile(r"\|(\d{2})/(\d{2})/(\d{4}) \d{2}:\d{2}:\d{2}[ \t]*$", re.M)
@@ -5984,20 +6004,6 @@ RECORDINGS = ("collected/videos/videos_*.csv", "videos_*_livestreams.csv")
 STATUTE_FILE = "db/NH_RSA.psv"
 DOCUMENT_TEXT = ("calendars/", "calendars_senate/", "journals/", "journals_senate/")
 LIST_GREW = re.compile(r"installed, ([\d,]+) documents \(was ([\d,]+)\)")
-# What each line calls its source: the General Court's, then the rest.
-SOURCE_NAMES = (
-    ("export", "the General Court's daily export"),
-    ("db_day", "its database, for the day's files when the export fails"),
-    ("study", "its database: the study committees' meetings"),
-    ("term", "its database: the current term's bills, texts, reports, sign-ins and status fields"),
-    ("statutes", "its database: the statutes"),
-    ("lsrs", "its web pages: next session's bill requests"),
-    ("documents", "its web pages: the list of calendars and journals"),
-    ("document_files", "its web pages: the calendars and journals themselves"),
-    ("recordings", "YouTube: the recordings' index"),
-    ("inbox", "the captions inbox, from the laptop through the bucket"),
-    ("laptop", "the laptop's share of the record, in the kit"),
-    ("production", "graniterecord.org, read for the gate"))
 
 
 def _sha256_of(path):
@@ -6102,26 +6108,217 @@ def _pieces_said(pieces):
     return (f"all {n} installed" if not kept else f"{n - len(kept)} of {n} installed"), kept
 
 
-def sources_record(v, today, fetched=True, prev=None, kit=KIT_DOWN):
+# WHAT BECAME OF A PIECE TONIGHT, AS A PROGRAM READS IT (the refactor's stage
+# 3, step 2, 16 November 2026: each line's "outcome", one of the declaration's
+# words -- installed, kept, refused, held, deferred, not_asked, failed,
+# by_hand, read). Read off the sentence each take already says, as the line
+# itself is: the takes are not changed before the New term run. A sentence
+# that does not say it installed is a hold, a night that chose not to ask,
+# a refusal, a failure where the night's own words say the fetch or a step of
+# it did not finish (or the database's own error is passed on), and
+# otherwise a fetch that came back and was judged and kept out ("kept"), as
+# every other "not taken" sentence of take_views, take_json, take_lsrs and
+# take_documents is: rows against rows, columns changed, a set of another
+# term, the list's own judge. preflight holds each sentence the takes say to
+# its outcome (_night_sources_declared).
+OUTCOME_FAILED = ("did not complete", "exited", "nothing came back", "could not", "failed",
+                  "stopped", "wrote no", "timed out", "rror", "ODBC")
+OUTCOME_DB_DAY = {"held": "held", "guard": "kept", "shrink": "kept"}
+INSTALLED_COUNTS = re.compile(r"installed, (no rows|[\d,]+)[^(]*(?:\(was ([\d,]+)\))?")
+
+
+def source_outcome(said):
+    """The outcome a take's sentence says (WHAT BECAME OF A PIECE TONIGHT)."""
+    s = str(said or "")
+    if s.startswith("installed"):
+        return "installed"
+    if s == STUDY_HELD:
+        return "held"
+    if s == STUDY_NOT_AGAIN or s.startswith("not asked"):
+        return "not_asked"
+    if s.startswith("deferred"):
+        return "deferred"
+    if s == "refused" or "refused a request" in s:
+        return "refused"
+    if s.startswith("not taken") and not any(w in s for w in OUTCOME_FAILED):
+        return "kept"
+    return "failed"
+
+
+def _parts_outcome(parts):
+    """A line of several parts: installed where every part was, else the
+    first part's outcome that was not; not_asked where it has none."""
+    got = [source_outcome(r) for r in (parts or {}).values()]
+    return next((o for o in got if o != "installed"), "installed") if got else "not_asked"
+
+
+def _installed_counts(said):
+    """(rows, rows before) an "installed, N ... (was M)" sentence states --
+    "installed, no rows (was M)" is none -- else (None, None)."""
+    m = INSTALLED_COUNTS.match(str(said or ""))
+    if not m:
+        return None, None
+    rows = 0 if m.group(1) == "no rows" else int(m.group(1).replace(",", ""))
+    return rows, (int(m.group(2).replace(",", "")) if m.group(2) else None)
+
+
+def sources_record(v, today, fetched=True, prev=None, kit=KIT_DOWN, decl=None):
     """ONE LINE PER SOURCE: [{"source", "name", "asked", "brought", "new",
     "fallback", "line"}], each with "still" ({"days", "limit", "season"}, and
     for the term's data "docket") where it should change (WHEN ONE THAT SHOULD
     CHANGE HAS NOT). `v` is tonight's verdict as finish() has it, `today` a
     date, `prev` the last night's list, whose "new" stands in where a source
     has no date of its own tonight. A night that did not fetch is not told
-    that anything stood still, as WHEN THE RECORD STOPS MOVING is not."""
+    that anything stood still, as WHEN THE RECORD STOPS MOVING is not.
+
+    THE DECLARATION'S OUTPUT (the refactor's stage 3, step 2, 16 November
+    2026). The lines come in the order the state's declaration gives them
+    (`decl`, src/sources/nh.json by default), under its names and with its
+    limits, and each carries, besides its words, what a program reads:
+    "pieces", "owner" and "cadence", the declaration's; "outcome" (WHAT
+    BECAME OF A PIECE TONIGHT); "rows" and "rows_before" where the line
+    counts what it installed; and "changed", whether it brought something
+    new tonight ("last new tonight"). What each line says is worked out
+    here as it was: a line the declaration gives and this does not say, or
+    one this says and the declaration does not give, is a ValueError, which
+    finish() puts in the log as it does any line about the sources."""
     import snapshot_gencourt as SG
+    SRC = _sources()
+    decl = decl if decl is not None else SRC.declared()
     was = {r.get("source"): r for r in prev or [] if isinstance(r, dict)}
     season = still_season(today)
-    out = []
+    lines = {}
 
-    def add(key, asked, brought, new=None, fallback="", still=None):
+    def add(key, asked, brought, new=None, fallback="", still=None, outcome="", counts=(None, None)):
+        lines[key] = (asked, brought, new, fallback, still, outcome, counts)
+
+    def limit(key, season):
+        return SRC.still_of(key, decl)[season]
+
+    def still_of(key, newest):
+        if newest is None or not fetched:
+            return None
+        return {"days": (today - newest).days, "limit": limit(key, season),
+                "season": season, "newest": newest.isoformat()}
+
+    # The export, and the database standing in for it.
+    day_files = list(SG.FILES) + [n for _u, n in SG.EXTRA]
+    new, _ = kit_changed(day_files, today, kit)
+    asked = bool(v.get("tried"))
+    fetch = str(v.get("fetch") or "not asked")
+    add("export", asked,
+        f"the {len(day_files)} files, whole" if fetch == "installed" else
+        fetch[:140] if asked or fetch.startswith("deferred") else "not asked tonight", new,
+        "the General Court's database stood in" if from_db(v) else
+        "nothing installed: the files already here stood in" if asked and fetch != "installed" else "",
+        outcome="installed" if fetch == "installed" else "refused" if fetch == "refused" else
+        "deferred" if fetch.startswith("deferred") else "not_asked" if not asked else
+        "kept" if fetch.startswith(("smaller", "turned", "roster")) else "failed")
+    df = v.get("day_files") if isinstance(v.get("day_files"), dict) else None
+    if from_db(v):
+        add("db_day", True, f"stood in for the export, night {int(v.get('db_nights') or 1)} in a row",
+            today, outcome="installed")
+    elif df is not None:
+        add("db_day", True, f"asked, and installed nothing: {str(df.get('why') or 'no reason given')[:120]}",
+            outcome=OUTCOME_DB_DAY.get(str(df.get("why_code") or ""), "failed"))
+    else:
+        add("db_day", False, "not needed tonight" if fetch == "installed" else "not asked tonight",
+            outcome="not_asked")
+    # The database's pieces.
+    sm = v.get("study_meetings") if isinstance(v.get("study_meetings"), dict) else {}
+    said, kept = _pieces_said(sm)
+    rows = [f"{_installed_rows(sm.get(k)):,} {what}" for k, what in
+            (("StatStudMeetings", "meetings"), ("StatStudDetails", "committees' details"))
+            if _installed_rows(sm.get(k)) is not None]
+    newest = study_newest()
+    add("study", bool(sm), (", ".join(rows) or said) if sm else "not asked tonight", newest,
+        f"the installed copy stood in for {_and(kept)}" if kept else "", still_of("study", newest),
+        _parts_outcome(sm), _installed_counts(sm.get("StatStudMeetings")))
+    td = v.get("term_data") if isinstance(v.get("term_data"), dict) else {}
+    said, kept = _pieces_said(td)
+    files = [f"db/{x}.psv" for x in TERM_VIEWS] + [f for _l, _s, f in TERM_FILES]
+    new, _ = kit_changed(files, today, kit)
+    docket = docket_newest(DOCKET, today)
+    term_still = None
+    if fetched and new is not None and docket is not None:
+        term_still = {"days": (docket - new).days, "limit": limit("term", still_season(docket)),
+                      "season": still_season(docket), "docket": docket.isoformat()}
+    bills = _installed_rows(td.get("Legislation"))
+    add("term", bool(td), (said + (f", {bills:,} bills" if bills is not None else "")) if td else
+        "not asked tonight", new,
+        f"the installed copy stood in for {_and(kept)}" if kept else "", term_still,
+        _parts_outcome(td), _installed_counts(td.get("Legislation")))
+    st = v.get("statutes") if isinstance(v.get("statutes"), dict) else None
+    new, _ = kit_changed([STATUTE_FILE], today, kit)
+    add("statutes", bool(st), "; ".join(f"{k} {r}" for k, r in st.items())[:140] if st else
+        "not asked tonight: taken on 1 to 3 January and 1 to 3 July, and by the weekly job", new,
+        outcome=_parts_outcome(st), counts=_installed_counts((st or {}).get(STATUTE_VIEWS[0])))
+    # The web pages.
+    lsrs = v.get("lsrs")
+    new, _ = kit_changed([LSRS.as_posix()], today, kit)
+    add("lsrs", bool(lsrs), str(lsrs)[:140] if lsrs else "not asked tonight", new,
+        "yesterday's list stood in" if lsrs and not str(lsrs).startswith("installed") else "",
+        outcome=source_outcome(lsrs) if lsrs else "not_asked", counts=_installed_counts(lsrs))
+    docs = v.get("documents")
+    taken = str(docs or "").startswith("installed")
+    newest = today if list_grew(docs) else day_of((was.get("documents") or {}).get("new"))
+    add("documents", bool(docs), str(docs)[:140] if docs else "not asked tonight", newest,
+        "the list already here stood in" if docs and not taken else "",
+        still_of("documents", newest) if taken else None,
+        source_outcome(docs) if docs else "not_asked", _installed_counts(docs))
+    dfs = v.get("document_files") if isinstance(v.get("document_files"), dict) else None
+    got = int((dfs or {}).get("fetched") or 0)
+    warn, said = str((dfs or {}).get("warn") or ""), str((dfs or {}).get("said") or "")
+    add("document_files", dfs is not None,
+        (f"{got} of the {int(dfs.get('wanted') or 0)} not on this disk fetched"
+         + (f", {int(dfs.get('remain') or 0)} left for later nights" if dfs.get("remain") else ""))
+        if dfs is not None else "not asked tonight",
+        today if got else kit_newest_under(DOCUMENT_TEXT, kit),
+        outcome="not_asked" if dfs is None or said.startswith("not asked") and not warn else
+        "refused" if "refused a request" in warn else "installed" if got else
+        "failed" if warn else "not_asked")
+    # YouTube, and what the laptop sends through the bucket.
+    caps = v.get("captions") if isinstance(v.get("captions"), dict) else {}
+    ran = str(caps.get("step") or "").startswith("tonight")
+    asked_yt = {k: n for k, n in (caps.get("asked") or {}).items() if k != "from the inbox"}
+    newest = recordings_newest()
+    add("recordings", ran, (", ".join(f"{n} {k}" for k, n in asked_yt.items()) or "nothing new")
+        if ran else "not asked tonight", newest,
+        "", still_of("recordings", newest), "installed" if ran else "not_asked")
+    live = load_json(LIVE_STATE)
+    arrived = (live or {}).get("inbox_arrived") if isinstance(live, dict) else None
+    came = _utc_of((arrived or {}).get("at")) if isinstance(arrived, dict) else None
+    inbox = int((caps.get("asked") or {}).get("from the inbox") or 0)
+    add("inbox", ran, (f"{inbox} recording's captions" if inbox == 1 else
+                       f"{inbox} recordings' captions") if inbox else
+        "nothing tonight" if ran else "not asked tonight",
+        today if inbox else (came.astimezone().date() if came else None),
+        outcome="installed" if ran else "not_asked")
+    moved, path = laptop_share_moved(kit)
+    add("laptop", True, "came down in the kit as the laptop last sent it"
+        + (f" ({path})" if path else ""), moved, outcome="by_hand")
+    # Production, read for the gate.
+    served = v.get(KINDS_SERVED) if isinstance(v.get(KINDS_SERVED), dict) else {}
+    if v.get("live_fingerprint"):
+        commit = str(v.get("live_commit") or "")
+        add("production", True, "read" + (f": it serves commit {commit[:8]}" if commit else ""),
+            served.get("day"), outcome="read")
+    else:
+        add("production", bool(v.get("built")), "could not be read" if v.get("built") else
+            "not read tonight: nothing was built", outcome="failed" if v.get("built") else "not_asked")
+    # In the declaration's order, under its names, with its pieces.
+    out = []
+    for ln in SRC.lines(decl):
+        key = ln["key"]
+        if key not in lines:
+            raise ValueError(f"the sources' declaration gives a line {key!r} the night does not say")
+        asked, brought, new, fallback, still, outcome, (rows, before) = lines.pop(key)
         new = new.isoformat() if isinstance(new, date) else new
         if not new and isinstance(was.get(key), dict):
             new = was[key].get("new")
         if not (isinstance(new, str) and day_of(new)):
             new = None
-        name = dict(SOURCE_NAMES)[key]
+        name = ln["name"]
         if new == today.isoformat():
             when = "tonight"
         elif new:
@@ -6134,104 +6331,13 @@ def sources_record(v, today, fetched=True, prev=None, kit=KIT_DOWN):
                "line": f"{name}: {brought}; last new {when}" + (f"; {fallback}" if fallback else "")}
         if still:
             rec["still"] = still
+        pieces = SRC.line_pieces(key, decl)
+        rec.update(pieces=[p["id"] for p in pieces], owner=pieces[0]["owner"],
+                   cadence=pieces[0]["cadence"], outcome=outcome, rows=rows, rows_before=before,
+                   changed=new == today.isoformat())
         out.append(rec)
-
-    def still_of(key, newest):
-        if newest is None or not fetched:
-            return None
-        return {"days": (today - newest).days, "limit": SOURCE_STILL[key][season],
-                "season": season, "newest": newest.isoformat()}
-
-    # The export, and the database standing in for it.
-    day_files = list(SG.FILES) + [n for _u, n in SG.EXTRA]
-    new, _ = kit_changed(day_files, today, kit)
-    asked = bool(v.get("tried"))
-    fetch = str(v.get("fetch") or "not asked")
-    add("export", asked,
-        f"the {len(day_files)} files, whole" if fetch == "installed" else
-        fetch[:140] if asked or fetch.startswith("deferred") else "not asked tonight", new,
-        "the General Court's database stood in" if from_db(v) else
-        "nothing installed: the files already here stood in" if asked and fetch != "installed" else "")
-    df = v.get("day_files") if isinstance(v.get("day_files"), dict) else None
-    if from_db(v):
-        add("db_day", True, f"stood in for the export, night {int(v.get('db_nights') or 1)} in a row",
-            today)
-    elif df is not None:
-        add("db_day", True, f"asked, and installed nothing: {str(df.get('why') or 'no reason given')[:120]}")
-    else:
-        add("db_day", False, "not needed tonight" if fetch == "installed" else "not asked tonight")
-    # The database's pieces.
-    sm = v.get("study_meetings") if isinstance(v.get("study_meetings"), dict) else {}
-    said, kept = _pieces_said(sm)
-    rows = [f"{_installed_rows(sm.get(k)):,} {what}" for k, what in
-            (("StatStudMeetings", "meetings"), ("StatStudDetails", "committees' details"))
-            if _installed_rows(sm.get(k)) is not None]
-    newest = study_newest()
-    add("study", bool(sm), (", ".join(rows) or said) if sm else "not asked tonight", newest,
-        f"the installed copy stood in for {_and(kept)}" if kept else "", still_of("study", newest))
-    td = v.get("term_data") if isinstance(v.get("term_data"), dict) else {}
-    said, kept = _pieces_said(td)
-    files = [f"db/{x}.psv" for x in TERM_VIEWS] + [f for _l, _s, f in TERM_FILES]
-    new, _ = kit_changed(files, today, kit)
-    docket = docket_newest(DOCKET, today)
-    term_still = None
-    if fetched and new is not None and docket is not None:
-        term_still = {"days": (docket - new).days, "limit": STILL_DAYS[still_season(docket)],
-                      "season": still_season(docket), "docket": docket.isoformat()}
-    bills = _installed_rows(td.get("Legislation"))
-    add("term", bool(td), (said + (f", {bills:,} bills" if bills is not None else "")) if td else
-        "not asked tonight", new,
-        f"the installed copy stood in for {_and(kept)}" if kept else "", term_still)
-    st = v.get("statutes") if isinstance(v.get("statutes"), dict) else None
-    new, _ = kit_changed([STATUTE_FILE], today, kit)
-    add("statutes", bool(st), "; ".join(f"{k} {r}" for k, r in st.items())[:140] if st else
-        "not asked tonight: taken on 1 to 3 January and 1 to 3 July, and by the weekly job", new)
-    # The web pages.
-    lsrs = v.get("lsrs")
-    new, _ = kit_changed([LSRS.as_posix()], today, kit)
-    add("lsrs", bool(lsrs), str(lsrs)[:140] if lsrs else "not asked tonight", new,
-        "yesterday's list stood in" if lsrs and not str(lsrs).startswith("installed") else "")
-    docs = v.get("documents")
-    taken = str(docs or "").startswith("installed")
-    newest = today if list_grew(docs) else day_of((was.get("documents") or {}).get("new"))
-    add("documents", bool(docs), str(docs)[:140] if docs else "not asked tonight", newest,
-        "the list already here stood in" if docs and not taken else "",
-        still_of("documents", newest) if taken else None)
-    dfs = v.get("document_files") if isinstance(v.get("document_files"), dict) else None
-    got = int((dfs or {}).get("fetched") or 0)
-    add("document_files", dfs is not None,
-        (f"{got} of the {int(dfs.get('wanted') or 0)} not on this disk fetched"
-         + (f", {int(dfs.get('remain') or 0)} left for later nights" if dfs.get("remain") else ""))
-        if dfs is not None else "not asked tonight",
-        today if got else kit_newest_under(DOCUMENT_TEXT, kit))
-    # YouTube, and what the laptop sends through the bucket.
-    caps = v.get("captions") if isinstance(v.get("captions"), dict) else {}
-    ran = str(caps.get("step") or "").startswith("tonight")
-    asked_yt = {k: n for k, n in (caps.get("asked") or {}).items() if k != "from the inbox"}
-    newest = recordings_newest()
-    add("recordings", ran, (", ".join(f"{n} {k}" for k, n in asked_yt.items()) or "nothing new")
-        if ran else "not asked tonight", newest,
-        "", still_of("recordings", newest))
-    live = load_json(LIVE_STATE)
-    arrived = (live or {}).get("inbox_arrived") if isinstance(live, dict) else None
-    came = _utc_of((arrived or {}).get("at")) if isinstance(arrived, dict) else None
-    inbox = int((caps.get("asked") or {}).get("from the inbox") or 0)
-    add("inbox", ran, (f"{inbox} recording's captions" if inbox == 1 else
-                       f"{inbox} recordings' captions") if inbox else
-        "nothing tonight" if ran else "not asked tonight",
-        today if inbox else (came.astimezone().date() if came else None))
-    moved, path = laptop_share_moved(kit)
-    add("laptop", True, "came down in the kit as the laptop last sent it"
-        + (f" ({path})" if path else ""), moved)
-    # Production, read for the gate.
-    served = v.get(KINDS_SERVED) if isinstance(v.get(KINDS_SERVED), dict) else {}
-    if v.get("live_fingerprint"):
-        commit = str(v.get("live_commit") or "")
-        add("production", True, "read" + (f": it serves commit {commit[:8]}" if commit else ""),
-            served.get("day"))
-    else:
-        add("production", bool(v.get("built")), "could not be read" if v.get("built") else
-            "not read tonight: nothing was built")
+    if lines:
+        raise ValueError("the night says lines its sources' declaration does not give: " + ", ".join(lines))
     return out
 
 

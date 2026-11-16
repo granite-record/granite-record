@@ -913,6 +913,7 @@
 "_night_started_by",
 "_night_expiries",
 "_night_sources",
+"_night_sources_declared",
 "_night_functions_probe",
 "_live_session",
 "_live_committee",
