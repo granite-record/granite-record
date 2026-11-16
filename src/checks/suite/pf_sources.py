@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.1
+# GRANITE_VERSION: 2026-11-16.2
 """
 preflight's checks of the General Court's database and day files, and the fetchers' parsers.
 
@@ -1853,6 +1853,532 @@ def _snapshot_stops(SG):
         refusal.MARK, refusal.LOCK, SG.get, SG.time = saved
         for t in tmps:
             shutil.rmtree(t, ignore_errors=True)
+
+
+# THE SOURCES, DECLARED (the refactor's stage 3, step 1, 16 November 2026; the
+# sources design, approved that day, and the owner's answer to its question 10:
+# one declaration a state, src/sources/<state>.json, read by src/lib/sources.py).
+# What the night, the weekly job, the laptop and a person take was written in a
+# dozen places and said in none: nightly.py's constants and the arguments of its
+# take_* calls, cloud_kit.json, the fetchers under src/fetch/, the night's lines
+# of its sources. The declaration says it once, and these hold it to the code,
+# both ways: a piece the code takes and the declaration lacks fails, and so does
+# one it declares that the code does not take.
+
+_DECL_SIDE = {"night": "night", "weekly": "night", "laptop": "laptop", "person": "laptop"}
+# What take_json weighs a fetch by, by the counting function it is handed.
+_DECL_COUNTS = {"_bills_in": "bills", "len": "items", "seats": "seats",
+                "committee_count": "committees"}
+
+
+def _decl_files(x):
+    return list(x.get("paths") or []) + list(x.get("globs") or [])
+
+
+def _decl_kit_problems(decl, kit, tracked, glob_re):
+    """What is wrong between the declaration and cloud_kit.json's kit, as
+    sentences: every path and glob the kit carries is declared, by a piece or
+    as a thing made (never both), for the same side of the kit (the night's for
+    a night's or the weekly's piece, the laptop's for the laptop's or a
+    person's); every file a piece names that the kit does not carry is one git
+    tracks (`tracked`, a set of paths, or None where git would not say), or
+    its piece's files stay on the laptop; and every thing made is the kit's."""
+    named = {}
+    for p in decl["pieces"]:
+        for x in _decl_files(p):
+            named.setdefault(x, []).append((p["id"], _DECL_SIDE[p["owner"]], "piece"))
+    for m in decl["made"]:
+        for x in _decl_files(m):
+            named.setdefault(x, []).append((m["what"], m["owner"], "made"))
+    out, carried = [], {}
+    for e in kit["kit"]:
+        for x in _decl_files(e):
+            carried[x] = e["owner"]
+            got = named.get(x)
+            if not got:
+                out.append(f"the kit carries {x} (the {e['owner']}'s), which no piece and nothing made declares")
+                continue
+            if len({k for _w, _o, k in got}) > 1:
+                out.append(f"{x} is declared both a piece's and a thing made")
+            wrong = [w for w, o, _k in got if o != e["owner"]]
+            if wrong:
+                out.append(f"the kit gives {x} to the {e['owner']}, and the declaration to "
+                           f"{', '.join(wrong)}, on the other side")
+    for p in decl["pieces"]:
+        for x in _decl_files(p):
+            if x in carried:
+                if p.get("laptop_only"):
+                    out.append(f"{p['id']} says its files stay on the laptop, and the kit carries {x}")
+                continue
+            if p.get("laptop_only") or tracked is None:
+                continue
+            rx = glob_re(x)
+            if x not in tracked and not any(rx.match(t) for t in tracked):
+                out.append(f"{p['id']} names {x}, which neither the kit carries nor git tracks: a night "
+                           "never has it (laptop_only says so where that is meant)")
+    for m in decl["made"]:
+        out += [f"made {m['what']!r} names {x}, which the kit does not carry"
+                for x in _decl_files(m) if x not in carried]
+    return out
+
+
+def _decl_fetch_problems(decl, under_fetch, find):
+    """What is wrong between the declaration and the scripts: every script
+    under src/fetch/ (`under_fetch`, bare names) takes a piece -- is in its
+    fetch or parse -- or makes a thing made, or is one of the tools, each with
+    why; no tool also takes a piece; and every script it names is a code file
+    (`find`, _paths.find)."""
+    named = {}
+    for p in decl["pieces"]:
+        for s in p["fetch"] + p["parse"]:
+            named.setdefault(s, []).append(p["id"])
+    for m in decl["made"]:
+        for s in m["by"]:
+            named.setdefault(s, []).append(f"made {m['what']!r}")
+    tools = [s for t in decl["tools"] for s in t["scripts"]]
+    out = [f"{s} is a tool and takes {', '.join(named[s])} as well" for s in tools if s in named]
+    for s in tools:
+        named.setdefault(s, []).append("the tools")
+    out += [f"{s}, under src/fetch/, takes no piece the declaration names, makes nothing it names, "
+            "and is not among its tools" for s in sorted(under_fetch) if s not in named]
+    out += [f"{', '.join(w)} name{'' if len(w) > 1 else 's'} {s}, which is no code file"
+            for s, w in sorted(named.items()) if find(s) is None]
+    return out
+
+
+def _decl_enclosing(tree):
+    """{id(node): the name of the innermost function holding it}."""
+    import ast
+    out = {}
+
+    def walk(node, fn):
+        for ch in ast.iter_child_nodes(node):
+            inner = ch.name if isinstance(ch, (ast.FunctionDef, ast.AsyncFunctionDef)) else fn
+            out[id(ch)] = inner
+            walk(ch, inner)
+    walk(tree, "")
+    return out
+
+
+def _decl_str_list(node):
+    """The strings of a list literal, as far as they are literal strings: of
+    its first part, where it is one list added to another (a command with its
+    flags added on: ["fetch_archive_db.py", "--refetch"] + [...])."""
+    import ast
+    while isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        node = node.left
+    return [e.value for e in node.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)] \
+        if isinstance(node, ast.List) else []
+
+
+def _decl_takes(NI, tree, workflows, SG, DF, LS, CS, glob_re):
+    """What nightly.py and the night's workflow take, read off the code: [{by,
+    paths, globs, fetch, judge, result, where}], one a take -- `by` the night
+    or the weekly (a take inside weekly()), the files it installs, the scripts
+    it runs for them, its judge rules as values, and for the weekly the keys
+    its verdict gives the outcome under. Every take_views and take_json call
+    is read where it is made, and the takes that hand them their files from
+    a constant (take_term_data's TERM_FILES, take_document_files' readers),
+    and the export, the database's day files, the bill requests, the
+    calendars and journals, and the livestream step from their own constants:
+    so a take added anywhere is found, and its judge is what the call says."""
+    import ast
+    fns = {n.name: n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+    inside = _decl_enclosing(tree)
+
+    def runs(fn):
+        return [_decl_str_list(c.args[0]) for c in ast.walk(fns[fn])
+                if isinstance(c, ast.Call) and isinstance(c.func, ast.Name) and c.func.id == "run"
+                and c.args and _decl_str_list(c.args[0])]
+
+    def ran(fn, script, *flags):
+        return [script] if any(a[0] == script and all(f in a for f in flags) for a in runs(fn)) else []
+
+    def kw(call, name):
+        return next((k.value for k in call.keywords if k.arg == name), None)
+
+    def value(node, fn):
+        # A constant, a module constant, or a local assigned once from one.
+        if isinstance(node, ast.Constant):
+            return node.value
+        if isinstance(node, ast.Name):
+            if hasattr(NI, node.id) and node.id.isupper():
+                return getattr(NI, node.id)
+            for a in ast.walk(fns[fn]):
+                if isinstance(a, ast.Assign) and [t.id for t in a.targets if isinstance(t, ast.Name)] == [node.id]:
+                    return value(a.value, fn)
+        if isinstance(node, ast.IfExp) and "new_term" in ast.unparse(node.test):
+            return ("new_term", value(node.body, fn), value(node.orelse, fn))
+        raise ValueError(f"{ast.unparse(node)} in {fn}() is not a value this reads")
+
+    def shrink(call, fn):
+        got = kw(call, "shrink")
+        v = NI.SWAP_SHRINK if got is None else value(got, fn)
+        if isinstance(v, tuple):
+            return {"shrink": v[2], "shrink_new_term": v[1]}
+        return {"shrink": v}
+
+    def by(fn):
+        return "weekly" if fn == "weekly" else "night"
+
+    out = []
+    # The weekly's verdict keys: res["key"] = take_json(...), and a take_views'
+    # result named and put in with res.update({f"prefix {k}": ...}).
+    prefix = {}
+    if "weekly" in fns:
+        for c in ast.walk(fns["weekly"]):
+            if isinstance(c, ast.Call) and isinstance(c.func, ast.Attribute) and c.func.attr == "update" \
+                    and c.args and isinstance(c.args[0], ast.DictComp):
+                d = c.args[0]
+                head = d.key.values[0].value if isinstance(d.key, ast.JoinedStr) and d.key.values and \
+                    isinstance(d.key.values[0], ast.Constant) else None
+                it = d.generators[0].iter
+                if head and isinstance(it, ast.Call) and isinstance(it.func, ast.Attribute) and \
+                        isinstance(it.func.value, ast.Name):
+                    prefix[it.func.value.id] = head
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.Assign) or isinstance(node, ast.Expr)) or \
+                not isinstance(node.value, ast.Call) or not isinstance(node.value.func, ast.Name):
+            continue
+        call, name, fn = node.value, node.value.func.id, inside.get(id(node), "")
+        if name == "take_views" and fn != "take_term_data":
+            views = value(call.args[0], fn)
+            j = {"whole": "each", "count": "rows", "columns": "unchanged"} | shrink(call, fn)
+            res = None
+            if fn == "weekly" and isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
+                head = prefix.get(node.targets[0].id)
+                res = [f"{head}{v}" for v in views] if head else None
+            out.append({"by": by(fn), "paths": {f"db/{v}.psv" for v in views} | {"db/_manifest.json"},
+                        "globs": set(), "fetch": set(ran("take_views", "fetch_archive_db.py")),
+                        "judge": j, "result": res, "where": f"take_views({ast.unparse(call.args[0])}) in {fn}()"})
+        elif name == "take_json" and len(call.args) >= 4 and isinstance(call.args[2], ast.Constant):
+            res = None
+            if fn == "weekly" and isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Tuple):
+                sub = node.targets[0].elts[0]
+                if isinstance(sub, ast.Subscript) and isinstance(sub.slice, ast.Constant):
+                    res = [sub.slice.value]
+            j = {"whole": "each", "count": _DECL_COUNTS.get(ast.unparse(call.args[3]), ast.unparse(call.args[3]))}
+            if kw(call, "seed") is not None and value(kw(call, "seed"), fn):
+                j["seed"] = True
+            out.append({"by": by(fn), "paths": {call.args[2].value}, "globs": set(),
+                        "fetch": set(_decl_str_list(call.args[1])[:1]), "judge": j | shrink(call, fn),
+                        "result": res, "where": f"take_json(..., {call.args[2].value!r}) in {fn}()"})
+    # take_term_data: the term's views together, and TERM_FILES, each seeded.
+    tv = [c for c in ast.walk(fns["take_term_data"]) if isinstance(c, ast.Call) and
+          isinstance(c.func, ast.Name) and c.func.id == "take_views"]
+    tj = [c for c in ast.walk(fns["take_term_data"]) if isinstance(c, ast.Call) and
+          isinstance(c.func, ast.Name) and c.func.id == "take_json"]
+    for c in tv:
+        together = kw(c, "together")
+        j = {"whole": "each", "count": "rows", "columns": "unchanged"} | shrink(c, "take_term_data")
+        if together is not None and value(together, "take_term_data"):
+            j.update(whole="all", term_keyed=True)
+        out.append({"by": "night", "paths": {f"db/{v}.psv" for v in value(c.args[0], "take_term_data")}
+                    | {"db/_manifest.json"}, "globs": set(), "fetch": set(ran("take_views", "fetch_archive_db.py")),
+                    "judge": j, "result": None, "where": "take_views(TERM_VIEWS) in take_term_data()"})
+    for c in tj:
+        seed = kw(c, "seed")
+        for _label, script, path in NI.TERM_FILES:
+            j = {"whole": "each", "count": _DECL_COUNTS.get(ast.unparse(c.args[3]), ast.unparse(c.args[3]))}
+            if seed is not None and value(seed, "take_term_data"):
+                j["seed"] = True
+            out.append({"by": "night", "paths": {path}, "globs": set(), "fetch": {script},
+                        "judge": j | shrink(c, "take_term_data"), "result": None,
+                        "where": f"take_term_data()'s TERM_FILES, {path}"})
+    # take_document_files: the documents' text, and each reader of it (its
+    # tuples: label, the command, the file, the count, whether seeded).
+    out.append({"by": "night", "paths": set(), "globs": {f"{p}*/*.txt" for p in NI.DOCUMENT_TEXT},
+                "fetch": set(ran("take_document_files", "fetch_calendar_archive.py", "--night")
+                             + ran("take_document_files", "extract_calendar_text.py")),
+                "judge": {"whole": "each", "most": NI.DOCS_MOST, "dry_most": NI.DOCS_DRY_MOST},
+                "result": None, "where": "take_document_files()"})
+    reads = [c for c in ast.walk(fns["take_document_files"]) if isinstance(c, ast.Call) and
+             isinstance(c.func, ast.Name) and c.func.id == "take_json"]
+    for t in ast.walk(fns["take_document_files"]):
+        if isinstance(t, ast.Tuple) and len(t.elts) == 5 and isinstance(t.elts[2], ast.Constant) \
+                and str(t.elts[2].value).endswith(".json") and isinstance(t.elts[1], ast.List) and reads:
+            j = {"whole": "each", "count": _DECL_COUNTS.get(ast.unparse(t.elts[3]), ast.unparse(t.elts[3])),
+                 "seed": bool(value(t.elts[4], "take_document_files"))} | shrink(reads[0], "take_document_files")
+            out.append({"by": "night", "paths": {t.elts[2].value}, "globs": set(),
+                        "fetch": set(_decl_str_list(t.elts[1])[:1]), "judge": j, "result": None,
+                        "where": f"take_document_files()'s reader of {t.elts[2].value}"})
+    called = {c.func.id for c in ast.walk(tree) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)}
+    if "take_lsrs" in called:
+        out.append({"by": "night", "paths": {NI.LSRS.as_posix()}, "globs": set(),
+                    "fetch": set(ran("take_lsrs", "fetch_lsrs.py")),
+                    "judge": {"whole": "all", "count": "requests", "gone_most": NI.LSR_GONE_MOST,
+                              "gone_floor": NI.LSR_GONE_FLOOR}, "result": None, "where": "take_lsrs()"})
+    if "take_documents" in called:
+        out.append({"by": "night", "paths": {NI.DOCS.as_posix(), NI.DOCS_LISTED.as_posix()}, "globs": set(),
+                    "fetch": set(ran("take_documents", "fetch_calendar_archive.py", "--listing")),
+                    "judge": {"whole": "all", "count": "documents", "same_nights": NI.LIST_SAME_NIGHTS},
+                    "result": None, "where": "take_documents()"})
+    # The export, into the working folder and its archive; and the database's
+    # day files, when it comes back empty.
+    snap = [a for f in fns for a in runs(f) if a[0] == "snapshot_gencourt.py"]
+    if snap:
+        archive = next((value(k.value, "") for c in ast.walk(tree) if isinstance(c, ast.Call)
+                        and isinstance(c.func, ast.Attribute) and c.func.attr == "add_argument"
+                        and c.args and isinstance(c.args[0], ast.Constant) and c.args[0].value == "--archive"
+                        for k in c.keywords if k.arg == "default"), "nh-archive")
+        out.append({"by": "night", "paths": set(SG.FILES) | {n for _u, n in SG.EXTRA},
+                    "globs": {f"{archive}/**"}, "fetch": {"snapshot_gencourt.py"},
+                    "judge": {"whole": "all", "count": "bytes", "shrink": SG.SHRINK, "min_bytes": SG.MIN_BYTES,
+                              "may_be_empty": list(SG.MAY_BE_EMPTY), "term_keyed": True},
+                    "result": None, "where": "snapshot_gencourt.py's FILES and EXTRA"})
+    if any(a[0] == "fetch_day_db.py" for f in fns for a in runs(f)):
+        out.append({"by": "night", "paths": set(DF.DAY_FILES), "globs": set(), "fetch": {"fetch_day_db.py"},
+                    "judge": {"whole": "all"}, "result": None, "stands_in": True,
+                    "where": "fetch_day_db.py and dayfiles_from_db.DAY_FILES"})
+    if any("livestreams.py --since-state" in w for w in workflows):
+        csvs = {LS.csv_path(c).as_posix() for c in LS.CHANNELS}
+        out.append({"by": "night", "paths": csvs,
+                    "globs": {g for g in NI.RECORDINGS if not any(glob_re(g).match(c) for c in csvs)},
+                    "fetch": {"livestreams.py"}, "judge": None, "result": None,
+                    "where": "the night's livestream step and nightly.RECORDINGS"})
+        out.append({"by": "night", "paths": {LS.MARKERS.as_posix(), CS.SUMMARY}, "globs": set(),
+                    "fetch": {"livestreams.py"}, "judge": None, "result": None,
+                    "where": "the night's livestream step's start times"})
+    return out
+
+
+def _decl_takes_problems(decl, takes, statute_nights):
+    """What is wrong between the declaration and what the night and the weekly
+    take (_decl_takes): each take is one declared piece of theirs -- the same
+    files, its taker, its scripts among the piece's, its judge rules equal,
+    and for the weekly its verdict's keys -- a piece the night takes on the
+    weekly's behalf saying on which nights (`statute_nights`); and every
+    piece of theirs that names files is taken by its own taker, and by the
+    night as well where it names nights."""
+    ours = [p for p in decl["pieces"] if p["owner"] in ("night", "weekly")]
+    key = {(frozenset(p.get("paths") or []), frozenset(p.get("globs") or [])): p for p in ours}
+    out, taken = [], {}
+    for t in takes:
+        p = key.get((frozenset(t["paths"]), frozenset(t["globs"])))
+        files = ", ".join(sorted(t["paths"]) + sorted(t["globs"]))
+        if p is None:
+            out.append(f"the {t['by']} takes {files} ({t['where']}), and no piece of the night's or the "
+                       "weekly's declares those files")
+            continue
+        taken.setdefault(p["id"], set()).add(t["by"])
+        if t.get("stands_in") and not p.get("stands_in_for"):
+            out.append(f"{p['id']} is taken when the export fails ({t['where']}) and does not say what it "
+                       "stands in for")
+        if t["by"] == "weekly" and p["owner"] != "weekly":
+            out.append(f"the weekly takes {p['id']} ({t['where']}), declared the {p['owner']}'s")
+        if t["by"] == "night" and p["owner"] != "night":
+            if p.get("nights") != [list(x) for x in statute_nights]:
+                out.append(f"the night takes {p['id']} ({t['where']}), declared the {p['owner']}'s, and the "
+                           f"nights it says it is taken on ({p.get('nights')}) are not the code's "
+                           f"({[list(x) for x in statute_nights]})")
+        if not t["fetch"] <= set(p["fetch"]) | set(p["parse"]):
+            out.append(f"{p['id']} is taken by {', '.join(sorted(t['fetch'] - set(p['fetch']) - set(p['parse'])))} "
+                       f"({t['where']}), which it does not name")
+        if p["judge"] != t["judge"]:
+            out.append(f"{p['id']} declares the judge {p['judge']}, and {t['where']} judges it {t['judge']}")
+        if t["by"] == "weekly" and t["result"] is not None and p.get("result") != t["result"]:
+            out.append(f"{p['id']} says the weekly's verdict gives it under {p.get('result')}, and the weekly "
+                       f"writes {t['result']}")
+    for p in ours:
+        if not (p.get("paths") or p.get("globs")):
+            continue
+        by = taken.get(p["id"], set())
+        if p["owner"] not in by:
+            out.append(f"{p['id']} is declared the {p['owner']}'s, and nothing the {p['owner']} runs in "
+                       "nightly.py or the night's workflow takes those files")
+        if p.get("nights") and "night" not in by:
+            out.append(f"{p['id']} says the night takes it on {p['nights']} as well, and the night does not")
+    return out
+
+
+def _decl_lines_problems(decl, NI, SRC):
+    """What is wrong between the declaration's lines and the night's: the
+    same keys and names in the same order (SOURCE_NAMES), the limits of the
+    lines whose sources date themselves (SOURCE_STILL), every limit counted
+    against the docket STILL_DAYS, every limit since a taker's take twice its
+    weekly cadence, the laptop's line over LAPTOP_SHARE, production's line
+    the one piece with no files, and every piece of the night's in a line."""
+    out = []
+    if SRC.names(decl) != tuple(NI.SOURCE_NAMES):
+        out.append(f"the declaration's lines are {[k for k, _n in SRC.names(decl)]}, and the night's "
+                   f"{[k for k, _n in NI.SOURCE_NAMES]}, or their names differ")
+    try:
+        own = SRC.still_own(decl)
+    except ValueError as e:
+        return out + [str(e)]
+    if own != NI.SOURCE_STILL:
+        out.append(f"the lines whose sources date themselves declare {own}, and SOURCE_STILL is {NI.SOURCE_STILL}")
+    for p in decl["pieces"]:
+        s = p["still"]
+        if s and s["on"] in ("record", "docket") and {"session": s["session"], "interim": s["interim"]} != NI.STILL_DAYS:
+            out.append(f"{p['id']}'s still is {s}, and STILL_DAYS {NI.STILL_DAYS}")
+        if s and s["on"] == "taken" and not (p["cadence"] == "weekly" and s["session"] == s["interim"] == 14):
+            out.append(f"{p['id']}'s still counts from its last take, and is not twice a weekly cadence: {s}")
+    share = [x for p in SRC.line_pieces("laptop", decl) for x in _decl_files(p)] \
+        if "laptop" in [k for k, _n in SRC.names(decl)] else []
+    if sorted(share) != sorted(NI.LAPTOP_SHARE):
+        out.append(f"the laptop's line speaks of {sorted(share)}, and LAPTOP_SHARE is {sorted(NI.LAPTOP_SHARE)}")
+    lone = [p["id"] for p in decl["pieces"] if not _decl_files(p)]
+    if lone != [pid for pid in (SRC.line("production", decl)["pieces"] if "production" in
+                                [k for k, _n in SRC.names(decl)] else [])]:
+        out.append(f"the pieces with no files are {lone}, and only production's should be")
+    out += [f"{p['id']} is the night's and in none of its lines" for p in decl["pieces"]
+            if p["owner"] == "night" and SRC.line_of(p["id"], decl) is None]
+    return out
+
+
+_DECL_SUFFIX = {".txt": "text", ".psv": "psv", ".json": "json", ".jsonl": "jsonl", ".csv": "csv",
+                ".html": "html"}
+
+
+def _decl_shape_problems(decl, DF, CA, LS, FT):
+    """What is wrong with the pieces' shapes against the code: the format
+    each piece's files are written in, by their names (a dump's own index,
+    _manifest.json or _columns.json, aside); the day files' widths; the
+    document list's header and the recordings' index's; and the term each
+    current-term view says its rows are of."""
+    out = []
+    for p in decl["pieces"]:
+        names = [x.split("/")[-1] for x in _decl_files(p)]
+        sfx = {_DECL_SUFFIX.get(Path(n).suffix) for n in names if not n.startswith("_") and "." in n
+               and "*" not in Path(n).suffix} - {None}
+        fmt = p["schema"]["format"]
+        if fmt != "mixed" and sfx and sfx != {fmt}:
+            out.append(f"{p['id']}'s files are {', '.join(sorted(sfx))}, and its schema says {fmt}")
+        if fmt == "mixed" and len(sfx) == 1:
+            out.append(f"{p['id']}'s files are all {sfx.pop()}, and its schema says mixed")
+    want = {"gc_sql.day_files": ("widths", dict(DF.WIDTH)),
+            "gc_web.documents_list": ("header", list(CA.FIELDS)),
+            "youtube.index": ("header", list(LS.COLS))}
+    have = {p["id"]: p for p in decl["pieces"]}
+    for pid, (k, v) in want.items():
+        if pid not in have or have[pid]["schema"].get(k) != v:
+            out.append(f"{pid}'s schema's {k} is not the code's: {v}")
+    tv = (have.get("gc_sql.term_views") or {}).get("schema", {}).get("term_of") or {}
+    for v in ("Legislation", "CandH_Reports"):
+        if tv.get(v) != FT.VIEW_YEAR[v][0]:
+            out.append(f"gc_sql.term_views says {v}'s rows give their term in {tv.get(v)}, and "
+                       f"freeze_term.VIEW_YEAR in {FT.VIEW_YEAR[v][0]}")
+    return out
+
+
+def _decl_hand_problems(decl, handmade):
+    """What is wrong between the declaration and the files a person makes
+    (`handmade`, every file of corrections/ and review/ but a README): each
+    is one person's piece's, and a person's piece of those folders names
+    only what is there."""
+    mine, out = {}, []
+    for p in decl["pieces"]:
+        for x in _decl_files(p):
+            if x.startswith(("corrections/", "review/")):
+                mine.setdefault(x, []).append(p["id"])
+                if p["owner"] != "person":
+                    out.append(f"{p['id']} names {x}, a person's file, and is the {p['owner']}'s")
+    out += [f"{x}, a file a person makes, is in no piece" for x in sorted(handmade) if x not in mine]
+    out += [f"{x} is in {len(ps)} pieces: {', '.join(ps)}" for x, ps in sorted(mine.items()) if len(ps) > 1]
+    out += [f"{', '.join(ps)} name{'s' if len(ps) == 1 else ''} {x}, which is not there"
+            for x, ps in sorted(mine.items()) if x not in handmade]
+    return out
+
+
+@check("build", "the sources' declaration names every piece the night, the weekly, the laptop and a "
+                "person take, as the code takes it: the kit's every entry, every fetcher, the night's "
+                "takes and their judges, its lines and their limits, and the hand files",
+       needs=("sources", "nightly", "cloud", "snapshot_gencourt", "dayfiles_from_db",
+              "fetch_calendar_archive", "livestreams", "caption_span", "freeze_term"))
+def _sources_declared(SRC, NI, CL, SG, DF, CA, LS, CS, FT):
+    """THE SOURCES, DECLARED (src/sources/nh.json, read by src/lib/sources.py;
+    the refactor's stage 3, step 1, 16 November 2026). The declaration is held
+    to the code both ways: its shape (sources.problems); cloud_kit.json (every
+    entry declared, by a piece or as a thing made, on the same side, and every
+    piece's file the kit's, git's or the laptop's alone); every script under
+    src/fetch/ taking a piece, making a thing or listed as a tool; every take
+    of nightly.py and the night's workflow one piece of the night's or the
+    weekly's, with its taker, its scripts, its judge rules as values and its
+    verdict's keys, and every such piece taken; the night's lines and their
+    limits (SOURCE_NAMES, SOURCE_STILL, STILL_DAYS, LAPTOP_SHARE); the
+    pieces' shapes against the code; and the files of corrections/ and
+    review/. Each reader is first shown a declaration made wrong the way it
+    is there to catch."""
+    import copy
+    import subprocess
+    import state_settings as ST
+    from pf_shared import _workflows
+    decl = SRC.declared()
+    assert SRC.FILE.name == f"{ST.STATE_ABBREVIATION.lower()}.json", SRC.FILE
+    assert not SRC.problems(decl), SRC.problems(decl)
+    kit = json.loads(_source("cloud_kit.json"))
+    tree = _parsed(_paths.locate("nightly.py"))
+    flows = [_source(f) for f in _workflows()]
+    takes = _decl_takes(NI, tree, flows, SG, DF, LS, CS, CL.glob_re)
+    under = {f.name for d in ("src/fetch/gc_web", "src/fetch/gc_db", "src/fetch/youtube", "src/fetch/other")
+             for f in _paths.code_files("*.py", dirs=(d,))}
+    hand = {f.relative_to(_paths.ROOT).as_posix() for d in ("corrections", "review")
+            if (_paths.ROOT / d).is_dir() for f in (_paths.ROOT / d).rglob("*")
+            if f.is_file() and f.name != "README.md" and not f.name.startswith(".")}
+    try:
+        listed = _run(["git", "ls-files"], capture_output=True, text=True, timeout=60)
+        tracked = set(listed.stdout.split("\n")) if listed.returncode == 0 else None
+    except (OSError, subprocess.SubprocessError):
+        tracked = None
+
+    def wrong(d):
+        return (SRC.problems(d) + _decl_kit_problems(d, kit, tracked, CL.glob_re)
+                + _decl_fetch_problems(d, under, _paths.find)
+                + _decl_takes_problems(d, takes, NI.STATUTE_NIGHTS) + _decl_lines_problems(d, NI, SRC)
+                + _decl_shape_problems(d, DF, CA, LS, FT) + _decl_hand_problems(d, hand))
+
+    # Each reader, on a declaration made wrong the way it is there to catch.
+    def made(change):
+        d = copy.deepcopy(decl)
+        change(d)
+        return wrong(d)
+
+    def drop(pid):
+        def go(d):
+            d["pieces"] = [p for p in d["pieces"] if p["id"] != pid]
+            for ln in d["lines"]:
+                ln["pieces"] = [x for x in ln["pieces"] if x != pid]
+        return go
+
+    def setp(pid, **kv):
+        def go(d):
+            next(p for p in d["pieces"] if p["id"] == pid).update(kv)
+        return go
+    planted = {
+        "a kit entry no piece declares": drop("gc_web.legislation"),
+        "a piece the night takes, undeclared": drop("gc_sql.committee_members"),
+        "a piece declared that nothing takes": lambda d: d["pieces"].append(
+            dict(copy.deepcopy(next(p for p in d["pieces"] if p["id"] == "gc_web.lsrs")),
+                 id="gc_web.nothing", paths=["nothing.json"])),
+        "a judge rule not the code's": setp("gc_sql.statutes", judge={"whole": "each", "count": "rows",
+                                                                      "shrink": 0.3, "columns": "unchanged"}),
+        "a piece on the wrong side of the kit": setp("gc_web.committee_details", owner="night"),
+        "a fetcher that takes nothing": lambda d: [p for p in d["pieces"] if p["id"] == "gc_web.schedule"][0]
+        .update(fetch=[]),
+        "a script that is not there": setp("gc_web.schedule", fetch=["fetch_no_such_thing.py"]),
+        "a line out of order": lambda d: d["lines"].reverse(),
+        "a limit not the record's": setp("gc_sql.study_meetings", still={"session": 113, "interim": 28,
+                                                                         "on": "own"}),
+        "a weekly verdict key not the weekly's": setp("gc_web.committees", result=["the committees"]),
+        "a shape not the code's": setp("youtube.index", schema={"format": "csv", "header": ["video_id"]}),
+        "a hand file in no piece": drop("person.bench"),
+        "a statute night not the code's": setp("gc_sql.statutes", nights=[[1, 1]]),
+        "a night's take the night does not make": setp("gc_sql.committee_members", nights=[[1, 1]]),
+    }
+    for what, change in planted.items():
+        assert made(change), f"the declaration's readers did not find {what}"
+    got = wrong(decl)
+    assert not got, "the sources' declaration and the code disagree: " + "; ".join(got[:8]) + (
+        f" (and {len(got) - 8} more)" if len(got) > 8 else "")
+    pieces = decl["pieces"]
+    by = Counter(p["owner"] for p in pieces)
+    return "ok", (f"{len(pieces)} pieces ({', '.join(f'{n} the {o}' + chr(39) + 's' for o, n in by.items())}), "
+                  f"{len(decl['made'])} things made and {len(decl['tools'])} kinds of tool, held to the kit's "
+                  f"{sum(len(_decl_files(e)) for e in kit['kit'])} paths and globs, {len(under)} fetchers, the "
+                  f"{len(takes)} takes of the night and the weekly with their judges, {len(decl['lines'])} lines "
+                  f"and {len(hand)} hand files; each of {len(planted)} wrong declarations caught"
+                  + ("" if tracked is not None else "; git would not say what it tracks, so that was not asked"))
 
 
 @check("build", "no fact of 2025-2026 reaches a 2027 bill by its number: the sign-ins are the "

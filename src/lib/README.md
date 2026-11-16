@@ -42,6 +42,12 @@ Shared by every stage:
   views that give today's files back from it -- which `parse/build_entities.py`
   writes to `data/entities/` every night and nothing reads yet; what is the
   state's in it is `state_settings.json`'s;
+- `sources`: the state's sources as its declaration names them --
+  `src/sources/nh.json`, named by `state_settings.json`'s abbreviation: every
+  piece the night, the weekly job, the laptop and a person take, with its
+  files, owner, cadence, judge rules, stillness limit and shape -- read and
+  its shape checked; preflight holds it to the code, and the night writes its
+  lines of its sources from it;
 - `gr_ids`: Granite Record's own ids, `gr-` and a serial, for a person the
   record names and the General Court gives no number, kept in their own field
   (`granite_id`) and never in `gc_employee_number`: the register's reader and

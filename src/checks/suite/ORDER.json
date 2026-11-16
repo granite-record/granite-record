@@ -942,6 +942,7 @@
 "_report_retention",
 "_report_pull_7403",
 "_snapshot_stops",
+"_sources_declared",
 "_nightly_guards",
 "_nightly_reports_loud",
 "_nightly_runner",
