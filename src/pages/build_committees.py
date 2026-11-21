@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-07.73
+# GRANITE_VERSION: 2026-09-07.74
 """
 A page's worth of data for every committee.
 
@@ -24,6 +24,9 @@ WHERE EACH PART COMES FROM
                                (site_read.bill_index)
   what happened on a day       proceedings.csv          one row per
                                                         (bill, date, kind, recording)
+  when in the recording        each bill's stations,    the bill pages'
+                               site-records/            records, handed on
+                               (site_read.handed)       (build_bill_pages)
   what the committee decided   committee_reports.json, senate_reports.json
 
 The web pages give the chair and the room and not the House rosters; the
@@ -1168,7 +1171,10 @@ def main():
     # moved inside the pages that file exists only for the few too large to
     # inline -- so for two days a missing file read as "no station", and these
     # pages printed no time for 9,672 proceedings their bill pages timed.
-    _stations = SR.by_bill(site, fields=("stations",))
+    # FROM THE RECORDS THE BILL PAGES HANDED ON (21 November 2026), the same
+    # records as the pages carry, without reading 33,717 pages back; refused,
+    # and the step stopped, where they are not these pages' (site_read.Stale).
+    _stations = SR.handed_by_bill(site, fields=("stations",))
 
     def station_of(year, bill, date, kind):
         """The bill page's own station for this proceeding, or None.
