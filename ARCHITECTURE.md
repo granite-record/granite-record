@@ -501,6 +501,33 @@ limits; and the files of `corrections/` and `review/`. The rules are still
 the code's: the declaration says them, and the check fails the day the two
 part.
 
+**The Host** (21 November 2026; the sources design's step 4, the owner's
+answers 7 and 8). What the declaration's hosts give as data,
+`src/lib/hosts.py` reads: for gc.nh.gov its names, a pace table -- one row a
+use, with its paths, its seconds and its jitter, the night's and the
+weekly's exactly as the code held them that day (the export 4 s, the
+requests' page 5 s and their texts 15 s, the calendars' lists 5 s and their
+documents 15 s, the committee lists 2 s), which `snapshot_gencourt`,
+`fetch_lsrs`, `fetch_calendar_archive` and `fetch_committees` take as their
+defaults -- and its guards. The one guard is the owner's rule that
+`bill_status/legacy/bs2016/` is not asked on a session day: a weekday from
+7 a.m. to 7 p.m. in the state's time zone (`state_settings.utc_offset`),
+10 January to 30 June, on the laptop and on GitHub alike, unless a person
+passes `--on-a-session-day` for one run. Every script that asks gc.nh.gov
+calls `GC.begin()` on the line after `refusal.check()` (the run's flag, and
+a note ahead; it stops nothing, so an offline mode still runs), and those that
+ask bs2016 ask `GC.before()` (or `GC.closed()`, saving first) before each
+request: a refusal is a clean stop, status `hosts.CLOSED` (6), said in one
+sentence, never mid-request. The Host makes no request; each fetcher keeps
+its own request code and parsing. The laptop's other scripts keep their
+own paces until the owner settles one pace a path: on that day they
+disagreed (bs2016 at 0, 0.6, 1, 2 and 15 s; the calendars at 0.7, 2, 3 and
+20 s), and `_host_routes` lists them. `_host_session_days`, `_host_paces`
+and `_host_routes` (pf_sources.py) hold the rule on a fake clock and a fake
+transport, the table to the paces of before, and every fetcher to the
+Host; preflight judges the Host at a Saturday's hour
+(`GRANITE_HOST_CLOCK_UTC`), so no check passes or fails by the day it runs.
+
 **The checks of the night's own build.** `preflight.py --code` runs beside the
 night (before it fetched or built, until 16 November 2026), never on a built
 site, so a check that reads a built site skips there, and

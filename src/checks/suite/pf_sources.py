@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.8
+# GRANITE_VERSION: 2026-11-16.9
 """
 preflight's checks of the General Court's database and day files, and the fetchers' parsers.
 
@@ -2427,6 +2427,171 @@ _HOST_PACE_WAITS = (
     "probe_archive_shape.py", "probe_calendars.py", "probe_schema.py", "resolve_members.py")
 
 
+def _host_at(s):
+    import datetime as _dt
+    return _dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+
+
+@check("build", "the Host refuses bill_status/legacy/bs2016/ on a session day -- a weekday from 7 a.m. "
+                "to 7 p.m. in the state's time zone, 10 January to 30 June -- unless a person passes "
+                "the flag for one run, and the refusal is a clean stop before any request",
+       needs=("hosts", "fetch_archive_bills", "fetch_lsrs"))
+def _host_session_days(HO, FAB, FL):
+    """THE OWNER'S RULE (her answer 4 of 16 November 2026; the sources design's
+    question 8): their IT office's one standing request, made a rule of the
+    code, on the laptop and on GitHub's machine alike. Read from the
+    declaration's guard, judged in the state's time zone as state_settings
+    gives it (a winter time and a summer one), on a fake clock:
+
+      - refused: a Monday in February at 10 a.m., 7:00 a.m. exactly, 6:59 p.m.,
+        10 January and 30 June on weekdays, whatever the address's case;
+      - allowed: a Saturday, a Sunday, 7:00 p.m., 6:59 a.m., 9 January, 1 July,
+        the flag, another path of gc.nh.gov, and another host;
+      - the refusal says what, why, the hour and zone, and how to go on;
+      - driven through fetch_archive_bills.main() on a fake transport: on a
+        session day it ends with hosts.CLOSED before any request and with no
+        traceback; with --on-a-session-day it asks its two; a run started on a
+        Saturday that reaches the session day mid-run stops before its next;
+        and its offline mode (--file) still runs on a session day, asking
+        nobody, since begin() stops nothing;
+      - fetch_lsrs's drain (the night's) stops before a text the list links on
+        bs2016, cleanly (status 1, its record saved), and asks one elsewhere.
+    """
+    import contextlib
+    import io
+    import time
+    import types
+    import urllib.request
+    import refusal
+    import state_settings as ST
+    GC = HO.host("gc_web")
+    gd = GC.guard_of("https://gc.nh.gov/bill_status/legacy/bs2016/billText.aspx?id=1")
+    assert gd and gd["id"] == "bs2016_session_days", "the session-day guard is not declared"
+    url = "https://gc.nh.gov/bill_status/legacy/bs2016/Bill_status.aspx?lsr=1"
+    # Winter (EST, UTC-5) and summer (EDT, UTC-4) by the state's own offsets.
+    refused = {"a Monday in February at 10 a.m.": "2027-02-15T15:00:00Z",
+               "7:00 a.m. exactly": "2027-02-16T12:00:00Z",
+               "6:59 p.m.": "2027-02-16T23:59:00Z",
+               "10 January, a weekday": "2028-01-10T15:00:00Z",
+               "30 June, a weekday, in summer time": "2027-06-30T14:00:00Z",
+               "a Friday in May at noon": "2027-05-14T16:00:00Z"}
+    allowed = {"a Saturday": "2027-02-13T15:00:00Z", "a Sunday": "2027-02-14T15:00:00Z",
+               "7:00 p.m.": "2027-02-16T00:00:00Z", "6:59 a.m.": "2027-02-15T11:59:00Z",
+               "9 January, a weekday": "2026-01-09T15:00:00Z", "1 July": "2027-07-01T14:00:00Z",
+               "a Wednesday in November": "2026-11-18T15:00:00Z"}
+    for what, t in refused.items():
+        why = GC.closed(url, False, _host_at(t))
+        assert why, f"the Host let bs2016 be asked on {what}"
+        assert GC.closed(url.replace("bill_status/legacy/bs2016", "Bill_Status/Legacy/BS2016"), False,
+                         _host_at(t)), f"the Host read bs2016's address by its case on {what}"
+        assert not GC.closed(url, True, _host_at(t)), f"the flag did not let a person's run ask on {what}"
+        for other in ("https://gc.nh.gov/house/calendars_journals/", "https://gc.nh.gov/bill_Status/byAnyMember.aspx",
+                      "https://example.org/bill_status/legacy/bs2016/"):
+            assert not GC.closed(other, False, _host_at(t)), f"the Host refused {other} on {what}"
+    for what, t in allowed.items():
+        assert not GC.closed(url, False, _host_at(t)), f"the Host refused bs2016 on {what}"
+    why = GC.closed(url, False, _host_at(refused["a Monday in February at 10 a.m."]))
+    hours, zone = ST.utc_offset(_host_at(refused["a Monday in February at 10 a.m."]))
+    for words in ("bill_status/legacy/bs2016/", "IT office", "Monday 15 February 2027, 10:00 a.m.",
+                  zone, ST.TIMEZONE, "--on-a-session-day", "7:00 p.m."):
+        assert words in why, f"the refusal does not say {words!r}: {why}"
+    assert "EDT" in GC.closed(url, False, _host_at(refused["30 June, a weekday, in summer time"])), \
+        "the summer refusal is not in summer time"
+
+    # Driven: fetch_archive_bills, its two requests, on a fake transport.
+    here, tmp = os.getcwd(), Path(tempfile.mkdtemp(prefix="gr-host-"))
+    saved = (refusal.MARK, refusal.LOCK, urllib.request.urlopen, sys.argv, HO.CLOCK,
+             GC.allowed, GC.who)
+    asked = []
+
+    class Answer(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def fake(req, timeout=None):
+        asked.append(getattr(req, "full_url", req))
+        return Answer(b"<html><input type='hidden' name='x' value='1'></html>")
+
+    def run(args, clock):
+        asked.clear()
+        ticks = iter(clock)
+        last = [None]
+
+        def now():
+            last[0] = next(ticks, last[0])
+            return _host_at(last[0])
+        HO.CLOCK = now
+        sys.argv = ["fetch_archive_bills.py", *args]
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                rc = FAB.main()
+            except SystemExit as e:
+                rc = e.code
+        return rc, list(asked), err.getvalue()
+    try:
+        os.chdir(tmp)
+        Path("archive").mkdir()
+        refusal.MARK, refusal.LOCK = tmp / "archive" / "refused.json", tmp / "archive" / ".lock"
+        urllib.request.urlopen = fake
+        monday, saturday = refused["a Monday in February at 10 a.m."], allowed["a Saturday"]
+        rc, got, err = run(["--year", "2024", "--out", "o.json"], [monday])
+        assert rc == HO.CLOSED and not got and "Traceback" not in err and "session day" in err \
+            and not Path("o.json").exists(), (rc, got, err[-300:])
+        Path("p.html").write_text("<html>txtsessionyear=2024</html>", encoding="utf-8")
+        rc, got, err = run(["--file", "p.html", "--out", "o.json"], [monday])
+        assert rc == 0 and not got and Path("o.json").exists(), \
+            f"the offline mode was stopped on a session day: {rc}, {got}, {err[-300:]}"
+        Path("o.json").unlink()
+        rc, got, err = run(["--year", "2024", "--out", "o.json", "--on-a-session-day"], [monday])
+        assert rc == 0 and len(got) == 2 and "--on-a-session-day" in err, \
+            f"the flag did not let the run ask its two: {rc}, {got}, {err[-300:]}"
+        Path("o.json").unlink()
+        rc, got, err = run(["--year", "2024", "--out", "o.json"], [saturday, saturday, monday])
+        assert rc == HO.CLOSED and len(got) == 1 and "stops before its next request" in err \
+            and not Path("o.json").exists(), f"a run reaching a session day went on: {rc}, {got}"
+
+        # The night's drain of the requests' texts.
+        Path("lsrs.json").write_text(json.dumps([
+            {"lsr": "2027-0001", "session": 2027, "body": "HB", "title": "t.", "sponsor": "A B",
+             "cosponsors": [], "withdrawn": False,
+             "text_pdf": "https://gc.nh.gov/lsr_search/t1.pdf"},
+            {"lsr": "2027-0002", "session": 2027, "body": "HB", "title": "t.", "sponsor": "A B",
+             "cosponsors": [], "withdrawn": False,
+             "text_pdf": "https://gc.nh.gov/bill_status/legacy/bs2016/billText.aspx?id=2"}]),
+            encoding="utf-8")
+        texts = []
+        saved_fl = (FL._fetch, FL.time)
+        try:
+            FL._fetch = lambda u, timeout=60: (texts.append(u), b"%PDF-1.4 x")[1]
+            FL.time = types.SimpleNamespace(sleep=lambda s: None, time=time.time, strftime=time.strftime)
+            HO.CLOCK = lambda: _host_at(monday)
+            GC.allowed = False
+            a = types.SimpleNamespace(budget=5, delay=0.0, night=True, on_a_session_day=False)
+            with contextlib.redirect_stdout(io.StringIO()) as said:
+                rc = FL.drain_texts(a, types.SimpleNamespace(still=lambda: True))
+            st = FL.load_state()
+            assert rc == 1 and texts == ["https://gc.nh.gov/lsr_search/t1.pdf"] and \
+                st.get("2027-0001", {}).get("state") == "held" and "2027-0002" not in st and \
+                "session day" in said.getvalue(), (rc, texts, st)
+        finally:
+            FL._fetch, FL.time = saved_fl
+    finally:
+        os.chdir(here)
+        (refusal.MARK, refusal.LOCK, urllib.request.urlopen, sys.argv, HO.CLOCK,
+         GC.allowed, GC.who) = saved
+        shutil.rmtree(tmp, ignore_errors=True)
+    return "ok", (f"bs2016 refused on {len(refused)} session-day hours (winter and summer time, the "
+                  f"zone {ST.TIMEZONE} as state_settings gives it) and allowed on {len(allowed)} others, "
+                  "on the flag and elsewhere; fetch_archive_bills stopped with status "
+                  f"{HO.CLOSED} before asking, asked its two with the flag, stopped mid-run before "
+                  "its second, and read a saved page offline; the night's text drain stopped cleanly "
+                  "before a bs2016 text")
+
+
 @check("build", "the night's and the weekly's paces are the Host's table, and the table is what the "
                 "code paced at before it: the export 4 s, the requests' page 5 s, their texts 15 s, "
                 "the calendars' lists 5 s and their documents 15 s, the committees 2 s",
@@ -2487,6 +2652,98 @@ def _host_paces(HO, SG, FL, CA, FC):
                   + ", ".join(f"{u} {g:g} s" for u, (g, _j) in rows.items())
                   + f"), taken by the {len(mods)} scripts the table names, with no pause of their own; "
                   f"{len(_HOST_PACE_WAITS)} laptop scripts wait on the owner's table")
+
+
+@check("build", "every script that asks gc.nh.gov asks the Host straight after refusal.check(), and "
+                "every one that asks bill_status/legacy/bs2016/ takes the session-day flag and asks the "
+                "Host before each request",
+       needs=("hosts",))
+def _host_routes(HO):
+    """EVERY FETCHER THROUGH THE HOST (the sources design's step 4). Read as
+    code, as _every_fetcher_checks_refusal reads refusal.check(): each script
+    holding a literal gc.nh.gov address and making a request (and
+    fetch_committee_details.py, whose addresses come from committees.json)
+    imports hosts, makes GC = hosts.host("gc_web"), and calls GC.begin(...)
+    as the statement after each refusal.check(...); each that names bs2016
+    adds the guard's flag (hosts.add_flag), hands it to begin, and asks
+    GC.before() or GC.closed() before its requests. And each is in the pace
+    table or on the list waiting for the owner's (_HOST_PACE_WAITS), so a new
+    fetcher is placed in the same commit. Shown first on scripts made wrong."""
+    import ast
+    URL = re.compile(r"https?://(?:www\.)?gc\.nh\.gov")
+    ASKS = re.compile(r"urlopen|urlretrieve|urllib\.request\.Request|requests\.(?:get|post)|http\.client")
+
+    def problems(name, src, tree):
+        out = []
+        imported = {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
+        calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                 and isinstance(n.func.value, ast.Name)]
+        named = {(c.func.value.id, c.func.attr) for c in calls}
+        if "hosts" not in imported or ("hosts", "host") not in named:
+            out.append(f"{name} does not make its Host (import hosts; GC = hosts.host(\"gc_web\"))")
+        bs = "bs2016" in src.lower()
+        for body in [n.body for n in ast.walk(tree) if hasattr(n, "body") and isinstance(n.body, list)] + \
+                [n.orelse for n in ast.walk(tree) if isinstance(getattr(n, "orelse", None), list)]:
+            for i, st in enumerate(body):
+                if isinstance(st, ast.Expr) and isinstance(st.value, ast.Call) and \
+                        ast.unparse(st.value.func) == "refusal.check":
+                    nxt = body[i + 1] if i + 1 < len(body) else None
+                    ok = isinstance(nxt, ast.Expr) and isinstance(nxt.value, ast.Call) and \
+                        ast.unparse(nxt.value.func) == "GC.begin"
+                    if not ok:
+                        out.append(f"{name}: the statement after refusal.check() is not GC.begin()")
+                    elif bs and "on_a_session_day" not in ast.unparse(nxt.value):
+                        out.append(f"{name} asks bs2016 and does not hand begin the session-day flag")
+        if bs:
+            if ("hosts", "add_flag") not in named:
+                out.append(f"{name} asks bs2016 and does not take the session-day flag (hosts.add_flag)")
+            if not ({("GC", "before"), ("GC", "closed")} & named):
+                out.append(f"{name} asks bs2016 and never asks the Host before a request")
+        return out
+    planted = {
+        "a fetcher with no Host": ('import refusal, urllib.request\nB = "https://gc.nh.gov/x/"\n'
+                                   'refusal.check("x")\nurllib.request.urlopen(B)\n'),
+        "a begin a line late": ('import hosts, refusal, urllib.request\nGC = hosts.host("gc_web")\n'
+                                     'refusal.check("x")\nprint(1)\nGC.begin("u", "x")\n'),
+        "a bs2016 fetcher with no flag": ('import hosts, refusal, urllib.request\nGC = hosts.host("gc_web")\n'
+                                          'B = "https://gc.nh.gov/bill_status/legacy/bs2016/"\n'
+                                          'refusal.check("x")\nGC.begin(B, "x")\nGC.before(B)\n'),
+        "a bs2016 fetcher that never asks before a request": (
+            'import hosts, refusal, urllib.request\nGC = hosts.host("gc_web")\n'
+            'B = "https://gc.nh.gov/bill_status/legacy/bs2016/"\nhosts.add_flag(ap)\n'
+            'refusal.check("x")\nGC.begin(B, "x", a.on_a_session_day)\n'),
+    }
+    for what, src in planted.items():
+        assert problems("probe.py", src, ast.parse(src)), f"the reader did not find {what}"
+    good = ('import hosts, refusal, urllib.request\nGC = hosts.host("gc_web")\n'
+            'B = "https://gc.nh.gov/bill_status/legacy/bs2016/"\nhosts.add_flag(ap)\n'
+            'if x:\n    refusal.check("x")\n    GC.begin(B, "x", a.on_a_session_day)\nGC.before(B)\n')
+    assert not problems("probe.py", good, ast.parse(good)), problems("probe.py", good, ast.parse(good))
+    GC = HO.host("gc_web")
+    tabled = {s for r in GC.paces.values() for s in r["by"]}
+    asks, wrong, bs = [], [], []
+    for p in _paths.code_files("*.py", dirs=_paths.SCRIPT_DIRS):
+        if p.name == "netcheck.py" or p.name == "preflight.py" or p.name.startswith("pf_"):
+            continue
+        src = _source(p)
+        imported = {a.name for n in ast.walk(_parsed(p)) if isinstance(n, ast.Import) for a in n.names}
+        if not (p.name == "fetch_committee_details.py" or
+                (URL.search(src) and (p.name.startswith("fetch_") or ASKS.search(src))) or
+                (imported & {"civics", "guides"} and ASKS.search(src))):
+            continue
+        asks.append(p.name)
+        bs += [p.name] if "bs2016" in src.lower() else []
+        wrong += problems(p.name, src, _parsed(p))
+        if p.name not in tabled and p.name not in _HOST_PACE_WAITS:
+            wrong.append(f"{p.name} asks gc.nh.gov and is neither in the pace table nor waiting on it")
+    assert len(asks) >= 23, f"only {len(asks)} scripts were found asking gc.nh.gov: the folders are not read"
+    gone = [n for n in _HOST_PACE_WAITS if n not in asks]
+    assert not gone, f"waiting on the pace table, and no longer asking gc.nh.gov: {gone}"
+    assert not wrong, "\n  ".join(["these do not ask the Host as the rule says:"] + wrong)
+    return "ok", (f"{len(asks)} scripts ask gc.nh.gov, each asks the Host after refusal.check(); the "
+                  f"{len(bs)} that ask bs2016 take --on-a-session-day and ask before each request; "
+                  f"{len(tabled)} pace by the table, {len(_HOST_PACE_WAITS)} wait on it; "
+                  f"each of {len(planted)} wrong scripts caught")
 
 
 @check("build", "no fact of 2025-2026 reaches a 2027 bill by its number: the sign-ins are the "

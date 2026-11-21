@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.8
+# GRANITE_VERSION: 2026-09-04.9
 """
 Fetch a whole past session from the legacy docket pages.
 
@@ -36,6 +36,7 @@ from terms import term_of_year  # noqa: E402
 import argparse
 import json
 import re
+import hosts
 import refusal
 import time
 import urllib.error
@@ -43,6 +44,9 @@ import urllib.parse
 import urllib.request
 from collections import Counter
 from html.parser import HTMLParser
+
+# The General Court's web server: its guards (src/lib/hosts.py, the declaration's).
+GC = hosts.host("gc_web")
 
 BASE = "https://gc.nh.gov/bill_status/legacy/bs2016/bill_docket.aspx"
 UA = {"User-Agent": "granite-record/1.0 (civic transparency archive; "
@@ -107,6 +111,7 @@ def get(url, timeout, tries=3):
     address's usual way of saying no -- comes straight back to the caller,
     which records it; a block page served as a 200 is read as the refusal it
     is, and never cached as an LSR's page."""
+    GC.before(url)
     last, kind = None, None
     for n in range(tries):
         try:
@@ -220,11 +225,13 @@ def main():
     ap.add_argument("--probe-lsr", type=int, default=1)
     ap.add_argument("--reparse", action="store_true",
                     help="re-run the parser over cached pages, no network")
+    hosts.add_flag(ap)
     a = ap.parse_args()
     # --reparse asks nobody (--probe does), so neither a refusal nor GitHub's
     # night stops it, as fetch_legislation.py's --parse is not stopped.
     if a.probe or not a.reparse:
         refusal.check("The session fetch")
+        GC.begin(BASE, "The session fetch", a.on_a_session_day)
 
     if a.probe:
         probe(a.year, a.probe_lsr, a.timeout)

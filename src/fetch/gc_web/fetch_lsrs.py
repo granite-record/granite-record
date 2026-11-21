@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-18.10
+# GRANITE_VERSION: 2026-09-18.11
 """
 Next session's bill requests, before any of them is a bill.
 
@@ -662,6 +662,7 @@ def main():
                     help=f"(--texts) seconds between requests, jittered (default {TEXT_PAUSE:g})")
     ap.add_argument("--night", action="store_true",
                     help="(--texts) the night's: a pause before the first request as well")
+    hosts.add_flag(ap)
     a = ap.parse_args()
 
     # --read-texts asks nobody, as --parse does: before the check.
@@ -684,7 +685,7 @@ def main():
     refusal.stand_down("The LSR fetch", "GitHub's nightly takes next session's bill "
                        "requests now, and lsrs.json reaches this machine from R2.")
     refusal.check("The LSR fetch")
-    GC.check_open(SEARCH, "The LSR fetch")
+    GC.begin(SEARCH, "The LSR fetch", a.on_a_session_day)
     if a.texts:
         with refusal.hold("the request texts") as held:
             return drain_texts(a, held)

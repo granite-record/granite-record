@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-06.8
+# GRANITE_VERSION: 2026-09-06.9
 """
 Every bill of an archived session year, from the General Court's own search.
 
@@ -56,12 +56,16 @@ import argparse
 import html as _html
 import json
 import re
+import hosts
 import refusal
 import urllib.error
 import urllib.parse
 import urllib.request
 
 import proceedings as P
+
+# The General Court's web server: its guards (src/lib/hosts.py, the declaration's).
+GC = hosts.host("gc_web")
 
 URL = "https://gc.nh.gov/bill_status/legacy/bs2016/"
 UA = {"User-Agent": "granite-record/1.0 (civic transparency project; "
@@ -148,6 +152,7 @@ def parse(page):
 
 
 def get(url, data=None):
+    GC.before(url)
     req = urllib.request.Request(
         url, data=data,
         headers=dict(UA, **({"Content-Type":
@@ -187,8 +192,10 @@ def main():
     ap.add_argument("--out", default="archive_bills.json")
     ap.add_argument("--save", action="store_true",
                     help="keep the results page beside the output")
+    hosts.add_flag(ap)
     a = ap.parse_args()
     refusal.check("The bs2016 archive fetch")
+    GC.begin(URL, "The bs2016 archive fetch", a.on_a_session_day)
     if not (a.year or a.file):
         sys.exit("give --year (two requests) or --file (none).")
 

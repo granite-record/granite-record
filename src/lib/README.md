@@ -80,8 +80,10 @@ Shared by every stage:
   declaration's data (`src/sources/nh.json`'s hosts): the seconds and jitter
   of each use the night and the weekly ask, which those fetchers take as
   their defaults (`gap`, `wait`), and the guards a fetcher asks after
-  `refusal.check()` and before each request (`check_open`, `before`,
-  `closed`), judged in the state's time zone (`state_settings`). Makes no
+  `refusal.check()` and before each request (`begin`, `before`,
+  `closed`) -- today the owner's rule that `bill_status/legacy/bs2016/` is
+  not asked on a session day unless a person passes `--on-a-session-day`
+  for one run, judged in the state's time zone (`state_settings`). Makes no
   request and writes nothing;
 - `gr_ids`: Granite Record's own ids, `gr-` and a serial, for a person the
   record names and the General Court gives no number, kept in their own field

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.15
+# GRANITE_VERSION: 2026-09-04.16
 """
 Daily snapshot of the NH General Court bulk data files.
 
@@ -513,7 +513,7 @@ def main():
     refusal.stand_down("The daily snapshot", "GitHub's nightly takes the day's "
                        "files now, and they reach this machine from R2.")
     refusal.check("The daily snapshot")
-    GC.check_open(PAGE, "The daily snapshot")
+    GC.begin(PAGE, "The daily snapshot")
     with refusal.hold("the daily snapshot") as held:
         return run(a, held)
 

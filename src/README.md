@@ -104,8 +104,11 @@ session's first commands -- or the person chose it. Everything else goes here:
   `build_all.plan()`, a `cloud_kit.json` entry if the night needs what it
   saved, and a piece in the state's declaration, `src/sources/nh.json`,
   which preflight holds to all of these. If it asks gc.nh.gov it calls
-  `refusal.check()` straight after its arguments, and `refusal.note()` on a
-  refusal it meets.
+  `refusal.check()` straight after its arguments and the Host's
+  `GC.begin()` on the next line (`src/lib/hosts.py`), and
+  `refusal.note()` on a refusal it meets; if it asks
+  `bill_status/legacy/bs2016/`, it takes `hosts.add_flag(ap)` and asks
+  `GC.before()` before each request.
 - **A build step.** `parse/` if it decides a fact, `hearings/` if it is about
   a proceeding or a recording, `pages/` if it writes what a reader gets.
 - **A page.** `pages/build_<page>.py` on `shell.py`, plus a `Step()`.

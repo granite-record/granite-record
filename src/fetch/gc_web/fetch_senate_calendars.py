@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-08.5
+# GRANITE_VERSION: 2026-09-08.6
 """
 The Senate's calendars, for the veto messages the House's do not carry.
 
@@ -59,9 +59,13 @@ import urllib.request
 import os
 import random
 
+import hosts
 import refusal
 from fetch_committee_reports import (DOCNUM_RE, SEL_DOC, SEL_KIND, SEL_YEAR,
                                      UA, _hidden, _options, extract_text)
+
+# The General Court's web server: its guards (src/lib/hosts.py, the declaration's).
+GC = hosts.host("gc_web")
 
 INDEX = "https://gc.nh.gov/senate/calendars_journals/"
 KIND = "SenateCalendar"
@@ -180,6 +184,7 @@ def main():
     # calendars of 1998-2008 are still marked "wanted" in archive/queue.csv
     # from that day, each with "HTTP Error 403: Forbidden" against it.
     refusal.check("The Senate calendar fetch")
+    GC.begin(INDEX, "The Senate calendar fetch")
     with refusal.hold("fetch_senate_calendars") as held:
         HOLD = held
         return _run(a, cache)

@@ -14,7 +14,7 @@
   "state": "New Hampshire",
   "hosts": {
     "gc_web": {"what": "gc.nh.gov, the General Court's web server",
-               "rule": "one fetch at a time; a refusal is recorded (refusal.py) and every fetch waits until a person clears it; bill_status/legacy/bs2016/ asked lightly on session days",
+               "rule": "one fetch at a time; a refusal is recorded (refusal.py) and every fetch waits until a person clears it; bill_status/legacy/bs2016/ not asked on session days (weekdays 7 a.m. to 7 p.m., 10 January to 30 June) unless a person passes --on-a-session-day for one run",
                "names": ["gc.nh.gov", "www.gc.nh.gov", "gencourt.state.nh.us", "www.gencourt.state.nh.us"],
                "paces": [
                  {"use": "export", "paths": ["dynamicdatadump/", "downloads/"], "gap": 4.0, "jitter": [0.75, 1.25],
@@ -29,6 +29,12 @@
                   "by": ["fetch_calendar_archive.py"], "said": "the calendars and journals themselves, the night's drain and the laptop's (--delay; --discover takes the same seconds unjittered)"},
                  {"use": "committees", "paths": ["house/committees/", "senate/committees/"], "gap": 2.0, "jitter": null,
                   "by": ["fetch_committees.py"], "said": "the weekly's two committee lists, a pause after each (--delay)"}
+               ],
+               "guards": [
+                 {"id": "bs2016_session_days", "paths": ["bill_status/legacy/bs2016/"],
+                  "refuse": {"weekdays": [0, 1, 2, 3, 4], "from": [7, 0], "until": [19, 0], "season": [[1, 10], [6, 30]]},
+                  "flag": "--on-a-session-day",
+                  "why": "the General Court's IT office asked that it be asked lightly on session days (the owner's rule, 16 November 2026)"}
                ]},
     "gc_sql": {"what": "the General Court's SQL host, whose credentials it publishes",
                "rule": "one connection a query, under probe_db.py's hold, which lengthens with each failure"},

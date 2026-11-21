@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.6
+# GRANITE_VERSION: 2026-11-16.7
 """
 The runner: what `python3 preflight.py` does with its checks.
 
@@ -58,6 +58,13 @@ CHECKS_REF = ("GITHUB_REF", MAIN_REF)
 # file of its own and puts back what it found.
 RUNNER_FILES = ("GITHUB_STEP_SUMMARY", "GITHUB_OUTPUT", "GITHUB_ENV", "GITHUB_PATH",
                 "GITHUB_STATE")
+# THE HOST'S CLOCK IS NOT THE CHECKS' EITHER (21 November 2026). src/lib/hosts.py
+# refuses bill_status/legacy/bs2016/ on a session day, by the clock; a check
+# that drives a fetcher on fake answers would fail on a weekday morning from
+# January to June and pass on the same code on a Saturday. So every check, and
+# every child of one, judges the Host's guards at this hour, a Saturday outside
+# them, and a check of a guard hands the Host a clock of its own.
+HOST_CLOCK = ("GRANITE_HOST_CLOCK_UTC", "2026-11-21T17:00:00Z")
 
 
 def _not_the_runs():
@@ -87,6 +94,7 @@ def _not_the_runs():
     for k in WORKFLOW_WORDS + RUNNER_FILES:
         os.environ.pop(k, None)
     os.environ[CHECKS_REF[0]] = CHECKS_REF[1]
+    os.environ[HOST_CLOCK[0]] = HOST_CLOCK[1]
 
 
 # THE CHECKS OF A SITE JUST BUILT (15 October 2026, the person's decision;

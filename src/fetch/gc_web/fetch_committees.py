@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.11
+# GRANITE_VERSION: 2026-09-04.12
 """
 Every standing committee, from the two pages that list them.
 
@@ -219,7 +219,7 @@ def main():
     refusal.stand_down("The committee pages fetch", "GitHub's weekly job takes "
                        "committees.json on Sunday nights now.")
     refusal.check("The committee membership fetch")
-    GC.check_open(PAGES[1][1], "The committee membership fetch")
+    GC.begin(PAGES[1][1], "The committee membership fetch")
 
     found = {}
     dropped = 0

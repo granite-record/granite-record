@@ -371,7 +371,8 @@ short one:
   session's first commands (`inventory`, `handoff`).
 - **`src/fetch/<whose server>/`** for anything that asks another server:
   `gc_web/` for gc.nh.gov (it calls `refusal.check()` straight after its
-  arguments, and `refusal.note()` on a refusal it meets), `gc_db/` for the
+  arguments and `GC.begin()` after that, `src/lib/hosts.py`'s Host,
+  and `refusal.note()` on a refusal it meets), `gc_db/` for the
   General Court's SQL host, `youtube/`, and `other/` for everyone else. The
   folder is decided by whose server it asks.
 - **`src/parse/`** if it decides a fact from what is on disk, **`src/towns/`**

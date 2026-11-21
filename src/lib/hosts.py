@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-21.1
+# GRANITE_VERSION: 2026-11-21.2
 """
 One Host per server: the rules a fetcher asks it under, as data.
 
@@ -7,7 +7,7 @@ One Host per server: the rules a fetcher asks it under, as data.
     GC = hosts.host("gc_web")             # the General Court's web server
     GC.gap("documents")                   # 15.0: seconds between two requests of that use
     GC.wait("documents", a.delay)         # one pause, jittered as the table says
-    GC.check_open(url, "who", allowed)    # after refusal.check(): stop cleanly where a guard says no
+    GC.begin(url, "who", allowed)         # after refusal.check(): this run's flag, and a note ahead
     GC.before(url)                        # before each request: the same, with this run's flag
     why = GC.closed(url)                  # "" or why not, for a fetcher that saves before it stops
     hosts.add_flag(ap)                    # --on-a-session-day, for one run a person decides on
@@ -37,11 +37,12 @@ refusal.check(), which every fetcher still calls straight after its
 arguments, nor archive/.lock or GitHub's night window (refusal.py): a Host is
 asked after those, before each request.
 
-A CLEAN STOP. check_open() and stop() print why to stderr and leave by Closed,
+A CLEAN STOP. before() and stop() print why to stderr and leave by Closed,
 a SystemExit with status CLOSED (6): never an exception a fetcher's
 `except Exception` swallows and asks on regardless, and never 2, the status
 every fetcher and the lane read as the address refusing. A fetcher that keeps
-its work in memory saves it first, as it does before its other stops.
+its work in memory saves it first, as it does before its other stops. begin()
+stops nothing: an offline mode after refusal.check() asks nobody.
 
 THE CLOCK. Aware UTC: a `now` handed in, or CLOCK (a callable) set by a test
 in this process, or GRANITE_HOST_CLOCK_UTC (for a child; preflight sets it for
@@ -173,7 +174,7 @@ class Host:
         self.paces = {r["use"]: r for r in spec.get("paces") or []}
         self.guards = list(spec.get("guards") or [])
         # This run's: whether a person passed the guards' flag, and who is asking
-        # (check_open sets both; before() reads them).
+        # (begin sets both; before() reads them).
         self.allowed, self.who = False, ""
 
     # ---- paces ----------------------------------------------------------
@@ -224,7 +225,7 @@ class Host:
     def closed(self, url, allowed=None, now=None):
         """Why `url` may not be asked now, or "" where it may. `allowed` is the
         guard's flag, passed by a person for this one run (this run's, as
-        check_open() was told, where it is not given)."""
+        begin() was told, where it is not given)."""
         if allowed is None:
             allowed = self.allowed
         gd = self.guard_of(url)
@@ -271,15 +272,19 @@ class Host:
         if why:
             self.stop(why, who or self.who)
 
-    def check_open(self, url, who="", allowed=False, now=None):
-        """Before a run asks `url`, straight after refusal.check(): remember
-        who is asking and whether a person passed the guards' flag for this
-        run; stop it cleanly where a guard says no; say so where the flag lets
-        it ask inside the guard's hours."""
+    def begin(self, url, who="", allowed=False, now=None):
+        """A run begins, straight after refusal.check(): remember who is
+        asking and whether a person passed the guards' flag for this run, and
+        say ahead what a guard will do -- that its first request of `url`
+        stops it now, or that the flag lets it ask inside the guard's hours.
+        It stops nothing itself: a fetcher's offline modes (--reparse,
+        --inspect, --file) come after refusal.check() in some, and ask
+        nobody, so the stop is before() or closed() at the request."""
         self.allowed, self.who = bool(allowed), who
         why = self.closed(url, allowed, now)
         if why:
-            self.stop(why, who)
+            print(f"\nNote: {who or 'this fetch'} stops at its first request of {self.guard_of(url)['paths'][0]}"
+                  f" now. {why}\n", file=sys.stderr, flush=True)
         if allowed and self.closed(url, False, now):
             gd = self.guard_of(url)
             print(f"\nNote: {who or 'this fetch'} asks {gd['paths'][0]} on a session day, as a person "

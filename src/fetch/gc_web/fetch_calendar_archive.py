@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-08.16
+# GRANITE_VERSION: 2026-09-08.17
 """
 Thirty years of calendars and journals, a night at a time.
 
@@ -1009,7 +1009,7 @@ def main():
             "with python3 src/ops/cloud.py pull. The drain still runs here, and keeps "
             f"what it fetches in {fetched_file()}.")
         refusal.check("The calendar and journal listing")
-        GC.check_open(SOURCES[("H", "calendar")][0], "The calendar and journal listing")
+        GC.begin(SOURCES[("H", "calendar")][0], "The calendar and journal listing")
     if a.listing:
         return take_listing(a, rows)
 
@@ -1050,7 +1050,7 @@ def main():
     # lock when it finished. refusal.py names this script as the one that
     # deleted locks.
     refusal.check("The calendar drain")
-    GC.check_open(SOURCES[("H", "calendar")][0], "The calendar drain")
+    GC.begin(SOURCES[("H", "calendar")][0], "The calendar drain")
     with refusal.hold("the calendar drain") as held:
         return drain(rows, chambers, kinds, years, a, held)
 
