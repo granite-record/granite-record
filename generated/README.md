@@ -49,6 +49,22 @@ the run named beside it, never edited by hand.
   editions or writes nothing; `--measure` prints its agreement with the House
   call of the roll, with `past_roster.json`'s senators and, for 1999-2000, with
   `careers.json`.
+- `office_holders.json` -- who held the Governor's office, each Executive
+  Council district, the two United States Senate seats and the two
+  congressional districts, term by term, with party: 1989-2000 from the
+  Manuals (the State Government section's sitting officers, the general
+  election's summary, the delegation's page and the list of senators, read
+  side by side), 2017-2026 from the Secretary of State's results
+  (`collected/election_offices_<year>.json`) with `corrections/officials.json`
+  as the second source of the sitting holders, and the winners of 2026 as
+  pending rows. 2001-2016 are gaps, listed in the file with the editions that
+  would fill them. Every row keeps its sources with the words as printed; a
+  name or party the OCR leaves in doubt is empty with the reason; a change in
+  mid-term is dated only where a source dates it. Read by nothing yet.
+  Rewritten whole by a person's run,
+  `python3 -I src/parse/build_office_holders.py --apply`, which reads all six
+  editions and all six years of results or writes nothing; without `--apply`
+  it prints the table and its diff against the file.
 - `gr_ids.json` -- the register of Granite Record's own ids, `gr-` and a
   serial, made for a person the record names and the General Court gives no
   employee number. Kept apart from the General Court's numbers in every file
