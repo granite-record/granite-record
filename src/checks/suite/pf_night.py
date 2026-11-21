@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.16
+# GRANITE_VERSION: 2026-11-16.17
 """
 preflight's checks of the night, the week and what runs them (nightly.py, build_all.py, handoff, the gate).
 
@@ -22,7 +22,7 @@ from pathlib import Path
 
 import _paths
 
-from pf_core import (CHECKS, _SWITCHED, _Seal, _in_order, _in_suite, _parsed, _run, _sealed_run,
+from pf_core import (CHECKS, _SWITCHED, _THIS_RUN, _Seal, _in_order, _in_suite, _parsed, _run, _sealed_run,
                      _source, check, imp)
 from pf_fixture import (CHAIN_NEEDS, _built_stated, _fixture_site_shared, _fixture_site_whole)
 from pf_harness import (_app_js, _components_js, _node_file)
@@ -16034,6 +16034,51 @@ def _no_watch_left(NI):
     assert not after, (f"{len(after)} machine watches are still going after nightly.main() "
                        "returned: it no longer stops the one it starts (_watch_ends)")
     return "ok", "none was going before it, the week ran with its watch, and none is going after"
+
+
+# ---- the order shuffled (21 November 2026, the refactor's stage 1, step 7) ----
+#
+# `preflight.py --shuffle SEED` runs the checks in an order that seed shuffles
+# them into, so that a check whose answer leans on another having run first --
+# a fixture, a folder or a switch it assumes an earlier one made -- shows as a
+# difference from the ordered run. _in_order does the shuffling, as main()'s
+# one order, and _no_watch_left still finds itself last.
+
+@check("files", "preflight --shuffle SEED runs every check once, in an order the seed shuffles "
+       "and the same seed repeats, with those marked last still last")
+def _shuffle_keeps_every_check():
+    """_in_order under three seeds and none: each a permutation of CHECKS;
+    the order with no seed the ordered one; a seed's order the same when
+    asked twice and different from the ordered one and from another seed's;
+    the checks marked `last` the tail of every one, in the same order; and
+    main() takes the seed from its arguments into _THIS_RUN.shuffle before
+    the loop that runs the checks in _in_order's order."""
+    import inspect
+    saved = _THIS_RUN.shuffle
+    try:
+        _THIS_RUN.shuffle = None
+        plain = _in_order(CHECKS)
+        got = {}
+        for seed in (1, 2, 20261121):
+            _THIS_RUN.shuffle = seed
+            got[seed] = [_in_order(CHECKS), _in_order(CHECKS)]
+    finally:
+        _THIS_RUN.shuffle = saved
+    ids = sorted(map(id, CHECKS))
+    lasts = [c for c in plain if c.get("last")]
+    assert lasts and plain[-len(lasts):] == lasts, "the checks marked last are not the ordered run's tail"
+    for seed, (one, again) in got.items():
+        assert sorted(map(id, one)) == ids, f"seed {seed} drops or repeats a check"
+        assert one == again, f"seed {seed} gives a different order each time it is asked"
+        assert one != plain, f"seed {seed} leaves the checks in the ordered run's order"
+        assert one[-len(lasts):] == lasts, f"seed {seed} moves a check marked last off the end"
+    assert got[1][0] != got[2][0], "two seeds give the same order"
+    src = inspect.getsource(main)
+    at, loop = src.find("_THIS_RUN.shuffle = a.shuffle"), src.find("for c in _in_order(CHECKS)")
+    assert '"--shuffle"' in src and at != -1 and loop != -1 and at < loop, (
+        "main() does not take --shuffle's seed into _THIS_RUN.shuffle before it runs the checks")
+    return "ok", (f"{len(CHECKS)} checks, each once under three seeds, each seed's order its own "
+                  f"and repeatable, the {len(lasts)} marked last still last")
 
 
 @check("files", "every run ends on its ten slowest checks, and the run's record keeps every "

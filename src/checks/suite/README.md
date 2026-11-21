@@ -19,9 +19,10 @@ what is run, and holds every check; these are what it imports:
   its record and its slowest line; the map of what each check read and ran,
   which a run of every check of a kind writes to
   `logs/check-map-<kind>.json.gz` (`_MapRecorder`; `--no-map` leaves it
-  out, and `src/checks/map_replay.py` reads it); and the lists of the checks
-  the night runs after its build (`BUILT_CODE`, `NOT_ON_THE_NIGHT`,
-  `RECORD_CHECKS`, `REMINDERS`).
+  out, and `src/checks/map_replay.py` reads it); `--shuffle SEED`, which
+  runs the checks in an order the seed shuffles (`_in_order`); and the
+  lists of the checks the night runs after its build (`BUILT_CODE`,
+  `NOT_ON_THE_NIGHT`, `RECORD_CHECKS`, `REMINDERS`).
 
 Each uses only those above it in this list, and none imports `preflight`.
 The checks are here too, by the module each tests (`pf_<area>.py`, the

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.4
+# GRANITE_VERSION: 2026-11-16.5
 """
 The registry of preflight's checks, and what every module of the suite shares.
 
@@ -215,10 +215,18 @@ def check(group, name, needs=(), expect_fail=None, last=False):
 def _in_order(checks):
     """`checks` in the order main() runs them: as ORDER.json lists them, then
     any it does not list as they were defined, but those marked `last` after
-    all the rest (_run_order)."""
+    all the rest (_run_order). In a run told `--shuffle SEED` (_THIS_RUN.shuffle),
+    those not marked `last` in an order that seed shuffles them into, the same
+    every time it is asked, and those marked `last` after them as before."""
     rank = {n: i for i, n in enumerate(_run_order())}
     checks = sorted(checks, key=lambda c: rank.get(c["fn"].__name__, len(rank)))
-    return [c for c in checks if not c.get("last")] + [c for c in checks if c.get("last")]
+    first = [c for c in checks if not c.get("last")]
+    if _THIS_RUN.shuffle is not None:
+        # THE ORDER IS NOT A CHECK'S TO LEAN ON (the refactor's stage 1, step 7):
+        # two runs in two shuffled orders must answer as the ordered run does.
+        import random
+        random.Random(_THIS_RUN.shuffle).shuffle(first)
+    return first + [c for c in checks if c.get("last")]
 
 
 # THE RUN ORDER IS ORDER.json's WHILE THE CHECKS MOVE (the refactor's stage 1, step 5). A check
@@ -664,11 +672,14 @@ _OUTCOMES = {}
 class _ThisRun:
     """The run main() is making (above), and `map`, the recorder of what each
     check read and ran where the run keeps the map (pf_runner._MapRecorder),
-    None where it does not."""
+    None where it does not; and `shuffle`, the seed of a run told
+    `--shuffle SEED`, which _in_order shuffles the checks by, None in a run
+    that takes them in order."""
 
     def __init__(self):
         self.chosen = None
         self.map = None
+        self.shuffle = None
 
 
 _THIS_RUN = _ThisRun()
