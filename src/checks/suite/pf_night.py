@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.19
+# GRANITE_VERSION: 2026-11-16.20
 """
 preflight's checks of the night, the week and what runs them (nightly.py, build_all.py, handoff, the gate).
 
@@ -4307,6 +4307,240 @@ def _night_sources(NI):
                   "the kit's day, the record's own dates or last night's; the term's data against the "
                   "docket and the meetings, the list and the recordings each warn a day past the "
                   "measured limit and not at it, never on a night that did not fetch or holding one")
+
+
+def _sources_night(NI):
+    """A night's folder for the lines of its sources, laid out in the working
+    folder (a fresh temporary one, which the caller made and goes into): the
+    kit-down record of the night's files and the files, the docket changed
+    tonight and the rest as kit-down brought them, the study committees'
+    meetings with their entry times, the recordings' index, the livestream
+    state; and the verdict a fetching night leaves (`_night_sources`' own)."""
+    import hashlib
+    from datetime import datetime as dt_
+    kit = {}
+
+    def put(rel, body, day, *, changed=False):
+        p = Path(rel)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(body, encoding="utf-8")
+        data = (body + "an earlier copy") if changed else body
+        kit[rel] = [len(data.encode()), hashlib.sha256(data.encode()).hexdigest(),
+                    int(dt_.fromisoformat(day + "T12:00:00").timestamp() * 1e9)]
+    put("Docket.txt", "2026|0001|11/13/2026 10:00:00 AM|HB1|H|x|11/13/2026 10:00:00 AM\n",
+        "2026-11-10", changed=True)
+    put("LSRs.txt", "x\n", "2026-11-12")
+    for f in ("db/Legislation.psv", "db/LegislationText.psv", "db/CandH_Reports.psv",
+              "bill_status.json", "senate_reports.json", "testimony_db.json"):
+        put(f, "{}", "2026-10-01")
+    put("lsrs.json", "[]", "2026-11-14")
+    put("db/NH_RSA.psv", "x", "2026-07-01")
+    put("calendars/2026/HC041.txt", "x", "2026-11-07")
+    put("bill_text.json", "{}", "2026-09-22")
+    Path("archive/cloud").mkdir(parents=True, exist_ok=True)
+    Path(NI.KIT_DOWN).write_text(json.dumps({"files": kit}), encoding="utf-8")
+    Path(NI.STUDY_TABLE).write_text(
+        "|1|55|11/06/1991 11:00:00|RM101,LOB   (Org meeting)||\n"
+        "|3|1695|11/05/2026 09:00:00|LOB Room 101||11/05/2026 09:34:45\n", encoding="utf-8")
+    Path("collected/videos").mkdir(parents=True, exist_ok=True)
+    Path("collected/videos/videos_house_x.csv").write_text(
+        "video_id,title,published_at\na,b,2026-08-01T03:12:08Z\n", encoding="utf-8")
+    Path("videos_house_livestreams.csv").write_text(
+        "video_id,title,published_at\nc,d,2026-10-31T03:12:08Z\n", encoding="utf-8")
+    Path(NI.LIVE_STATE).write_text(json.dumps({"inbox_arrived": {"at": "2026-11-15T19:00:00Z"}}),
+                                   encoding="utf-8")
+    return {"tried": ["the export, try 1: installed"], "fetch": "installed", "files_from": "export",
+            "study_meetings": {"StatStudMeetings": "installed, 11,542 rows (was 11,542)",
+                               "StatStudDetails": "installed, 1,543 rows (was 1,543)"},
+            "term_data": {"Legislation": "installed, 2,234 rows (was 2,234)",
+                          "LegislationText": "installed, 6,825 rows (was 6,825)",
+                          "CandH_Reports": "not taken: the fetch did not complete (exit 1)",
+                          "senate_reports.json": "installed, 1,254 (was 1,254)",
+                          "testimony_db.json": "installed, 2,982 (was 2,982)",
+                          "bill_status.json": "installed, 4,230 (was 4,230)"},
+            "lsrs": "installed, 483 requests (was 483)",
+            "documents": "installed, 4,413 documents (was 4,413): nothing new",
+            "document_files": {"wanted": 3, "fetched": 2, "remain": 1, "said": "", "warn": "", "read": {}},
+            "captions": {"step": "tonight", "asked": {"captioned": 1, "from the inbox": 1}},
+            "built": True, "live_fingerprint": "abc", "live_commit": "c" * 40,
+            NI.KINDS_SERVED: {"fingerprint": "abc", "kinds": [], "day": "2026-11-15"}}
+
+
+# The night's twelve lines on _sources_night's night, as nightly.sources_record
+# said them before they were the declaration's output (16 November 2026, at
+# 2499caa9): the words may not move when the lines come from it.
+_SOURCE_LINES_THEN = (
+    "the General Court's daily export: the 14 files, whole; last new tonight",
+    "its database, for the day's files when the export fails: not needed tonight; last new not known",
+    "its database: the study committees' meetings: 11,542 meetings, 1,543 committees' details; last "
+    "new 5 November 2026 (11 days ago)",
+    "its database: the current term's bills, texts, reports, sign-ins and status fields: 5 of 6 "
+    "installed, 2,234 bills; last new 1 October 2026 (46 days ago); the installed copy stood in for "
+    "CandH_Reports",
+    "its database: the statutes: not asked tonight: taken on 1 to 3 January and 1 to 3 July, and by "
+    "the weekly job; last new 1 July 2026 (138 days ago)",
+    "its web pages: next session's bill requests: installed, 483 requests (was 483); last new 14 "
+    "November 2026 (2 days ago)",
+    "its web pages: the list of calendars and journals: installed, 4,413 documents (was 4,413): nothing "
+    "new; last new not known",
+    "its web pages: the calendars and journals themselves: 2 of the 3 not on this disk fetched, 1 left "
+    "for later nights; last new tonight",
+    "YouTube: the recordings' index: 1 captioned; last new 31 October 2026 (16 days ago)",
+    "the captions inbox, from the laptop through the bucket: 1 recording's captions; last new tonight",
+    "the laptop's share of the record, in the kit: came down in the kit as the laptop last sent it "
+    "(bill_text.json); last new 22 September 2026 (55 days ago)",
+    "graniterecord.org, read for the gate: read: it serves commit cccccccc; last new 15 November 2026 "
+    "(1 day ago)")
+
+# Each kind of sentence a take says, as the code says it (the fragment, which
+# must still be in nightly.py), and the outcome a program reads off it.
+_SOURCE_OUTCOMES = (
+    ("installed, 10 rows (was 10)", "installed, {rows:,} rows (was {was:,})", "installed"),
+    ("installed, no rows (was 4,000): 2027-2028 has none yet, and the copy it replaced held none of "
+     "it", 'TAKEN_EMPTY = "installed, no rows"', "installed"),
+    ("installed, 480 requests (was 483); 3 newly withdrawn", "newly withdrawn", "installed"),
+    ("not taken: nothing came back (exit 1)", "nothing came back (exit {rc})", "failed"),
+    ("not taken: ('08001', '[08001] [Microsoft][ODBC Driver 18 for SQL Server]Login timeout expired')",
+     'str(entry.get("error")', "failed"),
+    ("not taken: its columns are not the ones db/_columns.json reads it by",
+     "its columns are not the ones db/_columns.json reads it by", "kept"),
+    ("not taken: the file holds 10 lines and the query counted 12",
+     "the file holds {rows:,} lines and the query", "kept"),
+    ("not taken: 5 rows against 11,542 installed", "rows against {was:,} installed", "kept"),
+    ("not taken: 5 rows of 2025-2026 against 4,000 installed", "rows of {t} against", "kept"),
+    ("not taken: Legislation came back with no rows, and it is the record the others are filed "
+     "against", "came back with no rows, and it is the record", "kept"),
+    ("not taken: LegislationText and CandH_Reports were not, and the term's views go in together or "
+     "not at all", "views go in together or not at all", "kept"),
+    ("not taken: the views could not be put in place together", "could not be put in place together",
+     "failed"),
+    ("not taken: the fetch exited 1, no file", "not taken: the fetch exited {rc}", "failed"),
+    ("not taken: it came back empty", "not taken: it came back empty", "kept"),
+    ("not taken: 400 against 483 installed", "not taken: {n(got):,} against {was:,} installed", "kept"),
+    ("not taken: the fetch did not complete (exit 1); the earlier 483 kept",
+     "the fetch did not complete (exit {rc})", "failed"),
+    ("not taken: the fetch wrote no requests; none on file", "the fetch wrote no requests", "failed"),
+    ("not taken: it would newly withdraw 60 of the 483 standing requests; the earlier 483 kept",
+     "it would newly withdraw", "kept"),
+    ("not asked for: next session's bill requests were asked of the same address a moment before and "
+     "did not complete (exit 1), so nothing more is asked of it tonight; the earlier 4,413 kept",
+     "not asked for: {why}; {kept}", "not_asked"),
+    ("not taken: the General Court refused a request: it is recorded, and every fetch waits for a "
+     "person; the earlier 4,413 kept", "the General Court refused a request: it is recorded", "refused"),
+    ("not taken: the listing stopped: the page did not answer; the earlier 4,413 kept",
+     "the listing stopped: {said}", "failed"),
+    ("not taken: the fetch wrote no list; the earlier 4,413 kept", "the fetch wrote no list", "failed"),
+    ("not taken: what the fetch wrote could not be read; the earlier 4,413 kept",
+     "what the fetch wrote could not be read", "failed"),
+    ("not taken: the night's own step for it failed; the list installed stays",
+     "the night's own step for it failed", "failed"),
+    ("not taken: the House Calendar list for 2026 came back without 3 of the 40 documents it listed "
+     "when it was last read; the earlier 4,413 kept", "why = CA.judge(was, got, rec, last)", "kept"),
+    ("deferred: a fetch was running (the lock is fresh)", 'night.v["fetch"] = f"deferred: {why}"',
+     "deferred"),
+    ("refused", '{0: "installed", 2: "refused"}', "refused"))
+
+
+@check("workflows", "the night's lines of its sources are its declaration's output: in its order, "
+                    "under its names and limits, word for word as they were, each with its pieces, "
+                    "owner, cadence, outcome, rows and whether it changed", needs=("nightly", "sources"))
+def _night_sources_declared(NI, SRC):
+    """THE DECLARATION'S OUTPUT (nightly.sources_record; the refactor's stage 3,
+    step 2, 16 November 2026). The twelve lines merged that morning were the
+    night's own words in its own order; they are now written from the state's
+    declaration (src/sources/nh.json). Held here, on _sources_night's night:
+    SOURCE_NAMES and SOURCE_STILL are the declaration's; the twelve lines
+    are word for word what they were before (_SOURCE_LINES_THEN), and the
+    database standing in for the export says what it said; each line carries
+    the declaration's pieces, owner and cadence, and its outcome, rows and
+    rows before, and whether it changed tonight; every kind of sentence a
+    take says comes out as its outcome (_SOURCE_OUTCOMES, each still said in
+    nightly.py); a declaration whose lines are in another order, under
+    another name or with another limit gives the lines that way; and one
+    that gives a line the night does not say, or lacks one it says, is a
+    ValueError, which finish() logs without stopping the verdict."""
+    import copy
+    from datetime import date as d_
+    decl = SRC.declared()
+    assert NI.SOURCE_NAMES == SRC.names() and NI.SOURCE_STILL == SRC.still_own(), (
+        "nightly.SOURCE_NAMES and SOURCE_STILL are not the declaration's")
+    src = _source(_paths.locate("nightly.py"))
+    for said, fragment, want in _SOURCE_OUTCOMES:
+        assert fragment in src, f"nightly.py no longer says {fragment!r}: read what its take says now"
+        assert NI.source_outcome(said) == want, (said, NI.source_outcome(said), want)
+    for code, want in (("held", "held"), ("connect", "failed"), ("query", "failed"), ("short", "failed"),
+                       ("guard", "kept"), ("shrink", "kept"), ("error", "failed")):
+        assert code in NI.DB_WHY and NI.OUTCOME_DB_DAY.get(code, "failed") == want, (code, want)
+    assert set(NI.DB_WHY) == {"held", "connect", "query", "short", "guard", "shrink", "error"}, (
+        "the database fallback has a reason this check does not know the outcome of", sorted(NI.DB_WHY))
+    today = d_(2026, 11, 16)
+    here = Path(".").resolve()
+    tmp = Path(tempfile.mkdtemp(prefix="gr-declared-"))
+    try:
+        os.chdir(tmp)
+        Path("db").mkdir()
+        v = _sources_night(NI)
+        recs = NI.sources_record(v, today)
+        assert tuple(r["line"] for r in recs) == _SOURCE_LINES_THEN, (
+            "the lines are not word for word what they were: "
+            + "; ".join(f"{a!r} now {b!r}" for a, b in zip(_SOURCE_LINES_THEN, [r["line"] for r in recs])
+                        if a != b)[:600])
+        by = {r["source"]: r for r in recs}
+        for key, ln in ((ln["key"], ln) for ln in SRC.lines()):
+            pieces = SRC.line_pieces(key)
+            assert by[key]["pieces"] == ln["pieces"] and by[key]["owner"] == pieces[0]["owner"] and \
+                by[key]["cadence"] == pieces[0]["cadence"], (key, by[key])
+        got = {k: (r["outcome"], r["rows"], r["rows_before"], r["changed"]) for k, r in by.items()}
+        assert got == {"export": ("installed", None, None, True), "db_day": ("not_asked", None, None, False),
+                       "study": ("installed", 11542, 11542, False), "term": ("failed", 2234, 2234, False),
+                       "statutes": ("not_asked", None, None, False), "lsrs": ("installed", 483, 483, False),
+                       "documents": ("installed", 4413, 4413, False),
+                       "document_files": ("installed", None, None, True),
+                       "recordings": ("installed", None, None, False), "inbox": ("installed", None, None, True),
+                       "laptop": ("by_hand", None, None, False), "production": ("read", None, None, False)}, got
+        assert (by["statutes"]["owner"], by["statutes"]["cadence"], by["db_day"]["cadence"],
+                by["laptop"]["owner"]) == ("weekly", "weekly", "fallback", "laptop"), by
+        db = dict(v, fetch="empty: 13 of 14 files came back with no data in them", files_from="database",
+                  day_files={"source": "database", "why_code": ""}, db_nights=2)
+        got = {r["source"]: r for r in NI.sources_record(db, today)}
+        assert got["export"]["line"] == ("the General Court's daily export: empty: 13 of 14 files came back "
+                                         "with no data in them; last new tonight; the General Court's "
+                                         "database stood in") and \
+            got["db_day"]["line"] == ("its database, for the day's files when the export fails: stood in "
+                                      "for the export, night 2 in a row; last new tonight") and \
+            (got["export"]["outcome"], got["db_day"]["outcome"]) == ("failed", "installed"), (
+                got["export"], got["db_day"])
+        # The declaration's order, names and limits are the lines'.
+        other = copy.deepcopy(decl)
+        other["lines"].reverse()
+        other["lines"][0]["name"] = "graniterecord.org, read once"
+        for p in other["pieces"]:
+            if p["id"] == "gc_sql.study_meetings":
+                p["still"] = dict(p["still"], interim=5)
+        recs2 = NI.sources_record(v, today, decl=other)
+        assert [r["source"] for r in recs2] == [r["source"] for r in recs][::-1] and \
+            recs2[0]["line"].startswith("graniterecord.org, read once: read:") and \
+            [r for r in recs2 if r["source"] == "study"][0]["still"]["limit"] == 5, (
+                "the lines do not follow the declaration's order, names and limits")
+        for change, what in ((lambda d: d["lines"].append({"key": "elsewhere", "name": "x",
+                                                            "pieces": ["site.production"]}), "elsewhere"),
+                             (lambda d: d["lines"].pop(), "production")):
+            bad = copy.deepcopy(decl)
+            change(bad)
+            try:
+                NI.sources_record(v, today, decl=bad)
+            except ValueError as e:
+                assert what in str(e), e
+            else:
+                raise AssertionError(f"a declaration that differs from the night's lines by {what} was taken")
+    finally:
+        os.chdir(here)
+        shutil.rmtree(tmp, ignore_errors=True)
+    return "ok", (f"{len(recs)} lines in the declaration's order, under its names and limits, word for "
+                  "word as they were, the database standing in as well; each with its pieces, owner, "
+                  f"cadence, outcome, rows and whether it changed; {len(_SOURCE_OUTCOMES)} kinds of take "
+                  "sentence and 7 database reasons read as their outcomes; a declaration out of step "
+                  "with the night refused")
 
 
 @check("workflows", "after each deploy the night asks every Function once, by GET alone, judges each "
