@@ -455,6 +455,25 @@ longer than `STILL_DAYS` and it did not move at all, and none on a night that
 did not fetch; the rest are left to the warnings that already watch them.
 Each is of a kind the gate never holds a night for.
 
+**The sources, declared** (16 November 2026). Every piece of the record the
+night, the weekly job, the laptop and a person take is named once, in
+`src/sources/nh.json` -- one file a state, named by `state_settings.json`'s
+abbreviation and read by `src/lib/sources.py` -- with its host, its files as
+`cloud_kit.json` writes them, who takes it and how often, its judge rules as
+values (whole or each, what it is weighed by, the fall refused, seeded,
+judged by term), how long it may stand still and what the days count, and
+its shape; the kit's entries that no source gives are its things made, and
+the fetchers that take no piece its tools. `preflight`'s `_sources_declared`
+holds it to the code both ways: every kit entry declared on the same side of
+the kit; every script under `src/fetch/` taking a piece, making a thing or a
+tool; every take of `nightly.py` and the night's workflow -- each
+`take_views` and `take_json` read where it is called, with its shrink, its
+count and whether it is seeded -- one piece of the night's or the weekly's
+with those rules, and every such piece taken; the night's lines and their
+limits; and the files of `corrections/` and `review/`. The rules are still
+the code's: the declaration says them, and the check fails the day the two
+part.
+
 **The checks of the night's own build.** `preflight.py --code` runs beside the
 night (before it fetched or built, until 16 November 2026), never on a built
 site, so a check that reads a built site skips there, and

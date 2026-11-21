@@ -69,6 +69,12 @@ Shared by every stage:
   `db/NH_RSA.psv` where it is in the run's folder, and off its own copy where
   not; used by `pages/key_dates.py` and `parse/parse_sos_primary_results.py`,
   which dates a State Primary by it. Standard library only;
+- `sources`: the state's sources as its declaration names them --
+  `src/sources/nh.json`, named by `state_settings.json`'s abbreviation: every
+  piece the night, the weekly job, the laptop and a person take, with its
+  files, owner, cadence, judge rules, stillness limit and shape -- read and
+  its shape checked; preflight holds it to the code, and the night writes its
+  lines of its sources from it;
 - `gr_ids`: Granite Record's own ids, `gr-` and a serial, for a person the
   record names and the General Court gives no number, kept in their own field
   (`granite_id`) and never in `gc_employee_number`: the register's reader and
