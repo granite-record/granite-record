@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.953
+# GRANITE_VERSION: 2026-09-04.954
 """
 Run every check that needs no network, and report all of them at once.
 
@@ -78,7 +78,7 @@ import child
 # here, so that a check, and anything that reads this module, finds each as it
 # did. The checks are in the modules by area imported below, which register
 # them as they are imported, and those not moved yet are here; a run takes
-# them in ORDER.json's order.
+# them by area, module by module as each registers its checks.
 from pf_core import (CHECKS, _run, _SEAL_SITE, _PROXY_NAMES, _Seal, _sealed_run, check,
                      _in_order, _settle, _answer, imp, _suite_files, _in_suite,
                      _suite_namespaces, _Switches, _SWITCHED, _SOURCES, _SOURCE_TEXT, _source,

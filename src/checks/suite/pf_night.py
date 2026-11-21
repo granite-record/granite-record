@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.18
+# GRANITE_VERSION: 2026-11-16.19
 """
 preflight's checks of the night, the week and what runs them (nightly.py, build_all.py, handoff, the gate).
 
 Moved out of preflight.py as they stood, with the comments above each (the
-refactor's stage 1, step 5); a run takes them in ORDER.json's order. This module
+refactor's stage 1, step 5); a run takes them by area, module by module. This module
 uses pf_core, pf_fixture, pf_harness, pf_runner, pf_shared and itself, and
 another area's module only for a check of it that one of these reads.
 """
@@ -16092,6 +16092,53 @@ def _shuffle_keeps_every_check():
         "main() does not take --shuffle's seed into _THIS_RUN.shuffle before it runs the checks")
     return "ok", (f"{len(CHECKS)} checks, each once under three seeds, each seed's order its own "
                   f"and repeatable, the {len(lasts)} marked last still last")
+
+
+@check("files", "a run takes the checks by area: module by module as they register, each "
+       "module's in one stretch as it defines them, those marked last after all the rest, and no "
+       "list of names orders them")
+def _checks_run_by_area():
+    """THE RUN ORDER IS THE AREAS' (pf_core, above _settle). With no seed,
+    _in_order hands main() the checks not marked `last` exactly as they
+    registered, each module's in one stretch, every area preflight.py imports
+    among them (a module registers its checks when it is first imported, by
+    preflight.py or by an area that reads it); then those marked `last`, the published-copy
+    check among them (it holds every harness to how it came out on the source
+    in this run, so it runs after them) and _no_watch_left the very last; and
+    nothing in pf_core reads a file to order them (ORDER.json, which kept the
+    one file's order while the checks moved, is gone)."""
+    import ast
+    saved = _THIS_RUN.shuffle
+    try:
+        _THIS_RUN.shuffle = None
+        order = _in_order(CHECKS)
+    finally:
+        _THIS_RUN.shuffle = saved
+    first = [c for c in CHECKS if not c.get("last")]
+    assert order[:len(first)] == first, (
+        "_in_order does not hand main() the checks as they registered, by area: "
+        + ", ".join(c["fn"].__name__ for c, d in zip(order, first) if c is not d)[:200])
+    mods = [c["fn"].__module__ for c in first]
+    runs = [m for i, m in enumerate(mods) if i == 0 or mods[i - 1] != m]
+    assert len(runs) == len(set(runs)), (
+        "a module's checks do not run in one stretch: "
+        + ", ".join(sorted({m for m in runs if runs.count(m) > 1})))
+    imported = [n.names[0].name for n in ast.parse(_source("preflight.py")).body
+                if isinstance(n, ast.Import) and n.names[0].name.startswith("pf_")]
+    assert len(imported) >= 20 and set(imported) <= set(runs), (
+        "an area preflight.py imports runs no check in its stretch: "
+        + ", ".join(sorted(set(imported) - set(runs))))
+    tail = [c["fn"].__name__ for c in order[len(first):]]
+    assert "_published_scripts_run_the_same" in tail and tail[-1] == "_no_watch_left", (
+        f"the checks marked last run as {tail}: the published-copy check must be among them and "
+        "_no_watch_left the last")
+    import inspect
+    how = inspect.getsource(_in_order)
+    assert not any(w in how for w in ("ORDER.json", "_run_order", "_source(", "open(", "json.")) and not (
+            _paths.ROOT / "src" / "checks" / "suite" / "ORDER.json").exists(), (
+        "a list of names orders the checks again (ORDER.json, or a file _in_order reads)")
+    return "ok", (f"{len(first)} checks in {len(runs)} modules, each in one stretch as they "
+                  f"registered, then {len(tail)} marked last: {', '.join(tail)}")
 
 
 @check("files", "every run ends on its ten slowest checks, and the run's record keeps every "

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.32
+# GRANITE_VERSION: 2026-11-16.33
 """
 preflight's checks of the pages the builders write, the shell, exports, feeds and the built site read back.
 
 Moved out of preflight.py as they stood, with the comments above each (the
-refactor's stage 1, step 5); a run takes them in ORDER.json's order. This module
+refactor's stage 1, step 5); a run takes them by area, module by module. This module
 uses pf_core, pf_fixture, pf_harness, pf_runner, pf_shared and itself, and
 another area's module only for a check of it that one of these reads.
 """
@@ -17754,7 +17754,7 @@ def _sitemap_writers_merge(S):
 
 @check("frontend", "every node harness that runs a page's script gets from the published "
                    "copy, without its comments, what it gets from the source",
-       needs=("build_pages", "strip_js"))
+       needs=("build_pages", "strip_js"), last=True)
 def _published_scripts_run_the_same(BP, SJ):
     """The other half of _published_scripts_stripped: that the copy a reader
     is sent DOES what the source does (23 October 2026, when the scripts
