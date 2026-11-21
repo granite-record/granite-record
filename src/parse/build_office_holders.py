@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-21.1
+# GRANITE_VERSION: 2026-11-21.2
 """
 Who held the Governor's office, each Executive Council district, the two United States
 Senate seats and the two congressional districts, term by term, 1989 to 2026, with party,
@@ -96,7 +96,7 @@ import difflib
 import json
 import re
 
-import entities as EN
+import build_members_elect as BME
 import names as NM
 import state_settings as ST
 import terms as TM
@@ -104,7 +104,10 @@ import terms as TM
 OUT = Path("generated/office_holders.json")
 MANUALS = Path("data/manuals")
 RESULTS = Path("collected")
-OFFICIALS = Path("corrections/officials.json")
+# The owner's file of officials, read through its one reader on a day before every successor's,
+# so that a winner not yet in office is read as the file's "elect" and the run gives the same
+# rows whatever day it is (build_entities.py reads it so too). A source row cites it as this.
+OFFICIALS_CITED = "corrections/officials.json, through build_members_elect.read_officials"
 FORMAT = 1
 
 # year of the edition -> (its number, the term it is printed at the start of)
@@ -544,8 +547,7 @@ def manual_rows(editions):
                 day = summaries[at_ed]["day"]
                 row["sources"].append(source_of(at_ed, editions[at_ed][0], elected["line"], elected["printed"],
                                                 f"the {day[:4]} general election's summary: {how}"))
-                row.update(election=day, votes=elected["votes"],
-                           contest=EN.contest_id(day, "general", office, district or "statewide"))
+                row.update(election=day, votes=elected["votes"])
                 forms.append(("elected", elected["name"], elected["party_printed"]))
             # the delegation's page: the members sitting as the edition was printed
             if office in ("us-senate", "us-house"):
@@ -776,7 +778,7 @@ def agree_with_officials(rows, officials):
         key = ("us-senate" if r["office"] == "us-senate" else r["seat"], r["term"])
         for name, party, where, takes in says.get(key, []):
             if surname(name) == surname(r["name"]) and (party or "").upper() == (r["party"] or ""):
-                src = {"source": "corrections/officials.json (the owner's file)", "file": "corrections/officials.json",
+                src = {"source": "the owner's file of officials", "file": OFFICIALS_CITED,
                        "key": where, "printed": f"{name}, {party}",
                        "read": ("the sitting holder the owner's file names" if r["term"] != PENDING_TERM
                                 else "the winner the owner's file names, not yet in office")}
@@ -804,7 +806,7 @@ def disagreements(rows, officials):
                             "rows": [f"{r['seat']}: {r.get('name')}, {r.get('party')}" for r in have]})
     for r in rows:
         if r["term"] in (TM.key(LAST - 1), PENDING_TERM) and r.get("name") and not any(
-                s.get("file") == str(OFFICIALS.as_posix()) for s in r["sources"]):
+                s.get("file") == OFFICIALS_CITED for s in r["sources"]):
             out.append({"seat": r["seat"], "term": r["term"], "row": f"{r['name']}, {r.get('party')}",
                         "officials_json": "names no one of that surname and party here"})
     return out
@@ -909,7 +911,8 @@ def counts(doc):
     for r in rows:
         by_office[r["office"]] = by_office.get(r["office"], 0) + 1
         kinds = sorted({"manual" if s["file"].startswith("data/manuals") else
-                        "results" if s["file"].startswith("records/sources") else "officials.json"
+                        "results" if s["file"].startswith("records/sources") else
+                        "owner's file" if s["file"] == OFFICIALS_CITED else s["file"]
                         for s in r["sources"]})
         k = "+".join(kinds)
         by_source[k] = by_source.get(k, 0) + 1
@@ -966,9 +969,12 @@ def load_inputs(manuals=MANUALS):
         if not p.exists():
             raise SystemExit(f"{p} is not here; nothing is written from part of the results")
         results[y] = json.loads(p.read_text(encoding="utf-8"))
-    if not OFFICIALS.exists():
-        raise SystemExit(f"{OFFICIALS} is not here")
-    return editions, results, json.loads(OFFICIALS.read_text(encoding="utf-8"))
+    return editions, results, read_hand()
+
+
+def read_hand():
+    """The owner's file of officials, as its one reader gives it on a day before every successor's."""
+    return BME.read_officials(today=datetime.date.min)
 
 
 def dump(doc):

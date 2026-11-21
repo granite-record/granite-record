@@ -236,7 +236,6 @@
    ],
    "election": "1988-11-08",
    "votes": 267064,
-   "contest": "1988-11-08.general.governor.statewide",
    "basis": [
     "sitting",
     "elected"
@@ -275,7 +274,6 @@
    ],
    "election": "1990-11-06",
    "votes": 177773,
-   "contest": "1990-11-06.general.governor.statewide",
    "basis": [
     "sitting",
     "elected"
@@ -308,7 +306,6 @@
    ],
    "election": "1992-11-03",
    "votes": 289170,
-   "contest": "1992-11-03.general.governor.statewide",
    "basis": [
     "sitting",
     "elected"
@@ -343,7 +340,6 @@
    ],
    "election": "1994-11-08",
    "votes": 218134,
-   "contest": "1994-11-08.general.governor.statewide",
    "basis": [
     "sitting",
     "elected"
@@ -378,7 +374,6 @@
    ],
    "election": "1996-11-05",
    "votes": 284175,
-   "contest": "1996-11-05.general.governor.statewide",
    "basis": [
     "sitting",
     "elected"
@@ -413,7 +408,6 @@
    ],
    "election": "1998-11-03",
    "votes": 210769,
-   "contest": "1998-11-03.general.governor.statewide",
    "basis": [
     "sitting",
     "elected"
@@ -550,8 +544,8 @@
      "sha256": "1b0d993f679d54afed35c6c68428ce72d8d81b1d0c1ddd2fe80ec999da22295d"
     },
     {
-     "source": "corrections/officials.json (the owner's file)",
-     "file": "corrections/officials.json",
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
      "key": "governor",
      "printed": "Kelly Ayotte, R",
      "read": "the sitting holder the owner's file names"
@@ -583,8 +577,8 @@
      "sha256": "dec521871171704c4f653862ab43cdabb85e1104391b13c50aa82395250cfb50"
     },
     {
-     "source": "corrections/officials.json (the owner's file)",
-     "file": "corrections/officials.json",
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
      "key": "governor.reelected",
      "printed": "Kelly Ayotte, R",
      "read": "the winner the owner's file names, not yet in office"
@@ -619,7 +613,6 @@
    ],
    "election": "1988-11-08",
    "votes": 81139,
-   "contest": "1988-11-08.general.executive-council.1",
    "basis": [
     "sitting",
     "elected"
@@ -652,7 +645,6 @@
    ],
    "election": "1990-11-06",
    "votes": 39905,
-   "contest": "1990-11-06.general.executive-council.1",
    "basis": [
     "sitting",
     "elected"
@@ -684,7 +676,6 @@
    ],
    "election": "1992-11-03",
    "votes": 63538,
-   "contest": "1992-11-03.general.executive-council.1",
    "basis": [
     "sitting",
     "elected"
@@ -716,7 +707,6 @@
    ],
    "election": "1994-11-08",
    "votes": 47801,
-   "contest": "1994-11-08.general.executive-council.1",
    "basis": [
     "sitting",
     "elected"
@@ -748,7 +738,6 @@
    ],
    "election": "1996-11-05",
    "votes": 62927,
-   "contest": "1996-11-05.general.executive-council.1",
    "basis": [
     "sitting",
     "elected"
@@ -780,7 +769,6 @@
    ],
    "election": "1998-11-03",
    "votes": 44751,
-   "contest": "1998-11-03.general.executive-council.1",
    "basis": [
     "sitting",
     "elected"
@@ -914,8 +902,8 @@
      "sha256": "e1bda19901e005a716d9f146cd6666daee3ff3c8adb9eb630a1f93257d6e709e"
     },
     {
-     "source": "corrections/officials.json (the owner's file)",
-     "file": "corrections/officials.json",
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
      "key": "council.districts.1",
      "printed": "Joseph D. Kenney, R",
      "read": "the sitting holder the owner's file names"
@@ -947,8 +935,8 @@
      "sha256": "7b90b2511c504b418ce9abedaac034615c5aaf67d66b55fc4a17b77b177c2cff"
     },
     {
-     "source": "corrections/officials.json (the owner's file)",
-     "file": "corrections/officials.json",
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
      "key": "council.districts.1.elect",
      "printed": "Luz Bay, D",
      "read": "the winner the owner's file names, not yet in office, taking office on 2027-01-06 as the file says"
@@ -984,7 +972,6 @@
    ],
    "election": "1988-11-08",
    "votes": 49636,
-   "contest": "1988-11-08.general.executive-council.2",
    "basis": [
     "sitting",
     "elected"
@@ -1016,7 +1003,6 @@
    ],
    "election": "1990-11-06",
    "votes": 33435,
-   "contest": "1990-11-06.general.executive-council.2",
    "basis": [
     "sitting",
     "elected"
@@ -1048,7 +1034,6 @@
    ],
    "election": "1992-11-03",
    "votes": 46955,
-   "contest": "1992-11-03.general.executive-council.2",
    "basis": [
     "sitting",
     "elected"
@@ -1083,7 +1068,6 @@
    ],
    "election": "1994-11-08",
    "votes": 38669,
-   "contest": "1994-11-08.general.executive-council.2",
    "basis": [
     "sitting",
     "elected"
@@ -1115,7 +1099,6 @@
    ],
    "election": "1996-11-05",
    "votes": 47539,
-   "contest": "1996-11-05.general.executive-council.2",
    "basis": [
     "sitting",
     "elected"
@@ -1150,7 +1133,6 @@
    ],
    "election": "1998-11-03",
    "votes": 36474,
-   "contest": "1998-11-03.general.executive-council.2",
    "basis": [
     "sitting",
     "elected"
@@ -1287,8 +1269,8 @@
      "sha256": "e1bda19901e005a716d9f146cd6666daee3ff3c8adb9eb630a1f93257d6e709e"
     },
     {
-     "source": "corrections/officials.json (the owner's file)",
-     "file": "corrections/officials.json",
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
      "key": "council.districts.2",
      "printed": "Karen Liot Hill, D",
      "read": "the sitting holder the owner's file names"
@@ -1320,8 +1302,8 @@
      "sha256": "49dbae0a064a7caa96f2bf09d705887068be2fe5ce1242fcbe3d6714451a1772"
     },
     {
-     "source": "corrections/officials.json (the owner's file)",
-     "file": "corrections/officials.json",
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
      "key": "council.districts.2.reelected",
      "printed": "Karen Liot Hill, D",
      "read": "the winner the owner's file names, not yet in office"
@@ -1356,7 +1338,6 @@
    ],
    "election": "1988-11-08",
    "votes": 52019,
-   "contest": "1988-11-08.general.executive-council.3",
    "basis": [
     "sitting",
     "elected"
@@ -1388,7 +1369,6 @@
    ],
    "election": "1990-11-06",
    "votes": 35135,
-   "contest": "1990-11-06.general.executive-council.3",
    "basis": [
     "sitting",
     "elected"
@@ -1420,7 +1400,6 @@
    ],
    "election": "1992-11-03",
    "votes": 50367,
-   "contest": "1992-11-03.general.executive-council.3",
    "basis": [
     "sitting",
     "elected"
@@ -1452,7 +1431,6 @@
    ],
    "election": "1994-11-08",
    "votes": 37077,
-   "contest": "1994-11-08.general.executive-council.3",
    "basis": [
     "sitting",
     "elected"
@@ -1484,7 +1462,6 @@
    ],
    "election": "1996-11-05",
    "votes": 55593,
-   "contest": "1996-11-05.general.executive-council.3",
    "basis": [
     "sitting",
     "elected"
@@ -1516,7 +1493,6 @@
    ],
    "election": "1998-11-03",
    "votes": 38174,
-   "contest": "1998-11-03.general.executive-council.3",
    "basis": [
     "sitting",
     "elected"
@@ -1650,8 +1626,8 @@
      "sha256": "e1bda19901e005a716d9f146cd6666daee3ff3c8adb9eb630a1f93257d6e709e"
     },
     {
-     "source": "corrections/officials.json (the owner's file)",
-     "file": "corrections/officials.json",
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
      "key": "council.districts.3",
      "printed": "Janet Stevens, R",
      "read": "the sitting holder the owner's file names"
@@ -1683,8 +1659,8 @@
      "sha256": "7ae23cf7d789448be0db561d86d979e2efe1b5cdc4db05f6b3220cf1694c9d4c"
     },
     {
-     "source": "corrections/officials.json (the owner's file)",
-     "file": "corrections/officials.json",
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
      "key": "council.districts.3.elect",
      "printed": "Lisa Kennedy Sheldon, D",
      "read": "the winner the owner's file names, not yet in office, taking office on 2027-01-06 as the file says"
@@ -1723,7 +1699,6 @@
    ],
    "election": "1988-11-08",
    "votes": 43120,
-   "contest": "1988-11-08.general.executive-council.4",
    "basis": [
     "sitting",
     "elected"
@@ -1758,7 +1733,6 @@
    ],
    "election": "1990-11-06",
    "votes": 30471,
-   "contest": "1990-11-06.general.executive-council.4",
    "basis": [
     "sitting",
     "elected"
@@ -1793,7 +1767,6 @@
    ],
    "election": "1992-11-03",
    "votes": 46992,
-   "contest": "1992-11-03.general.executive-council.4",
    "basis": [
     "sitting",
     "elected"
@@ -1828,7 +1801,6 @@
    ],
    "election": "1994-11-08",
    "votes": 43480,
-   "contest": "1994-11-08.general.executive-council.4",
    "basis": [
     "sitting",
     "elected"
@@ -1860,7 +1832,6 @@
    ],
    "election": "1996-11-05",
    "votes": 43234,
-   "contest": "1996-11-05.general.executive-council.4",
    "basis": [
     "sitting",
     "elected"
@@ -1895,7 +1866,6 @@
    ],
    "election": "1998-11-03",
    "votes": 28461,
-   "contest": "1998-11-03.general.executive-council.4",
    "basis": [
     "sitting",
     "elected"
@@ -2032,8 +2002,8 @@
      "sha256": "e1bda19901e005a716d9f146cd6666daee3ff3c8adb9eb630a1f93257d6e709e"
     },
     {
-     "source": "corrections/officials.json (the owner's file)",
-     "file": "corrections/officials.json",
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
      "key": "council.districts.4",
      "printed": "John Stephen, R",
      "read": "the sitting holder the owner's file names"
@@ -2065,8 +2035,8 @@
      "sha256": "6c811315ebbba387dcfbf355a94af267aead201c097cc0574f5cc945de9b4cfa"
     },
     {
-     "source": "corrections/officials.json (the owner's file)",
-     "file": "corrections/officials.json",
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
      "key": "council.districts.4.elect",
      "printed": "Jim O'Connell, D",
      "read": "the winner the owner's file names, not yet in office, taking office on 2027-01-06 as the file says"
@@ -2102,7 +2072,6 @@
    ],
    "election": "1988-11-08",
    "votes": 49583,
-   "contest": "1988-11-08.general.executive-council.5",
    "basis": [
     "sitting",
     "elected"
@@ -2134,7 +2103,6 @@
    ],
    "election": "1990-11-06",
    "votes": 30300,
-   "contest": "1990-11-06.general.executive-council.5",
    "basis": [
     "sitting",
     "elected"
@@ -2166,7 +2134,6 @@
    ],
    "election": "1992-11-03",
    "votes": 54863,
-   "contest": "1992-11-03.general.executive-council.5",
    "basis": [
     "sitting",
     "elected"
@@ -2198,7 +2165,6 @@
    ],
    "election": "1994-11-08",
    "votes": 38076,
-   "contest": "1994-11-08.general.executive-council.5",
    "basis": [
     "sitting",
     "elected"
@@ -2230,7 +2196,6 @@
    ],
    "election": "1996-11-05",
    "votes": 79575,
-   "contest": "1996-11-05.general.executive-council.5",
    "basis": [
     "sitting",
     "elected"
@@ -2262,7 +2227,6 @@
    ],
    "election": "1998-11-03",
    "votes": 35342,
-   "contest": "1998-11-03.general.executive-council.5",
    "basis": [
     "sitting",
     "elected"
@@ -2396,8 +2360,8 @@
      "sha256": "e1bda19901e005a716d9f146cd6666daee3ff3c8adb9eb630a1f93257d6e709e"
     },
     {
-     "source": "corrections/officials.json (the owner's file)",
-     "file": "corrections/officials.json",
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
      "key": "council.districts.5",
      "printed": "David K. Wheeler, R",
      "read": "the sitting holder the owner's file names"
@@ -2432,8 +2396,8 @@
      "sha256": "74a0af65622f45d0fdb6cb041e4a597dc53594ade41847ae1305e72a97fbdfb9"
     },
     {
-     "source": "corrections/officials.json (the owner's file)",
-     "file": "corrections/officials.json",
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
      "key": "council.districts.5.elect",
      "printed": "Melanie Levesque, D",
      "read": "the winner the owner's file names, not yet in office, taking office on 2027-01-06 as the file says"
@@ -2542,7 +2506,6 @@
    ],
    "election": "1990-11-06",
    "votes": 189792,
-   "contest": "1990-11-06.general.us-senate.statewide",
    "basis": [
     "sitting",
     "elected"
@@ -2584,7 +2547,6 @@
    ],
    "election": "1990-11-06",
    "votes": 189792,
-   "contest": "1990-11-06.general.us-senate.statewide",
    "basis": [
     "sitting",
     "elected"
@@ -2619,7 +2581,6 @@
    ],
    "election": "1990-11-06",
    "votes": 189792,
-   "contest": "1990-11-06.general.us-senate.statewide",
    "basis": [
     "sitting",
     "elected"
@@ -2661,7 +2622,6 @@
    ],
    "election": "1996-11-05",
    "votes": 242304,
-   "contest": "1996-11-05.general.us-senate.statewide",
    "basis": [
     "sitting",
     "elected"
@@ -2703,7 +2663,6 @@
    ],
    "election": "1996-11-05",
    "votes": 242304,
-   "contest": "1996-11-05.general.us-senate.statewide",
    "basis": [
     "sitting",
     "elected"
@@ -2794,8 +2753,8 @@
      "sha256": "956464ab7e082099d9f525efaa1ffc5ec5b78274a20d7366b8c6cafeca6b6ae0"
     },
     {
-     "source": "corrections/officials.json (the owner's file)",
-     "file": "corrections/officials.json",
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
      "key": "us_senate.seats.0",
      "printed": "Jeanne Shaheen, D",
      "read": "the sitting holder the owner's file names"
@@ -2830,8 +2789,8 @@
      "sha256": "b66fbe33a8b2cc47b95a89d202b4659662f6760a52c10395b741b14416edd0db"
     },
     {
-     "source": "corrections/officials.json (the owner's file)",
-     "file": "corrections/officials.json",
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
      "key": "us_senate.seats.0.elect",
      "printed": "Chris Pappas, D",
      "read": "the winner the owner's file names, not yet in office, taking office on 2027-01-03 as the file says"
@@ -2953,7 +2912,6 @@
    ],
    "election": "1992-11-03",
    "votes": 249591,
-   "contest": "1992-11-03.general.us-senate.statewide",
    "basis": [
     "sitting",
     "elected"
@@ -2995,7 +2953,6 @@
    ],
    "election": "1992-11-03",
    "votes": 249591,
-   "contest": "1992-11-03.general.us-senate.statewide",
    "basis": [
     "sitting",
     "elected"
@@ -3037,7 +2994,6 @@
    ],
    "election": "1992-11-03",
    "votes": 249591,
-   "contest": "1992-11-03.general.us-senate.statewide",
    "basis": [
     "sitting",
     "elected"
@@ -3072,7 +3028,6 @@
    ],
    "election": "1998-11-03",
    "votes": 213477,
-   "contest": "1998-11-03.general.us-senate.statewide",
    "basis": [
     "sitting",
     "elected"
@@ -3221,8 +3176,8 @@
      "sha256": "c1bb3e06f1f41f927d9be5db6fd507602f2be61669d1f0debc43951fd1e2f9b4"
     },
     {
-     "source": "corrections/officials.json (the owner's file)",
-     "file": "corrections/officials.json",
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
      "key": "us_senate.seats.1",
      "printed": "Maggie Hassan, D",
      "read": "the sitting holder the owner's file names"
@@ -3262,7 +3217,6 @@
    ],
    "election": "1988-11-08",
    "votes": 131824,
-   "contest": "1988-11-08.general.us-house.1",
    "basis": [
     "sitting",
     "elected"
@@ -3297,7 +3251,6 @@
    ],
    "election": "1990-11-06",
    "votes": 81684,
-   "contest": "1990-11-06.general.us-house.1",
    "basis": [
     "sitting",
     "elected"
@@ -3332,7 +3285,6 @@
    ],
    "election": "1992-11-03",
    "votes": 135936,
-   "contest": "1992-11-03.general.us-house.1",
    "basis": [
     "sitting",
     "elected"
@@ -3370,7 +3322,6 @@
    ],
    "election": "1994-11-08",
    "votes": 97017,
-   "contest": "1994-11-08.general.us-house.1",
    "basis": [
     "sitting",
     "elected"
@@ -3405,7 +3356,6 @@
    ],
    "election": "1996-11-05",
    "votes": 123939,
-   "contest": "1996-11-05.general.us-house.1",
    "basis": [
     "sitting",
     "elected"
@@ -3440,7 +3390,6 @@
    ],
    "election": "1998-11-03",
    "votes": 104430,
-   "contest": "1998-11-03.general.us-house.1",
    "basis": [
     "sitting",
     "elected"
@@ -3551,8 +3500,8 @@
      "sha256": "c64241138e9e81a2cc851a786e19acba3cf261543b035bd4fcaba6706e456d26"
     },
     {
-     "source": "corrections/officials.json (the owner's file)",
-     "file": "corrections/officials.json",
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
      "key": "us_house.districts.1",
      "printed": "Chris Pappas, D",
      "read": "the sitting holder the owner's file names"
@@ -3584,8 +3533,8 @@
      "sha256": "74dbf70287e57587605a89a572e920d54e91778eb9670d1c74e78362c990d422"
     },
     {
-     "source": "corrections/officials.json (the owner's file)",
-     "file": "corrections/officials.json",
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
      "key": "us_house.districts.1.elect",
      "printed": "Stefany Shaheen, D",
      "read": "the winner the owner's file names, not yet in office, taking office on 2027-01-03 as the file says"
@@ -3621,7 +3570,6 @@
    ],
    "election": "1988-11-08",
    "votes": 119742,
-   "contest": "1988-11-08.general.us-house.2",
    "basis": [
     "sitting",
     "elected"
@@ -3656,7 +3604,6 @@
    ],
    "election": "1990-11-06",
    "votes": 74866,
-   "contest": "1990-11-06.general.us-house.2",
    "basis": [
     "sitting",
     "elected"
@@ -3691,7 +3638,6 @@
    ],
    "election": "1992-11-03",
    "votes": 157328,
-   "contest": "1992-11-03.general.us-house.2",
    "basis": [
     "sitting",
     "elected"
@@ -3726,7 +3672,6 @@
    ],
    "election": "1994-11-08",
    "votes": 83121,
-   "contest": "1994-11-08.general.us-house.2",
    "basis": [
     "sitting",
     "elected"
@@ -3761,7 +3706,6 @@
    ],
    "election": "1996-11-05",
    "votes": 123001,
-   "contest": "1996-11-05.general.us-house.2",
    "basis": [
     "sitting",
     "elected"
@@ -3796,7 +3740,6 @@
    ],
    "election": "1998-11-03",
    "votes": 85740,
-   "contest": "1998-11-03.general.us-house.2",
    "basis": [
     "sitting",
     "elected"
@@ -3933,8 +3876,8 @@
      "sha256": "e74e500ac54fa623c0464b596668d15cbd26fdaacb22a805bd0d7b6b6d2fe275"
     },
     {
-     "source": "corrections/officials.json (the owner's file)",
-     "file": "corrections/officials.json",
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
      "key": "us_house.districts.2",
      "printed": "Maggie Goodlander, D",
      "read": "the sitting holder the owner's file names"
@@ -3966,8 +3909,8 @@
      "sha256": "3ead6ffb50228fa6479fe573aecd80a67593fad568dd3eb89418c4099cdefbf2"
     },
     {
-     "source": "corrections/officials.json (the owner's file)",
-     "file": "corrections/officials.json",
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
      "key": "us_house.districts.2.reelected",
      "printed": "Maggie Goodlander, D",
      "read": "the winner the owner's file names, not yet in office"
@@ -4387,7 +4330,7 @@
   },
   "by_source": {
    "manual": 61,
-   "officials.json+results": 19,
+   "owner's file+results": 19,
    "results": 37
   },
   "gap_terms": 83

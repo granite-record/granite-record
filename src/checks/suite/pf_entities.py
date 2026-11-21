@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.33
+# GRANITE_VERSION: 2026-11-16.34
 """
 preflight's checks of the model of people, offices, terms, districts and elections
 (src/lib/entities.py, written by src/parse/build_entities.py into data/entities/).
@@ -2604,7 +2604,7 @@ def _office_holder_faults(B, doc, officials, results):
         bad.append("the owner's file and the rows disagree: " + json.dumps(dis or doc["disagreements"])[:300])
     for r in rows:
         if r["term"] in (B.TM.key(B.LAST - 1), B.PENDING_TERM) and r.get("name") and not any(
-                s.get("file") == "corrections/officials.json" for s in r["sources"]):
+                s.get("file") == B.OFFICIALS_CITED for s in r["sources"]):
             bad.append(f"{r['seat']} {r['term']}: {r['name']} has no corrections/officials.json source")
     if doc["gaps"] != B.gaps(rows, absent) or doc["counts"] != B.counts(doc):
         bad.append("the gaps or the counts are not the rows' own")
@@ -2736,7 +2736,7 @@ def _office_holders_file(B):
     if not p.exists():
         return "skip", "no generated/office_holders.json here (python3 -I src/parse/build_office_holders.py --apply)"
     doc = json.loads(p.read_text(encoding="utf-8"))
-    officials = json.loads(Path("corrections/officials.json").read_text(encoding="utf-8"))
+    officials = B.read_hand()
     results = {y: json.loads((Path("collected") / f"election_offices_{y}.json").read_text(encoding="utf-8"))
                for y in B.RESULT_YEARS}
     bad = _office_holder_faults(B, doc, officials, results)
