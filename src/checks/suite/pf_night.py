@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.20
+# GRANITE_VERSION: 2026-11-16.21
 """
 preflight's checks of the night, the week and what runs them (nightly.py, build_all.py, handoff, the gate).
 
@@ -4541,6 +4541,216 @@ def _night_sources_declared(NI, SRC):
                   f"cadence, outcome, rows and whether it changed; {len(_SOURCE_OUTCOMES)} kinds of take "
                   "sentence and 7 database reasons read as their outcomes; a declaration out of step "
                   "with the night refused")
+
+
+@check("workflows", "what the night does not ask -- the weekly's pieces, the laptop's and a person's -- "
+                    "has a line each, dated by the declaration's reader of it, with its age against its "
+                    "limit where it has one, warning past it and never holding a night",
+       needs=("nightly", "sources", "cloud"))
+def _night_sources_not_asked(NI, SRC, CL):
+    """WHAT THE NIGHT DOES NOT ASK (nightly.sources_not_asked; the refactor's
+    stage 3, step 3, 16 November 2026). The weekly of 16 November stopped at
+    its preflight and took nothing, and no night said so: the night's lines
+    spoke only of what it asks. Held here, on a fixture night: a line for
+    every piece the declaration says the night does not ask, in its order,
+    and none for the night's own or the laptop's alone; each dated by its
+    reader -- the kit's day, the file's own date (a key, a path into it, the
+    newest of a field, a CSV column or a field over JSON lines), its last
+    commit -- and every piece the kit does not carry dated by something
+    else than the kit; the weekly's pieces taken on the day of the weekly's
+    verdict that installed them, else as last night's lines said, never by
+    the kit's day (which records a change), warning a day past twice the
+    cadence and not at it, and where no take is on record, on two weeklies
+    running that did not take it and not on one; the laptop's share against
+    the docket's newest line, a day past its limit and not at it, and not at
+    all on a night the share's own warning stands; nothing standing still
+    on a night that did not fetch; each warning of a kind the gate never
+    holds a night for, in the night's warnings and its standing ones; and
+    finish() writing the lines to the verdict and the log, and the run's
+    page those with a limit and a count of the rest."""
+    import contextlib
+    import hashlib
+    import io
+    import types
+    from datetime import date as d_, datetime as dt_
+    today = d_(2026, 11, 16)
+    decl = SRC.declared()
+    kit = json.loads(_source("cloud_kit.json"))
+    carried = {x for e in kit["kit"] for x in e.get("paths", []) + e.get("globs", [])}
+    for p in SRC.not_asked():
+        if not any(x in carried for x in SRC.files(p)[0] + SRC.files(p)[1]):
+            assert SRC.dated_by(p)["by"] != "kit", (
+                f"{p['id']} is not in the kit, and its last change would be read off the kit's record")
+    assert not [p for p in SRC.not_asked() if p["owner"] == "night" or p.get("laptop_only")]
+    here = Path(".").resolve()
+    tmp = Path(tempfile.mkdtemp(prefix="gr-not-asked-"))
+    saved = {k: os.environ.get(k) for k in ("GITHUB_ACTIONS", "GITHUB_STEP_SUMMARY", "GITHUB_OUTPUT")}
+    quiet, log = NI.QUIET, NI.LOG
+    try:
+        os.chdir(tmp)
+        for k in saved:
+            os.environ.pop(k, None)
+        Path("db").mkdir()
+        night = _sources_night(NI)
+        record = {}
+
+        def kitted(rel, day):
+            p = Path(rel)
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text("x", encoding="utf-8")
+            record[rel] = [1, hashlib.sha256(b"x").hexdigest(),
+                           int(dt_.fromisoformat(day + "T12:00:00").timestamp() * 1e9)]
+
+        def write_kit():
+            Path(NI.KIT_DOWN).parent.mkdir(parents=True, exist_ok=True)
+            Path(NI.KIT_DOWN).write_text(json.dumps({"files": record}), encoding="utf-8")
+        # The share: 34, 43, 42 and 39 days behind the docket's newest line (13 November).
+        for rel, day in (("bill_text.json", "2026-10-10"), ("calendars.json", "2026-10-01"),
+                         ("journals.json", "2026-10-02"), ("schedule_pages/_events.json", "2026-10-05"),
+                         ("data/committee_members.json", "2026-10-05"), ("former_members.json", "2026-09-07"),
+                         ("committees.json", "2026-09-30"), ("db/StatStudMembers.psv", "2026-11-06"),
+                         ("db/vStatStudTemp.psv", "2026-11-06"), ("db/NH_RSA.psv", "2026-10-26"),
+                         ("db/_manifest.json", "2026-11-15"), ("legislation/2024/HB0001.html", "2026-09-20")):
+            kitted(rel, day)
+        write_kit()
+        Path(NI.DOCKET).write_text("2026|0001|11/13/2026 10:00:00 AM|HB1|H|x|11/13/2026 10:00:00 AM\n",
+                                   encoding="utf-8")
+        for rel, body in (("corrections/officials.json", {"_checked": "2026-11-10"}),
+                          ("collected/county_officials.json", {"_read_on": "2024-12-05"}),
+                          ("collected/town_clerks.json", {"Acworth": {"read_on": "2026-09-20"},
+                                                          "Albany": {"read_on": "2026-09-19"}}),
+                          ("collected/constitution.json", {"_source": {"read": ["2026-09-01", "2026-10-17"]}})):
+            Path(rel).parent.mkdir(parents=True, exist_ok=True)
+            Path(rel).write_text(json.dumps(body), encoding="utf-8")
+        Path("review").mkdir()
+        Path("review/ground_truth.csv").write_text("video_id,marked_on\na,2026-09-05\nb,2026-08-01\n",
+                                                   encoding="utf-8")
+        Path("review/checked.jsonl").write_text('{"at": "2026-09-12T17:43:53"}\n{"at": "2026-09-01T10:00:00"}\n',
+                                                encoding="utf-8")
+
+        def weekly(day, results):
+            Path(NI.WEEKLY_VERDICT).write_text(json.dumps({"kind": "weekly", "day": day, "results": results}),
+                                               encoding="utf-8")
+        took = {"committee_members": "installed, 412 (was 412)", "former_members": "not taken: the fetch exited 1",
+                "study StatStudMembers": "installed, 10 rows (was 10)", "study vStatStudTemp": "installed, 5 rows (was 5)",
+                "statutes NH_RSA": "installed, 30 rows (was 30)", "committees": "installed, 40 (was 40)"}
+        weekly("2026-11-15", took)
+
+        def lines(**kw):
+            return {r["source"]: r for r in NI.sources_not_asked({}, today, changed=lambda paths: d_(2026, 11, 13),
+                                                                 **kw)}
+        prev = [{"source": "gc_sql.former_members", "taken": "2026-11-01"}]
+        got = lines(prev=prev)
+        assert list(got) == [p["id"] for p in SRC.not_asked()], list(got)
+        # Each dated by its reader.
+        for pid, want in (("gc_web.bill_text", "2026-10-10"), ("gc_web.legislation", "2026-09-20"),
+                          ("person.officials", "2026-11-10"), ("sos.county", "2024-12-05"),
+                          ("sos.clerks", "2026-09-20"), ("state_web.constitution", "2026-10-17"),
+                          ("person.ground_truth", "2026-09-05"), ("person.bench", "2026-09-12"),
+                          ("person.corrections", "2026-11-13"), ("gc_sql.dump", None)):
+            assert got[pid]["new"] == want, (pid, got[pid]["new"], want)
+        # The weekly: taken by its verdict, else as carried; a day past twice the cadence warns.
+        cm, fm = got["gc_sql.committee_members"], got["gc_sql.former_members"]
+        assert (cm["taken"], cm["outcome"], cm["warns"], cm["still"]["days"]) == ("2026-11-15", "installed", False, 1), cm
+        assert (fm["taken"], fm["outcome"], fm["warns"], fm["still"]["days"], fm["missed"]) == (
+            "2026-11-01", "failed", True, 15, ["2026-11-15"]), fm
+        assert fm["line"] == ("the weekly job: the members who have left (former_members.json): taken 1 November "
+                              "2026 (15 days ago), past its 14 days; not by the weekly of 15 November 2026; last "
+                              "new 7 September 2026 (70 days ago)"), fm["line"]
+        at_limit = lines(prev=[{"source": "gc_sql.former_members", "taken": "2026-11-02"}])["gc_sql.former_members"]
+        assert (at_limit["still"]["days"], at_limit["warns"]) == (14, False), at_limit
+        # No take on record: never the kit's day; two weeklies running that did not take it warn, one does not.
+        weekly("2026-11-15", {})
+        one = lines()
+        assert all(one[p]["taken"] is None and not one[p]["warns"] and one[p]["outcome"] == "not_asked"
+                   for p in ("gc_sql.committee_members", "gc_web.committees")), one["gc_sql.committee_members"]
+        two = lines(prev=[{"source": "gc_web.committees", "missed": ["2026-11-08"]}])["gc_web.committees"]
+        assert two["warns"] and two["missed"] == ["2026-11-08", "2026-11-15"] and "still" not in two, two
+        assert "not by the weeklies of 8 November 2026 and 15 November 2026" in two["line"], two["line"]
+        weekly("2026-11-15", took)
+        # The share, against the docket's newest line: a day past the limit warns, at it does not.
+        share = {p: got[p] for p in SRC.line("laptop")["pieces"]}
+        assert {p: (r["still"]["days"], r["warns"]) for p, r in share.items()} == {
+            "gc_web.bill_text": (34, False), "gc_web.calendar_links": (43, True),
+            "gc_web.journal_links": (42, False), "gc_web.schedule": (39, False)}, share
+        assert share["gc_web.calendar_links"]["line"] == (
+            "the laptop: the links to the calendars (calendars.json): in the kit as the laptop last sent it; "
+            "last new 1 October 2026 (46 days ago); 43 days behind the docket's newest line, past its 42"), \
+            share["gc_web.calendar_links"]["line"]
+        assert got["person.officials"]["line"] == (
+            "by hand: the offices filled by hand from official sources (corrections/officials.json): in the "
+            "repository; last new 10 November 2026 (6 days ago)") and "still" not in got["person.officials"], \
+            got["person.officials"]
+        warned = NI.not_asked_warned(list(got.values()))
+        assert [k for k, _s in warned] == [NI.KIND_SOURCE_STILL + "gc_sql.former_members",
+                                           NI.KIND_SOURCE_STILL + "gc_web.calendar_links"], warned
+        assert NI.warning_reasons(warned, [], ()) == [] and all(k.startswith(NI.KIND_HEALTH) for k, _s in warned), (
+            "a piece the night does not ask, standing still, would hold the night")
+        assert "fetch_committee_reports.py on the laptop refreshes it" in warned[1][1] and \
+            "has not been taken by the weekly job since 1 November 2026: 15 days" in warned[0][1], warned
+        # When the share's own warning stands, it speaks for every file of it.
+        for rel in ("bill_text.json", "calendars.json", "journals.json", "schedule_pages/_events.json"):
+            kitted(rel, "2026-09-01")
+        write_kit()
+        assert NI.laptop_share_behind(today) and not any(
+            r["warns"] for p, r in lines(prev=prev).items() if p in share), "the share warned twice"
+        # Nothing stands still on a night that did not fetch.
+        assert not any(r["warns"] or r.get("still") for r in lines(prev=prev, fetched=False).values()), (
+            "a night that did not fetch was told that a piece it does not ask stood still")
+        # The weekly's verdict missing: not asked, and nothing taken.
+        Path(NI.WEEKLY_VERDICT).unlink()
+        gone = lines()["gc_web.committees"]
+        assert (gone["outcome"], gone["taken"], gone["warns"]) == ("not_asked", None, False), gone
+        weekly("2026-11-15", took)
+        for rel, day in (("bill_text.json", "2026-10-10"), ("calendars.json", "2026-10-01"),
+                         ("journals.json", "2026-10-02"), ("schedule_pages/_events.json", "2026-10-05")):
+            kitted(rel, day)
+        write_kit()
+        # In the night's warnings and its standing ones; and finish() writes the verdict, the log, the page.
+        v = {"started": "2026-11-16T03:20:00", "sources_not_asked": list(got.values())}
+        mine = dict(NI.Night.warned(types.SimpleNamespace(v=v)))
+        assert all(mine.get(k) == s for k, s in warned) and all(s in NI.warns_of(v) for _k, s in warned), (
+            "a piece the night does not ask, standing still, is not among the night's warnings")
+        Path("summary.md").write_text("", encoding="utf-8")
+        os.environ["GITHUB_STEP_SUMMARY"] = str(Path("summary.md").resolve())
+        n = NI.Night.__new__(NI.Night)
+        n.a = types.SimpleNamespace(no_fetch=False, dry_run=True, new_term=False)
+        n.day, n.path, n.review_why, n.prev_sources, n.prev_not_asked = "2026-11-16", NI.DRY_VERDICT, [], None, prev
+        n.v = night | {"preflight": "passed", "started": "2026-11-16T03:20:00", "built": False}
+        NI.LOG = []
+        real = NI.commit_day
+        NI.commit_day = lambda paths: d_(2026, 11, 13)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                n.finish(0)
+        finally:
+            NI.commit_day = real
+        page = Path("summary.md").read_text(encoding="utf-8")
+        kept = json.loads(Path(NI.DRY_VERDICT).read_text(encoding="utf-8"))
+        recs = kept.get("sources_not_asked") or []
+        limited = [r for r in recs if r.get("limited")]
+        assert [r["source"] for r in recs] == [p["id"] for p in SRC.not_asked()] and \
+            all(r["line"] in "\n".join(NI.LOG) for r in recs), "the lines are not in the verdict and the log"
+        assert "- what the night does not ask, one line each:" in page and \
+            all(f"  - {r['line']}" in page for r in limited) and \
+            f"  - and {len(recs) - len(limited)} more, with no limit yet" in page and \
+            not any(f"  - {r['line']}" in page for r in recs if not r.get("limited")), (
+                "the run's page does not give the lines with a limit and count the rest")
+        assert len(limited) == 9 and kept.get("warnings") and \
+            any(NI.KIND_SOURCE_STILL + "gc_web.calendar_links" == k for k in kept.get("warning_kinds") or []), (
+                len(limited), kept.get("warning_kinds"))
+    finally:
+        NI.QUIET, NI.LOG = quiet, log
+        os.chdir(here)
+        shutil.rmtree(tmp, ignore_errors=True)
+        for k, val in saved.items():
+            os.environ.pop(k, None) if val is None else os.environ.__setitem__(k, val)
+    return "ok", (f"{len(SRC.not_asked())} pieces the night does not ask, a line each in the declaration's "
+                  "order, dated by their readers (the kit, their own dates, their last commit); the weekly's "
+                  "by its verdict's takes, never the kit's day, warning a day past 14 and on two weeklies "
+                  "missed; the share against the docket a day past its limit, and not where its own warning "
+                  "stands; never on a night that did not fetch or holding one; in the verdict, the log, and "
+                  "on the page the 9 with a limit")
 
 
 @check("workflows", "after each deploy the night asks every Function once, by GET alone, judges each "

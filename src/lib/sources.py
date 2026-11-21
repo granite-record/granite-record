@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.1
+# GRANITE_VERSION: 2026-11-16.2
 """
 The state's sources, as its declaration names them: src/sources/<state>.json.
 
@@ -11,6 +11,8 @@ The state's sources, as its declaration names them: src/sources/<state>.json.
     SRC.piece("gc_sql.term_views")  # one piece
     SRC.pieces(owner="weekly")      # the pieces one taker takes
     SRC.files(piece)                # (paths, globs)
+    SRC.not_asked()                 # the pieces the night does not ask
+    SRC.last_changed(piece, kit)    # when one last changed, by its declared reader
 
 WHY A DECLARATION (the refactor's stage 3, step 1, 16 November 2026). What the
 night, the weekly job, the laptop and a person take was written in a dozen
@@ -29,8 +31,11 @@ take is the one their code takes, with today's judge rules, and its lines are
 the night's. nightly.sources_record writes the night's lines from it.
 
 problems() says what is wrong with a declaration's shape, and declared()
-refuses one that has anything wrong with it. Nothing here asks the network,
-writes anything, or reads anything but the declaration.
+refuses one that has anything wrong with it. not_asked() names the pieces
+the night does not ask, and last_changed() reads when one last changed, by
+the reader the declaration gives it (nightly.sources_not_asked, the stage's
+step 3). Nothing here asks the network or writes anything; it reads the
+declaration, and for last_changed() the piece's own file.
 """
 import json
 
@@ -284,3 +289,100 @@ def still_own(d=None):
 def files(p):
     """(paths, globs) a piece or a thing made names."""
     return list(p.get("paths") or []), list(p.get("globs") or [])
+
+
+def not_asked(d=None):
+    """The pieces the night does not ask -- the weekly's, the laptop's and a
+    person's -- but those whose files stay on the laptop, which no night can
+    see: each gets a line of its own (nightly.sources_not_asked)."""
+    return [p for p in pieces(d) if p["owner"] != "night" and not p.get("laptop_only")]
+
+
+def dated_by(p):
+    """How piece `p`'s last change is read: its "dated", else the kit's day."""
+    return p.get("dated") or {"by": "kit"}
+
+
+def _glob_rx(pat):
+    """A glob over /-paths as cloud_kit.json writes them: * and ? within a
+    folder, ** across any number of them (cloud.glob_re's rule)."""
+    import re
+    out, i = ["^"], 0
+    while i < len(pat):
+        if pat.startswith("**/", i):
+            out.append("(?:[^/]*/)*")
+            i += 3
+        elif pat.startswith("**", i):
+            out.append(".*")
+            i += 2
+        else:
+            out.append("[^/]*" if pat[i] == "*" else "[^/]" if pat[i] == "?" else re.escape(pat[i]))
+            i += 1
+    return re.compile("".join(out) + "$")
+
+
+def _day(s):
+    """The date a value names, as "YYYY-MM-DD" or the start of an ISO time; None for anything else."""
+    from datetime import date
+    s = str(s or "")[:10]
+    try:
+        return date.fromisoformat(s) if len(s) == 10 else None
+    except ValueError:
+        return None
+
+
+def _newest(days):
+    days = [x for x in days if x is not None]
+    return max(days) if days else None
+
+
+def last_changed(p, kit_files=None, commit_day=None, root="."):
+    """The day piece `p` last changed, a date, by its reader (dated_by): the
+    newest day kit-down's record (`kit_files`, {path: [size, sha256,
+    mtime_ns]}) gives one of its files; a date in its file, read under
+    `root` -- a top-level key, a path of keys and indexes, the newest of a
+    field over its records, of a CSV column, or of a field over JSON lines;
+    or the day of the last commit that changed it, from `commit_day`, a
+    callable the caller gives (paths and globs -> a date or None). None
+    where it cannot be told: no record, no file, no such date."""
+    import csv
+    from datetime import datetime
+    from pathlib import Path
+    how = dated_by(p)
+    paths, globs = files(p)
+    if how["by"] == "kit":
+        if not isinstance(kit_files, dict):
+            return None
+        rxs = [(g.split("*")[0].split("?")[0], _glob_rx(g)) for g in globs]
+        ns = [e[2] for rel, e in kit_files.items()
+              if (rel in paths or any(rel.startswith(pre) and rx.match(rel) for pre, rx in rxs))
+              and isinstance(e, list) and len(e) >= 3 and isinstance(e[2], int) and e[2] > 0]
+        return datetime.fromtimestamp(max(ns) / 1e9).date() if ns else None
+    if how["by"] == "commit":
+        return commit_day(paths + globs) if callable(commit_day) else None
+    f = Path(root) / paths[0] if paths else None
+    try:
+        if how["by"] == "column":
+            with open(f, encoding="utf-8", newline="") as fh:
+                return _newest(_day(r.get(how["column"])) for r in csv.DictReader(fh))
+        text = f.read_text(encoding="utf-8")
+    except (OSError, TypeError, ValueError):
+        return None
+    try:
+        if how["by"] == "lines":
+            return _newest(_day((json.loads(ln) or {}).get(how["field"])) for ln in text.splitlines()
+                           if ln.strip().startswith("{"))
+        d = json.loads(text)
+    except (ValueError, AttributeError):
+        return None
+    if how["by"] == "key":
+        return _day(d.get(how["key"])) if isinstance(d, dict) else None
+    if how["by"] == "path":
+        for k in how["path"]:
+            try:
+                d = d[k]
+            except (KeyError, IndexError, TypeError):
+                return None
+        return _day(d)
+    rows = d.values() if isinstance(d, dict) else d if isinstance(d, list) else []
+    return _newest(_day(r.get(how["field"])) for r in rows if isinstance(r, dict))

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.107
+# GRANITE_VERSION: 2026-09-04.108
 """
 The nightly run. Fetch the day's bulk files, rebuild, check, compile what
 readers reported and what changed -- and publish only if told to.
@@ -162,7 +162,14 @@ night itself does is here, and what differs on that machine is behind --runner:
                       the state's declaration's, src/sources/nh.json: its
                       order, names and limits, and in the verdict its
                       pieces, owner and cadence, with tonight's outcome,
-                      rows and whether each changed (THE DECLARATION'S)
+                      rows and whether each changed (THE DECLARATION'S).
+                      And what the night does not ask -- the weekly's
+                      pieces, the laptop's and a person's -- a line each
+                      in the verdict ("sources_not_asked") and the log, the
+                      page giving those with a limit: when each last
+                      changed, and the weekly's since it was taken and the
+                      laptop's share behind the docket, warning past their
+                      limits (WHAT THE NIGHT DOES NOT ASK)
   the gates           against archive/census.json, the last good build's
                       counts, which cloud.py carries in R2's state/, because
                       site/ starts empty. No census is no baseline, and that
@@ -6854,6 +6861,201 @@ def sources_warned(recs):
     return out
 
 
+# WHAT THE NIGHT DOES NOT ASK (the refactor's stage 3, step 3, 16 November
+# 2026). The lines above speak of what the night asks. What it reads as others
+# left it -- the weekly job's pieces, the laptop's and a person's -- had no
+# line, and stood still unseen: the weekly of 16 November stopped at its
+# preflight and took nothing, and no night said so. Each such piece of the
+# state's declaration (sources.not_asked: but those whose files stay on the
+# laptop, which no night can see) has a line in the verdict
+# ("sources_not_asked") and the night's log: how it comes, and when it last
+# changed, by the declaration's reader of it (the kit's day, the file's own
+# date, or its last commit where the checkout's history is whole); and where
+# the declaration gives it a limit, its age against it:
+#
+#   the weekly's pieces   days since the weekly last took each whole -- the
+#                         day of the weekly's verdict (WEEKLY_VERDICT) that
+#                         installed it, else last night's line's -- against
+#                         twice the weekly cadence; and where no take is on
+#                         record yet, the weeklies that did not take it,
+#                         carried night to night, two of them running being
+#                         that much. Not the kit's day: the kit records a
+#                         change, and an unchanged roster taken every Sunday
+#                         keeps the day it last changed, weeks ago
+#   the laptop's share    how far each file's last change is behind the
+#                         docket's newest line, against STILL_DAYS for the
+#                         season of that line: laptop_share_behind's measure,
+#                         file by file; on a night that warning stands for
+#                         the share, it speaks for them all
+#   the rest              no limit yet: a source kept by hand gets one with
+#                         its refresh date (the sources design's step 6)
+#
+# The run's page gives the lines with a limit, and counts the rest. Past its
+# limit a piece warns, of a kind the gate never holds a night for
+# (KIND_SOURCE_STILL), and never on a night that did not fetch.
+NOT_ASKED_WHO = {"weekly": "the weekly job", "laptop": "the laptop", "person": "by hand"}
+NOT_ASKED_MISSED_KEPT = 8       # the weeklies that did not take a piece, carried at most
+_SHALLOW = {}
+
+
+def commit_day(paths):
+    """The day of the last commit that changed any of `paths` (paths, and
+    globs git reads as pathspecs), or None: where git will not say, or the
+    checkout's history is not whole -- a shallow clone dates every file by
+    its one commit."""
+    try:
+        if "shallow" not in _SHALLOW:
+            r = child.run(["git", "rev-parse", "--is-shallow-repository"], capture_output=True)
+            _SHALLOW["shallow"] = r.returncode != 0 or (r.stdout or "").strip() != "false"
+        if _SHALLOW["shallow"]:
+            return None
+        r = child.run(["git", "log", "-1", "--format=%cs", "--"] + [str(p) for p in paths],
+                      capture_output=True)
+    except OSError:
+        return None
+    return day_of((r.stdout or "").strip()) if r.returncode == 0 else None
+
+
+def _when_said(d, today):
+    """"tonight", "4 January 2027 (12 days ago)", or "not known"."""
+    if d is None:
+        return "not known"
+    if d == today:
+        return "tonight"
+    return f"{day_said(d)} ({_days((today - d).days)} ago)"
+
+
+def sources_not_asked(v, today, fetched=True, prev=None, kit=KIT_DOWN, weekly=WEEKLY_VERDICT,
+                      decl=None, changed=None, docket=DOCKET):
+    """WHAT THE NIGHT DOES NOT ASK: [{"source", "name", "owner", "cadence",
+    "asked", "outcome", "new", "line", "warns", "limited", "file",
+    "fetch"}], one a piece of the declaration (`decl`, the state's by
+    default) that the night does not ask, each a weekly's with "taken" and
+    "missed", and with "still" ({"days", "limit", "season", "on"}, and
+    "taken" or "docket") where its limit was measured tonight. `prev` is the
+    last night's list, whose "taken" and "missed" stand where the weekly's
+    verdict did not take a piece; `changed` dates a piece by its last
+    commit (commit_day by default). `v` is tonight's verdict, of which
+    nothing is read: these are what the night does not ask."""
+    SRC = _sources()
+    decl = decl if decl is not None else SRC.declared()
+    changed = changed if changed is not None else commit_day
+    was = {r.get("source"): r for r in prev or [] if isinstance(r, dict)}
+    rec = load_json(kit)
+    files = rec.get("files") if isinstance(rec, dict) else None
+    wk = load_json(weekly)
+    wk = wk if isinstance(wk, dict) and wk.get("kind") == "weekly" else None
+    wday = day_of((wk or {}).get("day"))
+    results = (wk or {}).get("results") if isinstance((wk or {}).get("results"), dict) else {}
+    newest = docket_newest(docket, today)
+    share = set(SRC.line("laptop", decl)["pieces"]) if "laptop" in dict(SRC.names(decl)) else set()
+    share_stands = bool(laptop_share_behind(today, kit, docket)) if share else False
+    out = []
+    for p in SRC.not_asked(decl):
+        paths, globs = SRC.files(p)
+        new = SRC.last_changed(p, files, changed)
+        by_kit = SRC.dated_by(p)["by"] == "kit"
+        said = [results[k] for k in p.get("result") or [] if k in results]
+        took = wday if wk and said and len(said) == len(p["result"]) and \
+            all(str(s).startswith("installed") for s in said) else None
+        name, still, warns = p["name"], None, False
+        r = {"source": p["id"], "name": name, "owner": p["owner"], "cadence": p["cadence"], "asked": False,
+             "outcome": "by_hand", "new": new.isoformat() if new else None}
+        if p["owner"] == "weekly":
+            mine = was.get(p["id"]) if isinstance(was.get(p["id"]), dict) else {}
+            taken = took or day_of(mine.get("taken"))
+            missed = [] if took else sorted(
+                {x for x in mine.get("missed") or [] if day_of(x)}
+                | ({wday.isoformat()} if wk and wday and (taken is None or wday > taken) else set()))
+            missed = missed[-NOT_ASKED_MISSED_KEPT:]
+            r.update(taken=taken.isoformat() if taken else None, missed=missed)
+            r["outcome"] = _parts_outcome({k: results[k] for k in p["result"] if k in results}) \
+                if wk else "not_asked"
+            how = f"taken {_when_said(taken, today)}" if taken else "not taken on record"
+            if fetched and taken and p["still"]:
+                season = still_season(today)
+                still = {"days": (today - taken).days, "limit": p["still"][season], "season": season,
+                         "on": "taken", "taken": taken.isoformat()}
+                warns = still["days"] > still["limit"]
+                how += f", {'past' if warns else 'within'} its {still['limit']} days"
+            elif fetched and len(missed) >= 2:
+                warns = True
+            if missed:
+                how += (f"; not by the weekl{'y' if len(missed) == 1 else 'ies'} of "
+                        + _and([day_said(day_of(x)) for x in missed]))
+        else:
+            how = "in the kit as the laptop last sent it" if by_kit else "in the repository"
+            if fetched and new and newest and p["still"] and p["still"]["on"] == "docket":
+                season = still_season(newest)
+                still = {"days": (newest - new).days, "limit": p["still"][season], "season": season,
+                         "on": "docket", "docket": newest.isoformat()}
+                warns = still["days"] > still["limit"] and not (p["id"] in share and share_stands)
+        shown = f" ({paths[0]})" if len(paths) == 1 and not globs else ""
+        r["line"] = (f"{NOT_ASKED_WHO[p['owner']]}: {name}{shown}: {how}; last new {_when_said(new, today)}"
+                     + (f"; {still['days']} days behind the docket's newest line, "
+                        f"{'past' if still['days'] > still['limit'] else 'within'} its {still['limit']}"
+                        if still and still["on"] == "docket" else ""))
+        if still:
+            r["still"] = still
+        r.update(warns=warns, limited=bool(p["still"]), file=(paths + globs)[0] if paths + globs else "",
+                 fetch=(p["fetch"] + p["parse"])[0] if p["fetch"] + p["parse"] else "")
+        out.append(r)
+    return out
+
+
+def not_asked_warned(recs):
+    """[(kind, sentence)]: each piece the night does not ask that has stood
+    still past its limit (WHAT THE NIGHT DOES NOT ASK), read off its record
+    alone; [] for none."""
+    out = []
+    for r in recs if isinstance(recs, list) else []:
+        if not (isinstance(r, dict) and r.get("warns")):
+            continue
+        s = r.get("still")
+        name = str(r.get("name") or r.get("source"))
+        name = name[:1].upper() + name[1:]
+        missed = [day_of(x) for x in r.get("missed") or [] if day_of(x)]
+        if not (isinstance(s, dict) and isinstance(s.get("days"), int)):
+            if r.get("owner") != "weekly" or len(missed) < 2:
+                continue
+            text = (f"{name} ({r.get('file')}) was not taken by the weekly job on its last "
+                    f"{len(missed)} runs ({_and([day_said(d) for d in missed])}), and no take of it is "
+                    f"on record since. The weekly's verdict ({WEEKLY_VERDICT.as_posix()}) says why; once "
+                    "that has cleared, a run of the weekly on main takes it again.")
+        elif s.get("on") == "taken":
+            at = day_of(s.get("taken"))
+            text = (f"{name} ({r.get('file')}) has not been taken by the weekly job since "
+                    f"{day_said(at) if at else 'a day not known'}: {s['days']} days, more than its "
+                    f"{s['limit']}, twice the weekly's cadence. The weekly's verdict "
+                    f"({WEEKLY_VERDICT.as_posix()}) says why; once that has cleared, a run of the weekly "
+                    "on main takes it again.")
+        else:
+            at, upto = day_of(r.get("new")), day_of(s.get("docket"))
+            text = (f"{name} ({r.get('file')}) last changed on {day_said(at) if at else 'a day not known'}, "
+                    f"and the General Court's record has moved on since, to "
+                    f"{day_said(upto) if upto else 'a later day'}: {s['days']} days, longer than the record "
+                    f"itself ever stands still {STILL_SAID.get(s.get('season'), '')} ({s['limit']} days). "
+                    f"{r.get('fetch') or 'Its fetch'} on the laptop refreshes it and seed-kit sends it, "
+                    "both a person's to start.")
+        out.append((KIND_SOURCE_STILL + str(r.get("source")), text))
+    return out
+
+
+def not_asked_page(recs):
+    """The run's page's lines of what the night does not ask: those the
+    declaration gives a limit, one each, and a count of the rest, whose lines
+    are in the verdict and the night's log (WHAT THE NIGHT DOES NOT ASK).
+    [] for none."""
+    recs = [r for r in recs or [] if isinstance(r, dict) and r.get("line")]
+    if not recs:
+        return []
+    timed = [r for r in recs if r.get("limited")]
+    rest = len(recs) - len(timed)
+    return (["- what the night does not ask, one line each:"] + [f"  - {r['line']}" for r in timed]
+            + ([f"  - and {rest} more, with no limit yet: each a line in the verdict and the night's "
+                "log"] if rest else []))
+
+
 # THE FUNCTIONS AFTER A DEPLOY (the refactor's stage 0, ops section 1.3:
 # "Nothing checks the Functions after a deploy"). check_live.py holds what a
 # deploy serves to what was built, and a deploy that broke the report box or
@@ -7136,6 +7338,7 @@ def health_warned(v, private=False):
     return (started_by_warned(v.get("started_by"))
             + expiries_warned(v.get("expiries"), private=private)
             + sources_warned(v.get("sources"))
+            + not_asked_warned(v.get("sources_not_asked"))
             + backup_warned()
             + functions_warned((v.get("preview") if isinstance(v.get("preview"), dict) else {})
                                .get("functions"))
@@ -7179,6 +7382,9 @@ class Night:
         # Last night's lines of its sources (ONE LINE PER SOURCE), whose day
         # stands in where a source has no date of its own tonight.
         self.prev_sources = prev.get("sources") if isinstance(prev, dict) else None
+        # ... and of what it does not ask (WHAT THE NIGHT DOES NOT ASK), whose
+        # "taken" stands in where the weekly's verdict did not take a piece.
+        self.prev_not_asked = prev.get("sources_not_asked") if isinstance(prev, dict) else None
         # What the gate's fourth reason compares with (WARNING KINDS): the
         # kinds of the build production served when last read, and of the
         # newest build a night sent for production, and the kinds of the
@@ -7692,6 +7898,16 @@ class Night:
         except Exception as e:                                  # noqa: BLE001
             v["sources"] = []
             say(f"\n  the sources' lines could not be worked out: {type(e).__name__}: {e}")
+        # WHAT THE NIGHT DOES NOT ASK: a line for each piece others take,
+        # and which has stood still past its limit; stopping nothing either.
+        try:
+            v["sources_not_asked"] = sources_not_asked(v, date.fromisoformat(self.day),
+                                                       fetched=not self.a.no_fetch,
+                                                       prev=getattr(self, "prev_not_asked", None))
+        except Exception as e:                                  # noqa: BLE001
+            v["sources_not_asked"] = []
+            say(f"\n  the lines of what the night does not ask could not be worked out: "
+                f"{type(e).__name__}: {e}")
         why = self.problems()
         alarms = self.alarms()
         warned = self.warned()
@@ -7755,6 +7971,10 @@ class Night:
             say("\nthe sources, one line each:")
             for r in v["sources"]:
                 say(f"  {r['line']}")
+        if v.get("sources_not_asked"):
+            say("\nwhat the night does not ask, one line each:")
+            for r in v["sources_not_asked"]:
+                say(f"  {r['line']}")
         # "review" is true wherever the gate did not clear the night, a night
         # that did not build included: the safe side for anything that reads it.
         # "publishable" is false for a dry run whatever its build was (the
@@ -7800,7 +8020,8 @@ class Night:
                    + [f"- {w}" for w in why[:8]]
                    + [f"- warning: {w}" for w in v["warnings"]]
                    + ((["- the sources, one line each:"] + [f"  - {r['line']}" for r in v["sources"]])
-                      if v.get("sources") else []))
+                      if v.get("sources") else [])
+                   + not_asked_page(v.get("sources_not_asked")))
 
 
 def fit_record(v):
