@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.40
+# GRANITE_VERSION: 2026-11-16.41
 """
 preflight's checks of the repository's guards: stamps, addresses, secrets, the scripts as scripts, the suite itself.
 
@@ -4092,7 +4092,7 @@ def _manifest_lists_the_registry():
             f"{(own, reach, n)}")
     made = _manifest_text()
     m = json.loads(made)
-    order = _in_order(CHECKS)
+    order = _in_order(CHECKS, shuffled=False)
     assert [e["fn"] for e in m["checks"]] == [c["fn"].__name__ for c in order], (
         "the manifest's checks are not the registry's, in the order main() runs them")
     wrong = [e["fn"] for e, c in zip(m["checks"], order)

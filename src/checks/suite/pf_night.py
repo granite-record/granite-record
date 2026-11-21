@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.17
+# GRANITE_VERSION: 2026-11-16.18
 """
 preflight's checks of the night, the week and what runs them (nightly.py, build_all.py, handoff, the gate).
 
@@ -22,7 +22,7 @@ from pathlib import Path
 
 import _paths
 
-from pf_core import (CHECKS, _SWITCHED, _THIS_RUN, _Seal, _in_order, _in_suite, _parsed, _run, _sealed_run,
+from pf_core import (CHECKS, _SWITCHED, _THIS_RUN, _Seal, _in_order, _manifest, _in_suite, _parsed, _run, _sealed_run,
                      _source, check, imp)
 from pf_fixture import (CHAIN_NEEDS, _built_stated, _fixture_site_shared, _fixture_site_whole)
 from pf_harness import (_app_js, _components_js, _node_file)
@@ -16073,6 +16073,19 @@ def _shuffle_keeps_every_check():
         assert one != plain, f"seed {seed} leaves the checks in the ordered run's order"
         assert one[-len(lasts):] == lasts, f"seed {seed} moves a check marked last off the end"
     assert got[1][0] != got[2][0], "two seeds give the same order"
+    # The manifest's order is the unshuffled one whatever the seed (it failed
+    # _manifest_lists_the_registry in the first shuffled run, 21 November 2026:
+    # the run listed the checks shuffled, and the --manifest child, told no
+    # seed, did not).
+    _THIS_RUN.shuffle = 1
+    try:
+        unshuffled = _in_order(CHECKS, shuffled=False)
+    finally:
+        _THIS_RUN.shuffle = saved
+    assert unshuffled == plain, "under a seed, _in_order(shuffled=False) is not the ordered run's order"
+    assert "_in_order(CHECKS, shuffled=False)" in inspect.getsource(_manifest), (
+        "the manifest lists the checks in the run's shuffled order, so a run told a seed and "
+        "--manifest, told none, write two manifests")
     src = inspect.getsource(main)
     at, loop = src.find("_THIS_RUN.shuffle = a.shuffle"), src.find("for c in _in_order(CHECKS)")
     assert '"--shuffle"' in src and at != -1 and loop != -1 and at < loop, (

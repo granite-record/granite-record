@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.5
+# GRANITE_VERSION: 2026-11-16.6
 """
 The registry of preflight's checks, and what every module of the suite shares.
 
@@ -212,16 +212,18 @@ def check(group, name, needs=(), expect_fail=None, last=False):
     return deco
 
 
-def _in_order(checks):
+def _in_order(checks, shuffled=True):
     """`checks` in the order main() runs them: as ORDER.json lists them, then
     any it does not list as they were defined, but those marked `last` after
     all the rest (_run_order). In a run told `--shuffle SEED` (_THIS_RUN.shuffle),
     those not marked `last` in an order that seed shuffles them into, the same
-    every time it is asked, and those marked `last` after them as before."""
+    every time it is asked, and those marked `last` after them as before;
+    `shuffled` False gives the order unshuffled whatever the seed, as the
+    manifest lists the checks (_manifest)."""
     rank = {n: i for i, n in enumerate(_run_order())}
     checks = sorted(checks, key=lambda c: rank.get(c["fn"].__name__, len(rank)))
     first = [c for c in checks if not c.get("last")]
-    if _THIS_RUN.shuffle is not None:
+    if shuffled and _THIS_RUN.shuffle is not None:
         # THE ORDER IS NOT A CHECK'S TO LEAN ON (the refactor's stage 1, step 7):
         # two runs in two shuffled orders must answer as the ordered run does.
         import random
@@ -636,7 +638,9 @@ def _manifest(paths=None):
                          + ", so the manifest cannot tell them apart")
     prints = _ManifestPrints([_parsed(p) for p in paths])
     out = []
-    for i, c in enumerate(_in_order(CHECKS)):
+    # UNSHUFFLED: a run told --shuffle SEED lists them as one told none does, and as
+    # `--manifest`, which takes no seed, writes them (_manifest_lists_the_registry).
+    for i, c in enumerate(_in_order(CHECKS, shuffled=False)):
         fn = c["fn"].__name__
         if not isinstance(prints.tops.get(fn), (ast.FunctionDef, ast.AsyncFunctionDef)):
             raise ValueError(f"the check {fn} is not a top-level def of "
