@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.5
+# GRANITE_VERSION: 2026-09-04.6
 """
 Work out the shape of an NH data file without guessing.
 
@@ -26,7 +26,11 @@ import re
 import urllib.request
 from collections import Counter
 
+import hosts
 import refusal
+
+# The General Court's web server: its guards (src/lib/hosts.py, the declaration's).
+GC = hosts.host("gc_web")
 
 BASE = "https://gc.nh.gov/dynamicdatadump/"
 
@@ -125,6 +129,7 @@ def main():
     # stop it -- unless --no-download says it will ask nobody.
     if not a.no_download:
         refusal.check("The schema probe")
+        GC.begin(BASE, "The schema probe")
 
     d = Path(a.dir)
     targets = [Path(a.file)] if a.file else [d / n for n in WANTED]

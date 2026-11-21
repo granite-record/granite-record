@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.14
+# GRANITE_VERSION: 2026-09-04.16
 """
 Daily snapshot of the NH General Court bulk data files.
 
@@ -93,7 +93,6 @@ import hashlib
 import html
 import json
 import os
-import random
 import re
 import shutil
 import time
@@ -101,9 +100,12 @@ import urllib.error
 import urllib.request
 from datetime import date
 
+import hosts
 import refusal
 
 BASE = "https://gc.nh.gov/dynamicdatadump/"
+# The General Court's web server: its paces and guards (src/lib/hosts.py, the declaration's).
+GC = hosts.host("gc_web")
 
 FILES = [
     "Docket.txt",          # every scheduling + status action. The important one.
@@ -492,8 +494,9 @@ def main():
     ap.add_argument("--allow-turn", action="store_true",
                     help="install files that name a newer term than the installed ones: "
                          "the New term run's, once the term being left is frozen")
-    ap.add_argument("--delay", type=float, default=4.0,
-                    help="seconds between files (default 4), jittered")
+    ap.add_argument("--delay", type=float, default=GC.gap("export"),
+                    help=f"seconds between files (default {GC.gap('export'):g}, the Host's "
+                         "pace for the export), jittered")
     ap.add_argument("--plan", action="store_true", help="list the requests; make none")
     a = ap.parse_args()
 
@@ -510,6 +513,7 @@ def main():
     refusal.stand_down("The daily snapshot", "GitHub's nightly takes the day's "
                        "files now, and they reach this machine from R2.")
     refusal.check("The daily snapshot")
+    GC.begin(PAGE, "The daily snapshot")
     with refusal.hold("the daily snapshot") as held:
         return run(a, held)
 
@@ -584,7 +588,7 @@ def run(a, held):
 
     while not stopped and i < len(work):
         url, name = work[i]
-        time.sleep(a.delay * random.uniform(0.75, 1.25))
+        time.sleep(GC.wait("export", a.delay))
         # Immediately before the request: a refusal another fetch met while
         # this one waited, or a nightly killed while it waited, stops it here.
         if refusal.MARK.exists():

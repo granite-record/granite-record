@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.11
+# GRANITE_VERSION: 2026-09-04.12
 """
 Find the journal and calendar PDFs so docket citations become links.
 
@@ -37,12 +37,16 @@ import _paths  # noqa: E402,F401
 import argparse
 import json
 import re
+import hosts
 import refusal
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime
+
+# The General Court's web server: its guards (src/lib/hosts.py, the declaration's).
+GC = hosts.host("gc_web")
 
 UA = {"User-Agent": "granite-record/1.0 (civic transparency project; "
                     "contact@graniterecord.org)"}
@@ -224,6 +228,7 @@ def main():
     ap.add_argument("--delay", type=float, default=0.7)
     a = ap.parse_args()
     refusal.check("The journals fetch")
+    GC.begin(BASE, "The journals fetch")
 
     found = {}
     if Path(a.out).exists():

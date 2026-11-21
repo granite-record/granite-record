@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.9
+# GRANITE_VERSION: 2026-09-04.10
 """
 Read the calendar list instead of guessing at it.
 
@@ -116,7 +116,11 @@ import html
 import re
 import urllib.parse
 import urllib.request
+import hosts
 import refusal
+
+# The General Court's web server: its guards (src/lib/hosts.py, the declaration's).
+GC = hosts.host("gc_web")
 
 BASE = "https://gc.nh.gov/{chamber}/calendars_journals/"
 # Kept as the default so anything importing URL still works. The Senate
@@ -313,6 +317,7 @@ def main():
     ap.add_argument("--raw", action="store_true", help="save the HTML")
     a = ap.parse_args()
     refusal.check("The calendar probe")
+    GC.begin(BASE, "The calendar probe")
     url = BASE.format(chamber=a.chamber)
 
     print(f"fetching {url}")

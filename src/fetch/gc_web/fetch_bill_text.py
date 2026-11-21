@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.30
+# GRANITE_VERSION: 2026-09-04.31
 """
 The text of each bill, as text rather than as a link to a PDF.
 
@@ -65,11 +65,15 @@ import proceedings as P
 import random
 import re
 from collections import Counter
+import hosts
 import refusal
 import time
 import urllib.request
 from bill_page import (  # the page's parser, shared with bill_text_from_db.py
     WS, missing, parse_text, strip_chrome, text_of)
+
+# The General Court's web server: its guards (src/lib/hosts.py, the declaration's).
+GC = hosts.host("gc_web")
 
 UA = {"User-Agent": "granite-record/1.0 (civic transparency project; "
                     "contact@graniterecord.org)"}
@@ -225,6 +229,7 @@ def get(url, timeout=60, tries=5):
     and the block page served as a 200 come straight back to the caller, which
     records the refusal and stops.
     """
+    GC.before(url)
     last = None
     for i in range(tries):
         try:
@@ -512,6 +517,7 @@ def embed_check(url, timeout=120):
 
     def ask(u, method):
         nonlocal drops
+        GC.before(u)
         t0 = time.time()
         req = urllib.request.Request(u, headers=UA, method=method)
         try:
@@ -657,8 +663,10 @@ def main():
                     help="consecutive failures before giving up")
     ap.add_argument("--max-minutes", type=float, default=0,
                     help="stop after this long, whatever else happens")
+    hosts.add_flag(ap)
     a = ap.parse_args()
     refusal.check("The bill text fetch")
+    GC.begin(BASE, "The bill text fetch", a.on_a_session_day)
 
     # Both files are {term: {bill: record}}. A bill number is unique within a
     # term and not across them, so the term has to be settled before anything
@@ -732,7 +740,7 @@ def main():
     # short at three in the morning should leave its work behind, not throw it
     # away because it did not reach the end.
     stopped = ""
-    refused, dropped = "", 0
+    refused, dropped, shut = "", 0, ""
     for i, (bid, url) in enumerate(todo, 1):
         f = cache_path(cache, term, bid)
         if f.exists() and not a.refetch:
@@ -741,6 +749,12 @@ def main():
         elif a.reparse:
             continue
         else:
+            # And the Host's guards: bill_status/legacy/bs2016/ is not asked on a
+            # session day. A stop like the others: what it managed is written.
+            shut = GC.closed(url)
+            if shut:
+                stopped = shut
+                break
             t0 = time.time()
             html, hdrs, err, kind = get(url, tries=2 if a.gentle else 5)
             took = time.time() - t0
@@ -864,9 +878,12 @@ def main():
     print(f"\n-> {a.out}  ("
           + ", ".join(f"{t}: {len(v):,}" for t, v in sorted(out_all.items()))
           + ")")
-    # What it managed is written; the status says the address refused.
+    # What it managed is written; the status says the address refused, or the
+    # Host's guard stopped it (hosts.CLOSED).
     if refused:
         sys.exit(2)
+    if shut:
+        raise hosts.Closed(hosts.CLOSED)
 
 
 if __name__ == "__main__":

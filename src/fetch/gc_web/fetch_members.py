@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.11
+# GRANITE_VERSION: 2026-09-04.12
 """
 Pull each member's own page on gencourt: photo, district, towns, contact,
 committees and the position they hold on each.
@@ -67,12 +67,16 @@ import argparse
 import json
 import random
 import re
+import hosts
 import refusal
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from collections import Counter
+
+# The General Court's web server: its guards (src/lib/hosts.py, the declaration's).
+GC = hosts.host("gc_web")
 
 UA = {"User-Agent": "granite-record/1.0 (civic transparency project; "
                     "contact@graniterecord.org)"}
@@ -379,6 +383,7 @@ def main():
     # night stops it, as fetch_legislation.py's --parse is not stopped.
     if a.probe or not a.reparse:
         refusal.check("The members fetch")
+        GC.begin("https://gc.nh.gov/house/members/", "The members fetch")
 
     cache = Path(a.cache)
     cache.mkdir(parents=True, exist_ok=True)

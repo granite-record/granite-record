@@ -453,7 +453,81 @@ record shows for the season (`SOURCE_STILL`: 113 and 27 days, 17 and 51, and
 this disk as `STILL_DAYS` was), the current term's data where the docket moved on for
 longer than `STILL_DAYS` and it did not move at all, and none on a night that
 did not fetch; the rest are left to the warnings that already watch them.
-Each is of a kind the gate never holds a night for.
+Each is of a kind the gate never holds a night for. The lines are the
+declaration's output (below): they come in its order, under its names and
+with its limits, word for word as before, and each carries for a program
+the declaration's pieces, owner and cadence, and tonight's `outcome`
+(installed, kept, refused, held, deferred, not_asked, failed, by_hand or
+read, read off the sentence each take says, since the takes do not change
+before the New term run), `rows` and `rows_before` where the line counts
+what it installed, and `changed`, whether it brought something new tonight.
+
+**What the night does not ask** (16 November 2026). The weekly of that day
+stopped at its preflight and took nothing, and no night said so: the lines
+spoke only of what the night asks. Now every piece the declaration gives to
+the weekly job, the laptop or a person -- but those whose files stay on the
+laptop, which no night can see -- has a line in the verdict
+(`sources_not_asked`) and the night's log (`nightly.sources_not_asked`):
+how it comes, and when it last changed by the declaration's reader of it
+(the kit's day, the file's own date, or its last commit where the
+checkout's history is whole). Two kinds have a limit, and the run's page
+gives their lines and counts the rest: the weekly's pieces, against twice
+the weekly cadence since the weekly's verdict last installed each -- not
+the kit's day, which records a change, and an unchanged roster taken every
+Sunday keeps the day it last changed -- or, with no take on record yet, two
+weeklies running that did not take it; and each file of the laptop's
+share, how far its last change is behind the docket's newest line, against
+`STILL_DAYS`, except on a night the share's own warning stands for them
+all. Past its limit a piece warns, of a kind the gate never holds a night
+for, and never on a night that did not fetch; a source kept by hand gets a
+limit with its refresh date, the sources design's step 6.
+
+**The sources, declared** (16 November 2026). Every piece of the record the
+night, the weekly job, the laptop and a person take is named once, in
+`src/sources/nh.json` -- one file a state, named by `state_settings.json`'s
+abbreviation and read by `src/lib/sources.py` -- with its host, its files as
+`cloud_kit.json` writes them, who takes it and how often, its judge rules as
+values (whole or each, what it is weighed by, the fall refused, seeded,
+judged by term), how long it may stand still and what the days count, and
+its shape; the kit's entries that no source gives are its things made, and
+the fetchers that take no piece its tools. `preflight`'s `_sources_declared`
+holds it to the code both ways: every kit entry declared on the same side of
+the kit; every script under `src/fetch/` taking a piece, making a thing or a
+tool; every take of `nightly.py` and the night's workflow -- each
+`take_views` and `take_json` read where it is called, with its shrink, its
+count and whether it is seeded -- one piece of the night's or the weekly's
+with those rules, and every such piece taken; the night's lines and their
+limits; and the files of `corrections/` and `review/`. The rules are still
+the code's: the declaration says them, and the check fails the day the two
+part.
+
+**The Host** (21 November 2026; the sources design's step 4, the owner's
+answers 7 and 8). What the declaration's hosts give as data,
+`src/lib/hosts.py` reads: for gc.nh.gov its names, a pace table -- one row a
+use, with its paths, its seconds and its jitter, the night's and the
+weekly's exactly as the code held them that day (the export 4 s, the
+requests' page 5 s and their texts 15 s, the calendars' lists 5 s and their
+documents 15 s, the committee lists 2 s), which `snapshot_gencourt`,
+`fetch_lsrs`, `fetch_calendar_archive` and `fetch_committees` take as their
+defaults, and one row more, the 15 s `fetch_archive_bills` now pauses
+between its two bs2016 requests, where it had none -- and its guards. The one guard is the owner's rule that
+`bill_status/legacy/bs2016/` is not asked on a session day: a weekday from
+7 a.m. to 7 p.m. in the state's time zone (`state_settings.utc_offset`),
+10 January to 30 June, on the laptop and on GitHub alike, unless a person
+passes `--on-a-session-day` for one run. Every script that asks gc.nh.gov
+calls `GC.begin()` on the line after `refusal.check()` (the run's flag, and
+a note ahead; it stops nothing, so an offline mode still runs), and those that
+ask bs2016 ask `GC.before()` (or `GC.closed()`, saving first) before each
+request: a refusal is a clean stop, status `hosts.CLOSED` (6), said in one
+sentence, never mid-request. The Host makes no request; each fetcher keeps
+its own request code and parsing. The laptop's other scripts keep their
+own paces until the owner settles one pace a path: on that day they
+disagreed (bs2016 at 0, 0.6, 1, 2 and 15 s; the calendars at 0.7, 2, 3 and
+20 s), and `_host_routes` lists them. `_host_session_days`, `_host_paces`
+and `_host_routes` (pf_sources.py) hold the rule on a fake clock and a fake
+transport, the table to the paces of before, and every fetcher to the
+Host; preflight judges the Host at a Saturday's hour
+(`GRANITE_HOST_CLOCK_UTC`), so no check passes or fails by the day it runs.
 
 **The checks of the night's own build.** `preflight.py --code` runs beside the
 night (before it fetched or built, until 16 November 2026), never on a built

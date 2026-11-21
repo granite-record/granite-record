@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-08.9
+# GRANITE_VERSION: 2026-09-08.10
 """
 Do the civics pages' source links actually go anywhere?
 
@@ -49,7 +49,11 @@ from collections import Counter
 
 import civics
 import guides
+import hosts
 import refusal
+
+# The General Court's web server: its guards (src/lib/hosts.py, the declaration's).
+GC = hosts.host("gc_web")
 
 UA = {"User-Agent": "granite-record/1.0 (civic transparency project; "
                     "contact@graniterecord.org)"}
@@ -87,6 +91,7 @@ def ask(url, timeout=30):
     and the next link asked for twice more before anything was recorded). A
     GET's answer is read far enough to see the firewall's block page served
     as a 200, which is a refusal; a HEAD's answer has no page to read."""
+    GC.before(url)
     met = 0
     for method in ("HEAD", "GET"):
         try:
@@ -132,6 +137,7 @@ def main():
         return 0
 
     refusal.check("The civics link check")
+    GC.begin("", "The civics link check")
 
     codes, bad, refused, drops = Counter(), [], 0, 0
     for i, (label, url, slug) in enumerate(ls, 1):

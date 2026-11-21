@@ -69,6 +69,22 @@ Shared by every stage:
   `db/NH_RSA.psv` where it is in the run's folder, and off its own copy where
   not; used by `pages/key_dates.py` and `parse/parse_sos_primary_results.py`,
   which dates a State Primary by it. Standard library only;
+- `sources`: the state's sources as its declaration names them --
+  `src/sources/nh.json`, named by `state_settings.json`'s abbreviation: every
+  piece the night, the weekly job, the laptop and a person take, with its
+  files, owner, cadence, judge rules, stillness limit and shape -- read and
+  its shape checked; preflight holds it to the code, and the night writes its
+  lines of its sources from it, and a line for each piece it does not ask,
+  dated by the reader the declaration gives it (`last_changed`);
+- `hosts`: one Host per server, its paces and its guards as the
+  declaration's data (`src/sources/nh.json`'s hosts): the seconds and jitter
+  of each use the night and the weekly ask, which those fetchers take as
+  their defaults (`gap`, `wait`), and the guards a fetcher asks after
+  `refusal.check()` and before each request (`begin`, `before`,
+  `closed`) -- today the owner's rule that `bill_status/legacy/bs2016/` is
+  not asked on a session day unless a person passes `--on-a-session-day`
+  for one run, judged in the state's time zone (`state_settings`). Makes no
+  request and writes nothing;
 - `gr_ids`: Granite Record's own ids, `gr-` and a serial, for a person the
   record names and the General Court gives no number, kept in their own field
   (`granite_id`) and never in `gc_employee_number`: the register's reader and

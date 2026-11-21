@@ -90,6 +90,21 @@ failed one should have made; a refusal still stops everything, through
 archive/refused.json, before the next step. While any daily step is queued
 the lane does not give up on an empty queue: it waits for the next day.
 
+A STEP THE HOST HOLDS IS NOT RUN, NOR DONE (21 November 2026)
+
+src/lib/hosts.py refuses bill_status/legacy/bs2016/ on a session day
+(weekdays 7 a.m. to 7 p.m. in the state's time zone, 10 January to 30 June)
+unless a person passes --on-a-session-day, and a fetcher it refuses stops
+before asking with status 6 (hosts.CLOSED). The lane holds such a step
+rather than stop: before each step it asks the Host whether the step's
+script names a guarded path without the guard's flag and the guard refuses
+it now, and a step that exits 6 anyway is held as well. A held run-once step
+stays queued, unrecorded, and the lane goes on with the next step that is not
+held; a held daily step is not recorded as today's, the day's later daily
+steps wait with it, and both run at the first boundary the Host allows --
+7 p.m., or the weekend. The log says once, for each, that it was held and
+until when; while every step left is held the lane waits for the hour.
+
 STOPPING IT AT A BOUNDARY
 
 watchers/gc_lane.stop, if it exists before a step, ends the lane cleanly with
@@ -133,6 +148,15 @@ IDLE_HOURS = 12          # an empty queue for this long ends the lane
 HEARTBEAT = 60           # seconds between touches of the lock
 DAILY_RE = re.compile(r"^daily\s+([01]\d|2[0-3]):([0-5]\d)\s+(\S.*)$")
 _WARNED = set()          # malformed daily lines already reported
+HOST_CLOSED = 6          # hosts.CLOSED: the status of a step a Host's guard refused before asking
+HELD = {}                # step line -> (UTC time, words): held after it exited HOST_CLOSED
+_HELD_SAID = set()       # (line, until) already said in the log
+try:
+    import hosts as _hosts
+    GC = _hosts.host("gc_web")
+    _NO_HOST = ""
+except Exception as e:                                          # noqa: BLE001
+    _hosts, GC, _NO_HOST = None, None, f"{type(e).__name__}: {e}"
 
 
 def say(msg):
@@ -323,15 +347,22 @@ def run_daily(due, n):
     today = time.strftime("%Y-%m-%d")
     for i, (step, line) in enumerate(due):
         if githubs_turn():
-            return n, True
+            return n, True, False
         args = step.replace("{date}", today).split()
+        # Held by the Host's guard: not run and not recorded, and the day's
+        # later daily steps wait with it (they may read what it makes).
+        if held(line, args):
+            return n, False, i == 0
         n += 1
         log = LOGS / f"gc_{time.strftime('%m%d_%H%M')}_{slug(' '.join(args))}.log"
         say(f"step {n} (daily, {line.split()[1]}): python3 {' '.join(args)}  -> {log.name}")
         rc, mins, tail, cut = run_child(args, log)
         if cut:
             cut_short(n, rc, cut, tail, daily=True)
-            return n, True
+            return n, True, False
+        if rc == HOST_CLOSED and GC is not None:
+            hold(line, args, n, tail)
+            return n, False, False
         # On a laptop that has not stood down a 4 is no stand-down, and is
         # read as any other failure below.
         if rc == refusal.STOOD_DOWN and refusal.stood_down() is not None:
@@ -341,7 +372,7 @@ def run_daily(due, n):
                     f"({turn[0]}), so not recorded as run today, and the lane stops here "
                     "rather than ask it again at every boundary. Last lines: "
                     + " | ".join(tail)[:400])
-                return n, True
+                return n, True, False
             with DAILY.open("a", encoding="utf-8") as fh:
                 fh.write(f"{today}\t{line}\n")
             say(f"step {n} (daily) exited {rc}, the stand-down's, and it is not GitHub's turn "
@@ -366,7 +397,66 @@ def run_daily(due, n):
             say("  skipped for today, because they read what that step should have "
                 "made: " + "; ".join(later for _, later in rest)[:400])
         break
-    return n, False
+    return n, False, False
+
+
+def _args(step):
+    return step[len("handover "):].split() if step.startswith("handover ") else step.split()
+
+
+def _guarded(args):
+    """The Host's guard a step's script runs into, or None: its source
+    names a guarded path, and the step does not pass the guard's flag."""
+    if GC is None or not args:
+        return None
+    try:
+        src = pathlib.Path(_paths.script(args[0], root=ROOT)).read_text(
+            encoding="utf-8", errors="replace").lower()
+    except (LookupError, OSError):
+        return None
+    for gd in GC.guards:
+        if gd["flag"] not in args and any(p.lower() in src for p in gd["paths"]):
+            return gd
+    return None
+
+
+def held(line, args):
+    """Why the step `line` is held now, or "": the Host refuses what its
+    script asks, or it exited HOST_CLOSED and the Host's hour has not come.
+    Said in the log once a step and an hour."""
+    if GC is None:
+        return ""
+    now = _hosts._now()
+    got = HELD.get(line)
+    if got and now >= got[0]:
+        HELD.pop(line)
+        got = None
+    gd = _guarded(args)
+    if got is None:
+        if not (gd and GC.closed(gd["paths"][0], False)):
+            return ""
+        got = (GC.reopens(gd["paths"][0]), GC.reopens_said(gd["paths"][0]))
+    path = (gd or GC.guards[0])["paths"][0]
+    why = (f"held, not run: the Host does not let {path} be asked on a session day; held until "
+           f"{got[1]}, and not recorded as run")
+    if (line, got[1]) not in _HELD_SAID:
+        _HELD_SAID.add((line, got[1]))
+        say(f"{line}: {why}. The lane goes on with the next step that is not held.")
+    return why
+
+
+def hold(line, args, n, tail):
+    """A step that exited HOST_CLOSED: held until the Host's hour (at least
+    five minutes, so a refusal the clock has just passed is not asked again
+    at once), never recorded, and the lane goes on."""
+    from datetime import timedelta
+    path = (_guarded(args) or GC.guards[0])["paths"][0]
+    until = max(GC.reopens(path), _hosts._now() + timedelta(minutes=5))
+    HELD[line] = (until, GC.reopens_said(path) if GC.closed(path, False) else "five minutes from now")
+    _HELD_SAID.add((line, HELD[line][1]))
+    say(f"step {n} exited {HOST_CLOSED}, the Host's guard: {line}: " + held(line, args)
+        + ". The lane goes on with the next step that is not held. Last lines: "
+        + " | ".join(tail)[:300])
 
 
 def githubs_turn():
@@ -392,6 +482,9 @@ def main():
             f"start a second one. A person should look before removing it.")
         return 2
 
+    if _NO_HOST:
+        say(f"src/lib/hosts.py would not load ({_NO_HOST}): no step is held for the Host's "
+            "guards, and a step one refuses stops the lane")
     lock = Lock()
     lock.take()
     say(f"lane started, pid {os.getpid()}, holding archive/.lock")
@@ -418,18 +511,23 @@ def main():
                 return 0
             due = daily_due()
             if due:
-                n, held = run_daily(due, n)
-                if held:
+                n, stop, waiting = run_daily(due, n)
+                if stop:
                     return refusal.STOOD_DOWN
                 # Back to the top: the refusal and lock checks come before
-                # anything else is asked.
-                continue
-            todo = [s for s in queued() if s not in done()]
+                # anything else is asked -- unless the first due daily step is
+                # held by the Host's guard, when the queue goes on meanwhile.
+                if not waiting:
+                    continue
+            queue_left = [s for s in queued() if s not in done()]
+            todo = [s for s in queue_left if not held(s, _args(s))]
             if not todo:
-                keep = bool(daily())
+                keep = bool(daily()) or bool(queue_left)
                 if idle_since is None:
                     idle_since = time.time()
-                    say("queue empty; the daily steps keep the lane running" if keep
+                    say(f"every step left ({len(queue_left)}) is held for the Host's guard; waiting "
+                        "for its hour" if queue_left else
+                        "queue empty; the daily steps keep the lane running" if keep
                         else f"queue empty; waiting up to {IDLE_HOURS}h for more")
                 if not keep and time.time() - idle_since > IDLE_HOURS * 3600:
                     say(f"nothing new for {IDLE_HOURS}h. Stopping.")
@@ -459,6 +557,9 @@ def main():
             if cut:
                 cut_short(n, rc, cut, tail)
                 return refusal.STOOD_DOWN
+            if rc == HOST_CLOSED and GC is not None:
+                hold(step, args, n, tail)
+                continue
             if rc != 0:
                 say(f"step {n} ended with status {rc} after {mins:.0f} min. "
                     f"That is the address saying no or the run breaking, and "
