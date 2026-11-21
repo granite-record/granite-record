@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-06.9
+# GRANITE_VERSION: 2026-09-06.10
 """
 Every bill of an archived session year, from the General Court's own search.
 
@@ -58,6 +58,7 @@ import json
 import re
 import hosts
 import refusal
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -181,6 +182,9 @@ def fetch_year(year):
             fields[a["name"]] = _html.unescape(a.get("value", ""))
     fields.update({"txtsessionyear": str(year), "sortoption": "billnumber",
                    "cmdsubmit": "Submit"})
+    # A pause between the two (21 November 2026): there was none, on the path
+    # their IT office asked be asked lightly. The Host's row for it.
+    time.sleep(GC.wait("archive_bills"))
     print(f"  2/2 posting txtsessionyear={year}")
     return get(URL, urllib.parse.urlencode(fields).encode())
 

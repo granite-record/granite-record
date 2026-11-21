@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-21.3
+# GRANITE_VERSION: 2026-11-21.4
 """
 One Host per server: the rules a fetcher asks it under, as data.
 
@@ -22,7 +22,9 @@ of the declaration, so a piece declared wrong never stops a fetch.
           (gap) and the jitter they are multiplied by (none, or [low, high]
           for random.uniform), and the scripts that take it. The rows are the
           night's and the weekly's paces exactly as they were in code on
-          21 November 2026, written as a table; a script takes its default
+          21 November 2026, written as a table, and one row more, the pause
+          fetch_archive_bills had not taken between its two bs2016 requests
+          (15 s, the slowest any script took for that path); a script takes its default
           from its row, and a person may still pass --delay for one run.
   guards  a rule that refuses a path at certain times: today one, the owner's
           rule that bill_status/legacy/bs2016/ is not asked on a session day

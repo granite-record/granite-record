@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.9
+# GRANITE_VERSION: 2026-11-16.10
 """
 preflight's checks of the General Court's database and day files, and the fetchers' parsers.
 
@@ -2411,6 +2411,10 @@ _HOST_PACES_THEN = {
     "documents_list": (5.0, (0.9, 1.1)),     # fetch_calendar_archive LISTING_PAUSE * uniform(0.9, 1.1)
     "documents": (15.0, (0.75, 1.25)),       # fetch_calendar_archive --delay 15.0, a.delay * uniform(0.75, 1.25)
     "committees": (2.0, None),               # fetch_committees --delay 2.0, time.sleep(a.delay)
+    # Not the code's of then but a change, its own commit: fetch_archive_bills asked
+    # its two bs2016 requests with no pause at all; 15 s, the slowest any script
+    # took for that path that day (fetch_archive_docket, fetch_rollcall_parties).
+    "archive_bills": (15.0, None),
 }
 # The laptop's scripts that ask gc.nh.gov and do not take a pace from the table
 # yet: on 21 November 2026 they disagreed on one path's pace (bill_status/legacy/
@@ -2419,7 +2423,7 @@ _HOST_PACES_THEN = {
 # the owner's table of one pace a path is hers to settle. A new script is in
 # the table or here.
 _HOST_PACE_WAITS = (
-    "check_civics_links.py", "fetch_archive_bills.py", "fetch_archive_docket.py",
+    "check_civics_links.py", "fetch_archive_docket.py",
     "fetch_bill_status.py", "fetch_bill_text.py", "fetch_committee_details.py",
     "fetch_committee_reports.py", "fetch_journals.py", "fetch_legislation.py",
     "fetch_members.py", "fetch_rollcall_parties.py", "fetch_schedule.py",
@@ -2501,8 +2505,9 @@ def _host_session_days(HO, FAB, FL):
     # Driven: fetch_archive_bills, its two requests, on a fake transport.
     here, tmp = os.getcwd(), Path(tempfile.mkdtemp(prefix="gr-host-"))
     saved = (refusal.MARK, refusal.LOCK, urllib.request.urlopen, sys.argv, HO.CLOCK,
-             GC.allowed, GC.who)
-    asked = []
+             GC.allowed, GC.who, FAB.time)
+    asked, slept = [], []
+    FAB.time = types.SimpleNamespace(sleep=slept.append)
 
     class Answer(io.BytesIO):
         def __enter__(self):
@@ -2546,9 +2551,12 @@ def _host_session_days(HO, FAB, FL):
         assert rc == 0 and not got and Path("o.json").exists(), \
             f"the offline mode was stopped on a session day: {rc}, {got}, {err[-300:]}"
         Path("o.json").unlink()
+        slept.clear()
         rc, got, err = run(["--year", "2024", "--out", "o.json", "--on-a-session-day"], [monday])
         assert rc == 0 and len(got) == 2 and "--on-a-session-day" in err, \
             f"the flag did not let the run ask its two: {rc}, {got}, {err[-300:]}"
+        assert slept == [GC.gap("archive_bills")] == [15.0], \
+            f"fetch_archive_bills paused {slept} between its two bs2016 requests, not the Host's 15 s"
         Path("o.json").unlink()
         rc, got, err = run(["--year", "2024", "--out", "o.json"], [saturday, saturday, monday])
         assert rc == HO.CLOSED and len(got) == 1 and "stops before its next request" in err \
@@ -2582,7 +2590,7 @@ def _host_session_days(HO, FAB, FL):
     finally:
         os.chdir(here)
         (refusal.MARK, refusal.LOCK, urllib.request.urlopen, sys.argv, HO.CLOCK,
-         GC.allowed, GC.who) = saved
+         GC.allowed, GC.who, FAB.time) = saved
         shutil.rmtree(tmp, ignore_errors=True)
     return "ok", (f"bs2016 refused on {len(refused)} session-day hours (winter and summer time, the "
                   f"zone {ST.TIMEZONE} as state_settings gives it) and allowed on {len(allowed)} others, "
@@ -2595,8 +2603,9 @@ def _host_session_days(HO, FAB, FL):
 @check("build", "the night's and the weekly's paces are the Host's table, and the table is what the "
                 "code paced at before it: the export 4 s, the requests' page 5 s, their texts 15 s, "
                 "the calendars' lists 5 s and their documents 15 s, the committees 2 s",
-       needs=("hosts", "snapshot_gencourt", "fetch_lsrs", "fetch_calendar_archive", "fetch_committees"))
-def _host_paces(HO, SG, FL, CA, FC):
+       needs=("hosts", "snapshot_gencourt", "fetch_lsrs", "fetch_calendar_archive", "fetch_committees",
+              "fetch_archive_bills"))
+def _host_paces(HO, SG, FL, CA, FC, FAB):
     """THE NIGHT'S PACES KEPT EXACTLY AS THEY WERE, WRITTEN AS ONE TABLE (the
     owner's technical defaults of 16 November 2026, and her answer 7). Each
     row equals the seconds and the jitter the code held on 21 November
@@ -2613,7 +2622,7 @@ def _host_paces(HO, SG, FL, CA, FC):
     assert (FL.PAUSE, FL.TEXT_PAUSE, CA.LISTING_PAUSE) == (GC.gap("lsr_list"), GC.gap("lsr_texts"),
                                                            GC.gap("documents_list")), "a constant is not the table's"
     mods = {"snapshot_gencourt.py": SG, "fetch_lsrs.py": FL, "fetch_calendar_archive.py": CA,
-            "fetch_committees.py": FC}
+            "fetch_committees.py": FC, "fetch_archive_bills.py": FAB}
     by = {}
     for u, r in GC.paces.items():
         for s in r["by"]:
@@ -2648,7 +2657,7 @@ def _host_paces(HO, SG, FL, CA, FC):
         assert {u: (GC.gap(u), GC.jitter(u)) for u in GC.paces} != _HOST_PACES_THEN
     finally:
         GC.paces["documents"] = dict(GC.paces["documents"], gap=15.0)
-    return "ok", (f"{len(rows)} paces, each the code's of 21 November ("
+    return "ok", (f"{len(rows)} paces, each the code's of 21 November or, for archive_bills, the new pause ("
                   + ", ".join(f"{u} {g:g} s" for u, (g, _j) in rows.items())
                   + f"), taken by the {len(mods)} scripts the table names, with no pause of their own; "
                   f"{len(_HOST_PACE_WAITS)} laptop scripts wait on the owner's table")

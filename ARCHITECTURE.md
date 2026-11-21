@@ -509,7 +509,8 @@ weekly's exactly as the code held them that day (the export 4 s, the
 requests' page 5 s and their texts 15 s, the calendars' lists 5 s and their
 documents 15 s, the committee lists 2 s), which `snapshot_gencourt`,
 `fetch_lsrs`, `fetch_calendar_archive` and `fetch_committees` take as their
-defaults -- and its guards. The one guard is the owner's rule that
+defaults, and one row more, the 15 s `fetch_archive_bills` now pauses
+between its two bs2016 requests, where it had none -- and its guards. The one guard is the owner's rule that
 `bill_status/legacy/bs2016/` is not asked on a session day: a weekday from
 7 a.m. to 7 p.m. in the state's time zone (`state_settings.utc_offset`),
 10 January to 30 June, on the laptop and on GitHub alike, unless a person

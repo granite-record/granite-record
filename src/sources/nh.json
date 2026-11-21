@@ -28,7 +28,9 @@
                  {"use": "documents", "paths": ["house/calendars_journals/", "senate/calendars_journals/"], "gap": 15.0, "jitter": [0.75, 1.25],
                   "by": ["fetch_calendar_archive.py"], "said": "the calendars and journals themselves, the night's drain and the laptop's (--delay; --discover takes the same seconds unjittered)"},
                  {"use": "committees", "paths": ["house/committees/", "senate/committees/"], "gap": 2.0, "jitter": null,
-                  "by": ["fetch_committees.py"], "said": "the weekly's two committee lists, a pause after each (--delay)"}
+                  "by": ["fetch_committees.py"], "said": "the weekly's two committee lists, a pause after each (--delay)"},
+                 {"use": "archive_bills", "paths": ["bill_status/legacy/bs2016/"], "gap": 15.0, "jitter": null,
+                  "by": ["fetch_archive_bills.py"], "said": "the archived year's search form and its postback, a pause between the two: the slowest pace any script took for this path on 21 November 2026 (15 s, fetch_archive_docket's and fetch_rollcall_parties'), where it had none; the other scripts of this path keep their own until the owner settles one pace a path"}
                ],
                "guards": [
                  {"id": "bs2016_session_days", "paths": ["bill_status/legacy/bs2016/"],
