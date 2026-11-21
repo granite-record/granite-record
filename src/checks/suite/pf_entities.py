@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.32
+# GRANITE_VERSION: 2026-11-16.33
 """
 preflight's checks of the model of people, offices, terms, districts and elections
 (src/lib/entities.py, written by src/parse/build_entities.py into data/entities/).
@@ -2540,3 +2540,243 @@ def _districts_printed_today(BE, EN, ST):
     return "ok", (f"{n['resolved']:,} district spellings in {len(got['printed'])} files resolved to one id each, "
                   f"{n['era not on file']:,} of a term before every era on file; {got['disagreements_count']} "
                   f"disagreement(s), as the manifest lists{said}")
+
+
+# THE HOLDERS OF THE GOVERNOR'S OFFICE, THE COUNCIL AND THE DELEGATION (the model's step 7,
+# 21 November 2026): src/parse/build_office_holders.py, a person's run, writes
+# generated/office_holders.json, and nothing reads it yet. Three checks: the readers on lines the
+# OCR really prints; the committed file's rules (shape, sources, no two holders of a seat at once,
+# the owner's file agreeing), with each fault planted; and the file rebuilt from the Manuals where
+# their text is on this disk.
+
+def _office_holder_faults(B, doc, officials, results):
+    """What is wrong with an office-holders document: [words]. Its shape; every row sourced; no
+    seat held twice at once; the 2017-2028 rows exactly what the results and the owner's file give
+    today; every sitting holder and winner of the owner's file a row, and the reverse; the counts the
+    rows' own."""
+    bad = []
+    need = {"format", "_about", "seats", "editions_read", "results_read", "editions_missing", "tenures",
+            "gaps", "disagreements", "counts"}
+    if set(doc) != need:
+        return [f"the file's keys are {sorted(doc)}, not {sorted(need)}"]
+    if doc["format"] != B.FORMAT or [s["seat"] for s in doc["seats"]] != list(B.SEATS):
+        bad.append("the format or the seats are not the builder's")
+    rows = doc["tenures"]
+    for r in rows:
+        where = f"{r.get('seat')} {r.get('term')}"
+        if r.get("seat") not in B.SEATS or r.get("office") != str(r.get("seat")).split("|")[0]:
+            bad.append(f"{where}: no seat of the file, or an office that is not the seat's")
+            continue
+        try:
+            first, last = B.TM.years(r["term"])
+        except (ValueError, KeyError, TypeError):
+            bad.append(f"{where}: the term is not a term's key")
+            continue
+        if not (B.FIRST <= first <= B.LAST + 1) or bool(r.get("pending")) != (r["term"] == B.PENDING_TERM):
+            bad.append(f"{where}: a term outside 1989-1990 to {B.PENDING_TERM}, or pending wrongly marked")
+        if not r.get("basis") or set(r["basis"]) - {"sitting", "elected"}:
+            bad.append(f"{where}: basis is {r.get('basis')!r}")
+        if not r.get("name") and not r.get("name_why_empty"):
+            bad.append(f"{where}: no name and no reason")
+        if r.get("name") and not r.get("party") and not r.get("party_why_empty"):
+            bad.append(f"{where}: no party and no reason")
+        if r.get("party") and r["party"] not in B.ST.PARTY:
+            bad.append(f"{where}: party {r['party']!r} is no letter of the party table")
+        for field in ("from", "to"):
+            if r.get(field) and not re.fullmatch(r"\d{4}-\d\d-\d\d", r[field]):
+                bad.append(f"{where}: {field} {r[field]!r} is not a day")
+        for s in r.get("sources") or []:
+            if s.get("file", "").startswith("data/manuals/"):
+                eds = {e["file"] for e in doc["editions_read"].values()}
+                if s["file"] not in eds or not isinstance(s.get("line"), int):
+                    bad.append(f"{where}: a Manual source not of an edition read, or with no line: {s}")
+    bad += [f"{seat} {term}: {why}" for seat, term, why in B.overlaps(rows)]
+    bad += [f"{seat} {term}: {why}" for seat, term, why in B.unsourced(rows)]
+    # the years the results fill, rebuilt from the tracked results and the owner's file
+    want, absent = B.result_rows(results, officials)
+    have = [r for r in rows if r["term"] >= B.TM.key(min(B.RESULT_YEARS) + 1)]
+    if json.dumps(sorted(have, key=B.sort_key), sort_keys=True) != json.dumps(sorted(want, key=B.sort_key),
+                                                                              sort_keys=True):
+        bad.append("the rows of 2017 on are not what the results files and corrections/officials.json give today "
+                   "(python3 -I src/parse/build_office_holders.py --apply)")
+    dis = B.disagreements(rows, officials)
+    if dis or doc["disagreements"]:
+        bad.append("the owner's file and the rows disagree: " + json.dumps(dis or doc["disagreements"])[:300])
+    for r in rows:
+        if r["term"] in (B.TM.key(B.LAST - 1), B.PENDING_TERM) and r.get("name") and not any(
+                s.get("file") == "corrections/officials.json" for s in r["sources"]):
+            bad.append(f"{r['seat']} {r['term']}: {r['name']} has no corrections/officials.json source")
+    if doc["gaps"] != B.gaps(rows, absent) or doc["counts"] != B.counts(doc):
+        bad.append("the gaps or the counts are not the rows' own")
+    return bad
+
+
+@check("build", "the office holders' readers read the Manuals as the OCR prints them: a count spaced or "
+       "stopped wrong, a Libertarian's 1, a page header, the printed total, the Governor's span, a full stop for "
+       "a comma, the delegation's captions, a senator's years, the two Senate seats' cycles, and a name the OCR "
+       "garbled", needs=("build_office_holders",))
+def _office_holders_readers(B):
+    """build_office_holders.py, 21 November 2026. Each fixture line is one the Manuals print (the
+    1990 Governor's race, whose summary prints 337 votes for no one; the 1994 one, with "1 1 3,709";
+    the 1988 Council, with "r and d" and "Rmker IH"). Then the rules the file is held to, each
+    broken on purpose: a seat held twice at once, a row with no source, an election of a year neither
+    Senate seat is chosen in, and a run on five editions of six."""
+    lines = ["The General Election was held November 6, 1990. In the following summary, the full",
+             "For Governor:", "Judd Gregg, Greenfield, r 177,773", "J. Joseph Grandmaison, d 101 ,923",
+             "Miriam F. Luce, lib 14,348", "Robert F. Preston (write-in) 385", "Total Vote 295,018",
+             "For United States Senator:", "Bob Smith, Tuftonboro, r 189,792", "John A. Durkin, Manchester, d 91 ,299",
+             "Total Vote 281,091", "GENERAL ELECTION 227", "For Executive Councilor:", "First District:",
+             "Raymond S. Burton, Bath, r and d 81,139", "Fourth District:", "Earl A. Rmker IH, Auburn, r 43,120",
+             "Lou D'Allesandro, Manchester, d 38,916", "Total Vote 82,036", "Fifth District:",
+             "Bernard A. Streeter, Jr. , Nashua, r 30,300", "Keith Regli, Brookline, d 2,000", "Total Vote 33,000",
+             "For State Senator:", "First District:", "Nobody, r 1"]
+    s = B.read_summary(lines)
+    assert s["day"] == "1990-11-06" and s["day_line"] == 1, s["day"]
+    assert sorted(s["races"]) == ["executive-council|1", "executive-council|4", "executive-council|5",
+                                  "governor", "us-senate"], sorted(s["races"])
+    gov, how = B.winner(s["races"]["governor"])
+    assert gov is not None and gov["name"] == "Judd Gregg" and gov["votes"] == 177773 and "lead" in how, (gov, how)
+    assert s["races"]["governor"]["candidates"][1]["votes"] == 101923
+    w, how = B.winner(s["races"]["us-senate"])
+    assert w["name"] == "Bob Smith" and "adding up to the total" in how, (w, how)
+    w, how = B.winner(s["races"]["executive-council|1"])
+    assert w["party_printed"] == "r and d" and how == "the only candidate printed", (w, how)
+    assert B.party_of("r and d") == (None, "printed 'r and d', the nominations of 2 parties") and B.party_of("r")[0] == "R"
+    w, _ = B.winner(s["races"]["executive-council|5"])
+    assert w["name"] == "Bernard A. Streeter, Jr." and w["votes"] == 30300, w
+    w, _ = B.winner(s["races"]["executive-council|4"])
+    assert w["name"] == "Earl A. Rmker IH" and w["votes"] == 43120, w
+    close = {"candidates": [{"votes": 500, "name": "A", "printed": "A"}, {"votes": 400, "name": "B", "printed": "B"}],
+             "total": 1200}
+    assert B.winner(close)[0] is None and "not more than the difference" in B.winner(close)[1]
+    assert B.winner({"candidates": close["candidates"], "total": 950})[0]["name"] == "A"
+    assert B.winner({"candidates": [{"votes": None, "printed": "X 1-2"}, {"votes": 3, "printed": "Y 3"}],
+                     "total": None})[0] is None
+    one = B.candidate("Steve Winter, Newbury. 1 1 3,709")
+    assert (one["name"], one["party_printed"], one["votes"]) == ("Steve Winter", "1", 13709), one
+    assert B.candidate("Raymond S. Burton. Bath, r 47,801")["name"] == "Raymond S. Burton"
+    assert B.candidate("Bernard A. Streeter, Jr. , Nashua, r 30,300")["name"] == "Bernard A. Streeter, Jr."
+    assert B.votes_of("284. 1 75") == 284175 and B.votes_of("1 19,742") == 119742 and B.votes_of("13-888") is None
+    # the State Government section: the Governor's span is the holder's so far
+    sg = ["Governor", "", "January 1993 to January 1997, Constitution, Part II", "Arts. 41,42", "",
+          "STEPHEN MERRILL, r, Manchester", "EXECUTIVE COUNCILORS", "",
+          "January 1995 to January 1997, Constitution, Part II, Art. 60",
+          "District No. 1 - Raymond S. Burton, r&d, Bath", "District No. 4 — Earl A. Rinker III, r. Auburn",
+          "District No. 5 - Bernard A. Streeter, Jr., r, Nashua", "District No. 2 - Thomas P. Colantuono, Londonderry"]
+    sit = B.read_sitting(sg, "1995-1996")
+    assert "governor" in sit and sit["governor"][:3] == ("STEPHEN MERRILL", "r", 6) and sit["governor"][4] == "January 1993 to January 1997", sit
+    assert sit["executive-council|1"][:2] == ("Raymond S. Burton", "r&d")
+    assert sit["executive-council|4"][:2] == ("Earl A. Rinker III", "r"), sit["executive-council|4"]
+    assert sit["executive-council|5"][:2] == ("Bernard A. Streeter, Jr.", "r")
+    assert sit["executive-council|2"][:2] == ("Thomas P. Colantuono", ""), sit["executive-council|2"]
+    assert "governor" not in B.read_sitting(sg, "1993-1994"), "a span ending in another term was read as this one's"
+    # the delegation's page and the list of senators
+    dl = ["ROBERT C. SMITH", "U.S. Senator", "JUDD GREGG", "U.S. Senator", "CONGRESSIONAL", "._ DELEGATION",
+          "BILLZELIFF", "U.S. Congressman", "CHARLES BASS", "U.S. Representative"]
+    got = B.read_delegation(dl)
+    assert [(n, k) for n, k, _l, _p in got] == [("ROBERT C. SMITH", "us-senate"), ("JUDD GREGG", "us-senate"),
+                                                  ("BILLZELIFF", "us-house"), ("CHARLES BASS", "us-house")], got
+    assert B.same_letters("BILLZELIFF", "Bill Zeliff") and not B.same_letters("CHARLES BASS", "Bill Zeliff")
+    sl = ["UNITED STATES SENATORS FROM NEW HAMPSHIRE", "Gordon J. Humphrey, Chichester, r 1979-90J",
+          "Bob Smith, Tuftonboro, r 19904", "Judd Gregg, Greenfield, r 1993-", "Warren B. Rudman, Nashua 1980-*****",
+          "MEMBERS OF CONTINENTAL CONGRESS"]
+    sen = {n: (p, y) for n, p, y, _l, _pr in B.read_senators(sl)}
+    assert sen == {"Gordon J. Humphrey": ("r", (1979, 1990)), "Judd Gregg": ("r", (1993, None)),
+                   "Warren B. Rudman": ("", (1980, None))}, sen
+    assert [B.senate_seat_of_year(y) for y in (1980, 1990, 1992, 1996, 2016, 2020, 2022, 2026, 2012)] == \
+        ["us-senate|b", "us-senate|a", "us-senate|b", "us-senate|a", "us-senate|b", "us-senate|a", "us-senate|b",
+         "us-senate|a", None]
+    try:
+        B.senate_seat_or_stop(2018)
+        raise AssertionError("a Senate election of 2018 was given a seat")
+    except SystemExit:
+        pass
+    assert B.terms_of("us-senate", 2016) == ["2017-2018", "2019-2020", "2021-2022"]
+    # names: a printing in one term alone, against one printed in others, gives way to it
+    rows = [{"seat": "executive-council|4", "term": t, "notes": [], "_forms": f} for t, f in (
+        ("1989-1990", [("sitting", "Earl A. Rinker III", "r"), ("elected", "Earl A. Rmker IH", "r")]),
+        ("1991-1992", [("sitting", "Earl A. Rinker III", "r"), ("elected", "Earl A. Rinker III", "r")]),
+        ("1993-1994", [("sitting", "Ann Lone", "r"), ("elected", "Bob Other", "d")]),
+        ("1995-1996", [("sitting", "Earl A. Rinker III", "r"), ("elected", "Earl A. Rinker III", "r&d")]))]
+    B.settle_names(rows)
+    assert rows[0]["name"] == "Earl A. Rinker III" and rows[0]["name_forms"] == ["Earl A. Rmker IH"], rows[0]
+    assert rows[2]["name"] is None and "differ" in rows[2]["name_why_empty"] and rows[2]["party"] is None, rows[2]
+    assert rows[3]["party"] == "R" and rows[3]["party_printed"] == "r / r&d", rows[3]
+    # the rules, each broken
+    src = [{"file": "f", "line": 1, "printed": "p", "read": "r"}]
+    ok = [{"seat": "us-senate|a", "term": "1989-1990", "name": "A", "sources": src},
+          {"seat": "us-senate|a", "term": "1989-1990", "name": "B", "from": "1990-12-07", "sources": src}]
+    assert B.overlaps(ok) == [] and B.unsourced(ok) == []
+    assert B.overlaps(ok + [dict(ok[0], name="C")]), "two undated holders of a seat in one term passed"
+    assert B.overlaps([dict(ok[0], to="1991-01-01"), ok[1]]), "a holder to a day after the next one's first passed"
+    assert B.unsourced([dict(ok[0], sources=[])]) and B.unsourced([dict(ok[0], sources=[{"file": "f", "line": 1}])])
+    try:
+        B.build({e: ("x.txt", []) for e in list(B.EDITIONS)[1:]}, {}, {})
+        raise AssertionError("a run on five editions of six went on")
+    except SystemExit:
+        pass
+    return "ok", ("the 1990 Governor's count elected though its summary prints 589 votes for no one (a lead of "
+                  "75,850), a close count with more unprinted than its lead elects no one, a Libertarian's 1 kept "
+                  "off the count, the Governor's span of two terms read, the OCR's full stop for a comma, the "
+                  "delegation's captions and a senator's years read, the seats' six-year cycles, a garbled name "
+                  "giving way to the one printed in other terms; two holders at once, a row unsourced, a Senate "
+                  "year of neither seat and five editions of six refused")
+
+
+@check("files", "generated/office_holders.json keeps its rules: every row sourced with the words as printed, no "
+       "seat held twice at once, the rows of 2017 on what the results and corrections/officials.json give today, "
+       "and every sitting holder and winner the owner's file names a row", needs=("build_office_holders",))
+def _office_holders_file(B):
+    """The committed file (build_office_holders.py --apply, a person's run), read with the tracked
+    results (collected/election_offices_<year>.json) and the owner's corrections/officials.json:
+    _office_holder_faults finds nothing. Then each fault is planted in a copy and must be found: a
+    second undated holder of a seat in a term, a row with no source, a sitting holder the owner's
+    file names otherwise, and a winner of 2026 the rows leave out."""
+    p = Path("generated/office_holders.json")
+    if not p.exists():
+        return "skip", "no generated/office_holders.json here (python3 -I src/parse/build_office_holders.py --apply)"
+    doc = json.loads(p.read_text(encoding="utf-8"))
+    officials = json.loads(Path("corrections/officials.json").read_text(encoding="utf-8"))
+    results = {y: json.loads((Path("collected") / f"election_offices_{y}.json").read_text(encoding="utf-8"))
+               for y in B.RESULT_YEARS}
+    bad = _office_holder_faults(B, doc, officials, results)
+    assert not bad, "; ".join(bad[:6])
+    rows = doc["tenures"]
+    planted = []
+    d = copy.deepcopy(doc)
+    first = next(r for r in d["tenures"] if r["seat"] == "governor")
+    d["tenures"].append(dict(copy.deepcopy(first), name="Someone Else"))
+    planted.append(("a second holder", d, officials))
+    d = copy.deepcopy(doc)
+    d["tenures"][0]["sources"] = []
+    planted.append(("a row with no source", d, officials))
+    o = copy.deepcopy(officials)
+    o["governor"]["name"] = "Someone Else"
+    planted.append(("the owner's file naming another Governor", doc, o))
+    d = copy.deepcopy(doc)
+    d["tenures"] = [r for r in d["tenures"] if not (r.get("pending") and r["seat"] == "us-house|1")]
+    planted.append(("a winner of 2026 left out", d, officials))
+    for what, dd, oo in planted:
+        assert _office_holder_faults(B, dd, oo, results), f"{what} was not found"
+    c = doc["counts"]
+    return "ok", (f"{c['rows']} rows ({c['pending']} pending), each sourced, no seat held twice at once, the "
+                  f"{sum(1 for r in rows if r['term'] >= B.TM.key(min(B.RESULT_YEARS) + 1))} rows of 2017 on rebuilt from the results and the "
+                  f"owner's file, {c['gap_terms']} seat-terms listed as gaps; each of {len(planted)} planted faults found")
+
+
+@check("data", "generated/office_holders.json is what build_office_holders.py makes of the six Manuals on this disk, "
+       "byte for byte", needs=("build_office_holders",))
+def _office_holders_rebuilt(B):
+    """Where data/manuals/ holds the six editions' text, the builder run again on them, the tracked
+    results and the owner's file gives the committed file exactly: nothing was edited by hand and the
+    readers have not drifted from the file. A bare clone has no Manuals: skipped, and says so."""
+    p = Path("generated/office_holders.json")
+    if not p.exists():
+        return "skip", "no generated/office_holders.json here"
+    if not all((B.MANUALS / ed).is_dir() and any((B.MANUALS / ed).glob("*.txt")) for ed in B.EDITIONS):
+        return "skip", "the Manuals' text (data/manuals/) is not on this disk"
+    new = B.dump(B.build(*B.load_inputs(B.MANUALS)))
+    assert new == p.read_text(encoding="utf-8"), ("generated/office_holders.json is not what the builder makes "
+                                                  "today: python3 -I src/parse/build_office_holders.py, and "
+                                                  "--apply once the diff is right")
+    return "ok", f"rebuilt from {len(B.EDITIONS)} editions and {len(B.RESULT_YEARS)} years of results: the same bytes"
