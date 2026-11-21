@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.6
+# GRANITE_VERSION: 2026-11-16.7
 """
 preflight's checks of the General Court's database and day files, and the fetchers' parsers.
 
@@ -1971,7 +1971,7 @@ def _decl_str_list(node):
         if isinstance(node, ast.List) else []
 
 
-def _decl_takes(NI, tree, workflows, SG, DF, LS, CS, glob_re):
+def _decl_takes(NI, tree, workflows, SG, DF, LS, CS, glob_re, FL=None):
     """What nightly.py and the night's workflow take, read off the code: [{by,
     paths, globs, fetch, judge, result, where}], one a take -- `by` the night
     or the weekly (a take inside weekly()), the files it installs, the scripts
@@ -1980,7 +1980,8 @@ def _decl_takes(NI, tree, workflows, SG, DF, LS, CS, glob_re):
     is read where it is made, and the takes that hand them their files from
     a constant (take_term_data's TERM_FILES, take_document_files' readers),
     and the export, the database's day files, the bill requests, the
-    calendars and journals, and the livestream step from their own constants:
+    calendars and journals, the requests' texts (fetch_lsrs, FL) and the
+    livestream step from their own constants:
     so a take added anywhere is found, and its judge is what the call says."""
     import ast
     fns = {n.name: n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
@@ -2108,6 +2109,15 @@ def _decl_takes(NI, tree, workflows, SG, DF, LS, CS, glob_re):
                     "fetch": set(ran("take_lsrs", "fetch_lsrs.py")),
                     "judge": {"whole": "all", "count": "requests", "gone_most": NI.LSR_GONE_MOST,
                               "gone_floor": NI.LSR_GONE_FLOOR}, "result": None, "where": "take_lsrs()"})
+    # take_lsr_texts (17 November 2026): the requests' texts, at most
+    # LSR_TEXTS_MOST a night, each kept or not on its own, into fetch_lsrs'
+    # folder and its record of what was asked.
+    if "take_lsr_texts" in called and FL is not None:
+        out.append({"by": "night", "paths": {FL.TEXT_STATE.as_posix()}, "globs": {f"{FL.TEXTS.as_posix()}/*.txt"},
+                    "fetch": set(ran("take_lsr_texts", "fetch_lsrs.py", "--texts")
+                                 + ran("take_lsr_texts", "fetch_lsrs.py", "--read-texts")),
+                    "judge": {"whole": "each", "most": NI.LSR_TEXTS_MOST, "dry_most": NI.LSR_TEXTS_DRY_MOST},
+                    "result": None, "where": "take_lsr_texts()"})
     if "take_documents" in called:
         out.append({"by": "night", "paths": {NI.DOCS.as_posix(), NI.DOCS_LISTED.as_posix()}, "globs": set(),
                     "fetch": set(ran("take_documents", "fetch_calendar_archive.py", "--listing")),
@@ -2285,8 +2295,8 @@ def _decl_hand_problems(decl, handmade):
                 "person take, as the code takes it: the kit's every entry, every fetcher, the night's "
                 "takes and their judges, its lines and their limits, and the hand files",
        needs=("sources", "nightly", "cloud", "snapshot_gencourt", "dayfiles_from_db",
-              "fetch_calendar_archive", "livestreams", "caption_span", "freeze_term"))
-def _sources_declared(SRC, NI, CL, SG, DF, CA, LS, CS, FT):
+              "fetch_calendar_archive", "livestreams", "caption_span", "freeze_term", "fetch_lsrs"))
+def _sources_declared(SRC, NI, CL, SG, DF, CA, LS, CS, FT, FL):
     """THE SOURCES, DECLARED (src/sources/nh.json, read by src/lib/sources.py;
     the refactor's stage 3, step 1, 16 November 2026). The declaration is held
     to the code both ways: its shape (sources.problems); cloud_kit.json (every
@@ -2310,7 +2320,7 @@ def _sources_declared(SRC, NI, CL, SG, DF, CA, LS, CS, FT):
     kit = json.loads(_source("cloud_kit.json"))
     tree = _parsed(_paths.locate("nightly.py"))
     flows = [_source(f) for f in _workflows()]
-    takes = _decl_takes(NI, tree, flows, SG, DF, LS, CS, CL.glob_re)
+    takes = _decl_takes(NI, tree, flows, SG, DF, LS, CS, CL.glob_re, FL)
     under = {f.name for d in ("src/fetch/gc_web", "src/fetch/gc_db", "src/fetch/youtube", "src/fetch/other")
              for f in _paths.code_files("*.py", dirs=(d,))}
     hand = {f.relative_to(_paths.ROOT).as_posix() for d in ("corrections", "review")
@@ -2348,6 +2358,7 @@ def _sources_declared(SRC, NI, CL, SG, DF, CA, LS, CS, FT):
     planted = {
         "a kit entry no piece declares": drop("gc_web.legislation"),
         "a piece the night takes, undeclared": drop("gc_sql.committee_members"),
+        "the requests' texts, undeclared": drop("gc_web.lsr_texts"),
         "a piece declared that nothing takes": lambda d: d["pieces"].append(
             dict(copy.deepcopy(next(p for p in d["pieces"] if p["id"] == "gc_web.lsrs")),
                  id="gc_web.nothing", paths=["nothing.json"])),
