@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.7
+# GRANITE_VERSION: 2026-11-16.9
 """
 preflight's checks of build checks with no module under test, for a person to sort.
 
 Moved out of preflight.py as they stood, with the comments above each (the
-refactor's stage 1, step 5); a run takes them in ORDER.json's order. This module
+refactor's stage 1, step 5); a run takes them by area, module by module. This module
 uses pf_core, pf_fixture, pf_harness, pf_runner, pf_shared and itself, and
 another area's module only for a check of it that one of these reads.
 """
@@ -4005,6 +4005,61 @@ def _sitting_sponsors_take_the_roster_seat():
                   "Terry keep their seats, and Rep. Rochefort, a senator now, keeps Grafton 1 and "
                   "its number on the bill that names him a representative (and the made-up Rep. "
                   "Adams Belknap 3, not his Senate 7)")
+
+
+@check("build", "build_data runs to its end with no corrections/member_corrections.json, as a "
+       "fork of the code has none, built on real rows")
+def _build_data_without_member_corrections():
+    """The test of whether a correction still reaches a ballot read
+    `_corrected_ids`, a name build_data bound only where the file was read,
+    so a working folder without corrections/member_corrections.json -- a fork
+    of the open-source code -- stopped there with a NameError (21 November
+    2026). build_data.py on the fixture of
+    _sitting_sponsors_take_the_roster_seat with no corrections/ folder at all:
+    it finishes, writes the term's sponsors, and says nothing of corrections."""
+    tmp = Path(tempfile.mkdtemp(prefix="gr-no-corrections-"))
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1",
+               HTTP_PROXY="http://127.0.0.1:9", HTTPS_PROXY="http://127.0.0.1:9")
+    fx, base = _SITTING_SEATS, _SPONSORS_WHO_LEFT
+    try:
+        files = _turn_files([], [r for r in base["Docket.txt"] if "|HB1449|" in r] + fx["Docket.txt"],
+                            [r for r in base["LSRs.txt"] if "|HB1449|" in r], fx["LsrsOnly.txt"],
+                            fx["LsrSponsors.txt"], [], [])
+        files["legislators.txt"] = _turn_day([f"{r}||||NH||rep{r.split('|')[0]}@example.gov"
+                                              for r in fx["legislators.txt"]])
+        for name in ("Counties.txt", "Committees.txt", "SubjectCodes.txt"):
+            files[name] = _turn_day(base[name])
+        for n, b in files.items():
+            (tmp / n).write_bytes(b)
+        db = tmp / "db"
+        db.mkdir()
+        cols = ["PersonID", "LastName", "FirstName", "Employeeno", "MiddleName", "LegislativeBody",
+                "Active", "seatno", "countycode", "District", "party", "Expr1", "Address",
+                "address2", "city", "Zipcode", "Expr2", "EMailAddress", "GenderCode",
+                "SecretaryID", "database"]
+        (db / "_columns.json").write_text(json.dumps({"Legislators": cols}), encoding="utf-8")
+        (db / "Legislators.psv").write_text(
+            "".join(r + "|" * (len(cols) - 11) + "\r\n" for r in fx["Legislators.psv"]),
+            encoding="utf-8")
+        for name in ("former_members.json", "past_members.json", "bill_status.json"):
+            (tmp / name).write_text(json.dumps(fx[name]), encoding="utf-8")
+        (tmp / "verification_manifest.csv").write_text("bill,sched_date\n", encoding="utf-8")
+        assert not (tmp / "corrections").exists()
+        r = _run([sys.executable, _paths.script("build_data.py"), "--dir", ".", "--out", "data"],
+                 cwd=tmp, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                 env=env, timeout=300)
+        out = (r.stdout or "") + (r.stderr or "")
+        assert r.returncode == 0, f"build_data with no member_corrections.json: {out[-600:]}"
+        sp = json.loads((tmp / "data" / "sponsors.json").read_text(encoding="utf-8"))
+        n = len(sp.get("2025-2026") or {})
+        assert n, "build_data with no member_corrections.json wrote no sponsors for 2025-2026"
+        assert "member_corrections.json" not in out, (
+            "build_data with no member_corrections.json speaks of it: "
+            + next(ln for ln in out.splitlines() if "member_corrections.json" in ln))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return "ok", (f"with no corrections/ folder build_data ran to its end and wrote the sponsors "
+                  f"of {n} bill(s) of 2025-2026, saying nothing of member_corrections.json")
 
 
 @check("build", "a chapter is read in every form the clerks wrote it, and a clash is withheld")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.4
+# GRANITE_VERSION: 2026-11-16.7
 """
 The registry of preflight's checks, and what every module of the suite shares.
 
@@ -212,31 +212,30 @@ def check(group, name, needs=(), expect_fail=None, last=False):
     return deco
 
 
-def _in_order(checks):
-    """`checks` in the order main() runs them: as ORDER.json lists them, then
-    any it does not list as they were defined, but those marked `last` after
-    all the rest (_run_order)."""
-    rank = {n: i for i, n in enumerate(_run_order())}
-    checks = sorted(checks, key=lambda c: rank.get(c["fn"].__name__, len(rank)))
-    return [c for c in checks if not c.get("last")] + [c for c in checks if c.get("last")]
+def _in_order(checks, shuffled=True):
+    """`checks` in the order main() runs them: by area, as they registered --
+    module by module, each module's when it is first imported (by
+    preflight.py, or by an area that reads it), and in each as the module
+    defines them -- but those marked `last` after all the rest. In a run told `--shuffle SEED` (_THIS_RUN.shuffle), those not marked
+    `last` in an order that seed shuffles them into, the same every time it is
+    asked, and those marked `last` after them as before; `shuffled` False
+    gives the order unshuffled whatever the seed, as the manifest lists the
+    checks (_manifest)."""
+    first = [c for c in checks if not c.get("last")]
+    if shuffled and _THIS_RUN.shuffle is not None:
+        # THE ORDER IS NOT A CHECK'S TO LEAN ON (the refactor's stage 1, step 7):
+        # two runs in two shuffled orders must answer as the ordered run does.
+        import random
+        random.Random(_THIS_RUN.shuffle).shuffle(first)
+    return first + [c for c in checks if c.get("last")]
 
 
-# THE RUN ORDER IS ORDER.json's WHILE THE CHECKS MOVE (the refactor's stage 1, step 5). A check
-# registers when its module is imported, so once the checks are modules by area the order they
-# register in is the modules', not the one file's they were defined in, and
-# _published_scripts_run_the_same reads the outcomes of the checks run before it. ORDER.json,
-# beside this file, lists every check as the one file ran them; a run takes them in that order,
-# then any it does not list as they registered, and those marked `last` after all of them.
-_ORDER = {}
-
-
-def _run_order():
-    """The function names src/checks/suite/ORDER.json lists, in order, read once a run; []
-    where there is none."""
-    if "names" not in _ORDER:
-        p = _paths.ROOT / "src" / "checks" / "suite" / "ORDER.json"
-        _ORDER["names"] = json.loads(_source(p)) if p.is_file() else []
-    return _ORDER["names"]
+# THE RUN ORDER IS THE AREAS' (21 November 2026, the refactor's stage 1, step 7). While the
+# checks moved out of the one file, ORDER.json held the order that file ran them in, since
+# _published_scripts_run_the_same reads the outcomes of the checks run before it. Two full runs
+# in shuffled orders (--shuffle) then answered as the ordered run did, check for check, so no
+# check leans on another's having run first, and ORDER.json went: a run takes the checks as
+# they register, by area, and that check is marked `last`, to find every harness already run.
 
 
 def _settle(status, msg, expect_fail):
@@ -628,7 +627,9 @@ def _manifest(paths=None):
                          + ", so the manifest cannot tell them apart")
     prints = _ManifestPrints([_parsed(p) for p in paths])
     out = []
-    for i, c in enumerate(_in_order(CHECKS)):
+    # UNSHUFFLED: a run told --shuffle SEED lists them as one told none does, and as
+    # `--manifest`, which takes no seed, writes them (_manifest_lists_the_registry).
+    for i, c in enumerate(_in_order(CHECKS, shuffled=False)):
         fn = c["fn"].__name__
         if not isinstance(prints.tops.get(fn), (ast.FunctionDef, ast.AsyncFunctionDef)):
             raise ValueError(f"the check {fn} is not a top-level def of "
@@ -664,11 +665,14 @@ _OUTCOMES = {}
 class _ThisRun:
     """The run main() is making (above), and `map`, the recorder of what each
     check read and ran where the run keeps the map (pf_runner._MapRecorder),
-    None where it does not."""
+    None where it does not; and `shuffle`, the seed of a run told
+    `--shuffle SEED`, which _in_order shuffles the checks by, None in a run
+    that takes them in order."""
 
     def __init__(self):
         self.chosen = None
         self.map = None
+        self.shuffle = None
 
 
 _THIS_RUN = _ThisRun()

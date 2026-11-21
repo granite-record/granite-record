@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.16
+# GRANITE_VERSION: 2026-11-16.19
 """
 preflight's checks of the night, the week and what runs them (nightly.py, build_all.py, handoff, the gate).
 
 Moved out of preflight.py as they stood, with the comments above each (the
-refactor's stage 1, step 5); a run takes them in ORDER.json's order. This module
+refactor's stage 1, step 5); a run takes them by area, module by module. This module
 uses pf_core, pf_fixture, pf_harness, pf_runner, pf_shared and itself, and
 another area's module only for a check of it that one of these reads.
 """
@@ -22,7 +22,7 @@ from pathlib import Path
 
 import _paths
 
-from pf_core import (CHECKS, _SWITCHED, _Seal, _in_order, _in_suite, _parsed, _run, _sealed_run,
+from pf_core import (CHECKS, _SWITCHED, _THIS_RUN, _Seal, _in_order, _manifest, _in_suite, _parsed, _run, _sealed_run,
                      _source, check, imp)
 from pf_fixture import (CHAIN_NEEDS, _built_stated, _fixture_site_shared, _fixture_site_whole)
 from pf_harness import (_app_js, _components_js, _node_file)
@@ -16034,6 +16034,111 @@ def _no_watch_left(NI):
     assert not after, (f"{len(after)} machine watches are still going after nightly.main() "
                        "returned: it no longer stops the one it starts (_watch_ends)")
     return "ok", "none was going before it, the week ran with its watch, and none is going after"
+
+
+# ---- the order shuffled (21 November 2026, the refactor's stage 1, step 7) ----
+#
+# `preflight.py --shuffle SEED` runs the checks in an order that seed shuffles
+# them into, so that a check whose answer leans on another having run first --
+# a fixture, a folder or a switch it assumes an earlier one made -- shows as a
+# difference from the ordered run. _in_order does the shuffling, as main()'s
+# one order, and _no_watch_left still finds itself last.
+
+@check("files", "preflight --shuffle SEED runs every check once, in an order the seed shuffles "
+       "and the same seed repeats, with those marked last still last")
+def _shuffle_keeps_every_check():
+    """_in_order under three seeds and none: each a permutation of CHECKS;
+    the order with no seed the ordered one; a seed's order the same when
+    asked twice and different from the ordered one and from another seed's;
+    the checks marked `last` the tail of every one, in the same order; and
+    main() takes the seed from its arguments into _THIS_RUN.shuffle before
+    the loop that runs the checks in _in_order's order."""
+    import inspect
+    saved = _THIS_RUN.shuffle
+    try:
+        _THIS_RUN.shuffle = None
+        plain = _in_order(CHECKS)
+        got = {}
+        for seed in (1, 2, 20261121):
+            _THIS_RUN.shuffle = seed
+            got[seed] = [_in_order(CHECKS), _in_order(CHECKS)]
+    finally:
+        _THIS_RUN.shuffle = saved
+    ids = sorted(map(id, CHECKS))
+    lasts = [c for c in plain if c.get("last")]
+    assert lasts and plain[-len(lasts):] == lasts, "the checks marked last are not the ordered run's tail"
+    for seed, (one, again) in got.items():
+        assert sorted(map(id, one)) == ids, f"seed {seed} drops or repeats a check"
+        assert one == again, f"seed {seed} gives a different order each time it is asked"
+        assert one != plain, f"seed {seed} leaves the checks in the ordered run's order"
+        assert one[-len(lasts):] == lasts, f"seed {seed} moves a check marked last off the end"
+    assert got[1][0] != got[2][0], "two seeds give the same order"
+    # The manifest's order is the unshuffled one whatever the seed (it failed
+    # _manifest_lists_the_registry in the first shuffled run, 21 November 2026:
+    # the run listed the checks shuffled, and the --manifest child, told no
+    # seed, did not).
+    _THIS_RUN.shuffle = 1
+    try:
+        unshuffled = _in_order(CHECKS, shuffled=False)
+    finally:
+        _THIS_RUN.shuffle = saved
+    assert unshuffled == plain, "under a seed, _in_order(shuffled=False) is not the ordered run's order"
+    assert "_in_order(CHECKS, shuffled=False)" in inspect.getsource(_manifest), (
+        "the manifest lists the checks in the run's shuffled order, so a run told a seed and "
+        "--manifest, told none, write two manifests")
+    src = inspect.getsource(main)
+    at, loop = src.find("_THIS_RUN.shuffle = a.shuffle"), src.find("for c in _in_order(CHECKS)")
+    assert '"--shuffle"' in src and at != -1 and loop != -1 and at < loop, (
+        "main() does not take --shuffle's seed into _THIS_RUN.shuffle before it runs the checks")
+    return "ok", (f"{len(CHECKS)} checks, each once under three seeds, each seed's order its own "
+                  f"and repeatable, the {len(lasts)} marked last still last")
+
+
+@check("files", "a run takes the checks by area: module by module as they register, each "
+       "module's in one stretch as it defines them, those marked last after all the rest, and no "
+       "list of names orders them")
+def _checks_run_by_area():
+    """THE RUN ORDER IS THE AREAS' (pf_core, above _settle). With no seed,
+    _in_order hands main() the checks not marked `last` exactly as they
+    registered, each module's in one stretch, every area preflight.py imports
+    among them (a module registers its checks when it is first imported, by
+    preflight.py or by an area that reads it); then those marked `last`, the published-copy
+    check among them (it holds every harness to how it came out on the source
+    in this run, so it runs after them) and _no_watch_left the very last; and
+    nothing in pf_core reads a file to order them (ORDER.json, which kept the
+    one file's order while the checks moved, is gone)."""
+    import ast
+    saved = _THIS_RUN.shuffle
+    try:
+        _THIS_RUN.shuffle = None
+        order = _in_order(CHECKS)
+    finally:
+        _THIS_RUN.shuffle = saved
+    first = [c for c in CHECKS if not c.get("last")]
+    assert order[:len(first)] == first, (
+        "_in_order does not hand main() the checks as they registered, by area: "
+        + ", ".join(c["fn"].__name__ for c, d in zip(order, first) if c is not d)[:200])
+    mods = [c["fn"].__module__ for c in first]
+    runs = [m for i, m in enumerate(mods) if i == 0 or mods[i - 1] != m]
+    assert len(runs) == len(set(runs)), (
+        "a module's checks do not run in one stretch: "
+        + ", ".join(sorted({m for m in runs if runs.count(m) > 1})))
+    imported = [n.names[0].name for n in ast.parse(_source("preflight.py")).body
+                if isinstance(n, ast.Import) and n.names[0].name.startswith("pf_")]
+    assert len(imported) >= 20 and set(imported) <= set(runs), (
+        "an area preflight.py imports runs no check in its stretch: "
+        + ", ".join(sorted(set(imported) - set(runs))))
+    tail = [c["fn"].__name__ for c in order[len(first):]]
+    assert "_published_scripts_run_the_same" in tail and tail[-1] == "_no_watch_left", (
+        f"the checks marked last run as {tail}: the published-copy check must be among them and "
+        "_no_watch_left the last")
+    import inspect
+    how = inspect.getsource(_in_order)
+    assert not any(w in how for w in ("ORDER.json", "_run_order", "_source(", "open(", "json.")) and not (
+            _paths.ROOT / "src" / "checks" / "suite" / "ORDER.json").exists(), (
+        "a list of names orders the checks again (ORDER.json, or a file _in_order reads)")
+    return "ok", (f"{len(first)} checks in {len(runs)} modules, each in one stretch as they "
+                  f"registered, then {len(tail)} marked last: {', '.join(tail)}")
 
 
 @check("files", "every run ends on its ten slowest checks, and the run's record keeps every "

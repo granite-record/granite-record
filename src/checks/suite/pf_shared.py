@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.4
+# GRANITE_VERSION: 2026-11-16.5
 """
 The definitions preflight's checks share across areas, and those no check reaches
 by name (the _DOCKET_* rows _journey_clauses_kept reads by their prefix among them).
@@ -4369,8 +4369,9 @@ def _card_events(N):
 #
 # LAST ON PURPOSE: it runs again every check that runs a page's script, on
 # the copy the site publishes, and holds each to how it came out on the
-# source in this same run (_OUTCOMES, which main() keeps), so it registers
-# after all of them.
+# source in this same run (_OUTCOMES, which main() keeps), so it is marked
+# `last` and runs after all of them; one it finds not yet run it runs on the
+# source itself, so its answer is the same wherever it runs.
 
 
 

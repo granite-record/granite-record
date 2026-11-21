@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.75
+# GRANITE_VERSION: 2026-09-04.76
 """
 Turn the General Court's bulk files into the data the site runs on.
 
@@ -3512,6 +3512,9 @@ def main():
     # the entry outlived it -- so it says so rather than passing quietly.
     cp = Path("corrections/member_corrections.json")
     ballot_fix = {}
+    # Bound here, not only where the file is read: a fork without the file
+    # has no corrections, and the test of them below is then a test of none.
+    _corrected_ids = set()
     if cp.exists():
         _doc = json.loads(cp.read_text(encoding="utf-8"))
         fixed = _doc.get("members") or {}

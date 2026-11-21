@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.5
+# GRANITE_VERSION: 2026-11-16.6
 """
 The runner: what `python3 preflight.py` does with its checks.
 
@@ -852,6 +852,10 @@ def main():
                     help="do not record the map of what each check read and ran, which a run "
                          "of every check of a kind writes to " + MAP_OUT.format(kind="<kind>")
                          + " (the map, in pf_runner.py)")
+    ap.add_argument("--shuffle", type=int, metavar="SEED",
+                    help="run the checks in an order shuffled by SEED (those marked last still "
+                         "last), to show that no check's answer leans on another having run "
+                         "first: two seeds must answer as the ordered run does")
     a = ap.parse_args()
     # NOT BOTH. --code leaves the data checks out and --data runs only them,
     # so together they ran no check at all, printed "0 passed", exited 0 and
@@ -905,7 +909,11 @@ def main():
     print("=" * 74)
     print(f"preflight   {Path('.').resolve()}")
     print(f"python {sys.version.split()[0]}")
+    if a.shuffle is not None:
+        print(f"the checks in an order shuffled by seed {a.shuffle} (those marked last still last)")
     print("=" * 74)
+    # THE ORDER, SHUFFLED where the run is told --shuffle SEED (_in_order reads it).
+    _THIS_RUN.shuffle = a.shuffle
     chosen = _changed_choice(a) if a.changed is not None else None
     if chosen is not None or a.built:
         # NOT RECORDED: a --changed or --built run vouches for part of the

@@ -309,6 +309,11 @@ Five tools for the time between those proofs, none of which replaces one.
   `--no-map` leaves it out. `python3 src/checks/map_replay.py --map
   logs/check-map-all.json.gz` reads it against the commits since a day and
   says what choosing by it would have run, beside what `--changed` runs.
+- **That no check leans on another.** `python3 preflight.py --shuffle SEED`
+  runs every check in an order the seed shuffles them into, those marked
+  `last` still last. Two seeds that answer as the ordered run does, check for
+  check, show that no check's answer depends on a fixture, folder or switch
+  an earlier check left behind.
 - **A baseline once per commit.** `src/checks/site_manifest.py` keeps the
   sha256 manifest of a build, keyed by its commit, its stated day, its
   options and the data under it, so the "build before" of step 2 is made
