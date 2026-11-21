@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.10
+# GRANITE_VERSION: 2026-11-16.11
 """
 preflight's checks of the General Court's database and day files, and the fetchers' parsers.
 
@@ -20,7 +20,7 @@ from pathlib import Path
 
 import _paths
 
-from pf_core import (_Seal, _parsed, _run, _source, check, imp)
+from pf_core import (_Seal, _in_suite, _parsed, _run, _source, check, imp)
 from pf_fixture import (_fixture_site_shared)
 from pf_shared import (AMENDMENT_PAGE, _DBDAY_VIEWS, _DBGUARD_REAL, _LEFT_OUT,
                        _bill_index_write, _cors_rules, _cors_said, _dbday_bytes,
@@ -2732,7 +2732,7 @@ def _host_routes(HO):
     tabled = {s for r in GC.paces.values() for s in r["by"]}
     asks, wrong, bs = [], [], []
     for p in _paths.code_files("*.py", dirs=_paths.SCRIPT_DIRS):
-        if p.name == "netcheck.py" or p.name == "preflight.py" or p.name.startswith("pf_"):
+        if p.name == "netcheck.py" or _in_suite(p):
             continue
         src = _source(p)
         imported = {a.name for n in ast.walk(_parsed(p)) if isinstance(n, ast.Import) for a in n.names}
