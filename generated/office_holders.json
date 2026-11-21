@@ -1,0 +1,4338 @@
+{
+ "format": 1,
+ "_about": [
+  "Who held the Governor's office, each Executive Council district, the two United States Senate seats and the two congressional districts, term by term, with party. Written whole by src/parse/build_office_holders.py --apply, a person's run; read by nothing yet.",
+  "A term is the two years after a general election, keyed as the General Court keys its terms; an office's own term begins on its own day, which a row gives (from, to) only where a source prints it. basis says how the row is known: sitting (the edition names the holder at the term's start), elected (a count elects them to it), or both. A change in mid-term is a second row of the seat and term, dated where a source dates it.",
+  "1989-2000: the Manual for the General Court, editions of 1989 to 1999. 2001-2016: nothing on this disk (gaps). 2017-2026: the Secretary of State's results, and corrections/officials.json for the sitting holders. pending: the winners of 2026, not yet in office.",
+  "A name is one two printings agree on; a party is one letter a row's own printings give. Where the OCR is garbled or the printings differ, the field is empty and says why. Every row carries its sources, each with the words as printed and how they were read."
+ ],
+ "seats": [
+  {
+   "seat": "governor",
+   "office": "governor",
+   "district": null,
+   "term_years": 2,
+   "term_rule": "Const. Pt. 2, Art. 42: the governor is chosen biennially (src/lib/state_settings.json)"
+  },
+  {
+   "seat": "executive-council|1",
+   "office": "executive-council",
+   "district": "1",
+   "term_years": 2,
+   "term_rule": "Const. Pt. 2, Art. 60: five councilors biennially elected (src/lib/state_settings.json)",
+   "note": "a district keeps its number through redistricting; the towns in it are not this file's"
+  },
+  {
+   "seat": "executive-council|2",
+   "office": "executive-council",
+   "district": "2",
+   "term_years": 2,
+   "term_rule": "Const. Pt. 2, Art. 60: five councilors biennially elected (src/lib/state_settings.json)",
+   "note": "a district keeps its number through redistricting; the towns in it are not this file's"
+  },
+  {
+   "seat": "executive-council|3",
+   "office": "executive-council",
+   "district": "3",
+   "term_years": 2,
+   "term_rule": "Const. Pt. 2, Art. 60: five councilors biennially elected (src/lib/state_settings.json)",
+   "note": "a district keeps its number through redistricting; the towns in it are not this file's"
+  },
+  {
+   "seat": "executive-council|4",
+   "office": "executive-council",
+   "district": "4",
+   "term_years": 2,
+   "term_rule": "Const. Pt. 2, Art. 60: five councilors biennially elected (src/lib/state_settings.json)",
+   "note": "a district keeps its number through redistricting; the towns in it are not this file's"
+  },
+  {
+   "seat": "executive-council|5",
+   "office": "executive-council",
+   "district": "5",
+   "term_years": 2,
+   "term_rule": "Const. Pt. 2, Art. 60: five councilors biennially elected (src/lib/state_settings.json)",
+   "note": "a district keeps its number through redistricting; the towns in it are not this file's"
+  },
+  {
+   "seat": "us-senate|a",
+   "office": "us-senate",
+   "district": null,
+   "term_years": 6,
+   "term_rule": "six years: the Seventeenth Amendment, 'elected by the people thereof, for six years', as the 1999 edition prints it",
+   "why": "the seat Gordon J. Humphrey resigned and Bob Smith was sworn into on 7 December 1990",
+   "elected_every_six_years_from": 1990
+  },
+  {
+   "seat": "us-senate|b",
+   "office": "us-senate",
+   "district": null,
+   "term_years": 6,
+   "term_rule": "six years: the Seventeenth Amendment, 'elected by the people thereof, for six years', as the 1999 edition prints it",
+   "why": "the seat Warren B. Rudman held 1980-1993 and Judd Gregg from 1993, the other seat being Smith's throughout",
+   "elected_every_six_years_from": 1992
+  },
+  {
+   "seat": "us-house|1",
+   "office": "us-house",
+   "district": "1",
+   "term_years": 2,
+   "term_rule": "two years: a congressional district elects at every general election, as the Manuals' and the Secretary of State's returns of each one show",
+   "note": "a district keeps its number through redistricting; the towns in it are not this file's"
+  },
+  {
+   "seat": "us-house|2",
+   "office": "us-house",
+   "district": "2",
+   "term_years": 2,
+   "term_rule": "two years: a congressional district elects at every general election, as the Manuals' and the Secretary of State's returns of each one show",
+   "note": "a district keeps its number through redistricting; the towns in it are not this file's"
+  }
+ ],
+ "editions_read": {
+  "1989": {
+   "number": "51",
+   "term": "1989-1990",
+   "file": "data/manuals/1989/manualforgeneral51newh_djvu.txt"
+  },
+  "1991": {
+   "number": "52",
+   "term": "1991-1992",
+   "file": "data/manuals/1991/manualforgeneral52newh_djvu.txt"
+  },
+  "1993": {
+   "number": "53",
+   "term": "1993-1994",
+   "file": "data/manuals/1993/manualforgeneral53newh_djvu.txt"
+  },
+  "1995": {
+   "number": "54",
+   "term": "1995-1996",
+   "file": "data/manuals/1995/manualforgeneral54newh_djvu.txt"
+  },
+  "1997": {
+   "number": "55",
+   "term": "1997-1998",
+   "file": "data/manuals/1997/manualforgeneral55newh_djvu.txt"
+  },
+  "1999": {
+   "number": "56",
+   "term": "1999-2000",
+   "file": "data/manuals/1999/manualforgeneral56newh_djvu.txt"
+  }
+ },
+ "results_read": [
+  "collected/election_offices_2016.json",
+  "collected/election_offices_2018.json",
+  "collected/election_offices_2020.json",
+  "collected/election_offices_2022.json",
+  "collected/election_offices_2024.json",
+  "collected/election_offices_2026.json"
+ ],
+ "editions_missing": {
+  "where": "UNH's Scholars' Repository, scholars.unh.edu/court/, holds Nos. 1-64 (to 2015) as PDFs (no item identifier of each is on this disk); the Internet Archive identifier is the copy whose OCR text the editions on disk are. Nos. 65-69 (2017-2025): print only, as far as was found; Nos. 67-69 are counted, not read.",
+  "editions": [
+   {
+    "number": "57",
+    "year": "2001",
+    "term": "2001-2002",
+    "internet_archive": "manualforgeneral57newh"
+   },
+   {
+    "number": "58",
+    "year": "2003",
+    "term": "2003-2004",
+    "internet_archive": "manualforgeneral58newh"
+   },
+   {
+    "number": "59",
+    "year": "2005",
+    "term": "2005-2006",
+    "internet_archive": "manualforgeneral59newh"
+   },
+   {
+    "number": "60",
+    "year": "2007",
+    "term": "2007-2008",
+    "internet_archive": "manualforgeneral60newh"
+   },
+   {
+    "number": "61",
+    "year": "2009",
+    "term": "2009-2010",
+    "internet_archive": "manualforgeneral61newh"
+   },
+   {
+    "number": "62",
+    "year": "2011",
+    "term": "2011-2012",
+    "internet_archive": "manualforgeneral2011newh"
+   },
+   {
+    "number": "63",
+    "year": "2013",
+    "term": "2013-2014",
+    "internet_archive": "manualforgeneral2013newh"
+   },
+   {
+    "number": "64",
+    "year": "2015",
+    "term": "2015-2016",
+    "internet_archive": "manualforgeneral2015newh"
+   },
+   {
+    "number": "65",
+    "year": "2017",
+    "term": "2017-2018",
+    "internet_archive": null
+   },
+   {
+    "number": "66",
+    "year": "2019",
+    "term": "2019-2020",
+    "internet_archive": null
+   },
+   {
+    "number": "67",
+    "year": "2021",
+    "term": "2021-2022",
+    "internet_archive": null
+   },
+   {
+    "number": "68",
+    "year": "2023",
+    "term": "2023-2024",
+    "internet_archive": null
+   },
+   {
+    "number": "69",
+    "year": "2025",
+    "term": "2025-2026",
+    "internet_archive": null
+   }
+  ]
+ },
+ "tenures": [
+  {
+   "seat": "governor",
+   "office": "governor",
+   "district": null,
+   "term": "1989-1990",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1989 (No. 51)",
+     "file": "data/manuals/1989/manualforgeneral51newh_djvu.txt",
+     "line": 129538,
+     "printed": "Judd Gregg, r, Greenfield",
+     "read": "the State Government section's sitting Governor, January 1989 to January 1991"
+    },
+    {
+     "source": "Manual for the General Court, 1989 (No. 51)",
+     "file": "data/manuals/1989/manualforgeneral51newh_djvu.txt",
+     "line": 94157,
+     "printed": "Judd Gregg, Greenfield, r 267,064",
+     "read": "the 1988 general election's summary: the most votes, 267,064 of 441,823 printed, the counts read adding up to the total"
+    }
+   ],
+   "election": "1988-11-08",
+   "votes": 267064,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Judd Gregg",
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "governor",
+   "office": "governor",
+   "district": null,
+   "term": "1991-1992",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1991 (No. 52)",
+     "file": "data/manuals/1991/manualforgeneral52newh_djvu.txt",
+     "line": 92460,
+     "printed": "Judd Gregg, r, Greenfield",
+     "read": "the State Government section's sitting Governor, January 1991 to January 1993"
+    },
+    {
+     "source": "Manual for the General Court, 1991 (No. 52)",
+     "file": "data/manuals/1991/manualforgeneral52newh_djvu.txt",
+     "line": 61415,
+     "printed": "Judd Gregg, Greenfield, r 177,773",
+     "read": "the 1990 general election's summary: the most votes, 177,773 of 295,018 printed; the counts read sum to 294,681, and the lead, 75,850, is more than the difference"
+    },
+    {
+     "source": "Manual for the General Court, 1993 (No. 53)",
+     "file": "data/manuals/1993/manualforgeneral53newh_djvu.txt",
+     "line": 3293,
+     "printed": "Gregg resigned effective January 2, 1993",
+     "read": "the day Judd Gregg's resignation as Governor took effect, so that he could be sworn in as U.S. Senator (the list of chief executives' note)"
+    }
+   ],
+   "election": "1990-11-06",
+   "votes": 177773,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Judd Gregg",
+   "party_printed": "r",
+   "party": "R",
+   "to": "1993-01-02"
+  },
+  {
+   "seat": "governor",
+   "office": "governor",
+   "district": null,
+   "term": "1993-1994",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1993 (No. 53)",
+     "file": "data/manuals/1993/manualforgeneral53newh_djvu.txt",
+     "line": 181657,
+     "printed": "STEPHEN MERRILL, r, Manchester",
+     "read": "the State Government section's sitting Governor, January 1993 to January 1995"
+    },
+    {
+     "source": "Manual for the General Court, 1993 (No. 53)",
+     "file": "data/manuals/1993/manualforgeneral53newh_djvu.txt",
+     "line": 134823,
+     "printed": "Steve Merrill, Manchester, r 289, 170",
+     "read": "the 1992 general election's summary: the most votes, 289,170 of 516,065 printed, the counts read adding up to the total"
+    }
+   ],
+   "election": "1992-11-03",
+   "votes": 289170,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Steve Merrill",
+   "name_forms": [
+    "STEPHEN MERRILL"
+   ],
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "governor",
+   "office": "governor",
+   "district": null,
+   "term": "1995-1996",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1995 (No. 54)",
+     "file": "data/manuals/1995/manualforgeneral54newh_djvu.txt",
+     "line": 101019,
+     "printed": "STEPHEN MERRILL, r, Manchester",
+     "read": "the State Government section's sitting Governor, January 1993 to January 1997"
+    },
+    {
+     "source": "Manual for the General Court, 1995 (No. 54)",
+     "file": "data/manuals/1995/manualforgeneral54newh_djvu.txt",
+     "line": 71279,
+     "printed": "Steve Merrill, Manchester, r 218,134",
+     "read": "the 1994 general election's summary: the most votes, 218,134 of 311,529 printed, the counts read adding up to the total"
+    }
+   ],
+   "election": "1994-11-08",
+   "votes": 218134,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Steve Merrill",
+   "name_forms": [
+    "STEPHEN MERRILL"
+   ],
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "governor",
+   "office": "governor",
+   "district": null,
+   "term": "1997-1998",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1997 (No. 55)",
+     "file": "data/manuals/1997/manualforgeneral55newh_djvu.txt",
+     "line": 170300,
+     "printed": "JEANNE SHAHEEN, d, Madbury",
+     "read": "the State Government section's sitting Governor, January 1997 to January 1999"
+    },
+    {
+     "source": "Manual for the General Court, 1997 (No. 55)",
+     "file": "data/manuals/1997/manualforgeneral55newh_djvu.txt",
+     "line": 132346,
+     "printed": "Jeanne Shaheen, d 284. 1 75",
+     "read": "the 1996 general election's summary: the most votes, 284,175 of 496,786 printed, the counts read adding up to the total"
+    }
+   ],
+   "election": "1996-11-05",
+   "votes": 284175,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Jeanne Shaheen",
+   "name_forms": [
+    "JEANNE SHAHEEN"
+   ],
+   "party_printed": "d",
+   "party": "D"
+  },
+  {
+   "seat": "governor",
+   "office": "governor",
+   "district": null,
+   "term": "1999-2000",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1999 (No. 56)",
+     "file": "data/manuals/1999/manualforgeneral56newh_djvu.txt",
+     "line": 99544,
+     "printed": "JEANNE SHAHEEN, d, Madbury",
+     "read": "the State Government section's sitting Governor, January 1997 to January 2001"
+    },
+    {
+     "source": "Manual for the General Court, 1999 (No. 56)",
+     "file": "data/manuals/1999/manualforgeneral56newh_djvu.txt",
+     "line": 66698,
+     "printed": "Jeanne Shaheen, Madbury, d 210,769",
+     "read": "the 1998 general election's summary: the most votes, 210,769 of 317,897 printed, the counts read adding up to the total"
+    }
+   ],
+   "election": "1998-11-03",
+   "votes": 210769,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Jeanne Shaheen",
+   "name_forms": [
+    "JEANNE SHAHEEN"
+   ],
+   "party_printed": "d",
+   "party": "D"
+  },
+  {
+   "seat": "governor",
+   "office": "governor",
+   "district": null,
+   "term": "2017-2018",
+   "basis": [
+    "elected"
+   ],
+   "election": "2016-11-08",
+   "contest": "2016-11-08.general.governor.statewide",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2016-11-08",
+     "file": "records/sources/2016-ge-governor.xls",
+     "sheet": "Sum-Belk Gov",
+     "row": 15,
+     "printed": "the summary's Totals: Chris Sununu, r 354,040, Colin Van Ostern, d 337,589, Max Abramson, lib 31,243, write_ins_scattered 1,991",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2016.json (the summary's Totals)",
+     "sha256": "53ee24e2360a433226ce08e2df78bd5f8a1deb917856f8c89ea187b8dc4f4ffa"
+    }
+   ],
+   "name": "Chris Sununu",
+   "party": "R",
+   "party_printed": "r",
+   "votes": 354040
+  },
+  {
+   "seat": "governor",
+   "office": "governor",
+   "district": null,
+   "term": "2019-2020",
+   "basis": [
+    "elected"
+   ],
+   "election": "2018-11-06",
+   "contest": "2018-11-06.general.governor.statewide",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2018-11-06",
+     "file": "records/sources/2018-ge-governor.xls",
+     "sheet": "summary-belknap gov",
+     "row": 15,
+     "printed": "the summary's Totals: Chris Sununu, r 302,764, Molly Kelly, d 262,359, Jilletta Jarvis, l 8,197, write_ins_scattered 282",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2018.json (the summary's Totals)",
+     "sha256": "eaf864cf56b2fd3357cf74ab2a296989ae3febfa507cdcadc7fb3d8783b47701"
+    }
+   ],
+   "name": "Chris Sununu",
+   "party": "R",
+   "party_printed": "r",
+   "votes": 302764
+  },
+  {
+   "seat": "governor",
+   "office": "governor",
+   "district": null,
+   "term": "2021-2022",
+   "basis": [
+    "elected"
+   ],
+   "election": "2020-11-03",
+   "contest": "2020-11-03.general.governor.statewide",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2020-11-03",
+     "file": "records/sources/2020-governor.xls",
+     "sheet": "summary-belknap gov",
+     "row": 15,
+     "printed": "the summary's Totals: Chris Sununu, r 516,609, Dan Feltes, d 264,639, Darryl W. Perry, lib 11,329, write_ins_scattered 683",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2020.json (the summary's Totals)",
+     "sha256": "ecbde2a4466bad92e77663d0e621d6747a67a86f9791b6997e4662d2df14b915"
+    }
+   ],
+   "name": "Chris Sununu",
+   "party": "R",
+   "party_printed": "r",
+   "votes": 516609
+  },
+  {
+   "seat": "governor",
+   "office": "governor",
+   "district": null,
+   "term": "2023-2024",
+   "basis": [
+    "elected"
+   ],
+   "election": "2022-11-08",
+   "contest": "2022-11-08.general.governor.statewide",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2022-11-08",
+     "file": "records/sources/2022-ge-governor_2.xls",
+     "sheet": "summary-belknap gov",
+     "row": 14,
+     "printed": "the summary's Totals: Chris Sununu, r 352,813, Tom Sherman, d 256,766, Karlyn Borysenko, lib 2,772, Kelly Halldorson, lib 5,071, write_ins_scattered 1,713",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2022.json (the summary's Totals)",
+     "sha256": "74a1106d5cd2bf0b399194bf3573713de453d343a2e9006cd2f310361f2a4dc2"
+    }
+   ],
+   "name": "Chris Sununu",
+   "party": "R",
+   "party_printed": "r",
+   "votes": 352813
+  },
+  {
+   "seat": "governor",
+   "office": "governor",
+   "district": null,
+   "term": "2025-2026",
+   "basis": [
+    "elected"
+   ],
+   "election": "2024-11-05",
+   "contest": "2024-11-05.general.governor.statewide",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2024-11-05",
+     "file": "records/sources/2024-ge-governor_3.xls",
+     "sheet": "summary gov",
+     "row": 14,
+     "printed": "the summary's Totals: Joyce Craig, d 360,149, Kelly Ayotte, r 436,122, Stephen Villee, l 16,202, undervotes 14,887, overvotes 191, write_ins_scattered 1,024",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2024.json (the summary's Totals)",
+     "sha256": "1b0d993f679d54afed35c6c68428ce72d8d81b1d0c1ddd2fe80ec999da22295d"
+    },
+    {
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
+     "key": "governor",
+     "printed": "Kelly Ayotte, R",
+     "read": "the sitting holder the owner's file names"
+    }
+   ],
+   "name": "Kelly Ayotte",
+   "party": "R",
+   "party_printed": "r",
+   "votes": 436122
+  },
+  {
+   "seat": "governor",
+   "office": "governor",
+   "district": null,
+   "term": "2027-2028",
+   "basis": [
+    "elected"
+   ],
+   "election": "2026-11-03",
+   "contest": "2026-11-03.general.governor.statewide",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2026-11-03",
+     "file": "records/sources/2026-ge-governor-summary.xlsx",
+     "sheet": "summary gov",
+     "row": 14,
+     "printed": "the summary's Totals: Cinde Warmington, d 296,773, Kelly Ayotte, r 324,846, Stephen Villee, l 9,629, write_ins_scattered 730",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2026.json (the summary's Totals)",
+     "sha256": "dec521871171704c4f653862ab43cdabb85e1104391b13c50aa82395250cfb50"
+    },
+    {
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
+     "key": "governor.reelected",
+     "printed": "Kelly Ayotte, R",
+     "read": "the winner the owner's file names, not yet in office"
+    }
+   ],
+   "name": "Kelly Ayotte",
+   "party": "R",
+   "party_printed": "r",
+   "votes": 324846,
+   "pending": true
+  },
+  {
+   "seat": "executive-council|1",
+   "office": "executive-council",
+   "district": "1",
+   "term": "1989-1990",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1989 (No. 51)",
+     "file": "data/manuals/1989/manualforgeneral51newh_djvu.txt",
+     "line": 129585,
+     "printed": "District No. 1 — Raymond S. Burton, r&d, Bath",
+     "read": "the State Government section's sitting Executive Council, January 1989 to January 1991"
+    },
+    {
+     "source": "Manual for the General Court, 1989 (No. 51)",
+     "file": "data/manuals/1989/manualforgeneral51newh_djvu.txt",
+     "line": 94192,
+     "printed": "Raymond S. Burton, Bath, r and d 81,139",
+     "read": "the 1988 general election's summary: the only candidate printed"
+    }
+   ],
+   "election": "1988-11-08",
+   "votes": 81139,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Raymond S. Burton",
+   "party_printed": "r&d / r and d",
+   "party": null,
+   "party_why_empty": "printed 'r&d', the nominations of 2 parties"
+  },
+  {
+   "seat": "executive-council|1",
+   "office": "executive-council",
+   "district": "1",
+   "term": "1991-1992",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1991 (No. 52)",
+     "file": "data/manuals/1991/manualforgeneral52newh_djvu.txt",
+     "line": 92502,
+     "printed": "District No. 1 - Raymond S. Burton, r, Bath",
+     "read": "the State Government section's sitting Executive Council, January 1991 to January 1993"
+    },
+    {
+     "source": "Manual for the General Court, 1991 (No. 52)",
+     "file": "data/manuals/1991/manualforgeneral52newh_djvu.txt",
+     "line": 61459,
+     "printed": "Raymond S. Burton, Bath, r 39,905",
+     "read": "the 1990 general election's summary: the most votes, 39,905 of 57,379 printed, the counts read adding up to the total"
+    }
+   ],
+   "election": "1990-11-06",
+   "votes": 39905,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Raymond S. Burton",
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "executive-council|1",
+   "office": "executive-council",
+   "district": "1",
+   "term": "1993-1994",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1993 (No. 53)",
+     "file": "data/manuals/1993/manualforgeneral53newh_djvu.txt",
+     "line": 181738,
+     "printed": "District No. 1 — Raymond S. Burton, r, Bath",
+     "read": "the State Government section's sitting Executive Council, January 1993 to January 1995"
+    },
+    {
+     "source": "Manual for the General Court, 1993 (No. 53)",
+     "file": "data/manuals/1993/manualforgeneral53newh_djvu.txt",
+     "line": 134883,
+     "printed": "Raymond S. Burton, Bath, r 63,538",
+     "read": "the 1992 general election's summary: the most votes, 63,538 of 98,087 printed, the counts read adding up to the total"
+    }
+   ],
+   "election": "1992-11-03",
+   "votes": 63538,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Raymond S. Burton",
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "executive-council|1",
+   "office": "executive-council",
+   "district": "1",
+   "term": "1995-1996",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1995 (No. 54)",
+     "file": "data/manuals/1995/manualforgeneral54newh_djvu.txt",
+     "line": 101082,
+     "printed": "District No. 1 - Raymond S. Burton, r, Bath",
+     "read": "the State Government section's sitting Executive Council, January 1995 to January 1997"
+    },
+    {
+     "source": "Manual for the General Court, 1995 (No. 54)",
+     "file": "data/manuals/1995/manualforgeneral54newh_djvu.txt",
+     "line": 71318,
+     "printed": "Raymond S. Burton. Bath, r 47,801",
+     "read": "the 1994 general election's summary: the most votes, 47,801 of 66,746 printed, the counts read adding up to the total"
+    }
+   ],
+   "election": "1994-11-08",
+   "votes": 47801,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Raymond S. Burton",
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "executive-council|1",
+   "office": "executive-council",
+   "district": "1",
+   "term": "1997-1998",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1997 (No. 55)",
+     "file": "data/manuals/1997/manualforgeneral55newh_djvu.txt",
+     "line": 170389,
+     "printed": "District No. 1 - Raymond S. Burton, r, Bath",
+     "read": "the State Government section's sitting Executive Council, January 1997 to January 1999"
+    },
+    {
+     "source": "Manual for the General Court, 1997 (No. 55)",
+     "file": "data/manuals/1997/manualforgeneral55newh_djvu.txt",
+     "line": 132398,
+     "printed": "Raymond S. Burton, r 62,927",
+     "read": "the 1996 general election's summary: the most votes, 62,927 of 98,610 printed, the counts read adding up to the total"
+    }
+   ],
+   "election": "1996-11-05",
+   "votes": 62927,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Raymond S. Burton",
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "executive-council|1",
+   "office": "executive-council",
+   "district": "1",
+   "term": "1999-2000",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1999 (No. 56)",
+     "file": "data/manuals/1999/manualforgeneral56newh_djvu.txt",
+     "line": 99631,
+     "printed": "District No. 1 - Raymond S. Burton, r, Bath",
+     "read": "the State Government section's sitting Executive Council, January 1999 to January 2001"
+    },
+    {
+     "source": "Manual for the General Court, 1999 (No. 56)",
+     "file": "data/manuals/1999/manualforgeneral56newh_djvu.txt",
+     "line": 66741,
+     "printed": "Raymond S. Burton, Bath, r 44,751",
+     "read": "the 1998 general election's summary: the most votes, 44,751 of 66,322 printed, the counts read adding up to the total"
+    }
+   ],
+   "election": "1998-11-03",
+   "votes": 44751,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Raymond S. Burton",
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "executive-council|1",
+   "office": "executive-council",
+   "district": "1",
+   "term": "2017-2018",
+   "basis": [
+    "elected"
+   ],
+   "election": "2016-11-08",
+   "contest": "2016-11-08.general.executive-council.1",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2016-11-08",
+     "file": "records/sources/2016-ge-executive-council-district-1-5.xls",
+     "sheet": "Exe Council 1",
+     "row": 139,
+     "printed": "Totals: Joseph D. Kenney, r 72,892, Michael J. Cryans, d 65,594",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2016.json (the places' sum)",
+     "sha256": "bdae79e204293f75c967fde18d75b9cac3fa2e9729b8e5830e84c6527ba7dd5d"
+    }
+   ],
+   "name": "Joseph D. Kenney",
+   "party": "R",
+   "party_printed": "r",
+   "votes": 72892
+  },
+  {
+   "seat": "executive-council|1",
+   "office": "executive-council",
+   "district": "1",
+   "term": "2019-2020",
+   "basis": [
+    "elected"
+   ],
+   "election": "2018-11-06",
+   "contest": "2018-11-06.general.executive-council.1",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2018-11-06",
+     "file": "records/sources/2018-ge-executive-council-district-1-5.xls",
+     "sheet": "council 1",
+     "row": 139,
+     "printed": "Totals: Joseph D. Kenney, r 53,956, Michael J. Cryans, d 58,066, Tobin Menard, l 2,571, write_ins_scattered 25",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2018.json (the places' sum)",
+     "sha256": "d9a4433e0057669f9e47cc37686ea6ebe9ccc3f82a68e024b5933e2e274edf49"
+    }
+   ],
+   "name": "Michael J. Cryans",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 58066
+  },
+  {
+   "seat": "executive-council|1",
+   "office": "executive-council",
+   "district": "1",
+   "term": "2021-2022",
+   "basis": [
+    "elected"
+   ],
+   "election": "2020-11-03",
+   "contest": "2020-11-03.general.executive-council.1",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2020-11-03",
+     "file": "records/sources/2020-executive-council-district-1-5.xls",
+     "sheet": "council 1",
+     "row": 139,
+     "printed": "Totals: Joseph D. Kenney, r 80,008, Michael J. Cryans, d 74,883, write_ins_scattered 46",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2020.json (the places' sum)",
+     "sha256": "ad7dccbd81af67786c0b34c41ad296033657fff7cf0fb2c8691d8b7c422c2d59"
+    }
+   ],
+   "name": "Joseph D. Kenney",
+   "party": "R",
+   "party_printed": "r",
+   "votes": 80008
+  },
+  {
+   "seat": "executive-council|1",
+   "office": "executive-council",
+   "district": "1",
+   "term": "2023-2024",
+   "basis": [
+    "elected"
+   ],
+   "election": "2022-11-08",
+   "contest": "2022-11-08.general.executive-council.1",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2022-11-08",
+     "file": "records/sources/2022-executive-council-district-1-5_0.xls",
+     "sheet": "council 1",
+     "row": 116,
+     "printed": "Totals: Joseph D. Kenney, r 63,230, Dana S. Hilliard, d 59,060, write_ins_scattered 56",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2022.json (the places' sum)",
+     "sha256": "b25e09910f0ebd808eff76a8e33e79b355fc12ac058d0a3b328c07736c3d8b04"
+    }
+   ],
+   "name": "Joseph D. Kenney",
+   "party": "R",
+   "party_printed": "r",
+   "votes": 63230
+  },
+  {
+   "seat": "executive-council|1",
+   "office": "executive-council",
+   "district": "1",
+   "term": "2025-2026",
+   "basis": [
+    "elected"
+   ],
+   "election": "2024-11-05",
+   "contest": "2024-11-05.general.executive-council.1",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2024-11-05",
+     "file": "records/sources/2024-ge-executive-council-district-1-5_4.xls",
+     "sheet": "council 1",
+     "row": 116,
+     "printed": "Totals: Emmett Soldati, d 70,647, Joseph D. Kenney, r 87,132, undervotes 9,952, overvotes 125, write_ins_scattered 71",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2024.json (the places' sum)",
+     "sha256": "e1bda19901e005a716d9f146cd6666daee3ff3c8adb9eb630a1f93257d6e709e"
+    },
+    {
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
+     "key": "council.districts.1",
+     "printed": "Joseph D. Kenney, R",
+     "read": "the sitting holder the owner's file names"
+    }
+   ],
+   "name": "Joseph D. Kenney",
+   "party": "R",
+   "party_printed": "r",
+   "votes": 87132
+  },
+  {
+   "seat": "executive-council|1",
+   "office": "executive-council",
+   "district": "1",
+   "term": "2027-2028",
+   "basis": [
+    "elected"
+   ],
+   "election": "2026-11-03",
+   "contest": "2026-11-03.general.executive-council.1",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2026-11-03",
+     "file": "records/sources/2026-ge-executive-council-1.xlsx",
+     "sheet": "Council1",
+     "row": 116,
+     "printed": "Totals: Luz Bay, d 64,227, Joseph D. Kenney, r 60,500, write_ins_scattered 86",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2026.json (the places' sum)",
+     "sha256": "7b90b2511c504b418ce9abedaac034615c5aaf67d66b55fc4a17b77b177c2cff"
+    },
+    {
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
+     "key": "council.districts.1.elect",
+     "printed": "Luz Bay, D",
+     "read": "the winner the owner's file names, not yet in office, taking office on 2027-01-06 as the file says"
+    }
+   ],
+   "name": "Luz Bay",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 64227,
+   "pending": true,
+   "from": "2027-01-06"
+  },
+  {
+   "seat": "executive-council|2",
+   "office": "executive-council",
+   "district": "2",
+   "term": "1989-1990",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1989 (No. 51)",
+     "file": "data/manuals/1989/manualforgeneral51newh_djvu.txt",
+     "line": 129587,
+     "printed": "District No. 2 — Peter J. Spaulding, r, Hopkinton",
+     "read": "the State Government section's sitting Executive Council, January 1989 to January 1991"
+    },
+    {
+     "source": "Manual for the General Court, 1989 (No. 51)",
+     "file": "data/manuals/1989/manualforgeneral51newh_djvu.txt",
+     "line": 94196,
+     "printed": "Peter J. Spaulding, Hopkinton, r 49,636",
+     "read": "the 1988 general election's summary: the most votes, 49,636 of 78,576 printed, the counts read adding up to the total"
+    }
+   ],
+   "election": "1988-11-08",
+   "votes": 49636,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Peter J. Spaulding",
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "executive-council|2",
+   "office": "executive-council",
+   "district": "2",
+   "term": "1991-1992",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1991 (No. 52)",
+     "file": "data/manuals/1991/manualforgeneral52newh_djvu.txt",
+     "line": 92504,
+     "printed": "District No. 2 - Peter J. Spaulding, r, Hopkinton",
+     "read": "the State Government section's sitting Executive Council, January 1991 to January 1993"
+    },
+    {
+     "source": "Manual for the General Court, 1991 (No. 52)",
+     "file": "data/manuals/1991/manualforgeneral52newh_djvu.txt",
+     "line": 61467,
+     "printed": "Peter J. Spaulding, Hopkinton, r 33,435",
+     "read": "the 1990 general election's summary: the most votes, 33,435 of 55,654 printed, the counts read adding up to the total"
+    }
+   ],
+   "election": "1990-11-06",
+   "votes": 33435,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Peter J. Spaulding",
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "executive-council|2",
+   "office": "executive-council",
+   "district": "2",
+   "term": "1993-1994",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1993 (No. 53)",
+     "file": "data/manuals/1993/manualforgeneral53newh_djvu.txt",
+     "line": 181740,
+     "printed": "District No. 2 — Robert C. Hayes, r, Concord",
+     "read": "the State Government section's sitting Executive Council, January 1993 to January 1995"
+    },
+    {
+     "source": "Manual for the General Court, 1993 (No. 53)",
+     "file": "data/manuals/1993/manualforgeneral53newh_djvu.txt",
+     "line": 134893,
+     "printed": "Bob Hayes, Concord, r 46,955",
+     "read": "the 1992 general election's summary: the most votes, 46,955 of 91,405 printed, the counts read adding up to the total"
+    }
+   ],
+   "election": "1992-11-03",
+   "votes": 46955,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Robert C. Hayes",
+   "name_forms": [
+    "Bob Hayes"
+   ],
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "executive-council|2",
+   "office": "executive-council",
+   "district": "2",
+   "term": "1995-1996",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1995 (No. 54)",
+     "file": "data/manuals/1995/manualforgeneral54newh_djvu.txt",
+     "line": 101084,
+     "printed": "District No. 2 - Peter J. Spaulding, r, Hopkinton",
+     "read": "the State Government section's sitting Executive Council, January 1995 to January 1997"
+    },
+    {
+     "source": "Manual for the General Court, 1995 (No. 54)",
+     "file": "data/manuals/1995/manualforgeneral54newh_djvu.txt",
+     "line": 71328,
+     "printed": "Peter J. Spaulding. Hopkinton, r 38,669",
+     "read": "the 1994 general election's summary: the most votes, 38,669 of 64,101 printed, the counts read adding up to the total"
+    }
+   ],
+   "election": "1994-11-08",
+   "votes": 38669,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Peter J. Spaulding",
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "executive-council|2",
+   "office": "executive-council",
+   "district": "2",
+   "term": "1997-1998",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1997 (No. 55)",
+     "file": "data/manuals/1997/manualforgeneral55newh_djvu.txt",
+     "line": 170391,
+     "printed": "District No. 2 - Peter J. Spaulding, r, Hopkinton",
+     "read": "the State Government section's sitting Executive Council, January 1997 to January 1999"
+    },
+    {
+     "source": "Manual for the General Court, 1997 (No. 55)",
+     "file": "data/manuals/1997/manualforgeneral55newh_djvu.txt",
+     "line": 132408,
+     "printed": "Peter J. Spaulding, r 47,539",
+     "read": "the 1996 general election's summary: the most votes, 47,539 of 92,743 printed, the counts read adding up to the total"
+    }
+   ],
+   "election": "1996-11-05",
+   "votes": 47539,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Peter J. Spaulding",
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "executive-council|2",
+   "office": "executive-council",
+   "district": "2",
+   "term": "1999-2000",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1999 (No. 56)",
+     "file": "data/manuals/1999/manualforgeneral56newh_djvu.txt",
+     "line": 99633,
+     "printed": "District No. 2 - Peter J. Spaulding, r, Hopkinton",
+     "read": "the State Government section's sitting Executive Council, January 1999 to January 2001"
+    },
+    {
+     "source": "Manual for the General Court, 1999 (No. 56)",
+     "file": "data/manuals/1999/manualforgeneral56newh_djvu.txt",
+     "line": 66749,
+     "printed": "Peter J. Spauldmg, Hopkinton, r 36,474",
+     "read": "the 1998 general election's summary: the most votes, 36,474 of 63,845 printed, the counts read adding up to the total"
+    }
+   ],
+   "notes": [
+    "the elected printing reads 'Peter J. Spauldmg', a surname printed for the seat in no other term (the OCR's): the sitting printing's, printed in others, is taken"
+   ],
+   "election": "1998-11-03",
+   "votes": 36474,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Peter J. Spaulding",
+   "name_forms": [
+    "Peter J. Spauldmg"
+   ],
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "executive-council|2",
+   "office": "executive-council",
+   "district": "2",
+   "term": "2017-2018",
+   "basis": [
+    "elected"
+   ],
+   "election": "2016-11-08",
+   "contest": "2016-11-08.general.executive-council.2",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2016-11-08",
+     "file": "records/sources/2016-ge-executive-council-district-1-5.xls",
+     "sheet": "Exe Council 2",
+     "row": 82,
+     "printed": "Totals: Sam Cataldo, r 61,720, Andru Volinsky, d 69,436, write_ins_scattered 136",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2016.json (the places' sum)",
+     "sha256": "bdae79e204293f75c967fde18d75b9cac3fa2e9729b8e5830e84c6527ba7dd5d"
+    }
+   ],
+   "name": "Andru Volinsky",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 69436
+  },
+  {
+   "seat": "executive-council|2",
+   "office": "executive-council",
+   "district": "2",
+   "term": "2019-2020",
+   "basis": [
+    "elected"
+   ],
+   "election": "2018-11-06",
+   "contest": "2018-11-06.general.executive-council.2",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2018-11-06",
+     "file": "records/sources/2018-ge-executive-council-district-1-5.xls",
+     "sheet": "council 2",
+     "row": 82,
+     "printed": "Totals: James S. Beard, r 45,768, Andru Volinsky, d 63,059, write_ins_scattered 74",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2018.json (the places' sum)",
+     "sha256": "d9a4433e0057669f9e47cc37686ea6ebe9ccc3f82a68e024b5933e2e274edf49"
+    }
+   ],
+   "name": "Andru Volinsky",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 63059
+  },
+  {
+   "seat": "executive-council|2",
+   "office": "executive-council",
+   "district": "2",
+   "term": "2021-2022",
+   "basis": [
+    "elected"
+   ],
+   "election": "2020-11-03",
+   "contest": "2020-11-03.general.executive-council.2",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2020-11-03",
+     "file": "records/sources/2020-executive-council-district-1-5.xls",
+     "sheet": "council 2",
+     "row": 82,
+     "printed": "Totals: Jim Beard, r 66,406, Cinde Warmington, d 79,414, write_ins_scattered 106",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2020.json (the places' sum)",
+     "sha256": "ad7dccbd81af67786c0b34c41ad296033657fff7cf0fb2c8691d8b7c422c2d59"
+    }
+   ],
+   "name": "Cinde Warmington",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 79414
+  },
+  {
+   "seat": "executive-council|2",
+   "office": "executive-council",
+   "district": "2",
+   "term": "2023-2024",
+   "basis": [
+    "elected"
+   ],
+   "election": "2022-11-08",
+   "contest": "2022-11-08.general.executive-council.2",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2022-11-08",
+     "file": "records/sources/2022-executive-council-district-1-5_0.xls",
+     "sheet": "council 2",
+     "row": 102,
+     "printed": "Totals: Harold F. French, r 49,428, Cinde Warmington, d 74,107, write_ins_scattered 77",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2022.json (the places' sum)",
+     "sha256": "b25e09910f0ebd808eff76a8e33e79b355fc12ac058d0a3b328c07736c3d8b04"
+    }
+   ],
+   "name": "Cinde Warmington",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 74107
+  },
+  {
+   "seat": "executive-council|2",
+   "office": "executive-council",
+   "district": "2",
+   "term": "2025-2026",
+   "basis": [
+    "elected"
+   ],
+   "election": "2024-11-05",
+   "contest": "2024-11-05.general.executive-council.2",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2024-11-05",
+     "file": "records/sources/2024-ge-executive-council-district-1-5_4.xls",
+     "sheet": "council 2",
+     "row": 102,
+     "printed": "Totals: Karen Liot Hill, d 87,633, Kim Strathdee, r 66,150, undervotes 11,660, overvotes 10, write_ins_scattered 180",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2024.json (the places' sum)",
+     "sha256": "e1bda19901e005a716d9f146cd6666daee3ff3c8adb9eb630a1f93257d6e709e"
+    },
+    {
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
+     "key": "council.districts.2",
+     "printed": "Karen Liot Hill, D",
+     "read": "the sitting holder the owner's file names"
+    }
+   ],
+   "name": "Karen Liot Hill",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 87633
+  },
+  {
+   "seat": "executive-council|2",
+   "office": "executive-council",
+   "district": "2",
+   "term": "2027-2028",
+   "basis": [
+    "elected"
+   ],
+   "election": "2026-11-03",
+   "contest": "2026-11-03.general.executive-council.2",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2026-11-03",
+     "file": "records/sources/2026-ge-executive-council-2.xlsx",
+     "sheet": "Council2",
+     "row": 102,
+     "printed": "Totals: Karen Liot Hill, d 81,364, Tobin Menard, r 44,197, write_ins_scattered 104",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2026.json (the places' sum)",
+     "sha256": "49dbae0a064a7caa96f2bf09d705887068be2fe5ce1242fcbe3d6714451a1772"
+    },
+    {
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
+     "key": "council.districts.2.reelected",
+     "printed": "Karen Liot Hill, D",
+     "read": "the winner the owner's file names, not yet in office"
+    }
+   ],
+   "name": "Karen Liot Hill",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 81364,
+   "pending": true
+  },
+  {
+   "seat": "executive-council|3",
+   "office": "executive-council",
+   "district": "3",
+   "term": "1989-1990",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1989 (No. 51)",
+     "file": "data/manuals/1989/manualforgeneral51newh_djvu.txt",
+     "line": 129589,
+     "printed": "District No. 3 — Ruth L. Griffin, r, Portsmouth",
+     "read": "the State Government section's sitting Executive Council, January 1989 to January 1991"
+    },
+    {
+     "source": "Manual for the General Court, 1989 (No. 51)",
+     "file": "data/manuals/1989/manualforgeneral51newh_djvu.txt",
+     "line": 94204,
+     "printed": "Ruth L. Griffin, Portsmouth, r 52,019",
+     "read": "the 1988 general election's summary: the most votes, 52,019 of 83,979 printed, the counts read adding up to the total"
+    }
+   ],
+   "election": "1988-11-08",
+   "votes": 52019,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Ruth L. Griffin",
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "executive-council|3",
+   "office": "executive-council",
+   "district": "3",
+   "term": "1991-1992",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1991 (No. 52)",
+     "file": "data/manuals/1991/manualforgeneral52newh_djvu.txt",
+     "line": 92506,
+     "printed": "District No. 3 - Ruth L. Griffin, r, Portsmouth",
+     "read": "the State Government section's sitting Executive Council, January 1991 to January 1993"
+    },
+    {
+     "source": "Manual for the General Court, 1991 (No. 52)",
+     "file": "data/manuals/1991/manualforgeneral52newh_djvu.txt",
+     "line": 61475,
+     "printed": "Ruth L. Griffin, Portsmouth, r 35,135",
+     "read": "the 1990 general election's summary: the most votes, 35,135 of 53,527 printed, the counts read adding up to the total"
+    }
+   ],
+   "election": "1990-11-06",
+   "votes": 35135,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Ruth L. Griffin",
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "executive-council|3",
+   "office": "executive-council",
+   "district": "3",
+   "term": "1993-1994",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1993 (No. 53)",
+     "file": "data/manuals/1993/manualforgeneral53newh_djvu.txt",
+     "line": 181742,
+     "printed": "District No. 3 — Ruth L. Griffin, r, Portsmouth",
+     "read": "the State Government section's sitting Executive Council, January 1993 to January 1995"
+    },
+    {
+     "source": "Manual for the General Court, 1993 (No. 53)",
+     "file": "data/manuals/1993/manualforgeneral53newh_djvu.txt",
+     "line": 134905,
+     "printed": "Ruth L. Griffin, Portsmouth, r 50,367",
+     "read": "the 1992 general election's summary: the most votes, 50,367 of 98,818 printed, the counts read adding up to the total"
+    }
+   ],
+   "election": "1992-11-03",
+   "votes": 50367,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Ruth L. Griffin",
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "executive-council|3",
+   "office": "executive-council",
+   "district": "3",
+   "term": "1995-1996",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1995 (No. 54)",
+     "file": "data/manuals/1995/manualforgeneral54newh_djvu.txt",
+     "line": 101086,
+     "printed": "District No. 3 - Ruth L. Griffin, r, Portsmouth",
+     "read": "the State Government section's sitting Executive Council, January 1995 to January 1997"
+    },
+    {
+     "source": "Manual for the General Court, 1995 (No. 54)",
+     "file": "data/manuals/1995/manualforgeneral54newh_djvu.txt",
+     "line": 71336,
+     "printed": "Ruth L. Griffin, Portsmouth, r&l 37,077",
+     "read": "the 1994 general election's summary: the most votes, 37,077 of 55,564 printed, the counts read adding up to the total"
+    }
+   ],
+   "election": "1994-11-08",
+   "votes": 37077,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Ruth L. Griffin",
+   "party_printed": "r / r&l",
+   "party": "R"
+  },
+  {
+   "seat": "executive-council|3",
+   "office": "executive-council",
+   "district": "3",
+   "term": "1997-1998",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1997 (No. 55)",
+     "file": "data/manuals/1997/manualforgeneral55newh_djvu.txt",
+     "line": 170393,
+     "printed": "District No. 3 - Ruth L. Griffin, r, Portsmouth",
+     "read": "the State Government section's sitting Executive Council, January 1997 to January 1999"
+    },
+    {
+     "source": "Manual for the General Court, 1997 (No. 55)",
+     "file": "data/manuals/1997/manualforgeneral55newh_djvu.txt",
+     "line": 132418,
+     "printed": "Ruth L. Griffin, r&l 55,593",
+     "read": "the 1996 general election's summary: the most votes, 55,593 of 95,371 printed, the counts read adding up to the total"
+    }
+   ],
+   "election": "1996-11-05",
+   "votes": 55593,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Ruth L. Griffin",
+   "party_printed": "r / r&l",
+   "party": "R"
+  },
+  {
+   "seat": "executive-council|3",
+   "office": "executive-council",
+   "district": "3",
+   "term": "1999-2000",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1999 (No. 56)",
+     "file": "data/manuals/1999/manualforgeneral56newh_djvu.txt",
+     "line": 99635,
+     "printed": "District No. 3 - Ruth L. Griffin, r, Portsmouth",
+     "read": "the State Government section's sitting Executive Council, January 1999 to January 2001"
+    },
+    {
+     "source": "Manual for the General Court, 1999 (No. 56)",
+     "file": "data/manuals/1999/manualforgeneral56newh_djvu.txt",
+     "line": 66761,
+     "printed": "Ruth L. Griffin, Portsmouth, r 38,174",
+     "read": "the 1998 general election's summary: the most votes, 38,174 of 61,012 printed, the counts read adding up to the total"
+    }
+   ],
+   "election": "1998-11-03",
+   "votes": 38174,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Ruth L. Griffin",
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "executive-council|3",
+   "office": "executive-council",
+   "district": "3",
+   "term": "2017-2018",
+   "basis": [
+    "elected"
+   ],
+   "election": "2016-11-08",
+   "contest": "2016-11-08.general.executive-council.3",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2016-11-08",
+     "file": "records/sources/2016-ge-executive-council-district-1-5.xls",
+     "sheet": "Exe Council 3",
+     "row": 40,
+     "printed": "Totals: Russell Prescott, r 79,319, Beth Roth, d 65,100, write_ins_scattered 73",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2016.json (the places' sum)",
+     "sha256": "bdae79e204293f75c967fde18d75b9cac3fa2e9729b8e5830e84c6527ba7dd5d"
+    }
+   ],
+   "name": "Russell Prescott",
+   "party": "R",
+   "party_printed": "r",
+   "votes": 79319
+  },
+  {
+   "seat": "executive-council|3",
+   "office": "executive-council",
+   "district": "3",
+   "term": "2019-2020",
+   "basis": [
+    "elected"
+   ],
+   "election": "2018-11-06",
+   "contest": "2018-11-06.general.executive-council.3",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2018-11-06",
+     "file": "records/sources/2018-ge-executive-council-district-1-5.xls",
+     "sheet": "council 3",
+     "row": 40,
+     "printed": "Totals: Russell Prescott, r 57,956, Joe Pace, d 56,902, James D. Jarvis, l 3,504, write_ins_scattered 27",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2018.json (the places' sum)",
+     "sha256": "d9a4433e0057669f9e47cc37686ea6ebe9ccc3f82a68e024b5933e2e274edf49"
+    }
+   ],
+   "name": "Russell Prescott",
+   "party": "R",
+   "party_printed": "r",
+   "votes": 57956
+  },
+  {
+   "seat": "executive-council|3",
+   "office": "executive-council",
+   "district": "3",
+   "term": "2021-2022",
+   "basis": [
+    "elected"
+   ],
+   "election": "2020-11-03",
+   "contest": "2020-11-03.general.executive-council.3",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2020-11-03",
+     "file": "records/sources/2020-executive-council-district-1-5.xls",
+     "sheet": "council 3",
+     "row": 40,
+     "printed": "Totals: Janet Stevens, r 86,906, Mindi Messmer, d 77,969, write_ins_scattered 81",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2020.json (the places' sum)",
+     "sha256": "ad7dccbd81af67786c0b34c41ad296033657fff7cf0fb2c8691d8b7c422c2d59"
+    }
+   ],
+   "name": "Janet Stevens",
+   "party": "R",
+   "party_printed": "r",
+   "votes": 86906
+  },
+  {
+   "seat": "executive-council|3",
+   "office": "executive-council",
+   "district": "3",
+   "term": "2023-2024",
+   "basis": [
+    "elected"
+   ],
+   "election": "2022-11-08",
+   "contest": "2022-11-08.general.executive-council.3",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2022-11-08",
+     "file": "records/sources/2022-executive-council-district-1-5_0.xls",
+     "sheet": "council 3",
+     "row": 40,
+     "printed": "Totals: Janet Stevens, r 69,898, Katherine Harake, d 61,506, write_ins_scattered 83",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2022.json (the places' sum)",
+     "sha256": "b25e09910f0ebd808eff76a8e33e79b355fc12ac058d0a3b328c07736c3d8b04"
+    }
+   ],
+   "name": "Janet Stevens",
+   "party": "R",
+   "party_printed": "r",
+   "votes": 69898
+  },
+  {
+   "seat": "executive-council|3",
+   "office": "executive-council",
+   "district": "3",
+   "term": "2025-2026",
+   "basis": [
+    "elected"
+   ],
+   "election": "2024-11-05",
+   "contest": "2024-11-05.general.executive-council.3",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2024-11-05",
+     "file": "records/sources/2024-ge-executive-council-district-1-5_4.xls",
+     "sheet": "council 3",
+     "row": 40,
+     "printed": "Totals: Jon Morgan, d 75,524, Janet Stevens, r 92,634, undervotes 10,864, overvotes 22, write_ins_scattered 116",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2024.json (the places' sum)",
+     "sha256": "e1bda19901e005a716d9f146cd6666daee3ff3c8adb9eb630a1f93257d6e709e"
+    },
+    {
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
+     "key": "council.districts.3",
+     "printed": "Janet Stevens, R",
+     "read": "the sitting holder the owner's file names"
+    }
+   ],
+   "name": "Janet Stevens",
+   "party": "R",
+   "party_printed": "r",
+   "votes": 92634
+  },
+  {
+   "seat": "executive-council|3",
+   "office": "executive-council",
+   "district": "3",
+   "term": "2027-2028",
+   "basis": [
+    "elected"
+   ],
+   "election": "2026-11-03",
+   "contest": "2026-11-03.general.executive-council.3",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2026-11-03",
+     "file": "records/sources/2026-ge-executive-council-3.xlsx",
+     "sheet": "Council3",
+     "row": 40,
+     "printed": "Totals: Lisa Kennedy Sheldon, d 70,251, Janet Stevens, r 64,617, write_ins_scattered 68",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2026.json (the places' sum)",
+     "sha256": "7ae23cf7d789448be0db561d86d979e2efe1b5cdc4db05f6b3220cf1694c9d4c"
+    },
+    {
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
+     "key": "council.districts.3.elect",
+     "printed": "Lisa Kennedy Sheldon, D",
+     "read": "the winner the owner's file names, not yet in office, taking office on 2027-01-06 as the file says"
+    }
+   ],
+   "name": "Lisa Kennedy Sheldon",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 70251,
+   "pending": true,
+   "from": "2027-01-06"
+  },
+  {
+   "seat": "executive-council|4",
+   "office": "executive-council",
+   "district": "4",
+   "term": "1989-1990",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1989 (No. 51)",
+     "file": "data/manuals/1989/manualforgeneral51newh_djvu.txt",
+     "line": 129591,
+     "printed": "District No. 4 — Earl A. Rinker III, r. Auburn",
+     "read": "the State Government section's sitting Executive Council, January 1989 to January 1991"
+    },
+    {
+     "source": "Manual for the General Court, 1989 (No. 51)",
+     "file": "data/manuals/1989/manualforgeneral51newh_djvu.txt",
+     "line": 94212,
+     "printed": "Earl A. Rmker IH, Auburn, r 43,120",
+     "read": "the 1988 general election's summary: the most votes, 43,120 of 82,036 printed, the counts read adding up to the total"
+    }
+   ],
+   "notes": [
+    "the elected printing reads 'Earl A. Rmker IH', a surname printed for the seat in no other term (the OCR's): the sitting printing's, printed in others, is taken"
+   ],
+   "election": "1988-11-08",
+   "votes": 43120,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Earl A. Rinker III",
+   "name_forms": [
+    "Earl A. Rmker IH"
+   ],
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "executive-council|4",
+   "office": "executive-council",
+   "district": "4",
+   "term": "1991-1992",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1991 (No. 52)",
+     "file": "data/manuals/1991/manualforgeneral52newh_djvu.txt",
+     "line": 92508,
+     "printed": "District No. 4 - Earl A. Rinker III, r, Auburn",
+     "read": "the State Government section's sitting Executive Council, January 1991 to January 1993"
+    },
+    {
+     "source": "Manual for the General Court, 1991 (No. 52)",
+     "file": "data/manuals/1991/manualforgeneral52newh_djvu.txt",
+     "line": 61487,
+     "printed": "Earl A. Rinker III, Auburn, r 30,471",
+     "read": "the 1990 general election's summary: the most votes, 30,471 of 54,389 printed, the counts read adding up to the total"
+    }
+   ],
+   "election": "1990-11-06",
+   "votes": 30471,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Earl A. Rinker III",
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "executive-council|4",
+   "office": "executive-council",
+   "district": "4",
+   "term": "1993-1994",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1993 (No. 53)",
+     "file": "data/manuals/1993/manualforgeneral53newh_djvu.txt",
+     "line": 181744,
+     "printed": "District No. 4 — Earl A. Rinker III, r, Auburn",
+     "read": "the State Government section's sitting Executive Council, January 1993 to January 1995"
+    },
+    {
+     "source": "Manual for the General Court, 1993 (No. 53)",
+     "file": "data/manuals/1993/manualforgeneral53newh_djvu.txt",
+     "line": 134915,
+     "printed": "Earl A. Rinker IB, Auburn, r 46,992",
+     "read": "the 1992 general election's summary: the most votes, 46,992 of 88,174 printed, the counts read adding up to the total"
+    }
+   ],
+   "notes": [
+    "the elected printing reads 'Earl A. Rinker IB', a surname printed for the seat in no other term (the OCR's): the sitting printing's, printed in others, is taken"
+   ],
+   "election": "1992-11-03",
+   "votes": 46992,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Earl A. Rinker III",
+   "name_forms": [
+    "Earl A. Rinker IB"
+   ],
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "executive-council|4",
+   "office": "executive-council",
+   "district": "4",
+   "term": "1995-1996",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1995 (No. 54)",
+     "file": "data/manuals/1995/manualforgeneral54newh_djvu.txt",
+     "line": 101088,
+     "printed": "District No. 4 - Earl A. Rinker III, r, Auburn",
+     "read": "the State Government section's sitting Executive Council, January 1995 to January 1997"
+    },
+    {
+     "source": "Manual for the General Court, 1995 (No. 54)",
+     "file": "data/manuals/1995/manualforgeneral54newh_djvu.txt",
+     "line": 71344,
+     "printed": "Earl A. Rinker III, Auburn, r&d 43.480",
+     "read": "the 1994 general election's summary: the most votes, 43,480 of 43,507 printed, the counts read adding up to the total"
+    }
+   ],
+   "election": "1994-11-08",
+   "votes": 43480,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Earl A. Rinker III",
+   "party_printed": "r / r&d",
+   "party": "R"
+  },
+  {
+   "seat": "executive-council|4",
+   "office": "executive-council",
+   "district": "4",
+   "term": "1997-1998",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1997 (No. 55)",
+     "file": "data/manuals/1997/manualforgeneral55newh_djvu.txt",
+     "line": 170395,
+     "printed": "District No. 4 - James A. Normand, d, Manchester",
+     "read": "the State Government section's sitting Executive Council, January 1997 to January 1999"
+    },
+    {
+     "source": "Manual for the General Court, 1997 (No. 55)",
+     "file": "data/manuals/1997/manualforgeneral55newh_djvu.txt",
+     "line": 132426,
+     "printed": "James Normand, d 43,234",
+     "read": "the 1996 general election's summary: the most votes, 43,234 of 85,833 printed, the counts read adding up to the total"
+    }
+   ],
+   "election": "1996-11-05",
+   "votes": 43234,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "James A. Normand",
+   "name_forms": [
+    "James Normand"
+   ],
+   "party_printed": "d",
+   "party": "D"
+  },
+  {
+   "seat": "executive-council|4",
+   "office": "executive-council",
+   "district": "4",
+   "term": "1999-2000",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1999 (No. 56)",
+     "file": "data/manuals/1999/manualforgeneral56newh_djvu.txt",
+     "line": 99637,
+     "printed": "District No. 4 - Thomas P. Colantuono, Londonderry",
+     "read": "the State Government section's sitting Executive Council, January 1999 to January 2001"
+    },
+    {
+     "source": "Manual for the General Court, 1999 (No. 56)",
+     "file": "data/manuals/1999/manualforgeneral56newh_djvu.txt",
+     "line": 66769,
+     "printed": "Thomas Colantuono, Londonderry, r 28.461",
+     "read": "the 1998 general election's summary: the most votes, 28,461 of 56,680 printed, the counts read adding up to the total"
+    }
+   ],
+   "election": "1998-11-03",
+   "votes": 28461,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Thomas P. Colantuono",
+   "name_forms": [
+    "Thomas Colantuono"
+   ],
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "executive-council|4",
+   "office": "executive-council",
+   "district": "4",
+   "term": "2017-2018",
+   "basis": [
+    "elected"
+   ],
+   "election": "2016-11-08",
+   "contest": "2016-11-08.general.executive-council.4",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2016-11-08",
+     "file": "records/sources/2016-ge-executive-council-district-1-5.xls",
+     "sheet": "Exe Council 4",
+     "row": 34,
+     "printed": "Totals: Joseph Kelly Levasseur, r 59,634, Chris Pappas, d 64,497, Richard Tomasso, lib 6,534, write_ins_scattered 113",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2016.json (the places' sum)",
+     "sha256": "bdae79e204293f75c967fde18d75b9cac3fa2e9729b8e5830e84c6527ba7dd5d"
+    }
+   ],
+   "name": "Chris Pappas",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 64497
+  },
+  {
+   "seat": "executive-council|4",
+   "office": "executive-council",
+   "district": "4",
+   "term": "2019-2020",
+   "basis": [
+    "elected"
+   ],
+   "election": "2018-11-06",
+   "contest": "2018-11-06.general.executive-council.4",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2018-11-06",
+     "file": "records/sources/2018-ge-executive-council-district-1-5.xls",
+     "sheet": "council 4",
+     "row": 34,
+     "printed": "Totals: Ted Gatsas, r 50,692, Gray Chynoweth, d 49,137, Richard Tomasso, l 3,746, write_ins_scattered 63",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2018.json (the places' sum)",
+     "sha256": "d9a4433e0057669f9e47cc37686ea6ebe9ccc3f82a68e024b5933e2e274edf49"
+    }
+   ],
+   "name": "Ted Gatsas",
+   "party": "R",
+   "party_printed": "r",
+   "votes": 50692
+  },
+  {
+   "seat": "executive-council|4",
+   "office": "executive-council",
+   "district": "4",
+   "term": "2021-2022",
+   "basis": [
+    "elected"
+   ],
+   "election": "2020-11-03",
+   "contest": "2020-11-03.general.executive-council.4",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2020-11-03",
+     "file": "records/sources/2020-executive-council-district-1-5.xls",
+     "sheet": "council 4",
+     "row": 34,
+     "printed": "Totals: Ted Gatsas, r 79,779, Mark S. Mackenzie, d 63,540, write_ins_scattered 88",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2020.json (the places' sum)",
+     "sha256": "ad7dccbd81af67786c0b34c41ad296033657fff7cf0fb2c8691d8b7c422c2d59"
+    }
+   ],
+   "name": "Ted Gatsas",
+   "party": "R",
+   "party_printed": "r",
+   "votes": 79779
+  },
+  {
+   "seat": "executive-council|4",
+   "office": "executive-council",
+   "district": "4",
+   "term": "2023-2024",
+   "basis": [
+    "elected"
+   ],
+   "election": "2022-11-08",
+   "contest": "2022-11-08.general.executive-council.4",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2022-11-08",
+     "file": "records/sources/2022-executive-council-district-1-5_0.xls",
+     "sheet": "council 4",
+     "row": 35,
+     "printed": "Totals: Ted Gatsas, r 58,123, Kevin J. Cavanaugh, d 52,858, write_ins_scattered 104",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2022.json (the places' sum)",
+     "sha256": "b25e09910f0ebd808eff76a8e33e79b355fc12ac058d0a3b328c07736c3d8b04"
+    }
+   ],
+   "name": "Ted Gatsas",
+   "party": "R",
+   "party_printed": "r",
+   "votes": 58123
+  },
+  {
+   "seat": "executive-council|4",
+   "office": "executive-council",
+   "district": "4",
+   "term": "2025-2026",
+   "basis": [
+    "elected"
+   ],
+   "election": "2024-11-05",
+   "contest": "2024-11-05.general.executive-council.4",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2024-11-05",
+     "file": "records/sources/2024-ge-executive-council-district-1-5_4.xls",
+     "sheet": "council 4",
+     "row": 35,
+     "printed": "Totals: Jim O'Connell, d 66,842, John Stephen, r 77,903, undervotes 8,873, overvotes 8, write_ins_scattered 111",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2024.json (the places' sum)",
+     "sha256": "e1bda19901e005a716d9f146cd6666daee3ff3c8adb9eb630a1f93257d6e709e"
+    },
+    {
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
+     "key": "council.districts.4",
+     "printed": "John Stephen, R",
+     "read": "the sitting holder the owner's file names"
+    }
+   ],
+   "name": "John Stephen",
+   "party": "R",
+   "party_printed": "r",
+   "votes": 77903
+  },
+  {
+   "seat": "executive-council|4",
+   "office": "executive-council",
+   "district": "4",
+   "term": "2027-2028",
+   "basis": [
+    "elected"
+   ],
+   "election": "2026-11-03",
+   "contest": "2026-11-03.general.executive-council.4",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2026-11-03",
+     "file": "records/sources/2026-ge-executive-council-4.xlsx",
+     "sheet": "Council4",
+     "row": 35,
+     "printed": "Totals: Jim O'Connell, d 60,468, John Stephen, r 52,471, write_ins_scattered 64",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2026.json (the places' sum)",
+     "sha256": "6c811315ebbba387dcfbf355a94af267aead201c097cc0574f5cc945de9b4cfa"
+    },
+    {
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
+     "key": "council.districts.4.elect",
+     "printed": "Jim O'Connell, D",
+     "read": "the winner the owner's file names, not yet in office, taking office on 2027-01-06 as the file says"
+    }
+   ],
+   "name": "Jim O'Connell",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 60468,
+   "pending": true,
+   "from": "2027-01-06"
+  },
+  {
+   "seat": "executive-council|5",
+   "office": "executive-council",
+   "district": "5",
+   "term": "1989-1990",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1989 (No. 51)",
+     "file": "data/manuals/1989/manualforgeneral51newh_djvu.txt",
+     "line": 129593,
+     "printed": "District No. 5 — Bernard A. Streeter, Jr., r, Nashua",
+     "read": "the State Government section's sitting Executive Council, January 1989 to January 1991"
+    },
+    {
+     "source": "Manual for the General Court, 1989 (No. 51)",
+     "file": "data/manuals/1989/manualforgeneral51newh_djvu.txt",
+     "line": 94220,
+     "printed": "Bernard A. Streeter, Jr. , Nashua, r 49,583",
+     "read": "the 1988 general election's summary: the most votes, 49,583 of 82,892 printed, the counts read adding up to the total"
+    }
+   ],
+   "election": "1988-11-08",
+   "votes": 49583,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Bernard A. Streeter, Jr.",
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "executive-council|5",
+   "office": "executive-council",
+   "district": "5",
+   "term": "1991-1992",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1991 (No. 52)",
+     "file": "data/manuals/1991/manualforgeneral52newh_djvu.txt",
+     "line": 92510,
+     "printed": "District No. 5 - Bernard A. Streeter, Jr., r, Nashua",
+     "read": "the State Government section's sitting Executive Council, January 1991 to January 1993"
+    },
+    {
+     "source": "Manual for the General Court, 1991 (No. 52)",
+     "file": "data/manuals/1991/manualforgeneral52newh_djvu.txt",
+     "line": 61495,
+     "printed": "Bernard A. Streeter, Jr. , Nashua, r 30,300",
+     "read": "the 1990 general election's summary: the most votes, 30,300 of 53,453 printed, the counts read adding up to the total"
+    }
+   ],
+   "election": "1990-11-06",
+   "votes": 30300,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Bernard A. Streeter, Jr.",
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "executive-council|5",
+   "office": "executive-council",
+   "district": "5",
+   "term": "1993-1994",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1993 (No. 53)",
+     "file": "data/manuals/1993/manualforgeneral53newh_djvu.txt",
+     "line": 181746,
+     "printed": "District No. 5 — Bernard A. Streeter, Jr., r, Nashua",
+     "read": "the State Government section's sitting Executive Council, January 1993 to January 1995"
+    },
+    {
+     "source": "Manual for the General Court, 1993 (No. 53)",
+     "file": "data/manuals/1993/manualforgeneral53newh_djvu.txt",
+     "line": 134925,
+     "printed": "Bernard A. Streeter, Jr. , Nashua, r 54,863",
+     "read": "the 1992 general election's summary: the most votes, 54,863 of 90,937 printed, the counts read adding up to the total"
+    }
+   ],
+   "election": "1992-11-03",
+   "votes": 54863,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Bernard A. Streeter, Jr.",
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "executive-council|5",
+   "office": "executive-council",
+   "district": "5",
+   "term": "1995-1996",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1995 (No. 54)",
+     "file": "data/manuals/1995/manualforgeneral54newh_djvu.txt",
+     "line": 101090,
+     "printed": "District No. 5 - Bernard A. Streeter, Jr., r, Nashua",
+     "read": "the State Government section's sitting Executive Council, January 1995 to January 1997"
+    },
+    {
+     "source": "Manual for the General Court, 1995 (No. 54)",
+     "file": "data/manuals/1995/manualforgeneral54newh_djvu.txt",
+     "line": 71356,
+     "printed": "Bernard A. Streeter, Jr., Nashua, r 38,076",
+     "read": "the 1994 general election's summary: the most votes, 38,076 of 55,466 printed, the counts read adding up to the total"
+    }
+   ],
+   "election": "1994-11-08",
+   "votes": 38076,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Bernard A. Streeter, Jr.",
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "executive-council|5",
+   "office": "executive-council",
+   "district": "5",
+   "term": "1997-1998",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1997 (No. 55)",
+     "file": "data/manuals/1997/manualforgeneral55newh_djvu.txt",
+     "line": 170397,
+     "printed": "District No. 5 - Bernard A. Streeter, Jr., r, Nashua",
+     "read": "the State Government section's sitting Executive Council, January 1997 to January 1999"
+    },
+    {
+     "source": "Manual for the General Court, 1997 (No. 55)",
+     "file": "data/manuals/1997/manualforgeneral55newh_djvu.txt",
+     "line": 132434,
+     "printed": "Bernard A. Streeter, Jr., r&d 79,575",
+     "read": "the 1996 general election's summary: the only candidate printed"
+    }
+   ],
+   "election": "1996-11-05",
+   "votes": 79575,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Bernard A. Streeter, Jr.",
+   "party_printed": "r / r&d",
+   "party": "R"
+  },
+  {
+   "seat": "executive-council|5",
+   "office": "executive-council",
+   "district": "5",
+   "term": "1999-2000",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1999 (No. 56)",
+     "file": "data/manuals/1999/manualforgeneral56newh_djvu.txt",
+     "line": 99639,
+     "printed": "District No. 5 - Bernard A. Streeter, Jr., r, Nashua",
+     "read": "the State Government section's sitting Executive Council, January 1999 to January 2001"
+    },
+    {
+     "source": "Manual for the General Court, 1999 (No. 56)",
+     "file": "data/manuals/1999/manualforgeneral56newh_djvu.txt",
+     "line": 66777,
+     "printed": "Bernard A. Streeter, Jr., Nashua, r 35,342",
+     "read": "the 1998 general election's summary: the most votes, 35,342 of 58,707 printed, the counts read adding up to the total"
+    }
+   ],
+   "election": "1998-11-03",
+   "votes": 35342,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Bernard A. Streeter, Jr.",
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "executive-council|5",
+   "office": "executive-council",
+   "district": "5",
+   "term": "2017-2018",
+   "basis": [
+    "elected"
+   ],
+   "election": "2016-11-08",
+   "contest": "2016-11-08.general.executive-council.5",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2016-11-08",
+     "file": "records/sources/2016-ge-executive-council-district-1-5.xls",
+     "sheet": "Exe Council 5",
+     "row": 45,
+     "printed": "Totals: Dave Wheeler, r 73,477, Dan Weeks, d 61,531, write_ins_scattered 93",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2016.json (the places' sum)",
+     "sha256": "bdae79e204293f75c967fde18d75b9cac3fa2e9729b8e5830e84c6527ba7dd5d"
+    }
+   ],
+   "name": "Dave Wheeler",
+   "party": "R",
+   "party_printed": "r",
+   "votes": 73477
+  },
+  {
+   "seat": "executive-council|5",
+   "office": "executive-council",
+   "district": "5",
+   "term": "2019-2020",
+   "basis": [
+    "elected"
+   ],
+   "election": "2018-11-06",
+   "contest": "2018-11-06.general.executive-council.5",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2018-11-06",
+     "file": "records/sources/2018-ge-executive-council-district-1-5.xls",
+     "sheet": "council 5",
+     "row": 45,
+     "printed": "Totals: Dave Wheeler, r 51,012, Debora B. Pignatelli, d 55,438, Brian Chabot, l 3,175, write_ins_scattered 26",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2018.json (the places' sum)",
+     "sha256": "d9a4433e0057669f9e47cc37686ea6ebe9ccc3f82a68e024b5933e2e274edf49"
+    }
+   ],
+   "name": "Debora B. Pignatelli",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 55438
+  },
+  {
+   "seat": "executive-council|5",
+   "office": "executive-council",
+   "district": "5",
+   "term": "2021-2022",
+   "basis": [
+    "elected"
+   ],
+   "election": "2020-11-03",
+   "contest": "2020-11-03.general.executive-council.5",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2020-11-03",
+     "file": "records/sources/2020-executive-council-district-1-5.xls",
+     "sheet": "council 5",
+     "row": 45,
+     "printed": "Totals: Dave Wheeler, r 76,939, Debora B. Pignatelli, d 74,440, write_ins_scattered 62",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2020.json (the places' sum)",
+     "sha256": "ad7dccbd81af67786c0b34c41ad296033657fff7cf0fb2c8691d8b7c422c2d59"
+    }
+   ],
+   "name": "Dave Wheeler",
+   "party": "R",
+   "party_printed": "r",
+   "votes": 76939
+  },
+  {
+   "seat": "executive-council|5",
+   "office": "executive-council",
+   "district": "5",
+   "term": "2023-2024",
+   "basis": [
+    "elected"
+   ],
+   "election": "2022-11-08",
+   "contest": "2022-11-08.general.executive-council.5",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2022-11-08",
+     "file": "records/sources/2022-executive-council-district-1-5_0.xls",
+     "sheet": "council 5",
+     "row": 47,
+     "printed": "Totals: Dave Wheeler, r 61,044, Shoshanna Kelly, d 55,692, write_ins_scattered 23",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2022.json (the places' sum)",
+     "sha256": "b25e09910f0ebd808eff76a8e33e79b355fc12ac058d0a3b328c07736c3d8b04"
+    }
+   ],
+   "name": "Dave Wheeler",
+   "party": "R",
+   "party_printed": "r",
+   "votes": 61044
+  },
+  {
+   "seat": "executive-council|5",
+   "office": "executive-council",
+   "district": "5",
+   "term": "2025-2026",
+   "basis": [
+    "elected"
+   ],
+   "election": "2024-11-05",
+   "contest": "2024-11-05.general.executive-council.5",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2024-11-05",
+     "file": "records/sources/2024-ge-executive-council-district-1-5_4.xls",
+     "sheet": "council 5",
+     "row": 47,
+     "printed": "Totals: Melanie Levesque, d 71,093, Dave Wheeler, r 81,654, undervotes 8,971, overvotes 6, write_ins_scattered 63",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2024.json (the places' sum)",
+     "sha256": "e1bda19901e005a716d9f146cd6666daee3ff3c8adb9eb630a1f93257d6e709e"
+    },
+    {
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
+     "key": "council.districts.5",
+     "printed": "David K. Wheeler, R",
+     "read": "the sitting holder the owner's file names"
+    }
+   ],
+   "name": "Dave Wheeler",
+   "party": "R",
+   "party_printed": "r",
+   "votes": 81654,
+   "name_forms": [
+    "David K. Wheeler"
+   ]
+  },
+  {
+   "seat": "executive-council|5",
+   "office": "executive-council",
+   "district": "5",
+   "term": "2027-2028",
+   "basis": [
+    "elected"
+   ],
+   "election": "2026-11-03",
+   "contest": "2026-11-03.general.executive-council.5",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2026-11-03",
+     "file": "records/sources/2026-ge-executive-council-5.xlsx",
+     "sheet": "Council5",
+     "row": 47,
+     "printed": "Totals: Melanie Levesque, d 64,712, Dave Wheeler, r 55,615, write_ins_scattered 70",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2026.json (the places' sum)",
+     "sha256": "74a0af65622f45d0fdb6cb041e4a597dc53594ade41847ae1305e72a97fbdfb9"
+    },
+    {
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
+     "key": "council.districts.5.elect",
+     "printed": "Melanie Levesque, D",
+     "read": "the winner the owner's file names, not yet in office, taking office on 2027-01-06 as the file says"
+    }
+   ],
+   "name": "Melanie Levesque",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 64712,
+   "pending": true,
+   "from": "2027-01-06"
+  },
+  {
+   "seat": "us-senate|a",
+   "office": "us-senate",
+   "district": null,
+   "term": "1989-1990",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1989 (No. 51)",
+     "file": "data/manuals/1989/manualforgeneral51newh_djvu.txt",
+     "line": 9582,
+     "printed": "GORDON J. HUMPHREY / U.S. Senator",
+     "read": "the page of the congressional delegation: sitting as the edition was printed (no district, no party)"
+    },
+    {
+     "source": "Manual for the General Court, 1989 (No. 51)",
+     "file": "data/manuals/1989/manualforgeneral51newh_djvu.txt",
+     "line": 9123,
+     "printed": "Gordon J. Humphrey, Chichester 1979-",
+     "read": "the list of United States Senators: the years end open, a senator sitting as the edition was printed"
+    },
+    {
+     "source": "Manual for the General Court, 1993 (No. 53)",
+     "file": "data/manuals/1993/manualforgeneral53newh_djvu.txt",
+     "line": 9837,
+     "printed": "Gordon J. Humphrey, Chichester, r 1979-90J",
+     "read": "the list of United States Senators: the years 1979-1990 cover this term, and the party"
+    }
+   ],
+   "notes": [
+    "resigned his seat early, before 7 December 1990, so that he could be sworn in as a State Senator on 5 December 1990; the day of the resignation is not printed (1991 edition, line 9519)"
+   ],
+   "basis": [
+    "sitting"
+   ],
+   "name": "Gordon J. Humphrey",
+   "name_forms": [
+    "GORDON J. HUMPHREY"
+   ],
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "us-senate|a",
+   "office": "us-senate",
+   "district": null,
+   "term": "1989-1990",
+   "name": "Bob Smith",
+   "party": "R",
+   "party_printed": "r",
+   "basis": [
+    "sitting"
+   ],
+   "from": "1990-12-07",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1991 (No. 52)",
+     "file": "data/manuals/1991/manualforgeneral52newh_djvu.txt",
+     "line": 9518,
+     "printed": "Bob Smith, senator-elect was sworn in as U.S. Senator by U.S. Supreme Court Justice David Souter on December 7, 1990",
+     "read": "the day Bob Smith was sworn in as U.S. Senator, following the resignation of Gordon J. Humphrey (the list of senators' note)"
+    }
+   ],
+   "notes": [
+    "name and party as the 1991-1992 row reads them"
+   ]
+  },
+  {
+   "seat": "us-senate|a",
+   "office": "us-senate",
+   "district": null,
+   "term": "1991-1992",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1991 (No. 52)",
+     "file": "data/manuals/1991/manualforgeneral52newh_djvu.txt",
+     "line": 61429,
+     "printed": "Bob Smith, Tuftonboro, r 189,792",
+     "read": "the 1990 general election's summary: the most votes, 189,792 of 290,808 printed, the counts read adding up to the total"
+    },
+    {
+     "source": "Manual for the General Court, 1991 (No. 52)",
+     "file": "data/manuals/1991/manualforgeneral52newh_djvu.txt",
+     "line": 9988,
+     "printed": "ROBERT C. SMITH / U.S. Senator",
+     "read": "the page of the congressional delegation: sitting as the edition was printed (no district, no party)"
+    },
+    {
+     "source": "Manual for the General Court, 1991 (No. 52)",
+     "file": "data/manuals/1991/manualforgeneral52newh_djvu.txt",
+     "line": 9488,
+     "printed": "Bob Smith, Tuftonboro 1990-t",
+     "read": "the list of United States Senators: the years end open, a senator sitting as the edition was printed"
+    }
+   ],
+   "election": "1990-11-06",
+   "votes": 189792,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Bob Smith",
+   "name_forms": [
+    "ROBERT C. SMITH"
+   ],
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "us-senate|a",
+   "office": "us-senate",
+   "district": null,
+   "term": "1993-1994",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1991 (No. 52)",
+     "file": "data/manuals/1991/manualforgeneral52newh_djvu.txt",
+     "line": 61429,
+     "printed": "Bob Smith, Tuftonboro, r 189,792",
+     "read": "the 1990 general election's summary: the most votes, 189,792 of 290,808 printed, the counts read adding up to the total; a senator is elected for six years (1999 edition), 1991 to 1996"
+    },
+    {
+     "source": "Manual for the General Court, 1993 (No. 53)",
+     "file": "data/manuals/1993/manualforgeneral53newh_djvu.txt",
+     "line": 10295,
+     "printed": "ROBERT C. SMITH / U.S. Senator",
+     "read": "the page of the congressional delegation: sitting as the edition was printed (no district, no party)"
+    },
+    {
+     "source": "Manual for the General Court, 1993 (No. 53)",
+     "file": "data/manuals/1993/manualforgeneral53newh_djvu.txt",
+     "line": 9841,
+     "printed": "Bob Smith, Tuftonboro, r 1990-t",
+     "read": "the list of United States Senators: the years end open, a senator sitting as the edition was printed"
+    }
+   ],
+   "election": "1990-11-06",
+   "votes": 189792,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Bob Smith",
+   "name_forms": [
+    "ROBERT C. SMITH"
+   ],
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "us-senate|a",
+   "office": "us-senate",
+   "district": null,
+   "term": "1995-1996",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1991 (No. 52)",
+     "file": "data/manuals/1991/manualforgeneral52newh_djvu.txt",
+     "line": 61429,
+     "printed": "Bob Smith, Tuftonboro, r 189,792",
+     "read": "the 1990 general election's summary: the most votes, 189,792 of 290,808 printed, the counts read adding up to the total; a senator is elected for six years (1999 edition), 1991 to 1996"
+    },
+    {
+     "source": "Manual for the General Court, 1995 (No. 54)",
+     "file": "data/manuals/1995/manualforgeneral54newh_djvu.txt",
+     "line": 10071,
+     "printed": "ROBERT C. SMITH / U.S. Senator",
+     "read": "the page of the congressional delegation: sitting as the edition was printed (no district, no party)"
+    }
+   ],
+   "election": "1990-11-06",
+   "votes": 189792,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Bob Smith",
+   "name_forms": [
+    "ROBERT C. SMITH"
+   ],
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "us-senate|a",
+   "office": "us-senate",
+   "district": null,
+   "term": "1997-1998",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1997 (No. 55)",
+     "file": "data/manuals/1997/manualforgeneral55newh_djvu.txt",
+     "line": 132362,
+     "printed": "Bob Smith, r 242,304",
+     "read": "the 1996 general election's summary: the most votes, 242,304 of 491,966 printed, the counts read adding up to the total"
+    },
+    {
+     "source": "Manual for the General Court, 1997 (No. 55)",
+     "file": "data/manuals/1997/manualforgeneral55newh_djvu.txt",
+     "line": 19254,
+     "printed": "ROBERT C. SMITH / U.S. Senator",
+     "read": "the page of the congressional delegation: sitting as the edition was printed (no district, no party)"
+    },
+    {
+     "source": "Manual for the General Court, 1997 (No. 55)",
+     "file": "data/manuals/1997/manualforgeneral55newh_djvu.txt",
+     "line": 18797,
+     "printed": "Bob Smith, Tuftonboro.r 1 990-$",
+     "read": "the list of United States Senators: the years end open, a senator sitting as the edition was printed"
+    }
+   ],
+   "election": "1996-11-05",
+   "votes": 242304,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Bob Smith",
+   "name_forms": [
+    "ROBERT C. SMITH"
+   ],
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "us-senate|a",
+   "office": "us-senate",
+   "district": null,
+   "term": "1999-2000",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1997 (No. 55)",
+     "file": "data/manuals/1997/manualforgeneral55newh_djvu.txt",
+     "line": 132362,
+     "printed": "Bob Smith, r 242,304",
+     "read": "the 1996 general election's summary: the most votes, 242,304 of 491,966 printed, the counts read adding up to the total; a senator is elected for six years (1999 edition), 1997 to 2002"
+    },
+    {
+     "source": "Manual for the General Court, 1999 (No. 56)",
+     "file": "data/manuals/1999/manualforgeneral56newh_djvu.txt",
+     "line": 17161,
+     "printed": "ROBERT C. SMITH / U.S. Senator",
+     "read": "the page of the congressional delegation: sitting as the edition was printed (no district, no party)"
+    },
+    {
+     "source": "Manual for the General Court, 1999 (No. 56)",
+     "file": "data/manuals/1999/manualforgeneral56newh_djvu.txt",
+     "line": 16651,
+     "printed": "Bob Smith, Tuftonboro,r 1990- ©",
+     "read": "the list of United States Senators: the years end open, a senator sitting as the edition was printed"
+    }
+   ],
+   "election": "1996-11-05",
+   "votes": 242304,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Bob Smith",
+   "name_forms": [
+    "ROBERT C. SMITH"
+   ],
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "us-senate|a",
+   "office": "us-senate",
+   "district": null,
+   "term": "2021-2022",
+   "basis": [
+    "elected"
+   ],
+   "election": "2020-11-03",
+   "contest": "2020-11-03.general.us-senate.statewide",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2020-11-03",
+     "file": "records/sources/2020-us-senator.xls",
+     "sheet": "summary-belknap gov",
+     "row": 15,
+     "printed": "the summary's Totals: Corky Messner, r 326,229, Jeanne Shaheen, d 450,778, Justin O'Donnell, lib 18,421, write_ins_scattered 486",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2020.json (the summary's Totals)",
+     "sha256": "956464ab7e082099d9f525efaa1ffc5ec5b78274a20d7366b8c6cafeca6b6ae0"
+    }
+   ],
+   "notes": [
+    "elected for six years, 2021 to 2026 (six years: the Seventeenth Amendment, 'elected by the people thereof, for six years', as the 1999 edition prints it); the seat is a, whose elections fall every sixth year from 1990"
+   ],
+   "name": "Jeanne Shaheen",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 450778
+  },
+  {
+   "seat": "us-senate|a",
+   "office": "us-senate",
+   "district": null,
+   "term": "2023-2024",
+   "basis": [
+    "elected"
+   ],
+   "election": "2020-11-03",
+   "contest": "2020-11-03.general.us-senate.statewide",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2020-11-03",
+     "file": "records/sources/2020-us-senator.xls",
+     "sheet": "summary-belknap gov",
+     "row": 15,
+     "printed": "the summary's Totals: Corky Messner, r 326,229, Jeanne Shaheen, d 450,778, Justin O'Donnell, lib 18,421, write_ins_scattered 486",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2020.json (the summary's Totals)",
+     "sha256": "956464ab7e082099d9f525efaa1ffc5ec5b78274a20d7366b8c6cafeca6b6ae0"
+    }
+   ],
+   "notes": [
+    "elected for six years, 2021 to 2026 (six years: the Seventeenth Amendment, 'elected by the people thereof, for six years', as the 1999 edition prints it); the seat is a, whose elections fall every sixth year from 1990"
+   ],
+   "name": "Jeanne Shaheen",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 450778
+  },
+  {
+   "seat": "us-senate|a",
+   "office": "us-senate",
+   "district": null,
+   "term": "2025-2026",
+   "basis": [
+    "elected"
+   ],
+   "election": "2020-11-03",
+   "contest": "2020-11-03.general.us-senate.statewide",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2020-11-03",
+     "file": "records/sources/2020-us-senator.xls",
+     "sheet": "summary-belknap gov",
+     "row": 15,
+     "printed": "the summary's Totals: Corky Messner, r 326,229, Jeanne Shaheen, d 450,778, Justin O'Donnell, lib 18,421, write_ins_scattered 486",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2020.json (the summary's Totals)",
+     "sha256": "956464ab7e082099d9f525efaa1ffc5ec5b78274a20d7366b8c6cafeca6b6ae0"
+    },
+    {
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
+     "key": "us_senate.seats.0",
+     "printed": "Jeanne Shaheen, D",
+     "read": "the sitting holder the owner's file names"
+    }
+   ],
+   "notes": [
+    "elected for six years, 2021 to 2026 (six years: the Seventeenth Amendment, 'elected by the people thereof, for six years', as the 1999 edition prints it); the seat is a, whose elections fall every sixth year from 1990"
+   ],
+   "name": "Jeanne Shaheen",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 450778
+  },
+  {
+   "seat": "us-senate|a",
+   "office": "us-senate",
+   "district": null,
+   "term": "2027-2028",
+   "basis": [
+    "elected"
+   ],
+   "election": "2026-11-03",
+   "contest": "2026-11-03.general.us-senate.statewide",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2026-11-03",
+     "file": "records/sources/2026-ge-us-senator-summary.xlsx",
+     "sheet": "summary",
+     "row": 14,
+     "printed": "the summary's Totals: Chris Pappas, d 355,898, John E. Sununu, r 268,559, Edmond Laplante, c 12,089, write_ins_scattered 778",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2026.json (the summary's Totals)",
+     "sha256": "b66fbe33a8b2cc47b95a89d202b4659662f6760a52c10395b741b14416edd0db"
+    },
+    {
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
+     "key": "us_senate.seats.0.elect",
+     "printed": "Chris Pappas, D",
+     "read": "the winner the owner's file names, not yet in office, taking office on 2027-01-03 as the file says"
+    }
+   ],
+   "notes": [
+    "elected for six years, 2027 to 2032 (six years: the Seventeenth Amendment, 'elected by the people thereof, for six years', as the 1999 edition prints it); the seat is a, whose elections fall every sixth year from 1990"
+   ],
+   "name": "Chris Pappas",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 355898,
+   "pending": true,
+   "from": "2027-01-03"
+  },
+  {
+   "seat": "us-senate|b",
+   "office": "us-senate",
+   "district": null,
+   "term": "1989-1990",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1989 (No. 51)",
+     "file": "data/manuals/1989/manualforgeneral51newh_djvu.txt",
+     "line": 9586,
+     "printed": "WARREN B. RUDMAN / U.S. Senator",
+     "read": "the page of the congressional delegation: sitting as the edition was printed (no district, no party)"
+    },
+    {
+     "source": "Manual for the General Court, 1989 (No. 51)",
+     "file": "data/manuals/1989/manualforgeneral51newh_djvu.txt",
+     "line": 9125,
+     "printed": "Warren B. Rudman, Nashua 1980-*****",
+     "read": "the list of United States Senators: the years end open, a senator sitting as the edition was printed"
+    },
+    {
+     "source": "Manual for the General Court, 1993 (No. 53)",
+     "file": "data/manuals/1993/manualforgeneral53newh_djvu.txt",
+     "line": 9839,
+     "printed": "Warren B. Rudman, Nashua, r 1980-1993*****",
+     "read": "the list of United States Senators: the years 1980-1993 cover this term, and the party"
+    }
+   ],
+   "basis": [
+    "sitting"
+   ],
+   "name": "Warren B. Rudman",
+   "name_forms": [
+    "WARREN B. RUDMAN"
+   ],
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "us-senate|b",
+   "office": "us-senate",
+   "district": null,
+   "term": "1991-1992",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1991 (No. 52)",
+     "file": "data/manuals/1991/manualforgeneral52newh_djvu.txt",
+     "line": 9984,
+     "printed": "WARREN B. RUDMAN / U.S. Senator",
+     "read": "the page of the congressional delegation: sitting as the edition was printed (no district, no party)"
+    },
+    {
+     "source": "Manual for the General Court, 1991 (No. 52)",
+     "file": "data/manuals/1991/manualforgeneral52newh_djvu.txt",
+     "line": 9486,
+     "printed": "Warren B. Rudman, Nashua 1980-*****",
+     "read": "the list of United States Senators: the years end open, a senator sitting as the edition was printed"
+    },
+    {
+     "source": "Manual for the General Court, 1993 (No. 53)",
+     "file": "data/manuals/1993/manualforgeneral53newh_djvu.txt",
+     "line": 9839,
+     "printed": "Warren B. Rudman, Nashua, r 1980-1993*****",
+     "read": "the list of United States Senators: the years 1980-1993 cover this term, and the party"
+    }
+   ],
+   "basis": [
+    "sitting"
+   ],
+   "name": "Warren B. Rudman",
+   "name_forms": [
+    "WARREN B. RUDMAN"
+   ],
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "us-senate|b",
+   "office": "us-senate",
+   "district": null,
+   "term": "1993-1994",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1993 (No. 53)",
+     "file": "data/manuals/1993/manualforgeneral53newh_djvu.txt",
+     "line": 134833,
+     "printed": "Judd Gregg, Greenfield, r 249,591",
+     "read": "the 1992 general election's summary: the most votes, 249,591 of 518,170 printed, the counts read adding up to the total"
+    },
+    {
+     "source": "Manual for the General Court, 1993 (No. 53)",
+     "file": "data/manuals/1993/manualforgeneral53newh_djvu.txt",
+     "line": 10299,
+     "printed": "JUDD GREGG / U.S. Senator",
+     "read": "the page of the congressional delegation: sitting as the edition was printed (no district, no party)"
+    },
+    {
+     "source": "Manual for the General Court, 1993 (No. 53)",
+     "file": "data/manuals/1993/manualforgeneral53newh_djvu.txt",
+     "line": 9843,
+     "printed": "Judd Gregg, Greenfield, r 1993-",
+     "read": "the list of United States Senators: the years end open, a senator sitting as the edition was printed"
+    }
+   ],
+   "election": "1992-11-03",
+   "votes": 249591,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Judd Gregg",
+   "name_forms": [
+    "JUDD GREGG"
+   ],
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "us-senate|b",
+   "office": "us-senate",
+   "district": null,
+   "term": "1995-1996",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1993 (No. 53)",
+     "file": "data/manuals/1993/manualforgeneral53newh_djvu.txt",
+     "line": 134833,
+     "printed": "Judd Gregg, Greenfield, r 249,591",
+     "read": "the 1992 general election's summary: the most votes, 249,591 of 518,170 printed, the counts read adding up to the total; a senator is elected for six years (1999 edition), 1993 to 1998"
+    },
+    {
+     "source": "Manual for the General Court, 1995 (No. 54)",
+     "file": "data/manuals/1995/manualforgeneral54newh_djvu.txt",
+     "line": 10075,
+     "printed": "JUDD GREGG / U.S. Senator",
+     "read": "the page of the congressional delegation: sitting as the edition was printed (no district, no party)"
+    },
+    {
+     "source": "Manual for the General Court, 1995 (No. 54)",
+     "file": "data/manuals/1995/manualforgeneral54newh_djvu.txt",
+     "line": 9617,
+     "printed": "Judd Gregg, Greenfield, r 1993-",
+     "read": "the list of United States Senators: the years end open, a senator sitting as the edition was printed"
+    }
+   ],
+   "election": "1992-11-03",
+   "votes": 249591,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Judd Gregg",
+   "name_forms": [
+    "JUDD GREGG"
+   ],
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "us-senate|b",
+   "office": "us-senate",
+   "district": null,
+   "term": "1997-1998",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1993 (No. 53)",
+     "file": "data/manuals/1993/manualforgeneral53newh_djvu.txt",
+     "line": 134833,
+     "printed": "Judd Gregg, Greenfield, r 249,591",
+     "read": "the 1992 general election's summary: the most votes, 249,591 of 518,170 printed, the counts read adding up to the total; a senator is elected for six years (1999 edition), 1993 to 1998"
+    },
+    {
+     "source": "Manual for the General Court, 1997 (No. 55)",
+     "file": "data/manuals/1997/manualforgeneral55newh_djvu.txt",
+     "line": 19258,
+     "printed": "JUDD GREGG / U.S. Senator",
+     "read": "the page of the congressional delegation: sitting as the edition was printed (no district, no party)"
+    },
+    {
+     "source": "Manual for the General Court, 1997 (No. 55)",
+     "file": "data/manuals/1997/manualforgeneral55newh_djvu.txt",
+     "line": 18799,
+     "printed": "Judd Gregg, Rye,r 1993-",
+     "read": "the list of United States Senators: the years end open, a senator sitting as the edition was printed"
+    }
+   ],
+   "election": "1992-11-03",
+   "votes": 249591,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Judd Gregg",
+   "name_forms": [
+    "JUDD GREGG"
+   ],
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "us-senate|b",
+   "office": "us-senate",
+   "district": null,
+   "term": "1999-2000",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1999 (No. 56)",
+     "file": "data/manuals/1999/manualforgeneral56newh_djvu.txt",
+     "line": 66708,
+     "printed": "Judd Gregg, Rye, r 213,477",
+     "read": "the 1998 general election's summary: the most votes, 213,477 of 314,696 printed, the counts read adding up to the total"
+    },
+    {
+     "source": "Manual for the General Court, 1999 (No. 56)",
+     "file": "data/manuals/1999/manualforgeneral56newh_djvu.txt",
+     "line": 17165,
+     "printed": "JUDD GREGG / U.S. Senator",
+     "read": "the page of the congressional delegation: sitting as the edition was printed (no district, no party)"
+    }
+   ],
+   "election": "1998-11-03",
+   "votes": 213477,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Judd Gregg",
+   "name_forms": [
+    "JUDD GREGG"
+   ],
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "us-senate|b",
+   "office": "us-senate",
+   "district": null,
+   "term": "2017-2018",
+   "basis": [
+    "elected"
+   ],
+   "election": "2016-11-08",
+   "contest": "2016-11-08.general.us-senate.statewide",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2016-11-08",
+     "file": "records/sources/2016-ge-us-senator.xls",
+     "sheet": "sum-belkuss",
+     "row": 15,
+     "printed": "the summary's Totals: Kelly Ayotte, r 353,632, Maggie Hassan, d 354,649, Brian Chabot, lib 12,597, Aaron Day, ind 17,742, write_ins_scattered 520",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2016.json (the summary's Totals)",
+     "sha256": "245d7903d7ad550ac7073cf568417bfe41823d60e85101b216e0a628d0733de4"
+    }
+   ],
+   "notes": [
+    "elected for six years, 2017 to 2022 (six years: the Seventeenth Amendment, 'elected by the people thereof, for six years', as the 1999 edition prints it); the seat is b, whose elections fall every sixth year from 1992"
+   ],
+   "name": "Maggie Hassan",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 354649
+  },
+  {
+   "seat": "us-senate|b",
+   "office": "us-senate",
+   "district": null,
+   "term": "2019-2020",
+   "basis": [
+    "elected"
+   ],
+   "election": "2016-11-08",
+   "contest": "2016-11-08.general.us-senate.statewide",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2016-11-08",
+     "file": "records/sources/2016-ge-us-senator.xls",
+     "sheet": "sum-belkuss",
+     "row": 15,
+     "printed": "the summary's Totals: Kelly Ayotte, r 353,632, Maggie Hassan, d 354,649, Brian Chabot, lib 12,597, Aaron Day, ind 17,742, write_ins_scattered 520",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2016.json (the summary's Totals)",
+     "sha256": "245d7903d7ad550ac7073cf568417bfe41823d60e85101b216e0a628d0733de4"
+    }
+   ],
+   "notes": [
+    "elected for six years, 2017 to 2022 (six years: the Seventeenth Amendment, 'elected by the people thereof, for six years', as the 1999 edition prints it); the seat is b, whose elections fall every sixth year from 1992"
+   ],
+   "name": "Maggie Hassan",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 354649
+  },
+  {
+   "seat": "us-senate|b",
+   "office": "us-senate",
+   "district": null,
+   "term": "2021-2022",
+   "basis": [
+    "elected"
+   ],
+   "election": "2016-11-08",
+   "contest": "2016-11-08.general.us-senate.statewide",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2016-11-08",
+     "file": "records/sources/2016-ge-us-senator.xls",
+     "sheet": "sum-belkuss",
+     "row": 15,
+     "printed": "the summary's Totals: Kelly Ayotte, r 353,632, Maggie Hassan, d 354,649, Brian Chabot, lib 12,597, Aaron Day, ind 17,742, write_ins_scattered 520",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2016.json (the summary's Totals)",
+     "sha256": "245d7903d7ad550ac7073cf568417bfe41823d60e85101b216e0a628d0733de4"
+    }
+   ],
+   "notes": [
+    "elected for six years, 2017 to 2022 (six years: the Seventeenth Amendment, 'elected by the people thereof, for six years', as the 1999 edition prints it); the seat is b, whose elections fall every sixth year from 1992"
+   ],
+   "name": "Maggie Hassan",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 354649
+  },
+  {
+   "seat": "us-senate|b",
+   "office": "us-senate",
+   "district": null,
+   "term": "2023-2024",
+   "basis": [
+    "elected"
+   ],
+   "election": "2022-11-08",
+   "contest": "2022-11-08.general.us-senate.statewide",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2022-11-08",
+     "file": "records/sources/2022-ge-us-senator_5.xls",
+     "sheet": "summary-belknap gov",
+     "row": 14,
+     "printed": "the summary's Totals: Maggie Hassan, d 332,490, Donald C. Bolduc, r 275,631, Jeremy Kauffman, l 12,390, write_ins_scattered 464",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2022.json (the summary's Totals)",
+     "sha256": "c1bb3e06f1f41f927d9be5db6fd507602f2be61669d1f0debc43951fd1e2f9b4"
+    }
+   ],
+   "notes": [
+    "elected for six years, 2023 to 2028 (six years: the Seventeenth Amendment, 'elected by the people thereof, for six years', as the 1999 edition prints it); the seat is b, whose elections fall every sixth year from 1992"
+   ],
+   "name": "Maggie Hassan",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 332490
+  },
+  {
+   "seat": "us-senate|b",
+   "office": "us-senate",
+   "district": null,
+   "term": "2025-2026",
+   "basis": [
+    "elected"
+   ],
+   "election": "2022-11-08",
+   "contest": "2022-11-08.general.us-senate.statewide",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2022-11-08",
+     "file": "records/sources/2022-ge-us-senator_5.xls",
+     "sheet": "summary-belknap gov",
+     "row": 14,
+     "printed": "the summary's Totals: Maggie Hassan, d 332,490, Donald C. Bolduc, r 275,631, Jeremy Kauffman, l 12,390, write_ins_scattered 464",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2022.json (the summary's Totals)",
+     "sha256": "c1bb3e06f1f41f927d9be5db6fd507602f2be61669d1f0debc43951fd1e2f9b4"
+    },
+    {
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
+     "key": "us_senate.seats.1",
+     "printed": "Maggie Hassan, D",
+     "read": "the sitting holder the owner's file names"
+    }
+   ],
+   "notes": [
+    "elected for six years, 2023 to 2028 (six years: the Seventeenth Amendment, 'elected by the people thereof, for six years', as the 1999 edition prints it); the seat is b, whose elections fall every sixth year from 1992"
+   ],
+   "name": "Maggie Hassan",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 332490
+  },
+  {
+   "seat": "us-house|1",
+   "office": "us-house",
+   "district": "1",
+   "term": "1989-1990",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1989 (No. 51)",
+     "file": "data/manuals/1989/manualforgeneral51newh_djvu.txt",
+     "line": 94169,
+     "printed": "Bob Smith, Tuftonboro, r 131,824",
+     "read": "the 1988 general election's summary: the most votes, 131,824 of 218,447 printed, the counts read adding up to the total"
+    },
+    {
+     "source": "Manual for the General Court, 1989 (No. 51)",
+     "file": "data/manuals/1989/manualforgeneral51newh_djvu.txt",
+     "line": 9594,
+     "printed": "ROBERT C. SMITH / U.S. Congressman",
+     "read": "the page of the congressional delegation: sitting as the edition was printed (no district, no party)"
+    }
+   ],
+   "notes": [
+    "sworn in as U.S. Senator on 7 December 1990; the day his House service ended is not printed (1991 edition, line 9518)"
+   ],
+   "election": "1988-11-08",
+   "votes": 131824,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Bob Smith",
+   "name_forms": [
+    "ROBERT C. SMITH"
+   ],
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "us-house|1",
+   "office": "us-house",
+   "district": "1",
+   "term": "1991-1992",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1991 (No. 52)",
+     "file": "data/manuals/1991/manualforgeneral52newh_djvu.txt",
+     "line": 61441,
+     "printed": "Bill Zeliff, Jackson, r 81,684",
+     "read": "the 1990 general election's summary: the most votes, 81,684 of 147,860 printed, the counts read adding up to the total"
+    },
+    {
+     "source": "Manual for the General Court, 1991 (No. 52)",
+     "file": "data/manuals/1991/manualforgeneral52newh_djvu.txt",
+     "line": 9996,
+     "printed": "BILL ZELIFF / U.S. Congressman",
+     "read": "the page of the congressional delegation: sitting as the edition was printed (no district, no party)"
+    }
+   ],
+   "election": "1990-11-06",
+   "votes": 81684,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Bill Zeliff",
+   "name_forms": [
+    "BILL ZELIFF"
+   ],
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "us-house|1",
+   "office": "us-house",
+   "district": "1",
+   "term": "1993-1994",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1993 (No. 53)",
+     "file": "data/manuals/1993/manualforgeneral53newh_djvu.txt",
+     "line": 134855,
+     "printed": "Bill Zeliff, Jackson, r 135,936",
+     "read": "the 1992 general election's summary: the most votes, 135,936 of 255,681 printed, the counts read adding up to the total"
+    },
+    {
+     "source": "Manual for the General Court, 1993 (No. 53)",
+     "file": "data/manuals/1993/manualforgeneral53newh_djvu.txt",
+     "line": 10307,
+     "printed": "BILL ZELIFF / U.S. Congressman",
+     "read": "the page of the congressional delegation: sitting as the edition was printed (no district, no party)"
+    }
+   ],
+   "election": "1992-11-03",
+   "votes": 135936,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Bill Zeliff",
+   "name_forms": [
+    "BILL ZELIFF"
+   ],
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "us-house|1",
+   "office": "us-house",
+   "district": "1",
+   "term": "1995-1996",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1995 (No. 54)",
+     "file": "data/manuals/1995/manualforgeneral54newh_djvu.txt",
+     "line": 71291,
+     "printed": "Bill Zeliff, Jackson, r 97,017",
+     "read": "the 1994 general election's summary: the most votes, 97,017 of 147,822 printed, the counts read adding up to the total"
+    },
+    {
+     "source": "Manual for the General Court, 1995 (No. 54)",
+     "file": "data/manuals/1995/manualforgeneral54newh_djvu.txt",
+     "line": 10083,
+     "printed": "BILLZELIFF / U.S. Congressman",
+     "read": "the page of the congressional delegation: sitting as the edition was printed (no district, no party)"
+    }
+   ],
+   "notes": [
+    "the sitting printing reads 'BILLZELIFF', a surname printed for the seat in no other term (the OCR's): the elected printing's, printed in others, is taken"
+   ],
+   "election": "1994-11-08",
+   "votes": 97017,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Bill Zeliff",
+   "name_forms": [
+    "BILLZELIFF"
+   ],
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "us-house|1",
+   "office": "us-house",
+   "district": "1",
+   "term": "1997-1998",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1997 (No. 55)",
+     "file": "data/manuals/1997/manualforgeneral55newh_djvu.txt",
+     "line": 132374,
+     "printed": "John E. Sununu, r 123,939",
+     "read": "the 1996 general election's summary: the most votes, 123,939 of 247,577 printed, the counts read adding up to the total"
+    },
+    {
+     "source": "Manual for the General Court, 1997 (No. 55)",
+     "file": "data/manuals/1997/manualforgeneral55newh_djvu.txt",
+     "line": 19270,
+     "printed": "JOHN E. SUNUNU / U.S. Representative",
+     "read": "the page of the congressional delegation: sitting as the edition was printed (no district, no party)"
+    }
+   ],
+   "election": "1996-11-05",
+   "votes": 123939,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "John E. Sununu",
+   "name_forms": [
+    "JOHN E. SUNUNU"
+   ],
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "us-house|1",
+   "office": "us-house",
+   "district": "1",
+   "term": "1999-2000",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1999 (No. 56)",
+     "file": "data/manuals/1999/manualforgeneral56newh_djvu.txt",
+     "line": 66722,
+     "printed": "John E. Sununu, Bedford, r 104,430",
+     "read": "the 1998 general election's summary: the most votes, 104,430 of 156,213 printed, the counts read adding up to the total"
+    },
+    {
+     "source": "Manual for the General Court, 1999 (No. 56)",
+     "file": "data/manuals/1999/manualforgeneral56newh_djvu.txt",
+     "line": 17177,
+     "printed": "JOHN E. SUNUNU / U.S. Representative",
+     "read": "the page of the congressional delegation: sitting as the edition was printed (no district, no party)"
+    }
+   ],
+   "election": "1998-11-03",
+   "votes": 104430,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "John E. Sununu",
+   "name_forms": [
+    "JOHN E. SUNUNU"
+   ],
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "us-house|1",
+   "office": "us-house",
+   "district": "1",
+   "term": "2017-2018",
+   "basis": [
+    "elected"
+   ],
+   "election": "2016-11-08",
+   "contest": "2016-11-08.general.us-house.1",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2016-11-08",
+     "file": "records/sources/2016-ge-congressional-district-1.xlsx",
+     "sheet": "Con 1 ",
+     "row": 118,
+     "printed": "Totals: Frank Guinta, r 157,176, Carol Shea-Porter, d 162,080, Brendan Kelly, ind 6,074, Robert Lombardo, lib 5,507, Shawn P. O'Connor, ind 34,735, write_ins_scattered 194, Ashooh 55, John Potucek 163",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2016.json (the places' sum)",
+     "sha256": "a2551ecbe5e4d3912bf30f3ae50cba64342e07eea1b5948e2cce470bf8de1b05"
+    }
+   ],
+   "name": "Carol Shea-Porter",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 162080
+  },
+  {
+   "seat": "us-house|1",
+   "office": "us-house",
+   "district": "1",
+   "term": "2021-2022",
+   "basis": [
+    "elected"
+   ],
+   "election": "2020-11-03",
+   "contest": "2020-11-03.general.us-house.1",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2020-11-03",
+     "file": "records/sources/2020-congressional-district-1.xlsx",
+     "sheet": "Con 1 ",
+     "row": 118,
+     "printed": "Totals: Matt Mowers, r 185,159, Chris Pappas, d 205,606, Zachary S. Dumont, lib 9,747, write_ins_scattered 149",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2020.json (the places' sum)",
+     "sha256": "49c42bb246c281e0fc35150120de71f7c884e1505c5257e34749e0b79830f6b0"
+    }
+   ],
+   "name": "Chris Pappas",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 205606
+  },
+  {
+   "seat": "us-house|1",
+   "office": "us-house",
+   "district": "1",
+   "term": "2023-2024",
+   "basis": [
+    "elected"
+   ],
+   "election": "2022-11-08",
+   "contest": "2022-11-08.general.us-house.1",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2022-11-08",
+     "file": "records/sources/2022-ge-congressional-district-1.xlsx",
+     "sheet": "Con1 Rep",
+     "row": 113,
+     "printed": "Totals: Karoline Leavitt, r 142,229, Chris Pappas, d 167,391, write_ins_scattered 342",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2022.json (the places' sum)",
+     "sha256": "20255a6c4cdf6d3a8171a0089f5458ac52a2672d6ee95c1b4239545ce00b11d1"
+    }
+   ],
+   "name": "Chris Pappas",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 167391
+  },
+  {
+   "seat": "us-house|1",
+   "office": "us-house",
+   "district": "1",
+   "term": "2025-2026",
+   "basis": [
+    "elected"
+   ],
+   "election": "2024-11-05",
+   "contest": "2024-11-05.general.us-house.1",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2024-11-05",
+     "file": "records/sources/2024-ge-congressional-district-1_3.xlsx",
+     "sheet": "Con1 Rep",
+     "row": 113,
+     "printed": "Totals: Chris Pappas, d 218,577, Russell Prescott, r 185,936, undervotes 11,678, overvotes 76, write_ins_scattered 295",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2024.json (the places' sum)",
+     "sha256": "c64241138e9e81a2cc851a786e19acba3cf261543b035bd4fcaba6706e456d26"
+    },
+    {
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
+     "key": "us_house.districts.1",
+     "printed": "Chris Pappas, D",
+     "read": "the sitting holder the owner's file names"
+    }
+   ],
+   "name": "Chris Pappas",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 218577
+  },
+  {
+   "seat": "us-house|1",
+   "office": "us-house",
+   "district": "1",
+   "term": "2027-2028",
+   "basis": [
+    "elected"
+   ],
+   "election": "2026-11-03",
+   "contest": "2026-11-03.general.us-house.1",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2026-11-03",
+     "file": "records/sources/2026-ge-congressional-district-1.xlsx",
+     "sheet": "con 1 rep",
+     "row": 113,
+     "printed": "Totals: Stefany Shaheen, d 180,683, Anthony DiLorenzo, r 136,041, write_ins_scattered 508",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2026.json (the places' sum)",
+     "sha256": "74dbf70287e57587605a89a572e920d54e91778eb9670d1c74e78362c990d422"
+    },
+    {
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
+     "key": "us_house.districts.1.elect",
+     "printed": "Stefany Shaheen, D",
+     "read": "the winner the owner's file names, not yet in office, taking office on 2027-01-03 as the file says"
+    }
+   ],
+   "name": "Stefany Shaheen",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 180683,
+   "pending": true,
+   "from": "2027-01-03"
+  },
+  {
+   "seat": "us-house|2",
+   "office": "us-house",
+   "district": "2",
+   "term": "1989-1990",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1989 (No. 51)",
+     "file": "data/manuals/1989/manualforgeneral51newh_djvu.txt",
+     "line": 94177,
+     "printed": "Chuck Douglas, Concord, r 1 19,742",
+     "read": "the 1988 general election's summary: the most votes, 119,742 of 210,873 printed, the counts read adding up to the total"
+    },
+    {
+     "source": "Manual for the General Court, 1989 (No. 51)",
+     "file": "data/manuals/1989/manualforgeneral51newh_djvu.txt",
+     "line": 9598,
+     "printed": "CHUCK DOUGLAS / U.S. Congressman",
+     "read": "the page of the congressional delegation: sitting as the edition was printed (no district, no party)"
+    }
+   ],
+   "election": "1988-11-08",
+   "votes": 119742,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Chuck Douglas",
+   "name_forms": [
+    "CHUCK DOUGLAS"
+   ],
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "us-house|2",
+   "office": "us-house",
+   "district": "2",
+   "term": "1991-1992",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1991 (No. 52)",
+     "file": "data/manuals/1991/manualforgeneral52newh_djvu.txt",
+     "line": 61449,
+     "printed": "Dick Swett, Bow, d 74,866",
+     "read": "the 1990 general election's summary: the most votes, 74,866 of 142,091 printed, the counts read adding up to the total"
+    },
+    {
+     "source": "Manual for the General Court, 1991 (No. 52)",
+     "file": "data/manuals/1991/manualforgeneral52newh_djvu.txt",
+     "line": 10000,
+     "printed": "DICK SWETT / U.S. Congressman",
+     "read": "the page of the congressional delegation: sitting as the edition was printed (no district, no party)"
+    }
+   ],
+   "election": "1990-11-06",
+   "votes": 74866,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Dick Swett",
+   "name_forms": [
+    "DICK SWETT"
+   ],
+   "party_printed": "d",
+   "party": "D"
+  },
+  {
+   "seat": "us-house|2",
+   "office": "us-house",
+   "district": "2",
+   "term": "1993-1994",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1993 (No. 53)",
+     "file": "data/manuals/1993/manualforgeneral53newh_djvu.txt",
+     "line": 134869,
+     "printed": "Dick Swett, Bow, d 157,328",
+     "read": "the 1992 general election's summary: the most votes, 157,328 of 255,090 printed, the counts read adding up to the total"
+    },
+    {
+     "source": "Manual for the General Court, 1993 (No. 53)",
+     "file": "data/manuals/1993/manualforgeneral53newh_djvu.txt",
+     "line": 10311,
+     "printed": "DICK SWETT / U.S. Congressman",
+     "read": "the page of the congressional delegation: sitting as the edition was printed (no district, no party)"
+    }
+   ],
+   "election": "1992-11-03",
+   "votes": 157328,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Dick Swett",
+   "name_forms": [
+    "DICK SWETT"
+   ],
+   "party_printed": "d",
+   "party": "D"
+  },
+  {
+   "seat": "us-house|2",
+   "office": "us-house",
+   "district": "2",
+   "term": "1995-1996",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1995 (No. 54)",
+     "file": "data/manuals/1995/manualforgeneral54newh_djvu.txt",
+     "line": 71305,
+     "printed": "Charles Bass, Peterborough, r 83,121",
+     "read": "the 1994 general election's summary: the most votes, 83,121 of 161,572 printed, the counts read adding up to the total"
+    },
+    {
+     "source": "Manual for the General Court, 1995 (No. 54)",
+     "file": "data/manuals/1995/manualforgeneral54newh_djvu.txt",
+     "line": 10087,
+     "printed": "CHARLES BASS / U.S. Congressman",
+     "read": "the page of the congressional delegation: sitting as the edition was printed (no district, no party)"
+    }
+   ],
+   "election": "1994-11-08",
+   "votes": 83121,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Charles Bass",
+   "name_forms": [
+    "CHARLES BASS"
+   ],
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "us-house|2",
+   "office": "us-house",
+   "district": "2",
+   "term": "1997-1998",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1997 (No. 55)",
+     "file": "data/manuals/1997/manualforgeneral55newh_djvu.txt",
+     "line": 132384,
+     "printed": "Charles Bass, r 123,001",
+     "read": "the 1996 general election's summary: the most votes, 123,001 of 243,352 printed, the counts read adding up to the total"
+    },
+    {
+     "source": "Manual for the General Court, 1997 (No. 55)",
+     "file": "data/manuals/1997/manualforgeneral55newh_djvu.txt",
+     "line": 19266,
+     "printed": "CHARLES BASS / U.S. Representative",
+     "read": "the page of the congressional delegation: sitting as the edition was printed (no district, no party)"
+    }
+   ],
+   "election": "1996-11-05",
+   "votes": 123001,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Charles Bass",
+   "name_forms": [
+    "CHARLES BASS"
+   ],
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "us-house|2",
+   "office": "us-house",
+   "district": "2",
+   "term": "1999-2000",
+   "sources": [
+    {
+     "source": "Manual for the General Court, 1999 (No. 56)",
+     "file": "data/manuals/1999/manualforgeneral56newh_djvu.txt",
+     "line": 66730,
+     "printed": "Charles Bass, Peterborough, r 85,740",
+     "read": "the 1998 general election's summary: the most votes, 85,740 of 161,295 printed, the counts read adding up to the total"
+    },
+    {
+     "source": "Manual for the General Court, 1999 (No. 56)",
+     "file": "data/manuals/1999/manualforgeneral56newh_djvu.txt",
+     "line": 17173,
+     "printed": "CHARLES BASS / U.S. Representative",
+     "read": "the page of the congressional delegation: sitting as the edition was printed (no district, no party)"
+    }
+   ],
+   "election": "1998-11-03",
+   "votes": 85740,
+   "basis": [
+    "sitting",
+    "elected"
+   ],
+   "name": "Charles Bass",
+   "name_forms": [
+    "CHARLES BASS"
+   ],
+   "party_printed": "r",
+   "party": "R"
+  },
+  {
+   "seat": "us-house|2",
+   "office": "us-house",
+   "district": "2",
+   "term": "2017-2018",
+   "basis": [
+    "elected"
+   ],
+   "election": "2016-11-08",
+   "contest": "2016-11-08.general.us-house.2",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2016-11-08",
+     "file": "records/sources/2016-ge-congressional-district-2.xlsx",
+     "sheet": "Con2",
+     "row": 210,
+     "printed": "Totals: Jim Lawrence, r 158,973, Ann McLane Kuster, d 174,495, John J. Babiarz, ind 17,088, write_ins_scattered 237",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2016.json (the places' sum)",
+     "sha256": "7b23cf6e64e8eddaa3fb99b5def87e55f31911c48cddafad93ce4e903e29e768"
+    }
+   ],
+   "name": "Ann McLane Kuster",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 174495
+  },
+  {
+   "seat": "us-house|2",
+   "office": "us-house",
+   "district": "2",
+   "term": "2019-2020",
+   "basis": [
+    "elected"
+   ],
+   "election": "2018-11-06",
+   "contest": "2018-11-06.general.us-house.2",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2018-11-06",
+     "file": "records/sources/2018-ge-congressional-district-2.xlsx",
+     "sheet": "Con2",
+     "row": 210,
+     "printed": "Totals: Steven Negron, r 117,990, Ann McLane Kuster, d 155,358, Justin O'Donnell, l 6,206, write_ins_scattered 151",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2018.json (the places' sum)",
+     "sha256": "a855cd1bc7c08b88f4a6f155bb653d5f0291c4eeae782b283df6144f27059c82"
+    }
+   ],
+   "name": "Ann McLane Kuster",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 155358
+  },
+  {
+   "seat": "us-house|2",
+   "office": "us-house",
+   "district": "2",
+   "term": "2021-2022",
+   "basis": [
+    "elected"
+   ],
+   "election": "2020-11-03",
+   "contest": "2020-11-03.general.us-house.2",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2020-11-03",
+     "file": "records/sources/2020-congressional-district-2.xlsx",
+     "sheet": "Con2",
+     "row": 210,
+     "printed": "Totals: Steven Negron, r 168,886, Ann McLane Kuster, d 208,289, Andrew Olding, lib 9,119, write_ins_scattered 147",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2020.json (the places' sum)",
+     "sha256": "78fb6ab19317c7ec02fe8934563f19005f9df2b3199c6ee282e2eb7f3241686c"
+    }
+   ],
+   "name": "Ann McLane Kuster",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 208289
+  },
+  {
+   "seat": "us-house|2",
+   "office": "us-house",
+   "district": "2",
+   "term": "2023-2024",
+   "basis": [
+    "elected"
+   ],
+   "election": "2022-11-08",
+   "contest": "2022-11-08.general.us-house.2",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2022-11-08",
+     "file": "records/sources/2022-ge-congressional-district-2.xlsx",
+     "sheet": "Con2 Rep",
+     "row": 215,
+     "printed": "Totals: Robert Burns, r 135,579, Ann McLane Kuster, d 171,636, write_ins_scattered 369",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2022.json (the places' sum)",
+     "sha256": "3143860f348cf0e9b0857b124c8b47847935580bd06db6f5dd28e6582ae5b45e"
+    }
+   ],
+   "name": "Ann McLane Kuster",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 171636
+  },
+  {
+   "seat": "us-house|2",
+   "office": "us-house",
+   "district": "2",
+   "term": "2025-2026",
+   "basis": [
+    "elected"
+   ],
+   "election": "2024-11-05",
+   "contest": "2024-11-05.general.us-house.2",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2024-11-05",
+     "file": "records/sources/2024-ge-congressional-district-2_4.xlsx",
+     "sheet": "Con2 Rep",
+     "row": 215,
+     "printed": "Totals: Maggie Goodlander, d 211,641, Lily Tang Williams, r 187,810, undervotes 14,548, overvotes 58, write_ins_scattered 367",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2024.json (the places' sum)",
+     "sha256": "e74e500ac54fa623c0464b596668d15cbd26fdaacb22a805bd0d7b6b6d2fe275"
+    },
+    {
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
+     "key": "us_house.districts.2",
+     "printed": "Maggie Goodlander, D",
+     "read": "the sitting holder the owner's file names"
+    }
+   ],
+   "name": "Maggie Goodlander",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 211641
+  },
+  {
+   "seat": "us-house|2",
+   "office": "us-house",
+   "district": "2",
+   "term": "2027-2028",
+   "basis": [
+    "elected"
+   ],
+   "election": "2026-11-03",
+   "contest": "2026-11-03.general.us-house.2",
+   "sources": [
+    {
+     "source": "the Secretary of State's results of the general election of 2026-11-03",
+     "file": "records/sources/2026-ge-congressional-district-2.xlsx",
+     "sheet": "con 2 rep",
+     "row": 215,
+     "printed": "Totals: Maggie Goodlander, d 187,657, Lily Tang Williams, r 122,645, Robbie Mahrou, i 7,478, write_ins_scattered 234",
+     "read": "the most votes in the count, as src/parse/parse_sos_offices.py reads it into collected/election_offices_2026.json (the places' sum)",
+     "sha256": "3ead6ffb50228fa6479fe573aecd80a67593fad568dd3eb89418c4099cdefbf2"
+    },
+    {
+     "source": "the owner's file of officials",
+     "file": "corrections/officials.json, through build_members_elect.read_officials",
+     "key": "us_house.districts.2.reelected",
+     "printed": "Maggie Goodlander, D",
+     "read": "the winner the owner's file names, not yet in office"
+    }
+   ],
+   "name": "Maggie Goodlander",
+   "party": "D",
+   "party_printed": "d",
+   "votes": 187657,
+   "pending": true
+  }
+ ],
+ "gaps": [
+  {
+   "seat": "governor",
+   "terms": [
+    {
+     "term": "2001-2002",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2003-2004",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2005-2006",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2007-2008",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2009-2010",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2011-2012",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2013-2014",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2015-2016",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    }
+   ],
+   "count": 8
+  },
+  {
+   "seat": "executive-council|1",
+   "terms": [
+    {
+     "term": "2001-2002",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2003-2004",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2005-2006",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2007-2008",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2009-2010",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2011-2012",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2013-2014",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2015-2016",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    }
+   ],
+   "count": 8
+  },
+  {
+   "seat": "executive-council|2",
+   "terms": [
+    {
+     "term": "2001-2002",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2003-2004",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2005-2006",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2007-2008",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2009-2010",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2011-2012",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2013-2014",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2015-2016",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    }
+   ],
+   "count": 8
+  },
+  {
+   "seat": "executive-council|3",
+   "terms": [
+    {
+     "term": "2001-2002",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2003-2004",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2005-2006",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2007-2008",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2009-2010",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2011-2012",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2013-2014",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2015-2016",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    }
+   ],
+   "count": 8
+  },
+  {
+   "seat": "executive-council|4",
+   "terms": [
+    {
+     "term": "2001-2002",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2003-2004",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2005-2006",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2007-2008",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2009-2010",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2011-2012",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2013-2014",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2015-2016",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    }
+   ],
+   "count": 8
+  },
+  {
+   "seat": "executive-council|5",
+   "terms": [
+    {
+     "term": "2001-2002",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2003-2004",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2005-2006",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2007-2008",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2009-2010",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2011-2012",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2013-2014",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2015-2016",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    }
+   ],
+   "count": 8
+  },
+  {
+   "seat": "us-senate|a",
+   "terms": [
+    {
+     "term": "2001-2002",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2003-2004",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2005-2006",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2007-2008",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2009-2010",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2011-2012",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2013-2014",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2015-2016",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2017-2018",
+     "why": "elected at the 2014 general election, before the results files on disk (2016 on)"
+    },
+    {
+     "term": "2019-2020",
+     "why": "elected at the 2014 general election, before the results files on disk (2016 on)"
+    }
+   ],
+   "count": 10
+  },
+  {
+   "seat": "us-senate|b",
+   "terms": [
+    {
+     "term": "2001-2002",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2003-2004",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2005-2006",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2007-2008",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2009-2010",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2011-2012",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2013-2014",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2015-2016",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    }
+   ],
+   "count": 8
+  },
+  {
+   "seat": "us-house|1",
+   "terms": [
+    {
+     "term": "2001-2002",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2003-2004",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2005-2006",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2007-2008",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2009-2010",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2011-2012",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2013-2014",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2015-2016",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2019-2020",
+     "why": "the 2018 results for this seat are not on disk (Representative in Congress, district 1)"
+    }
+   ],
+   "count": 9
+  },
+  {
+   "seat": "us-house|2",
+   "terms": [
+    {
+     "term": "2001-2002",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2003-2004",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2005-2006",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2007-2008",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2009-2010",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2011-2012",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2013-2014",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    },
+    {
+     "term": "2015-2016",
+     "why": "no Manual of these years is on this disk (Nos. 57-64), and the results files begin with 2016"
+    }
+   ],
+   "count": 8
+  }
+ ],
+ "disagreements": [],
+ "counts": {
+  "rows": 117,
+  "named": 117,
+  "pending": 9,
+  "by_office": {
+   "executive-council": 60,
+   "governor": 12,
+   "us-house": 23,
+   "us-senate": 22
+  },
+  "by_source": {
+   "manual": 61,
+   "owner's file+results": 19,
+   "results": 37
+  },
+  "gap_terms": 83
+ }
+}

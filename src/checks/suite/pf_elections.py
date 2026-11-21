@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.45
+# GRANITE_VERSION: 2026-11-16.46
 """
 preflight's checks of members-elect and election results.
 
@@ -5112,6 +5112,10 @@ def _offices_read_by_town_tab_only(PSO):
     import ast
     own = {Path(PSO.__file__).resolve(),
            (_paths.ROOT / "src" / "parse" / "parse_sos_primary_offices.py").resolve()}
+    # The model's step 7 (21 November 2026): the office holders' person's run reads the
+    # Governor's, the Council's and the delegation's winners from the files, and no page reads
+    # what it writes (_office_holders_file holds its rows to them).
+    own.add((_paths.ROOT / "src" / "parse" / "build_office_holders.py").resolve())
     tab = (_paths.ROOT / "src" / "pages" / "town_elections.py").resolve()
     hits, tab_reads = [], False
     for f in _paths.code_files("*.py"):

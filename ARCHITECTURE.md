@@ -3214,6 +3214,39 @@ the only one who answers, when a piece of evidence reads otherwise, when a seat
 the office forbids is on the record, when the owner's file says the holder is
 someone else or no one, and when the holder's file is not an official one.
 
+### Who held the statewide and federal seats, 1989-2026 (21 November 2026)
+
+`generated/office_holders.json` says who held the Governor's office, each
+Executive Council district, the two United States Senate seats and the two
+congressional districts in each term, with party; `src/parse/build_office_holders.py`
+writes it whole, by a person's run (`--apply`; without it, the table and a
+diff), and nothing reads it yet: it is the base for the Governor's and the
+Council's pages. A row is one holder of one seat in one term, with `basis`
+(sitting, elected, or both), its sources (file and line, or sheet and row, the
+words as printed, how they were read), and a day only where a source prints one.
+
+1989-2000 come from the six Manuals on disk, read side by side: the State
+Government section's sitting Governor and Council, the general election's
+summary (the most votes, held to the printed total, or elected where the lead is
+more than the votes the summary gives no one), the page of the congressional
+delegation, and the list of senators. The two Senate seats are told apart by
+what the editions print (Smith sworn in on Humphrey's resignation; Rudman's
+1980-1993 and Gregg's 1993 on), and an election's seat by its six-year cycle.
+A name is one two printings agree on; the OCR's garbles give way to the form
+printed in other terms; a party printed for two nominations gives none. 2017-2026
+come from the Secretary of State's results (`collected/election_offices_<year>.json`)
+with `corrections/officials.json` as the second source of the sitting holders,
+and the winners of 2026 as pending rows. 2001-2016 are gaps (no Manual of those
+years on disk; the results begin with 2016), listed in the file with the editions
+that would fill them, as are 2019-2020's first congressional district (no 2018
+results for it) and the Senate seat elected in 2014.
+
+preflight holds the readers to lines the Manuals print (`_office_holders_readers`),
+the committed file to its rules with each fault planted (`_office_holders_file`:
+every row sourced, no seat held twice at once, the rows of 2017 on rebuilt from
+the results and the owner's file, which must agree), and, where the Manuals'
+text is on the disk, the file to a rebuild byte for byte (`_office_holders_rebuilt`).
+
 ## The data API's records, a file each (16 November 2026)
 
 `src/pages/api_records.py`, which `build_exports.py` calls once its CSVs and
