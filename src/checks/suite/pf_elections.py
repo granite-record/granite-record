@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.43
+# GRANITE_VERSION: 2026-11-16.44
 """
 preflight's checks of members-elect and election results.
 
@@ -4987,10 +4987,14 @@ def _offices_read_by_town_tab_only(PSO):
     tab = (_paths.ROOT / "src" / "pages" / "town_elections.py").resolve()
     hits, tab_reads = [], False
     for f in _paths.code_files("*.py"):
-        if _in_suite(f) or f.resolve() in own:
+        # Resolved once a file: resolving it again for every node of its tree
+        # was 1.4 million calls to Windows and nearly all of a four-minute check.
+        where = f.resolve()
+        if _in_suite(f) or where in own:
             continue
+        is_tab = where == tab
         for n in ast.walk(_parsed(f)):
-            if f.resolve() == tab and isinstance(n, ast.Constant) and isinstance(n.value, str):
+            if is_tab and isinstance(n, ast.Constant) and isinstance(n.value, str):
                 # The tab's own words and its file name, OFFICES; the name is how it reads them.
                 tab_reads = tab_reads or n.value.startswith("election_offices_")
                 continue

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.43
+# GRANITE_VERSION: 2026-11-16.44
 """
 preflight's checks of the repository's guards: stamps, addresses, secrets, the scripts as scripts, the suite itself.
 
@@ -696,6 +696,56 @@ def _suite_speaks_of_itself():
         + ". Use _suite_files(), _in_suite(), _suite_namespaces() or _SWITCHED")
     return "ok", (f"no definition of the suite's {len(files)} file(s) walks globals(), rebinds a "
                   "switch, names __file__ or exempts preflight.py by name, but the suite's own words")
+
+
+# The Path methods that ask the disk: each call is a call to the system.
+_DISK_ASKS = frozenset({"resolve", "stat", "lstat", "exists", "is_file", "is_dir", "samefile",
+                        "absolute", "read_text", "read_bytes", "realpath", "getmtime"})
+
+
+def _disk_in_walk_loops(tree):
+    """[(line, method)] of every call of a _DISK_ASKS method in the body of a
+    `for` over ast.walk(...): a call made once for every node of a tree."""
+    found = []
+    for n in ast.walk(tree):
+        if not (isinstance(n, ast.For) and isinstance(n.iter, ast.Call)
+                and getattr(n.iter.func, "attr", getattr(n.iter.func, "id", None)) == "walk"):
+            continue
+        for m in (x for s in n.body for x in ast.walk(s)):
+            if isinstance(m, ast.Call) and isinstance(m.func, ast.Attribute) \
+                    and m.func.attr in _DISK_ASKS:
+                found.append((m.lineno, m.func.attr))
+    return sorted(set(found))
+
+
+@check("files", "no loop of the suite over a tree's nodes (ast.walk) asks the disk for each node")
+def _no_disk_asks_per_node():
+    """_offices_read_by_town_tab_only resolved its file's path again for
+    every node of the file's tree: 1.4 million calls to Windows, 187 of its
+    220 seconds, a fifth of a full run (21 November 2026). Asked once a file
+    it takes about five. Held: the reader (_disk_in_walk_loops) finds that
+    form on a sample and passes over a call made once a file, outside the
+    loop; and in the suite's files no loop over ast.walk(...) calls resolve,
+    stat, exists or another method that asks the disk in its body."""
+    sample = ("def a(files, tab):\n"
+              "    for f in files:\n"
+              "        where = f.resolve()\n"
+              "        for n in ast.walk(tree(f)):\n"
+              "            if f.resolve() == tab and n:\n"
+              "                pass\n"
+              "    for n in walk(x):\n"
+              "        os.path.exists(n)\n")
+    got = _disk_in_walk_loops(ast.parse(sample))
+    assert got == [(5, "resolve"), (8, "exists")], (
+        f"the reader of per-node disk calls found {got} in the sample, not lines 5 and 8")
+    files = _suite_files()
+    found = [f"{f.name}:{line} .{what}()" for f in files
+             for line, what in _disk_in_walk_loops(_parsed(f))]
+    assert not found, (
+        "a loop over a tree's nodes asks the disk for each node; ask once, before the loop: "
+        + "; ".join(found[:8]))
+    return "ok", (f"no loop over ast.walk in the suite's {len(files)} file(s) asks the disk in its "
+                  "body")
 
 
 @check("files", "the registry, the runner and the helpers the checks share are modules of "
