@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.39
+# GRANITE_VERSION: 2026-11-16.40
 """
 preflight's checks of the pages the builders write, the shell, exports, feeds and the built site read back.
 
@@ -16913,6 +16913,151 @@ def _page_record_find(SR):
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     return "ok", "six shapes of page, each read as INLINE reads it, the sidecar where none is inline"
+
+
+@check("build", "the bill records handed on beside the site are the records its bill pages carry: "
+       "every bill, the same record, in the same order", needs=("site_read",))
+def _bill_handoff_equals_pages(SR):
+    """build_bill_pages writes each record it puts in a page into
+    site-records/<term>.jsonl too (site_read.HandOff), and the committee
+    pages, the feeds and the downloads read that instead of the pages (the
+    refactor's B7, 21 November 2026). Held here on the fixture's built site:
+    handed() gives what records() reads from the pages -- the same bills, each
+    the same record, in the same order -- whole, a year or two at a time, in
+    a reversed order of years, and cut to fields as by_bill cuts them; and the
+    index counts every bill the pages carry."""
+    shared, _base, _ran, _days = _fixture_site_shared()
+    site = shared / "site"
+    pages = list(SR.records(site))
+    assert pages, "the fixture's built site has no bill page to hand on"
+    handed = list(SR.handed(site))
+    keys = [(y, b) for y, b, _r in pages]
+    got = [(y, b) for y, b, _r in handed]
+    assert sorted(got) == sorted(keys), (
+        "the hand-off and the pages hold different bills: only in the pages "
+        f"{sorted(set(keys) - set(got))[:3]}, only handed {sorted(set(got) - set(keys))[:3]}")
+    assert got == keys, ("the hand-off gives the bills in another order than the pages",
+                         got[:5], keys[:5])
+    differ = [f"{y}/{b}" for (y, b, r), (_y, _b, h) in zip(pages, handed) if r != h]
+    assert not differ, (f"{len(differ)} bill(s) handed on with a record their page does not "
+                        f"carry: {', '.join(differ[:3])}")
+    years = sorted({y for y, _b, _r in pages})
+    for some in (years[:1], years[-2:], list(reversed(years)), years + ["1700"]):
+        assert list(SR.handed(site, some)) == list(SR.records(site, some)), (
+            f"the hand-off read for years {some} is not the pages' read of them")
+    for fields in (("stations",), ("events", "sponsors", "next_step", "journey")):
+        assert SR.handed_by_bill(site, fields=fields) == SR.by_bill(site, fields=fields), (
+            f"handed_by_bill's {fields} are not by_bill's")
+    doc = SR.handoff_index(site)
+    assert doc["bills"] == len(pages), (doc["bills"], len(pages))
+    terms = {r.get("term") for _y, _b, r in pages}
+    assert set(doc["terms"]) == terms, (sorted(doc["terms"]), sorted(terms))
+    return "ok", (f"{len(pages)} bills of {len(terms)} terms handed on as their pages carry them, "
+                  f"in the pages' order, whole, by year and by field")
+
+
+@check("build", "the bill records handed on are refused, loudly, where they are missing or are "
+       "not these pages' own", needs=("site_read",))
+def _bill_handoff_refuses_stale(SR):
+    """handed() reads site-records/ only where it is the pages' own copy
+    (site_read, the hand-off): it raises Stale where bill pages are built and
+    no index.json is beside them, where an idx/<term>.json is not the one the
+    records were written beside (site data built again, or another term), where
+    a bill page is newer than the index, where the pages it holds are gone, and
+    where a term's file is cut short;
+    and a writer that stops half way leaves no index. A site with no bill page
+    and no hand-off is no bills, as records() gives none. Held on a site of
+    three bills of two terms, handed over out of term order."""
+    tmp = Path(tempfile.mkdtemp(prefix="gr-handoff-"))
+    site = tmp / "site"
+    try:
+        rows = {"2025-2026": [{"id": "HB1", "year": 2025, "term": "2025-2026"},
+                              {"id": "SB2", "year": 2026, "term": "2025-2026"}],
+                "2023-2024": [{"id": "HB1", "year": 2023, "term": "2023-2024"}]}
+        (site / "idx").mkdir(parents=True)
+        for t, rs in rows.items():
+            (site / "idx" / f"{t}.json").write_text(json.dumps(rs), encoding="utf-8")
+        (site / "meta.json").write_text(json.dumps({"terms": sorted(rows, reverse=True)}),
+                                        encoding="utf-8")
+        o, c = SR.INLINE_OPEN, SR.INLINE_CLOSE
+        recs = []
+        for t, rs in rows.items():
+            for r in rs:
+                rec = {"id": r["id"], "year": r["year"], "term": t, "title": f"{r['id']} of {t}",
+                       "stations": [{"when": f"{r['year']}-02-01"}]}
+                d = site / "bill" / str(r["year"])
+                d.mkdir(parents=True, exist_ok=True)
+                (d / f"{r['id'].lower()}.html").write_text(
+                    f"<p>{r['id']}</p>{o}{json.dumps(rec)}{c}", encoding="utf-8")
+                recs.append((t, str(r["year"]), r["id"], json.dumps(rec)))
+
+        def hand_off(order):
+            h = SR.HandOff(site)
+            for i in order:
+                h.add(*recs[i])
+            return h.close()
+
+        def refused(why, words):
+            try:
+                list(SR.handed(site))
+            except SR.Stale as e:
+                assert words in str(e), (why, str(e))
+                return
+            raise AssertionError(f"handed() read the records where {why}")
+
+        refused("bill pages are built and nothing was handed off", "no hand-off")
+        # Out of order: 2025-2026's SB2, then 2023-2024's HB1, then 2025-2026's HB1.
+        doc = hand_off([1, 2, 0])
+        assert doc["bills"] == 3 and set(doc["terms"]) == set(rows), doc
+        assert list(SR.handed(site)) == list(SR.records(site)), "the hand-off is not the pages"
+        term_file = SR.handoff_dir(site) / "2025-2026.jsonl"
+        whole = term_file.read_text(encoding="utf-8")
+        term_file.write_text(whole.split("\n", 1)[0] + "\n", encoding="utf-8")
+        refused("a term's file is cut short", "cut short")
+        term_file.write_text(whole, encoding="utf-8")
+        assert len(list(SR.handed(site))) == 3
+        idx = site / "idx" / "2025-2026.json"
+        was = idx.read_text(encoding="utf-8")
+        idx.write_text(json.dumps(rows["2025-2026"][:1]), encoding="utf-8")
+        refused("the bill index was built again", "bill index has changed")
+        idx.write_text(was, encoding="utf-8")
+        (site / "idx" / "2027-2028.json").write_text("[]", encoding="utf-8")
+        refused("another term's index is beside it", "2027-2028")
+        (site / "idx" / "2027-2028.json").unlink()
+        assert len(list(SR.handed(site))) == 3
+        page = site / "bill" / "2026" / "sb2.html"
+        later = (SR.handoff_dir(site) / SR.HANDOFF_INDEX).stat().st_mtime + 60
+        os.utime(page, (later, later))
+        refused("a bill page is newer than the hand-off", "is newer than")
+        assert len(list(SR.handed(site, ["2023"]))) == 1 \
+            and [b for _y, b, _r in SR.handed(site, ["2025"])] == ["HB1"], \
+            "a page of another year stopped the read of one year, or the read gave other years"
+        os.utime(page, None)
+        hand_off([0, 1, 2])
+        assert len(list(SR.handed(site))) == 3
+        (site / "bill").rename(site / "bill.away")
+        refused("the bill pages were taken away", "no bill page")
+        (site / "bill.away").rename(site / "bill")
+        SR.HandOff(site)
+        refused("a writer stopped half way", "no hand-off")
+        try:
+            h = SR.HandOff(site)
+            h.add(*recs[0])
+            h.add(*recs[0])
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("two records for one page were both handed on")
+        shutil.rmtree(site / "bill")
+        assert list(SR.handed(site)) == [] and SR.handed_by_bill(site) == {}, \
+            "a site with no bill page and no hand-off gave records"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return "ok", ("missing beside pages, an index built again, another term's index, a page newer "
+                  "than the hand-off, its pages gone, a file cut short and a writer stopped half "
+                  "way each refused; "
+                  "a site of no bill page is none; three bills of two terms handed over out of "
+                  "order read as the pages read")
 
 
 @check("build", "the search index reads a phrase in the bills that have its words, found by "
