@@ -76,6 +76,13 @@ Shared by every stage:
   its shape checked; preflight holds it to the code, and the night writes its
   lines of its sources from it, and a line for each piece it does not ask,
   dated by the reader the declaration gives it (`last_changed`);
+- `hosts`: one Host per server, its paces and its guards as the
+  declaration's data (`src/sources/nh.json`'s hosts): the seconds and jitter
+  of each use the night and the weekly ask, which those fetchers take as
+  their defaults (`gap`, `wait`), and the guards a fetcher asks after
+  `refusal.check()` and before each request (`check_open`, `before`,
+  `closed`), judged in the state's time zone (`state_settings`). Makes no
+  request and writes nothing;
 - `gr_ids`: Granite Record's own ids, `gr-` and a serial, for a person the
   record names and the General Court gives no number, kept in their own field
   (`granite_id`) and never in `gc_employee_number`: the register's reader and

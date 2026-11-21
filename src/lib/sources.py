@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.2
+# GRANITE_VERSION: 2026-11-16.3
 """
 The state's sources, as its declaration names them: src/sources/<state>.json.
 
@@ -107,6 +107,9 @@ def problems(d):
     for h, v in hosts.items():
         if not (isinstance(v, dict) and isinstance(v.get("what"), str) and isinstance(v.get("rule"), str)):
             out.append(f"host {h} does not say what it is and its rule")
+    # Its paces and guards, as src/lib/hosts.py reads them (the stage's step 4).
+    import hosts as _hosts
+    out += _hosts.problems(hosts)
     ids = {}
     for p in d["pieces"] if isinstance(d["pieces"], list) else []:
         pid = p.get("id") if isinstance(p, dict) else None

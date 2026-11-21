@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.7
+# GRANITE_VERSION: 2026-11-16.8
 """
 preflight's checks of the General Court's database and day files, and the fetchers' parsers.
 
@@ -1844,8 +1844,10 @@ def _snapshot_stops(SG):
         page[0] = healthy
         assert SG.page_said(healthy) == "", "a page with no error was read as reporting one"
         src = _source(_paths.locate("snapshot_gencourt.py"))
-        m = re.search(r'"--delay", type=float, default=([\d.]+)', src)
-        assert m and float(m.group(1)) >= 3, "the snapshot's pause between files fell under 3 s"
+        # Its pause between files is the Host's pace for the export (src/lib/hosts.py,
+        # the declaration's table, 21 November 2026), and never under 3 s.
+        assert re.search(r'"--delay", type=float, default=GC\.gap\("export"\)', src) and \
+            SG.GC.gap("export") >= 3, "the snapshot's pause between files is not the Host's, or fell under 3 s"
         return "ok", ("the page first, its error kept and the files still taken; one 403 stops it, "
                       "block page and broken files not stored, all-or-none install, shrink guard, "
                       "nightly lock respected")
@@ -2390,6 +2392,101 @@ def _sources_declared(SRC, NI, CL, SG, DF, CA, LS, CS, FT, FL):
                   f"{len(takes)} takes of the night and the weekly with their judges, {len(decl['lines'])} lines "
                   f"and {len(hand)} hand files; each of {len(planted)} wrong declarations caught"
                   + ("" if tracked is not None else "; git would not say what it tracks, so that was not asked"))
+
+
+# THE HOST (the sources design's step 4, 21 November 2026; the owner's answers to
+# its questions 7 and 8 of 16 November). One Host per server, its paces and
+# guards as data in the declaration (src/sources/nh.json's hosts), read by
+# src/lib/hosts.py; every script that asks gc.nh.gov asks the Host after
+# refusal.check(), and the night's and the weekly's take their paces from its
+# table. No check here makes a request: a fake clock and a fake transport.
+
+# Today's paces, as the code held them at ef2d769d (21 November 2026), before
+# the table: (seconds, jitter). The table must say these until a person decides
+# otherwise, in the same commit as this.
+_HOST_PACES_THEN = {
+    "export": (4.0, (0.75, 1.25)),           # snapshot_gencourt --delay 4.0, a.delay * uniform(0.75, 1.25)
+    "lsr_list": (5.0, None),                 # fetch_lsrs PAUSE = 5.0, time.sleep(PAUSE)
+    "lsr_texts": (15.0, (0.75, 1.25)),       # fetch_lsrs TEXT_PAUSE = 15.0, a.delay * uniform(0.75, 1.25)
+    "documents_list": (5.0, (0.9, 1.1)),     # fetch_calendar_archive LISTING_PAUSE * uniform(0.9, 1.1)
+    "documents": (15.0, (0.75, 1.25)),       # fetch_calendar_archive --delay 15.0, a.delay * uniform(0.75, 1.25)
+    "committees": (2.0, None),               # fetch_committees --delay 2.0, time.sleep(a.delay)
+}
+# The laptop's scripts that ask gc.nh.gov and do not take a pace from the table
+# yet: on 21 November 2026 they disagreed on one path's pace (bill_status/legacy/
+# bs2016/ at 0, 0.6, 1, 2 and 15 s; the calendars at 0.7, 2, 3 and 20 s beside
+# the night's 5 and 15; the committee pages at 1.5 beside the weekly's 2), and
+# the owner's table of one pace a path is hers to settle. A new script is in
+# the table or here.
+_HOST_PACE_WAITS = (
+    "check_civics_links.py", "fetch_archive_bills.py", "fetch_archive_docket.py",
+    "fetch_bill_status.py", "fetch_bill_text.py", "fetch_committee_details.py",
+    "fetch_committee_reports.py", "fetch_journals.py", "fetch_legislation.py",
+    "fetch_members.py", "fetch_rollcall_parties.py", "fetch_schedule.py",
+    "fetch_senate_calendars.py", "fetch_session.py", "fetch_sponsors_by_member.py",
+    "probe_archive_shape.py", "probe_calendars.py", "probe_schema.py", "resolve_members.py")
+
+
+@check("build", "the night's and the weekly's paces are the Host's table, and the table is what the "
+                "code paced at before it: the export 4 s, the requests' page 5 s, their texts 15 s, "
+                "the calendars' lists 5 s and their documents 15 s, the committees 2 s",
+       needs=("hosts", "snapshot_gencourt", "fetch_lsrs", "fetch_calendar_archive", "fetch_committees"))
+def _host_paces(HO, SG, FL, CA, FC):
+    """THE NIGHT'S PACES KEPT EXACTLY AS THEY WERE, WRITTEN AS ONE TABLE (the
+    owner's technical defaults of 16 November 2026, and her answer 7). Each
+    row equals the seconds and the jitter the code held on 21 November
+    (_HOST_PACES_THEN), and each script named by a row takes it: its default
+    is the row's, and every pause of that use is the Host's wait() -- no
+    literal seconds and no jitter of its own left in its sleeps."""
+    import ast
+    GC = HO.host("gc_web")
+    assert not HO.problems(HO.declared_hosts()), HO.problems(HO.declared_hosts())
+    rows = {u: (GC.gap(u), GC.jitter(u)) for u in GC.paces}
+    assert rows == _HOST_PACES_THEN, f"the pace table is {rows}, and the code paced at {_HOST_PACES_THEN}"
+    assert set(GC.names) == set(FL.GC_HOSTS), (GC.names, FL.GC_HOSTS)
+    # The values each script reads are the table's.
+    assert (FL.PAUSE, FL.TEXT_PAUSE, CA.LISTING_PAUSE) == (GC.gap("lsr_list"), GC.gap("lsr_texts"),
+                                                           GC.gap("documents_list")), "a constant is not the table's"
+    mods = {"snapshot_gencourt.py": SG, "fetch_lsrs.py": FL, "fetch_calendar_archive.py": CA,
+            "fetch_committees.py": FC}
+    by = {}
+    for u, r in GC.paces.items():
+        for s in r["by"]:
+            by.setdefault(s, set()).add(u)
+    assert set(by) == set(mods), f"the table's scripts are {sorted(by)}"
+    for name, mod in mods.items():
+        src = _source(mod.__file__)
+        tree = _parsed(Path(mod.__file__))
+        waits = {c.args[0].value for c in ast.walk(tree) if isinstance(c, ast.Call)
+                 and isinstance(c.func, ast.Attribute) and c.func.attr in ("wait", "gap")
+                 and isinstance(c.func.value, ast.Name) and c.func.value.id == "GC"
+                 and c.args and isinstance(c.args[0], ast.Constant)}
+        assert waits == by[name], f"{name} paces by {sorted(waits)}, and the table names it for {sorted(by[name])}"
+        assert "random.uniform" not in src, f"{name} jitters its own pauses again"
+        sleeps = [ast.unparse(c) for c in ast.walk(tree) if isinstance(c, ast.Call)
+                  and ast.unparse(c.func) == "time.sleep" and c.args
+                  and not (isinstance(c.args[0], ast.Call) and ast.unparse(c.args[0].func) == "GC.wait")]
+        # Kept as they were: the backoffs after a failure (120 s, three gaps, a minute, the
+        # drain's cool-off) and --discover's unjittered pause of the documents' seconds.
+        left = [s for s in sleeps if s not in ("time.sleep(120 if kind == 'dropped' else a.delay * 3)",
+                                               "time.sleep(60)", "time.sleep(delay)",
+                                               "time.sleep(cool)")]
+        assert not left, f"{name} sleeps by its own pace: {left}"
+        for c in ast.walk(tree):
+            if isinstance(c, ast.Call) and ast.unparse(c.func) == "ap.add_argument" and c.args and \
+                    isinstance(c.args[0], ast.Constant) and c.args[0].value == "--delay":
+                d = next(k.value for k in c.keywords if k.arg == "default")
+                assert not isinstance(d, ast.Constant), f"{name}'s --delay defaults to a literal again"
+    # A wrong table is found: a pace changed, and a script that paced by itself.
+    try:
+        GC.paces["documents"] = dict(GC.paces["documents"], gap=2.0)
+        assert {u: (GC.gap(u), GC.jitter(u)) for u in GC.paces} != _HOST_PACES_THEN
+    finally:
+        GC.paces["documents"] = dict(GC.paces["documents"], gap=15.0)
+    return "ok", (f"{len(rows)} paces, each the code's of 21 November ("
+                  + ", ".join(f"{u} {g:g} s" for u, (g, _j) in rows.items())
+                  + f"), taken by the {len(mods)} scripts the table names, with no pause of their own; "
+                  f"{len(_HOST_PACE_WAITS)} laptop scripts wait on the owner's table")
 
 
 @check("build", "no fact of 2025-2026 reaches a 2027 bill by its number: the sign-ins are the "
