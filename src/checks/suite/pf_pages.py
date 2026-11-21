@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.40
+# GRANITE_VERSION: 2026-11-16.41
 """
 preflight's checks of the pages the builders write, the shell, exports, feeds and the built site read back.
 
@@ -31,7 +31,8 @@ from pf_shared import (BASE_HREF, INLINE_BODY, OFFSITE, _HEARD_PRELUDE, _LEFT_OU
                        _ballot_mixed_rows, _bill_index_write, _built_sites, _cite_plain,
                        _css_can_reach, _css_decls, _css_hex, _css_palette, _css_ratio,
                        _css_rules, _css_screen_rules, _css_selectors, _css_specificity,
-                       _css_token_colour, _css_won, _fixture_drawn, _html_walk, _mk,
+                       _css_token_colour, _css_won, _fixture_drawn, _hand_off_pages,
+                       _html_walk, _mk,
                        _narratives, _officials_now, _plant, _published_harnesses, _site_bills,
                        _site_gen, _site_records, page_source)
 
@@ -8220,6 +8221,8 @@ def _changes_on_fixture(FC):
         (sd / "legislators.json").write_text(json.dumps(
             [dict(m, former=True) if str(m.get("id")) == "377204" else m for m in roster]),
             encoding="utf-8")
+        # The records handed on again beside the index changed, as a build hands them on.
+        _hand_off_pages(sd)
         _, _, f10 = feeds("2026-03-10T09:00:00")
         refs = f10["2026-03-10.json"]["refs"]
         # The topic's one item tonight is the bill's report dated the 10th,
@@ -13341,6 +13344,8 @@ def _testify_email_in_sync(FC, PA):
         home = json.loads(hp.read_text(encoding="utf-8"))
         home["upcoming"] = []
         hp.write_text(json.dumps(home), encoding="utf-8")
+        # The changed pages handed on, as build_bill_pages hands them to build_feeds.
+        _hand_off_pages(root / "site")
         r = _run([sys.executable, _paths.script("build_feeds.py"), "--site", "site"], cwd=root,
                  capture_output=True, text=True, timeout=180, env={"GRANITE_BUILD_DATE": "2026-03-07T09:00:00"})
         assert r.returncode == 0, (r.stderr or r.stdout).strip()[-300:]

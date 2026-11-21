@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.54
+# GRANITE_VERSION: 2026-09-04.55
 """
 Write RSS feeds so people can follow bills without a login.
 
@@ -909,7 +909,10 @@ def main():
     # pages exists only for the few too large to inline -- so for two days this
     # wrote 173 feeds and skipped every other bill without a word, while 5,436
     # bill pages linked a feed that was never written.
-    recs = SR.by_bill(site, fields=("events", "sponsors", "next_step", "journey"))
+    # FROM THE RECORDS THE BILL PAGES HANDED ON (21 November 2026), the same
+    # records as the pages carry, without reading 33,717 pages back; refused,
+    # and the step stopped, where they are not these pages' (site_read.Stale).
+    recs = SR.handed_by_bill(site, fields=("events", "sponsors", "next_step", "journey"))
     # A FEED IS FOR A BILL THAT CAN STILL DO SOMETHING. One per bill of a
     # closed term is a file that will never gain an item: nobody subscribes
     # to 1993. Writing them for every archived bill once the 1989-2016
@@ -928,7 +931,7 @@ def main():
     # lists -- build_site_v2.bill_sponsor_list files them the same way.
     # THE SITTING TERM'S FLOOR ROLL CALLS, COUNTED (22 October 2026), for the
     # email's vote bar: each bill's roll calls as follow_changes.rollcall_detail
-    # gives them -- counts, no names -- read from the term's own pages only,
+    # gives them -- counts, no names -- read from the term's own records only,
     # since the walk above keeps no ballots. A docket line finds its roll call
     # by its day and its count (FC.FLOOR_COUNT), and a line that matches none,
     # or two that disagree, carries none.
@@ -940,7 +943,7 @@ def main():
     # eighty of the fortnight -- with the hearings on a proposed amendment,
     # and says them as the button's pane does. Read in this same walk.
     ahead_of, walked = {}, set()
-    for year, bid, rec in (SR.records(site, years=current.split("-")) if current else ()):
+    for year, bid, rec in (SR.handed(site, years=current.split("-")) if current else ()):
         walked.add(bid)
         got = [((r.get("date") or "")[:10], r.get("yeas"), r.get("nays"), FC.rollcall_detail(r))
                for r in rec.get("rollcalls") or []
