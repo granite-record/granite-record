@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-21.2
+# GRANITE_VERSION: 2026-11-21.3
 """
 One Host per server: the rules a fetcher asks it under, as data.
 
@@ -245,6 +245,24 @@ class Host:
                 f"a session day is {self.said(gd)}. Start it again after "
                 f"{_clock(t.replace(hour=r['until'][0] % 24, minute=r['until'][1]))}, or on a weekend, "
                 f"or pass {gd['flag']} for this one run if a person has decided to.")
+
+    def reopens(self, url, now=None):
+        """When `url` may next be asked without the flag, as an aware UTC
+        time: `now` where no guard refuses it now, else the end of the
+        guard's hours today (7:00 p.m. there), which is never refused."""
+        from datetime import timedelta, timezone
+        t0 = _now(now)
+        if not self.closed(url, False, t0):
+            return t0
+        h, m = self.guard_of(url)["refuse"]["until"]
+        t, _zone = local(t0)
+        end = t.replace(hour=h % 24, minute=m, second=0, microsecond=0)
+        return (end - timedelta(hours=ST.utc_offset(t0)[0])).replace(tzinfo=timezone.utc)
+
+    def reopens_said(self, url, now=None):
+        """reopens() in the state's words: "7:00 p.m. EST, Monday 15 February 2027"."""
+        t, zone = local(self.reopens(url, now))
+        return f"{_clock(t)} {zone}, {t:%A} {t.day} {t:%B} {t.year}"
 
     @staticmethod
     def said(gd):
