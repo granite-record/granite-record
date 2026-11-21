@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.41
+# GRANITE_VERSION: 2026-11-16.42
 """
 preflight's checks of the pages the builders write, the shell, exports, feeds and the built site read back.
 
@@ -16791,6 +16791,8 @@ def _packed_files_kept(BE, AR, AD, BC, SR):
         if (site / "bills").is_dir():
             shutil.copytree(site / "bills", short / "bills")
         next(iter(sorted((short / "bill").rglob("*.html")))).unlink()
+        # The bill files read the records the pages handed on: handed on short of one.
+        _hand_off_pages(short)
         before = bills_index.read_bytes()
         (tmp / "short-out").mkdir()
         try:
@@ -17118,7 +17120,7 @@ def _sponsors_csv_early_party():
     every record of them gives that one party (build_site_v2.early_party). data/sponsors.json, which the
     download reads, carries no party for those years, so sponsors.csv said none beside a page that said R
     -- a page and the download it promises disagreeing. build_exports.early_parties reads the party from
-    each 1989-1998 bill page itself (site_read.by_bill). Held on a fixture: Sytek on 1993 HB 108 takes the
+    each 1989-1998 bill page's record, as the pages handed it on (site_read.handed_by_bill). Held on a fixture: Sytek on 1993 HB 108 takes the
     R her page draws; a co-sponsor the page gives no party keeps none; a 2001 row whose raw party is empty
     takes nothing from its page's D; and with no site nothing is taken."""
     import site_read as SR
@@ -17141,6 +17143,7 @@ def _sponsors_csv_early_party():
             {"member_id": "999", "party": "", "display_full": "Rep. Pat Nobody"}]), encoding="utf-8")
         (root / "site/bill/2001/hb5.html").write_text(page([{"member_id": "365809", "party": "D"}]),
                                                       encoding="utf-8")
+        _hand_off_pages(root / "site")
 
         def run(with_site):
             r = _run([sys.executable, "-c",
