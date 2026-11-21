@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.41
+# GRANITE_VERSION: 2026-11-16.42
 """
 preflight's checks of the repository's guards: stamps, addresses, secrets, the scripts as scripts, the suite itself.
 
@@ -26,8 +26,8 @@ from pf_core import (CHECKS, _ManifestPrints, _SOURCES, _SWITCHED, _THIS_RUN, _a
                      _map_read, _parse_in_pieces,
                      _parse_whole, _parsed, _parsed_warned, _piece_cuts, _reaching, _run,
                      _sealed_run, _settle, _source, _suite_files, _suite_namespaces, check, imp)
-from pf_fixture import (_EARLY, _EARLY_TAKEN_BY, _early_wanted, _once_a_run,
-                        _start_early_builds)
+from pf_fixture import (_EARLY, _EARLY_TAKEN_BY, _built_site_run, _early_wanted, _once_a_run,
+                        _run_as_now, _start_early_builds)
 from pf_runner import (_MAP_ON, _MapRecorder, _changed_choice, _early_for_run, main)
 from pf_shared import (_RUNNERS, _json_rows, _plant, _published_harnesses, _runner_names)
 
@@ -4047,6 +4047,57 @@ def _changed_selects():
                   f"narrative.py {len(narr)}; a check's own lines choose it, main's choose all; "
                   f"app.css's builds beside it {', '.join(sorted(_early_wanted([by_name[n] for n in css])))} "
                   f"and runs {len(theirs)} of {len(found)} harnesses again on the published copy")
+
+
+@check("files", "the fixture sites built beside the checks are out of a check's reach: their "
+       "builders are found before the threads start, and started through the Popen and the "
+       "environment main() began them with, whatever stand-in a check puts on _paths or "
+       "subprocess or variable it sets meanwhile")
+def _early_builds_past_stand_ins():
+    """NOR A STAND-IN ON A SHARED MODULE (pf_fixture, above _EARLY): the second
+    shuffled full run of 21 November 2026 failed 116 checks because a check
+    stood `lambda name: name` in for _paths.script while the early builds
+    were looking their builders up through it. Here a builder of a folder of
+    its own, which writes what it finds in GR_EARLY_PROBE, is run the way an
+    early build runs one (_built_site_run with the builders found and a
+    _run_as_now taken first) while _paths.script and _paths.locate answer a
+    bare name, subprocess.run and subprocess.Popen raise, and the variable is
+    set: it runs, from the file it was found at, and the variable does not
+    reach it. And _start_early_builds hands its threads those two."""
+    import inspect
+    import subprocess
+    tmp = Path(tempfile.mkdtemp(prefix="gr-early-stand-ins-"))
+    script = tmp / "early_probe_builder.py"
+    script.write_text("import os\nopen('made.txt', 'w').write(os.environ.get('GR_EARLY_PROBE', ''))\n",
+                      encoding="utf-8")
+    os.environ.pop("GR_EARLY_PROBE", None)
+    run = _run_as_now()
+
+    def refuse(*a, **k):
+        raise AssertionError("a stand-in a check put on subprocess was reached")
+    saved = (_paths.script, _paths.locate, subprocess.run, subprocess.Popen)
+    try:
+        _paths.script = lambda name, root=None: name
+        _paths.locate = lambda name, root=None: Path(name)
+        subprocess.run = subprocess.Popen = refuse
+        os.environ["GR_EARLY_PROBE"] = "set by a check"
+        ran = _built_site_run(tmp, [("early_probe_builder.py", [], "made.txt")], None, run,
+                              {"early_probe_builder.py": str(script)})
+    finally:
+        _paths.script, _paths.locate, subprocess.run, subprocess.Popen = saved
+        os.environ.pop("GR_EARLY_PROBE", None)
+    try:
+        made = (tmp / "made.txt").read_text(encoding="utf-8")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    assert ran == 1 and made == "", (
+        f"the builder ran {ran} time(s) and found {made!r} in the variable a check set as it started")
+    src = inspect.getsource(_start_early_builds)
+    assert "real_run = _run_as_now()" in src and "real_run, where)" in src, (
+        "_start_early_builds no longer hands its threads the builders found and a _run_as_now "
+        "taken before they start")
+    return "ok", ("a builder ran from where it was found, with _paths and subprocess stood in for and "
+                  "a variable set as it started, and saw none of them")
 
 
 @check("files", "--manifest lists every registered check in the order a run takes them, with "
