@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.102
+# GRANITE_VERSION: 2026-09-05.103
 """
 Run the whole pipeline in the right order.
 
@@ -1057,7 +1057,8 @@ def plan(a):
 
         Step("a static page for every bill",
              ["build_bill_pages.py", "--site", "site", "--base", a.base],
-             needs=["site/meta.json"], produces=["site/sitemap.xml"],
+             needs=["site/meta.json"],
+             produces=["site/sitemap.xml", "site-records/index.json"],
              note="what makes bills findable in a search engine"),
 
         Step("a static page for every sitting legislator",

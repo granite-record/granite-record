@@ -796,6 +796,17 @@ site alone leaves every bill page carrying the record as it was, and the change
 you just made is in `site/bills/<year>/<id>.json` where nothing reads it. The
 symptom is a page that looks stale while the JSON beside it looks right.
 
+The steps after it read the records it handed on, not the pages. It writes
+each record it puts in a page into `site-records/<term>.jsonl` too, beside
+`site/` rather than in it so that it is never deployed, and the committee
+pages, the feeds and the downloads read that through `site_read.handed`: the
+records `site_read.records` reads from the pages, in the same order, which
+preflight holds on the fixture's built site (`_bill_handoff_equals_pages`).
+It is refused (`site_read.Stale`) where it is not those pages' own -- none
+beside the pages, the bill index built again since, a page newer than it --
+so running one of those steps over pages an older build wrote stops and says
+to run `build_bill_pages.py`.
+
 **`build_bill_pages.py` owns `sitemap.xml`, so running it alone truncates the
 sitemap.** It writes the file rather than appending to it, and the legislator,
 committee and town pages are added by steps that come later. Running it on its

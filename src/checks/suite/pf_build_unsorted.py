@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.10
+# GRANITE_VERSION: 2026-11-16.11
 """
 preflight's checks of build checks with no module under test, for a person to sort.
 
@@ -30,7 +30,7 @@ from pf_shared import (AMENDMENT_PAGE, BASE_HREF, CALENDAR_PAGE, INLINE_BODY, OF
                        _ASKS_GC_FLOOR, _ELECT_DEADLINE, _ELECT_HAND, _ELECT_IN, _ELECT_SOURCE,
                        _ballot_mixed_rows, _bill_index_write, _cors_rules, _cors_said,
                        _elect_absent, _elect_blocks, _elect_built, _elect_card, _elect_fixture,
-                       _elect_part, _elect_run, _elect_strip, _mk, _site_bills,
+                       _elect_part, _elect_run, _elect_strip, _hand_off_pages, _mk, _site_bills,
                        _strip_js_comments, _tap_failures, _turn_day, _turn_files)
 
 
@@ -1037,6 +1037,8 @@ def _feed_needs_a_year():
             (site / "bill" / "2026" / f"{r['id'].lower()}.html").write_text(
                 '<script type="application/json" id="gr-data">'
                 + json.dumps(d) + "</script>", encoding="utf-8")
+        # And handed on, as build_bill_pages hands them to build_feeds.
+        _hand_off_pages(site)
         r = _run([sys.executable, _paths.script("build_feeds.py"),
                             "--site", "site", "--base", "https://x.test"],
                            cwd=root, capture_output=True, text=True, timeout=120)
@@ -1084,6 +1086,7 @@ def _feeds_keyed_and_current():
         (site / "bill" / "2026" / "hb1.html").write_text(
             '<script type="application/json" id="gr-data">' + json.dumps(d) + "</script>",
             encoding="utf-8")
+        _hand_off_pages(site)
         (site / "committee" / "H05.json").write_text(json.dumps({
             "code": "H05", "name": "Education", "chamber": "House", "bills": {},
             "sessions": [{"date": "2026-01-20", "term": "2025-2026",
@@ -1161,6 +1164,7 @@ def _legislator_feed_dates():
             page.write_text('<script type="application/json" id="gr-data">'
                             + json.dumps({"next_step": "", "sponsors": [], "events": []})
                             + "</script>", encoding="utf-8")
+        _hand_off_pages(site)
         (site / "legislators.json").write_text(json.dumps(
             [{"id": "10004", "display": "Rep. Example", "n_votes": 3}]), encoding="utf-8")
         # Out of order on purpose, the way the strings sort: 9/4 above 8/19

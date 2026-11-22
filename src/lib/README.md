@@ -10,7 +10,8 @@ Shared by every stage:
   term rules is which (the other, by date with Organization Day, is
   `proceedings.term_on`);
 - `htmlesc`: the escapes that mirror components.js's `esc` byte for byte;
-- `site_read`: a record read back out of the built site;
+- `site_read`: a record read back out of the built site, and the records the
+  bill pages hand on to the steps after them (`site-records/`, beside `site/`);
 - `build_date`: the build's one clock;
 - `child`: a child process without Windows' code-page crash;
 - `keys`: the one place a credential is read (`secrets.json` at the

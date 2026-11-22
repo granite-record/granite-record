@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.5
+# GRANITE_VERSION: 2026-11-16.6
 """
 The definitions preflight's checks share across areas, and those no check reaches
 by name (the _DOCKET_* rows _journey_clauses_kept reads by their prefix among them).
@@ -58,6 +58,23 @@ def _bill_index_write(site, rows):
     meta["terms"] = sorted(by, reverse=True)
     mp.write_text(json.dumps(meta), encoding="utf-8")
     return site
+
+
+def _hand_off_pages(site):
+    """A fixture's bill pages handed on as build_bill_pages hands them
+    (site_read.HandOff), for a check that writes or changes pages itself and
+    then runs a step that reads the hand-off (the committee pages, the feeds,
+    the downloads): each record under its term in the bill index, else its
+    own, else "none". The hand-off's index."""
+    import site_read as SR
+    rows = SR.bill_index(site) or []
+    at = {(str(r.get("year") or ""), str(r.get("id") or "").upper()): r.get("term") for r in rows}
+    by_id = {str(r.get("id") or "").upper(): r.get("term") for r in rows}
+    hand = SR.HandOff(site)
+    for year, bid, rec in SR.records(site):
+        hand.add(at.get((year, bid)) or rec.get("term") or by_id.get(bid) or "none", year, bid,
+                 json.dumps(rec))
+    return hand.close()
 
 
 def _site_bills(site="site"):
