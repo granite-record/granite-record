@@ -170,8 +170,15 @@ stood and called where it was (20 November 2026): `build_bills`' setup
 (`sponsor_pool`, `members_who_left`, `early_sponsor_parties`), its loop's
 (`status_record`, `journey_told`, `rail_drawn`, `stations_drawn`,
 `record_events` and the rest) and its reports (`say_statuses` to
-`say_hearing_reports`); and `main`'s loading, a file or a family of files a
-step (`bills_with_topics` to `ballots_by_bill_and_member`).
+`say_hearing_reports`); `main`'s loading, a file or a family of files a
+step (`bills_with_topics` to `ballots_by_bill_and_member`); and, on 23
+November 2026, the record a bill's page reads, its dict joined from eleven
+named parts in its own order (`record_history` to `record_tags`), and the
+rest of `main`: the members' records (`sitting_members_joined` to
+`term_seats_and_voters`), the index's files (`write_index_files`), the home
+page's data (`write_home`, made of `home_actions` to
+`home_latest_sessions`), `meta.json` (`write_meta`) and its closing lines
+(`say_site_data`).
 
 ## How it runs
 
@@ -3418,12 +3425,15 @@ bills again is outlined with that count on its hover. `FBAR_PLACE`
 
 Each is described where it belongs; this is the list in one place.
 
-- `build_bills` and `main` are the two longest functions in
-  `build_site_v2.py`, 500 and 544 lines on 20 November 2026 (1,028 and 847
-  before their steps were lifted out). What is left of `build_bills` is
-  mostly the record's own dict, field by field with the comment that says why
-  each is there; of `main`, the members' records and the pages' files after
-  the bills. Item 5 says why length is a hazard there.
+- `build_bills` is the longest function in `build_site_v2.py`, 326 lines on
+  23 November 2026 (1,028 before its steps were lifted out, 500 on 20
+  November), and `main` is 120 (847, then 544). What is left of
+  `build_bills` is its parameters' documentation, the counters and lookups
+  its loop reads, each with the comment that says why, and the loop's
+  sequence of named steps, where the checks read four things in its own
+  body: `own`, the `live` its index row is given, the `term_over` of its
+  disposition and the pools `mover_pool` is handed. Item 5 says why length
+  is a hazard there.
 - The long functions outside `build_site_v2.py` had their steps lifted
   out the same way on 20 November 2026 (lines before and after):
   `build_data.main` 1,569 and 430, `narrative.build` 1,270 and 179,
