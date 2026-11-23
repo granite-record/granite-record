@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.49
+# GRANITE_VERSION: 2026-11-16.50
 """
 preflight's checks of the bill pages, versions, requests and topics (build_site_v2.py).
 
@@ -6746,13 +6746,18 @@ def _former_label_is_the_last_terms_seat(B2, PDIST, ST):
     assert set(changed) == {"376341", "374900", "4", "5"} and changed["376341"] == ("Hillsborough 48", "no district"), changed
     assert {k: B2._member_address(m) for k, m in got.items()} == was, "a former member's page moved"
     assert got["376341"]["slug"] == "carlos-e-gonzalez-hills-48" and got["376341"]["county"] == "Hillsborough"
-    # The build applies it, after the seats are dated and the addresses kept, and a row keeps its address.
+    # The build applies it, after the seats are dated and the addresses kept, and a row keeps its address:
+    # main's step for the former members keeps the addresses (former_members) and the next labels them
+    # (former_labels), before the pages are written.
     text = _source(_paths.locate("build_site_v2.py"))
     tree = _parsed(_paths.locate("build_site_v2.py"))
-    main = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "main")
-    calls = [n.func.id for n in ast.walk(main) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)]
-    assert "last_term_labels" in calls and calls.index("keep_moved") < calls.index("last_term_labels") \
-        and calls.index("last_term_labels") < calls.index("build_legislators"), "main does not label former members by their last term"
+    fns = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
+    calls = lambda f: [n.func.id for n in ast.walk(fns[f]) if isinstance(n, ast.Call)
+                       and isinstance(n.func, ast.Name)] if f in fns else []
+    main = calls("main")
+    assert "keep_moved" in calls("former_members") and "last_term_labels" in calls("former_labels") \
+        and "former_labels" in main and main.index("former_members") < main.index("former_labels") \
+        < main.index("build_legislators"), "main does not label former members by their last term"
     text = _source(_paths.locate("members.py"))
     tree = _parsed(_paths.locate("members.py"))
     bl = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "build_legislators")
@@ -6847,15 +6852,21 @@ def _term_seats_of_the_terms_lines(B2, BSP, EN, ST):
     assert day == "Rep. Carlos E. Gonzalez", f"his 2015-2016 days name him {day!r}"
     m.term = "2001-2002"
     assert m.label("carlos-e-gonzalez-hills-48", "H") == "Rep. Carlos E. Gonzalez (R - Hills 48)"
-    # main reads the table once, for the former members' labels and the terms' seats.
+    # main reads the table once, for the former members' labels and the terms' seats, and hands it to the
+    # two steps of its own that use it (former_labels, term_seats_and_voters) as their district_lines.
     tree = _parsed(_paths.locate("build_site_v2.py"))
-    main = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "main")
-    calls = [n for n in ast.walk(main) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
-             and n.func.id == "term_seats"]
+    fns = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
+    named = lambda f, name: [n for n in ast.walk(fns[f]) if isinstance(n, ast.Call)
+                             and isinstance(n.func, ast.Name) and n.func.id == name] if f in fns else []
+    steps = ("former_labels", "term_seats_and_voters")
+    handed = [c for f in steps for c in named("main", f)
+              if any(isinstance(a, ast.Name) and a.id == "district_lines" for a in c.args)]
+    assert len(handed) == 2 and all("district_lines" in [x.arg for x in fns[f].args.args] for f in steps), (
+        "main does not hand its district table to the steps that read it")
+    calls = named("term_seats_and_voters", "term_seats")
     assert calls and all(any(k.arg == "lines" and isinstance(k.value, ast.Name) and k.value.id == "district_lines"
                              for k in c.keywords) for c in calls), "main's term_seats is not given the district table"
-    tl = [n for n in ast.walk(main) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
-          and n.func.id == "last_term_labels"]
+    tl = named("former_labels", "last_term_labels")
     assert tl and all(isinstance(a, ast.Name) and a.id == "district_lines" for a in tl[0].args[3:4]), (
         "the former members' labels and the terms' seats read the district table apart")
     return "ok", ("Gonzalez's Hills 48 and a Senate 30 in 2015-2016, no districts of the 2012 lines, refused and "

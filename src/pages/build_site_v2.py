@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.334
+# GRANITE_VERSION: 2026-09-05.335
 """
 Generate the faceted site from real General Court data.
 
@@ -2883,36 +2883,12 @@ def ballots_by_bill_and_member(D, MOVED_TO_BILL):
     return votes_by_bill, votes_by_member
 
 
-def main():
-    a = parse_args()
-
-    D, out = Path(a.data), Path(a.out)
-    (out / "bills").mkdir(parents=True, exist_ok=True)
-    (out / "legislators").mkdir(parents=True, exist_ok=True)
-
-    bills = bills_with_topics(D)
-    sponsors = sponsors_merged(D, bills)
-    legs, leg_by_sort, leg_by_name = sitting_roster(D)
-
-    # Members who left mid-term are already named upstream: resolve_members.py
-    # writes former_members.json to the project root, build_data.py reads it
-    # there, and every member_votes row therefore carries a resolved "name"
-    # whether the member is sitting or not. That is what the double build_data
-    # pass in build_all.py exists for. Reading the file a second time here
-    # would only add a way for the two to disagree -- and the copy this looked
-    # for, under the data directory, is not where the pipeline writes it.
-    towns = load(D / "towns.json", {})
-    narratives, notes, rollcalls, MOVED_TO_BILL = dockets_and_rollcalls(a, bills)
-    reports, vetoes, chapters, hearing_reports = committee_records(a, narratives)
-    amend_texts, bill_texts = bill_and_amendment_texts()
-    tagging = site_tagging(bills, bill_texts)
-    sources, testimony, testimony_db = citations_and_signins()
-    prows, procs, floor = proceedings_by_bill(a)
-
-    votes_by_bill, votes_by_member = ballots_by_bill_and_member(D, MOVED_TO_BILL)
-    print(f"{len(bills):,} bills, {len(legs):,} legislators, "
-          f"{sum(len(x) for x in votes_by_member.values()):,} member votes")
-
+def sitting_members_joined(a, legs, votes_by_member):
+    """{sitting id: [the other numbers]}: the sitting members who also voted under a
+    number in the other chamber, joined on the rules member_links.py sets out
+    (member_links.links), and the line said of them and of the candidates not joined.
+    `a` is the parsed arguments (its districts file). A step of main's members' records,
+    lifted out of it as it stood (23 November 2026)."""
     # Sitting members who also voted under a number in the other chamber, joined
     # on the rules member_links.py sets out -- not on the name alone, which is
     # how careers.json came to merge two different Rep. Patrick Longs. Before
@@ -2923,6 +2899,17 @@ def main():
           "chamber, and their pages carry both"
           + (f"; {len(not_joined)} candidate(s) not joined, listed by "
              "python3 src/parse/member_links.py" if not_joined else ""))
+    return links
+
+
+def former_members(legs, votes_by_member, links, bills):
+    """(former, register): the members in the record who hold no seat now, {id: member}
+    (former_roster), with one page for each who sat in both chambers and has left
+    (former_movers), whose earlier numbers it adds to `links`, the seat their last
+    term's bills print (date_former_seats) and the recorded addresses kept answering
+    (keep_moved), each said; and the person register (generated/person_numbers.json), by
+    which build_bills names a sponsor's employee number. A step of main's members'
+    records, lifted out of it as it stood (23 November 2026)."""
     # The mid-term departures: they voted this term and the roster, which is a
     # snapshot of who serves today, does not carry them. former_roster says at
     # length why this is a separate map and not an addition to `legs`.
@@ -2987,9 +2974,15 @@ def main():
         print(f"  WARNING: {len(_unrecorded)} former address(es) answered with a 301 are not "
               f"in {MOVED_ADDRESSES}: record them with python3 src/ops/record_moves.py "
               f"after this build, and commit the file. First: {', '.join(_unrecorded[:4])}")
-    # THE LABEL NAMES THE LAST TERM'S SEAT, OR NONE (last_term_labels); the page stays put.
-    import parse_districts as PDIST
-    district_lines = PDIST.table(".", ST.SETTINGS)
+    return former, register
+
+
+def former_labels(former, votes_by_member, district_lines):
+    """The former members labelled with their last term's seat, or with none where it is
+    not a district of the lines that term sat on (last_term_labels, against
+    `district_lines`, the district table main reads once), and the lines said of those
+    relabelled and of how many hold no seat now; no page moves. A step of main's
+    members' records, lifted out of it as it stood (23 November 2026)."""
     former, relabelled = last_term_labels(former, votes_by_member, printed_record(),
                                           district_lines)
     if relabelled:
@@ -3001,6 +2994,15 @@ def main():
         print(f"{len(former):,} member(s) in the record hold no seat now; "
               "they get a page of their own and the sitting roster is "
               "unchanged")
+    return former
+
+
+def frozen_term_rosters(D):
+    """{term: {id: member}}, the roster of each term whose own roster is frozen and is
+    not the sitting one (freeze_term.own_roster_terms), as build_data wrote it to
+    data/frozen/<term>/legislators.json, and the line said of them; {} before the first
+    Organization Day. `D` is the data folder. A step of main's members' records, lifted
+    out of it as it stood (23 November 2026)."""
     # The terms whose own roster is frozen and is not the sitting one
     # (freeze_term.own_roster_terms): every finished term, and the session's
     # once Organization Day has seated the next House before the files show
@@ -3016,6 +3018,17 @@ def main():
         print(f"  {', '.join(term_rosters)}: a frozen roster that is not the sitting one, "
               f"{sum(len(v) for v in term_rosters.values()):,} members; their sponsors are "
               "labelled from it and looked for among the members who hold no seat now")
+    return term_rosters
+
+
+def sponsor_evidence(legs, former, votes_by_member, links, bills, sponsors):
+    """(seats, record_chambers, id_parties), what a bill's sponsor is held to in
+    build_bills: each term and chamber every member, sitting or former, sat in
+    (member_links.seats_held), which a sponsor matched on a name alone must have held;
+    the chamber of the term the Manual gives a 1989-1998 sponsor
+    (sponsor_record_chambers), said; and what each other record of a person says their
+    party is (party_ids), or None where no Manual seat list is read, said. A step of
+    main's members' records, lifted out of it as it stood (23 November 2026)."""
     # BEFORE seats_held, and over both populations. A sponsor matched on their
     # name alone is only that member if this says they held a seat in that
     # chamber that term -- so a former member absent from it would be matched
@@ -3048,13 +3061,17 @@ def main():
     elif not _careers:
         print("  sponsors: no generated/careers.json read; a 1989-1998 sponsor's party is not "
               "held to the legislators table's")
+    return seats, record_chambers, id_parties
 
-    segs, marks = load_transcripts(a, procs, prows)
-    # Each roll call's card on its bill's Votes tab, filled by build_bills
-    # for write_floor_record.
-    rc_cards = {}
-    # And each floor station's moment, for the session day's cards.
-    floor_moments = {}
+
+def term_seats_and_voters(votes_by_member, district_lines):
+    """(floor_seats, floor_ballots, voters): the seat each member held in each term, of
+    the lines the term sat on (term_seats, against `district_lines`), and the ballots it
+    was read from, both for the session days (write_floor_record), the seats refused
+    said; and each term's members as their ballots give them with that seat
+    (term_voters), among whom build_bills looks for a roll call's mover of an earlier
+    term. A step of main's members' records, lifted out of it as it stood (23 November
+    2026)."""
     # THE SEAT EACH MEMBER HELD IN EACH TERM (term_seats), worked out once, here,
     # for the movers of the terms before the current one (term_voters) and the
     # session days (write_floor_record), so both name a member by one seat.
@@ -3067,6 +3084,56 @@ def main():
               "so the member is named without a seat on that term's days: "
               + ", ".join(f"{lab} in {t}" for t, _m, lab in seats_refused[:8]))
     voters = term_voters(votes_by_member, floor_seats)
+    return floor_seats, floor_ballots, voters
+
+
+def main():
+    a = parse_args()
+
+    D, out = Path(a.data), Path(a.out)
+    (out / "bills").mkdir(parents=True, exist_ok=True)
+    (out / "legislators").mkdir(parents=True, exist_ok=True)
+
+    bills = bills_with_topics(D)
+    sponsors = sponsors_merged(D, bills)
+    legs, leg_by_sort, leg_by_name = sitting_roster(D)
+
+    # Members who left mid-term are already named upstream: resolve_members.py
+    # writes former_members.json to the project root, build_data.py reads it
+    # there, and every member_votes row therefore carries a resolved "name"
+    # whether the member is sitting or not. That is what the double build_data
+    # pass in build_all.py exists for. Reading the file a second time here
+    # would only add a way for the two to disagree -- and the copy this looked
+    # for, under the data directory, is not where the pipeline writes it.
+    towns = load(D / "towns.json", {})
+    narratives, notes, rollcalls, MOVED_TO_BILL = dockets_and_rollcalls(a, bills)
+    reports, vetoes, chapters, hearing_reports = committee_records(a, narratives)
+    amend_texts, bill_texts = bill_and_amendment_texts()
+    tagging = site_tagging(bills, bill_texts)
+    sources, testimony, testimony_db = citations_and_signins()
+    prows, procs, floor = proceedings_by_bill(a)
+
+    votes_by_bill, votes_by_member = ballots_by_bill_and_member(D, MOVED_TO_BILL)
+    print(f"{len(bills):,} bills, {len(legs):,} legislators, "
+          f"{sum(len(x) for x in votes_by_member.values()):,} member votes")
+
+    links = sitting_members_joined(a, legs, votes_by_member)
+    former, register = former_members(legs, votes_by_member, links, bills)
+    # THE LABEL NAMES THE LAST TERM'S SEAT, OR NONE (last_term_labels); the page stays put.
+    import parse_districts as PDIST
+    district_lines = PDIST.table(".", ST.SETTINGS)
+    former = former_labels(former, votes_by_member, district_lines)
+    term_rosters = frozen_term_rosters(D)
+    seats, record_chambers, id_parties = sponsor_evidence(legs, former, votes_by_member, links,
+                                                          bills, sponsors)
+
+    segs, marks = load_transcripts(a, procs, prows)
+    # Each roll call's card on its bill's Votes tab, filled by build_bills
+    # for write_floor_record.
+    rc_cards = {}
+    # And each floor station's moment, for the session day's cards.
+    floor_moments = {}
+    floor_seats, floor_ballots, voters = term_seats_and_voters(votes_by_member, district_lines)
     # -------------------------------------------------------------- index --
     # Who each term's bills name, for the Sponsor filter (sponsor_roster).
     sponsor_people = {}
