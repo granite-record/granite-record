@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.336
+# GRANITE_VERSION: 2026-09-05.337
 """
 Generate the faceted site from real General Court data.
 
@@ -3158,6 +3158,238 @@ def write_index_files(out, index, sponsor_people, bills, term_rosters, legs, for
     return newest_, size
 
 
+def home_actions(index, narratives, today):
+    """The docket's lines of every bill, newest first (home.json's `recent`, no longer
+    drawn, kept as it was): each dated action on or before `today` that is not
+    cancelled, with its bill, the bill's number, the year its page is filed under and
+    its title, and what was done in the history's words, the line as typed where the
+    history tells the row in none. A step of main's home page data, lifted out of it as
+    it stood (23 November 2026)."""
+    def _said(e):
+        s = (e.get("told") or "").strip()
+        if not s:
+            return (e.get("raw") or "")[:150]
+        return s if len(s) <= 220 else s[:220].rsplit(" ", 1)[0] + "\u2026"
+
+    actions = []
+    for b in index:
+        narr = narratives.get(b["term"], {}).get(b["id"])
+        for e in (narr or {}).get("events", []):
+            if e.get("cancelled") or not e.get("date") or e["date"] > today:
+                continue
+            # The year the bill's own page is filed under (/bill/<year>/), which
+            # a link to it needs and the day of the action does not give.
+            actions.append({"date": e["date"], "bill": b["id"], "n": b["n"],
+                            "year": b.get("year") or "",
+                            "title": b["title"][:110],
+                            # IN THE HISTORY'S WORDS, NOT THE CLERK'S (the
+                            # person's list, 10 October 2026): the row's own
+                            # sentence (narrative.SAID_DAYS), the line as typed
+                            # only where the history tells the row in none.
+                            "what": _said(e)})
+    actions.sort(key=lambda x: x["date"], reverse=True)
+    return actions
+
+
+def home_upcoming(procs, today, soon):
+    """The committee sittings from `today` to `soon`, by day and time, each with its
+    bill and term, its committee and chamber, what it is and where (home.json's
+    `upcoming`, which the status box counts and the feeds read). A step of main's home
+    page data, lifted out of it as it stood (23 November 2026)."""
+    upcoming = []
+    # (term, bill), NOT bill. procs was re-keyed when bill numbers turned out
+    # to repeat every biennium, and this loop was not: it put the whole tuple
+    # in the "bill" field, so home.json carried
+    # "bill": ["2025-2026", "HB1648"] and build_feeds died on
+    # (bill or "").upper().
+    #
+    # It hid for as long as it did because it only fires when a hearing is
+    # actually scheduled in the next fortnight. Every build for weeks printed
+    # "0 upcoming" and never built a single one of these; the first day with
+    # seven of them took the feed build down. A field that is only populated
+    # some days needs a check that runs on the days it is empty, which
+    # preflight now has.
+    for (term_, bid), ps in procs.items():
+        for pr in ps:
+            d = pr.get("sched_date", "")
+            if today <= d <= soon:
+                # THE CHAMBER, because the name does not say it. A committee
+                # page's Upcoming session (app.js cmteUpcoming) matched a row
+                # on the name and on a bill of its own list, and a bill both
+                # chambers' committees list matches both: House Judiciary's
+                # sitting on SB 519 of 30 September 2026 was on Senate
+                # Judiciary's page, and replayed over 2025-2026, 719 sittings
+                # were on the other chamber's page on 384 days.
+                upcoming.append({"date": d, "time": pr.get("sched_time"),
+                                 "bill": bid, "term": term_,
+                                 "committee": pr.get("committee"),
+                                 "body": pr.get("body"),
+                                 "what": pr.get("proceeding"),
+                                 "venue": pr.get("venue")})
+    upcoming.sort(key=lambda x: (x["date"], x["time"] or ""))
+    return upcoming
+
+
+def home_latest(prows, narratives, today, index):
+    """The newest meetings -- a committee's day, a chamber's sitting -- each with its
+    bills once and what was done to each there (latest_activity.latest; home.json's
+    `latest`, which the home page draws), and the line said of them, a warning where
+    there is none. A step of main's home page data, lifted out of it as it stood (23
+    November 2026)."""
+    # LATEST ACTIVITY, A MEETING AN ITEM (the person, 24 October 2026: "bills
+    # should not be repeated twice like they are right now for both the bill
+    # executive sessions and the outcome of the executive session listed as
+    # two separate meetings"). `recent` above is a row a docket event, and an
+    # executive session and the report voted at it are two events, so each
+    # bill a committee voted on took two of the box's five rows. `latest` is
+    # the newest meetings -- a committee's day, a chamber's sitting -- each
+    # with its bills once and what was done to each there; latest_activity.py
+    # says how, and build_pages draws it.
+    import latest_activity as LA
+    latest = LA.latest(prows, narratives, today, {(b["term"], b["id"]): b for b in index},
+                       motion_words=_WORDBOOK["votes"]["motions"])
+    if latest:
+        print(f"  latest activity: {len(latest)} meetings, from {latest[-1]['date']} to "
+              f"{latest[0]['date']}, {sum(m['n'] for m in latest):,} bills taken up")
+    else:
+        # SILENCE IS NOT SUCCESS: the box would draw nothing, which looks like
+        # a General Court that has not met.
+        print("  WARNING: latest activity holds no meeting: no committee day or sitting "
+              "on or before today in proceedings.csv or narratives.json")
+    return latest
+
+
+def home_contested_and_closest(index, rollcalls):
+    """(contested, closest): the eight bills with the most roll calls, without their
+    rails, and every floor roll call on a bill's own question decided by twelve votes or
+    fewer, the closest first. A step of main's home page data, lifted out of it as it
+    stood (23 November 2026)."""
+    # "Most contested" beats "most viewed": it is a fact about the record rather
+    # than about traffic, and needs no analytics on a static site.
+    contested = [without_rail(b) for b in sorted([b for b in index if b["nrc"] > 1],
+                                                 key=lambda b: -b["nrc"])[:8]]
+    closest = []
+    for b in index:
+        for r in rollcalls.get(b["term"], {}).get(b["id"], []):
+            # RollCallSummary holds chamber floor votes only, but be explicit:
+            # procedural motions and anything without a tally are excluded, so
+            # "closest" means how close the chamber came on the bill itself.
+            if r.get("procedural") or not r.get("yeas"):
+                continue
+            if r.get("body") not in ("H", "S"):
+                continue
+            m = abs(r["yeas"] - r["nays"])
+            if m <= 12:
+                closest.append({"bill": b["id"], "n": b["n"], "title": b["title"][:110],
+                                "date": r.get("date"), "q": r.get("question"),
+                                "y": r["yeas"], "nn": r["nays"], "margin": m})
+    closest.sort(key=lambda x: (x["margin"], x["date"] or ""))
+    return contested, closest
+
+
+def home_by_kind(index):
+    """The bills counted by kind for the home page, the ones still moving in the newest
+    term only. A step of main's home page data, lifted out of it as it stood (23
+    November 2026)."""
+    # "Still moving" counts the CURRENT term only. A bill that did not finish
+    # before its biennium ended did not carry on moving -- it died with the
+    # session -- and counting 492 bills of 2023-2024 among the 599 the home
+    # page called live was the site asserting something that stopped being
+    # true two years ago. The other totals are of the whole record on purpose:
+    # a law passed in 2023 is still a law.
+    newest = max((b["term"] for b in index if b.get("term")), default="")
+    by_kind = defaultdict(int)
+    for b in index:
+        if b["kind"] == "active" and b.get("term") and b["term"] != newest:
+            continue
+        by_kind[b["kind"]] += 1
+    return by_kind
+
+
+def home_latest_sessions(floor):
+    """(latest_by_body, latest_session): each chamber's latest floor session with a
+    recording, and the House's alone, kept for older page versions. A step of main's
+    home page data, lifted out of it as it stood (23 November 2026)."""
+    # One per chamber. The House and Senate sit on different days, so a single
+    # "most recent" hides whichever sat second.
+    latest_by_body = {}
+    for v in floor.values():
+        for f in v:
+            if not (f.get("date") and f.get("video_id")):
+                continue
+            b = f.get("body") or "H"
+            cur = latest_by_body.get(b)
+            if not cur or f["date"] > cur["date"]:
+                latest_by_body[b] = {"date": f["date"], "video_id": f["video_id"],
+                                     "chamber": "House" if b == "H" else "Senate"}
+    latest_session = latest_by_body.get("H")   # kept for older page versions
+    return latest_by_body, latest_session
+
+
+def write_home(index, narratives, procs, prows, rollcalls, floor, a, legs, out, lg,
+               votes_by_member):
+    """home.json, everything the landing page needs, worked out where the whole record
+    is in memory: the status box (build_status), each chamber's seats
+    (build_composition), the counts, the terms, the docket's newest lines, the latest
+    meetings, the next fortnight's sittings, the most contested bills and the closest
+    votes, and each chamber's latest session; and the lines said of it. `a` is the
+    parsed arguments, and `lg` what build_legislators wrote, which the count of
+    legislators is of. A step of main, lifted out of it as it stood (23 November
+    2026)."""
+    # ---- home page data ----------------------------------------------------
+    # Everything the landing page needs, precomputed here where the full records
+    # are already in memory rather than making the browser fetch 2,000 files.
+    today = build_date.today().isoformat()
+    soon = (build_date.today() + _td(days=14)).isoformat()
+    recent_cut = (build_date.today() - _td(days=3650)).isoformat()
+
+    actions = home_actions(index, narratives, today)
+
+    upcoming = home_upcoming(procs, today, soon)
+
+    latest = home_latest(prows, narratives, today, index)
+
+    contested, closest = home_contested_and_closest(index, rollcalls)
+
+    by_kind = home_by_kind(index)
+    latest_by_body, latest_session = home_latest_sessions(floor)
+
+    comp, vac = build_composition(a, legs)
+    status = build_status(a, index, procs, floor, today,
+                          latest_by_body, upcoming)
+    (out / "home.json").write_text(json.dumps({
+        "status": status, "composition": comp,
+        "generated": today,
+        "counts": {"bills": len(index), "legislators": len(lg) if 'lg' in dir() else 0,
+                   "votes": sum(len(x) for x in votes_by_member.values()),
+                   "by_kind": dict(by_kind)},
+        "terms": sorted({b["term"] for b in index if b["term"]}, reverse=True),
+        # EIGHTY ROWS, NOT TWELVE. The status box beside this calendar counts
+        # the whole fortnight, which has run to 39 bill-sittings, and the
+        # calendar was cut to twelve, so the page said 39 above a list of 12
+        # and dropped whole days off the end without saying so. The cut is
+        # still there because a fortnight in session is hundreds of rows, and
+        # build_pages says how many did not fit.
+        # `recent` is no longer drawn on the home page (`latest` is, 24
+        # October 2026); it is the docket's own newest lines, kept as they were.
+        "recent": actions[:12], "latest": latest, "upcoming": upcoming[:80],
+        "contested": contested, "closest": closest[:6],
+        "latest_session": latest_session,
+        "latest_sessions": [latest_by_body[b] for b in ("H", "S")
+                            if b in latest_by_body],
+    }), encoding="utf-8")
+    print(f"home.json: {len(actions):,} actions, {len(upcoming)} upcoming, "
+          f"{len(closest)} close votes")
+    for ch in ("H", "S"):
+        c = comp[ch]
+        print(f"  {c['chamber']}: {c['sitting']} of {c['seats']} seats"
+              + (f", {c['vacant']} vacant" if c["vacant"] else "")
+              + " — " + ", ".join(f"{p['n']} {p['code']}" for p in c["parties"]))
+    if vac:
+        print(f"  {sum(v['vacant'] for v in vac)} vacant House seats identified "
+              f"across {len(vac)} districts")
+
+
 def write_meta(D, index, years, tagging, out):
     """meta.json, the facets the bill search offers -- the years and the terms, the
     committees with the code of each one's page from data/committees.json
@@ -3354,171 +3586,7 @@ def main():
                            index_rows={(r.get("term"), r.get("id")): r for r in index},
                            manual=manual)
 
-    # ---- home page data ----------------------------------------------------
-    # Everything the landing page needs, precomputed here where the full records
-    # are already in memory rather than making the browser fetch 2,000 files.
-    today = build_date.today().isoformat()
-    soon = (build_date.today() + _td(days=14)).isoformat()
-    recent_cut = (build_date.today() - _td(days=3650)).isoformat()
-
-    def _said(e):
-        s = (e.get("told") or "").strip()
-        if not s:
-            return (e.get("raw") or "")[:150]
-        return s if len(s) <= 220 else s[:220].rsplit(" ", 1)[0] + "\u2026"
-
-    actions = []
-    for b in index:
-        narr = narratives.get(b["term"], {}).get(b["id"])
-        for e in (narr or {}).get("events", []):
-            if e.get("cancelled") or not e.get("date") or e["date"] > today:
-                continue
-            # The year the bill's own page is filed under (/bill/<year>/), which
-            # a link to it needs and the day of the action does not give.
-            actions.append({"date": e["date"], "bill": b["id"], "n": b["n"],
-                            "year": b.get("year") or "",
-                            "title": b["title"][:110],
-                            # IN THE HISTORY'S WORDS, NOT THE CLERK'S (the
-                            # person's list, 10 October 2026): the row's own
-                            # sentence (narrative.SAID_DAYS), the line as typed
-                            # only where the history tells the row in none.
-                            "what": _said(e)})
-    actions.sort(key=lambda x: x["date"], reverse=True)
-
-    upcoming = []
-    # (term, bill), NOT bill. procs was re-keyed when bill numbers turned out
-    # to repeat every biennium, and this loop was not: it put the whole tuple
-    # in the "bill" field, so home.json carried
-    # "bill": ["2025-2026", "HB1648"] and build_feeds died on
-    # (bill or "").upper().
-    #
-    # It hid for as long as it did because it only fires when a hearing is
-    # actually scheduled in the next fortnight. Every build for weeks printed
-    # "0 upcoming" and never built a single one of these; the first day with
-    # seven of them took the feed build down. A field that is only populated
-    # some days needs a check that runs on the days it is empty, which
-    # preflight now has.
-    for (term_, bid), ps in procs.items():
-        for pr in ps:
-            d = pr.get("sched_date", "")
-            if today <= d <= soon:
-                # THE CHAMBER, because the name does not say it. A committee
-                # page's Upcoming session (app.js cmteUpcoming) matched a row
-                # on the name and on a bill of its own list, and a bill both
-                # chambers' committees list matches both: House Judiciary's
-                # sitting on SB 519 of 30 September 2026 was on Senate
-                # Judiciary's page, and replayed over 2025-2026, 719 sittings
-                # were on the other chamber's page on 384 days.
-                upcoming.append({"date": d, "time": pr.get("sched_time"),
-                                 "bill": bid, "term": term_,
-                                 "committee": pr.get("committee"),
-                                 "body": pr.get("body"),
-                                 "what": pr.get("proceeding"),
-                                 "venue": pr.get("venue")})
-    upcoming.sort(key=lambda x: (x["date"], x["time"] or ""))
-
-    # LATEST ACTIVITY, A MEETING AN ITEM (the person, 24 October 2026: "bills
-    # should not be repeated twice like they are right now for both the bill
-    # executive sessions and the outcome of the executive session listed as
-    # two separate meetings"). `recent` above is a row a docket event, and an
-    # executive session and the report voted at it are two events, so each
-    # bill a committee voted on took two of the box's five rows. `latest` is
-    # the newest meetings -- a committee's day, a chamber's sitting -- each
-    # with its bills once and what was done to each there; latest_activity.py
-    # says how, and build_pages draws it.
-    import latest_activity as LA
-    latest = LA.latest(prows, narratives, today, {(b["term"], b["id"]): b for b in index},
-                       motion_words=_WORDBOOK["votes"]["motions"])
-    if latest:
-        print(f"  latest activity: {len(latest)} meetings, from {latest[-1]['date']} to "
-              f"{latest[0]['date']}, {sum(m['n'] for m in latest):,} bills taken up")
-    else:
-        # SILENCE IS NOT SUCCESS: the box would draw nothing, which looks like
-        # a General Court that has not met.
-        print("  WARNING: latest activity holds no meeting: no committee day or sitting "
-              "on or before today in proceedings.csv or narratives.json")
-
-    # "Most contested" beats "most viewed": it is a fact about the record rather
-    # than about traffic, and needs no analytics on a static site.
-    contested = [without_rail(b) for b in sorted([b for b in index if b["nrc"] > 1],
-                                                 key=lambda b: -b["nrc"])[:8]]
-    closest = []
-    for b in index:
-        for r in rollcalls.get(b["term"], {}).get(b["id"], []):
-            # RollCallSummary holds chamber floor votes only, but be explicit:
-            # procedural motions and anything without a tally are excluded, so
-            # "closest" means how close the chamber came on the bill itself.
-            if r.get("procedural") or not r.get("yeas"):
-                continue
-            if r.get("body") not in ("H", "S"):
-                continue
-            m = abs(r["yeas"] - r["nays"])
-            if m <= 12:
-                closest.append({"bill": b["id"], "n": b["n"], "title": b["title"][:110],
-                                "date": r.get("date"), "q": r.get("question"),
-                                "y": r["yeas"], "nn": r["nays"], "margin": m})
-    closest.sort(key=lambda x: (x["margin"], x["date"] or ""))
-
-    # "Still moving" counts the CURRENT term only. A bill that did not finish
-    # before its biennium ended did not carry on moving -- it died with the
-    # session -- and counting 492 bills of 2023-2024 among the 599 the home
-    # page called live was the site asserting something that stopped being
-    # true two years ago. The other totals are of the whole record on purpose:
-    # a law passed in 2023 is still a law.
-    newest = max((b["term"] for b in index if b.get("term")), default="")
-    by_kind = defaultdict(int)
-    for b in index:
-        if b["kind"] == "active" and b.get("term") and b["term"] != newest:
-            continue
-        by_kind[b["kind"]] += 1
-    # One per chamber. The House and Senate sit on different days, so a single
-    # "most recent" hides whichever sat second.
-    latest_by_body = {}
-    for v in floor.values():
-        for f in v:
-            if not (f.get("date") and f.get("video_id")):
-                continue
-            b = f.get("body") or "H"
-            cur = latest_by_body.get(b)
-            if not cur or f["date"] > cur["date"]:
-                latest_by_body[b] = {"date": f["date"], "video_id": f["video_id"],
-                                     "chamber": "House" if b == "H" else "Senate"}
-    latest_session = latest_by_body.get("H")   # kept for older page versions
-
-    comp, vac = build_composition(a, legs)
-    status = build_status(a, index, procs, floor, today,
-                          latest_by_body, upcoming)
-    (out / "home.json").write_text(json.dumps({
-        "status": status, "composition": comp,
-        "generated": today,
-        "counts": {"bills": len(index), "legislators": len(lg) if 'lg' in dir() else 0,
-                   "votes": sum(len(x) for x in votes_by_member.values()),
-                   "by_kind": dict(by_kind)},
-        "terms": sorted({b["term"] for b in index if b["term"]}, reverse=True),
-        # EIGHTY ROWS, NOT TWELVE. The status box beside this calendar counts
-        # the whole fortnight, which has run to 39 bill-sittings, and the
-        # calendar was cut to twelve, so the page said 39 above a list of 12
-        # and dropped whole days off the end without saying so. The cut is
-        # still there because a fortnight in session is hundreds of rows, and
-        # build_pages says how many did not fit.
-        # `recent` is no longer drawn on the home page (`latest` is, 24
-        # October 2026); it is the docket's own newest lines, kept as they were.
-        "recent": actions[:12], "latest": latest, "upcoming": upcoming[:80],
-        "contested": contested, "closest": closest[:6],
-        "latest_session": latest_session,
-        "latest_sessions": [latest_by_body[b] for b in ("H", "S")
-                            if b in latest_by_body],
-    }), encoding="utf-8")
-    print(f"home.json: {len(actions):,} actions, {len(upcoming)} upcoming, "
-          f"{len(closest)} close votes")
-    for ch in ("H", "S"):
-        c = comp[ch]
-        print(f"  {c['chamber']}: {c['sitting']} of {c['seats']} seats"
-              + (f", {c['vacant']} vacant" if c["vacant"] else "")
-              + " — " + ", ".join(f"{p['n']} {p['code']}" for p in c["parties"]))
-    if vac:
-        print(f"  {sum(v['vacant'] for v in vac)} vacant House seats identified "
-              f"across {len(vac)} districts")
+    write_home(index, narratives, procs, prows, rollcalls, floor, a, legs, out, lg, votes_by_member)
 
     write_meta(D, index, years, tagging, out)
 
