@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.335
+# GRANITE_VERSION: 2026-09-05.336
 """
 Generate the faceted site from real General Court data.
 
@@ -3087,6 +3087,158 @@ def term_seats_and_voters(votes_by_member, district_lines):
     return floor_seats, floor_ballots, voters
 
 
+def write_index_files(out, index, sponsor_people, bills, term_rosters, legs, former):
+    """idx/<term>.json, the index rows a file a term, which the browser fetches and the
+    build reads (site_read.bill_index), stopping on a row that names no term and
+    removing a term's file an earlier build left; the Sponsor filter's members a file a
+    term beside them (sponsor_roster); and the lines said of them. Returns (newest_,
+    size): the newest term, and idx/'s size in KB, for main's closing lines. A step of
+    main, lifted out of it as it stood (23 November 2026)."""
+    # ONE TERM AT A TIME, BECAUSE THAT IS ALL THE PAGE EVER SHOWS. The search
+    # has always filtered to a single term -- there is a term picker and
+    # render() reads it -- so a visitor was downloading nineteen terms to look
+    # at one. With the archive in, index.json is 15.7 MB (1.6 gzipped) and
+    # every first visit pays for it before a word can be typed.
+    #
+    # These are what the browser fetches: the newest term is 0.14 MB gzipped
+    # and an archived one about 0.08, fetched only if somebody picks it. And
+    # they are the record: the build reads them too (site_read.bill_index),
+    # meta.json naming the terms, and data/manifest.json lists them for
+    # programs.
+    idx_dir = out / "idx"
+    idx_dir.mkdir(exist_ok=True)
+    by_term = defaultdict(list)
+    for row in index:
+        if row.get("term"):
+            by_term[row["term"]].append(row)
+    # EVERY ROW IN A TERM'S FILE. The build reads the bill index from these
+    # files (site_read.bill_index), so a row with no term would be in none:
+    # no page, no feed, no line in the downloads, and nothing to say so. No
+    # row has lacked one; this stops the build if one ever does.
+    termless = [row.get("id") for row in index if not row.get("term")]
+    if termless:
+        raise SystemExit(f"{len(termless):,} bill row(s) name no term, so no term's "
+                         f"file would hold them: {', '.join(map(str, termless[:5]))}")
+    for term_, rows_ in by_term.items():
+        (idx_dir / f"{term_}.json").write_text(
+            json.dumps(rows_, separators=(",", ":")), encoding="utf-8")
+    # AND NO TERM'S FILE THIS BUILD DID NOT WRITE. site/ is never emptied, so a
+    # term an earlier build wrote and this one does not would stay in idx/,
+    # and site_read.bill_index refuses a term file meta.json does not name --
+    # every step after this one, check_site and the census would stop on it,
+    # and building again would not clear it. The bill requests' file
+    # (2027-requests) is not a term's and is build_lsrs.py's. A term that
+    # really went missing is the census's to see, by its count.
+    for stale_ in sorted(idx_dir.glob("*.json")):
+        if site_read.TERM_FILE.fullmatch(stale_.stem) and stale_.stem not in by_term:
+            print(f"  idx/{stale_.name}: a term this build has no bills for, "
+                  "left by an earlier one -- removed")
+            stale_.unlink()
+    # THE SPONSOR FILTER'S MEMBERS, a file a term beside the index (the owner,
+    # 19 November 2026): who the term's bills name, and for the term the
+    # sitting roster describes, every sitting member and every member who
+    # served in it and has left. Only for a term the index has.
+    sponsor_people = {t: b for t, b in sponsor_people.items() if t in by_term}
+    _sitting_term = max(bills) if bills else ""
+    if _sitting_term in by_term and _sitting_term not in term_rosters:
+        SR.add_sitting(sponsor_people, _sitting_term, legs, former, own_slug, person_name,
+                       labels=sitting_labels)
+    SR.write(out, sponsor_people)
+    newest_ = max(by_term) if by_term else ""
+    print(f"  idx/: {len(by_term)} terms, newest {newest_} "
+          f"({len(by_term.get(newest_, [])):,} bills, "
+          f"{(idx_dir / f'{newest_}.json').stat().st_size / 1024:,.0f} KB) "
+          "-- what a visitor actually loads")
+
+    size = sum((idx_dir / f"{t_}.json").stat().st_size for t_ in by_term) / 1024
+    biggest = max((((idx_dir / f"{t_}.json").stat().st_size, t_) for t_ in by_term),
+                  default=(0, ""))
+    print(f"idx/: {size:,.0f} KB for {len(index):,} bills; the largest, "
+          f"{biggest[1]}, is {biggest[0] / 1024:,.0f} KB")
+    return newest_, size
+
+
+def write_meta(D, index, years, tagging, out):
+    """meta.json, the facets the bill search offers -- the years and the terms, the
+    committees with the code of each one's page from data/committees.json
+    (committee_links), the topics, the sponsors and the vote days, and the tags' list
+    where a bill carries one (site_tagging) -- and the line said of them. `D` is the
+    data folder. A step of main, lifted out of it as it stood (23 November 2026)."""
+    # Name as the index writes it -- "House Finance" -- to the code its page
+    # lives at. Both chambers have a Finance, so the chamber is part of the
+    # key, and it comes from the code's own first letter.
+    committee_codes = {}
+    for _code, _rec in (load(D / "committees.json", {}) or {}).items():
+        _nm = (_rec.get("name") or "").strip()
+        _ch = _code[:1].upper()
+        # A CODE IS NOT A PAGE. build_committees.py refuses to write one for
+        # H29, whose name in Committees.txt is "No Committee Assignment" --
+        # the code the General Court files a bill under when it referred it
+        # nowhere. Written into this map anyway, it made cmteLink draw
+        # committee/H29.html on 138 bill cards, and those 138 were the only
+        # dead internal target among the site's 624,515 links.
+        #
+        # The LABEL stays: "No Committee Assignment" is the General Court's own
+        # wording for a bill it never referred, so it is a fact about the bill
+        # and belongs on the card. Left out of this map, cmteLink prints it as
+        # text, which is what it is.
+        #
+        # Kept as the same set of words build_committees.py refuses on, because
+        # the two have to agree about what a committee is.
+        if _nm.lower() in NOT_A_COMMITTEE:
+            continue
+        if _nm and _ch in ("H", "S"):
+            committee_codes[f"{'House' if _ch == 'H' else 'Senate'} {_nm}"] = _code
+    committee_codes = committee_links(index, committee_codes)
+    meta = {"years": sorted(years, reverse=True),
+            "terms": sorted({b["term"] for b in index if b["term"]}, reverse=True),
+            "committees": sorted({b["committee"] for b in index if b["committee"]}),
+            # {"House Finance": "H34"}, so a committee named on a bill card is
+            # a link to that committee rather than a dead end -- 3,967
+            # mentions across the site, none of them clickable before.
+            # Written from data/committees.json, whose codes carry the
+            # chamber, because "Finance" alone names one in each. A name
+            # whose committee depends on the term is an object instead:
+            # committee_links says which, and app.js's cmteLink reads both.
+            "committee_codes": committee_codes,
+            "topics": sorted({b["topic"] for b in index if b["topic"]}),
+            "sponsors": sorted({b["sponsor"] for b in index if b["sponsor"]}),
+            "votedays": sorted({d for b in index for d in b["votedays"]}, reverse=True)}
+    # The tags' list and the words that lead to them, only where a bill
+    # carries one (site_tagging), so meta.json is as it was without them.
+    meta.update(tagging.get("meta") or {})
+    (out / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    print(f"facets: {len(meta['committees'])} committees, {len(meta['topics'])} topics, "
+          f"{len(meta['sponsors'])} sponsors, {len(meta['votedays'])} vote days")
+
+
+def say_site_data(out, newest_, size, bills):
+    """What main says last: the site data's size and what a visitor loads up front,
+    where the pages read it from, and a warning for the newest term, and for the term
+    before it, where the database's dump does not answer for it (no_dump_for,
+    terms_without_a_dump) -- last, so that build_all shows it. A step of main, lifted
+    out of it as it stood (23 November 2026)."""
+    total = sum(p.stat().st_size for p in out.rglob("*") if p.is_file())
+    front = ((out / "idx" / f"{newest_}.json").stat().st_size / 1024
+             if newest_ else 0)
+    print(f"\nsite data: {total/1e6:.1f} MB total, {front:,.0f} KB loaded "
+          f"up front (idx/{newest_}.json)")
+    print(f"  idx/ is {size:,.0f} KB in all, one file a term, and the build "
+          "reads the same files")
+    print(f"-> {out}/")
+    print("\nNext: the HTML shell reads idx/<term>.json and meta.json for search and")
+    print("facets, then fetches bills/<year>/<id>.json when a card is expanded.")
+    # Last, so that it is one of the lines build_all prints of this step.
+    if no_dump_for(newest_):
+        print("WARNING: " + no_dump_for(newest_))
+    # And of the term before it, where it has measures only a dump answers
+    # for (terms_without_a_dump): the one the views have just turned away from.
+    for term_, blank_ in terms_without_a_dump(bills, load("bill_status.json", {})):
+        if term_ != newest_:
+            print(f"WARNING: {no_dump_for(term_)} ({len(blank_):,} of its measures have a "
+                  "status page that states nothing)")
+
+
 def main():
     a = parse_args()
 
@@ -3172,67 +3324,7 @@ def main():
     # one as well.
     (out / "index.json").unlink(missing_ok=True)
 
-    # ONE TERM AT A TIME, BECAUSE THAT IS ALL THE PAGE EVER SHOWS. The search
-    # has always filtered to a single term -- there is a term picker and
-    # render() reads it -- so a visitor was downloading nineteen terms to look
-    # at one. With the archive in, index.json is 15.7 MB (1.6 gzipped) and
-    # every first visit pays for it before a word can be typed.
-    #
-    # These are what the browser fetches: the newest term is 0.14 MB gzipped
-    # and an archived one about 0.08, fetched only if somebody picks it. And
-    # they are the record: the build reads them too (site_read.bill_index),
-    # meta.json naming the terms, and data/manifest.json lists them for
-    # programs.
-    idx_dir = out / "idx"
-    idx_dir.mkdir(exist_ok=True)
-    by_term = defaultdict(list)
-    for row in index:
-        if row.get("term"):
-            by_term[row["term"]].append(row)
-    # EVERY ROW IN A TERM'S FILE. The build reads the bill index from these
-    # files (site_read.bill_index), so a row with no term would be in none:
-    # no page, no feed, no line in the downloads, and nothing to say so. No
-    # row has lacked one; this stops the build if one ever does.
-    termless = [row.get("id") for row in index if not row.get("term")]
-    if termless:
-        raise SystemExit(f"{len(termless):,} bill row(s) name no term, so no term's "
-                         f"file would hold them: {', '.join(map(str, termless[:5]))}")
-    for term_, rows_ in by_term.items():
-        (idx_dir / f"{term_}.json").write_text(
-            json.dumps(rows_, separators=(",", ":")), encoding="utf-8")
-    # AND NO TERM'S FILE THIS BUILD DID NOT WRITE. site/ is never emptied, so a
-    # term an earlier build wrote and this one does not would stay in idx/,
-    # and site_read.bill_index refuses a term file meta.json does not name --
-    # every step after this one, check_site and the census would stop on it,
-    # and building again would not clear it. The bill requests' file
-    # (2027-requests) is not a term's and is build_lsrs.py's. A term that
-    # really went missing is the census's to see, by its count.
-    for stale_ in sorted(idx_dir.glob("*.json")):
-        if site_read.TERM_FILE.fullmatch(stale_.stem) and stale_.stem not in by_term:
-            print(f"  idx/{stale_.name}: a term this build has no bills for, "
-                  "left by an earlier one -- removed")
-            stale_.unlink()
-    # THE SPONSOR FILTER'S MEMBERS, a file a term beside the index (the owner,
-    # 19 November 2026): who the term's bills name, and for the term the
-    # sitting roster describes, every sitting member and every member who
-    # served in it and has left. Only for a term the index has.
-    sponsor_people = {t: b for t, b in sponsor_people.items() if t in by_term}
-    _sitting_term = max(bills) if bills else ""
-    if _sitting_term in by_term and _sitting_term not in term_rosters:
-        SR.add_sitting(sponsor_people, _sitting_term, legs, former, own_slug, person_name,
-                       labels=sitting_labels)
-    SR.write(out, sponsor_people)
-    newest_ = max(by_term) if by_term else ""
-    print(f"  idx/: {len(by_term)} terms, newest {newest_} "
-          f"({len(by_term.get(newest_, [])):,} bills, "
-          f"{(idx_dir / f'{newest_}.json').stat().st_size / 1024:,.0f} KB) "
-          "-- what a visitor actually loads")
-
-    size = sum((idx_dir / f"{t_}.json").stat().st_size for t_ in by_term) / 1024
-    biggest = max((((idx_dir / f"{t_}.json").stat().st_size, t_) for t_ in by_term),
-                  default=(0, ""))
-    print(f"idx/: {size:,.0f} KB for {len(index):,} bills; the largest, "
-          f"{biggest[1]}, is {biggest[0] / 1024:,.0f} KB")
+    newest_, size = write_index_files(out, index, sponsor_people, bills, term_rosters, legs, former)
 
     # (term, bill) -> the year its page is under, so a vote can link to the
     # right one of two bills sharing a number.
@@ -3428,72 +3520,9 @@ def main():
         print(f"  {sum(v['vacant'] for v in vac)} vacant House seats identified "
               f"across {len(vac)} districts")
 
-    # Name as the index writes it -- "House Finance" -- to the code its page
-    # lives at. Both chambers have a Finance, so the chamber is part of the
-    # key, and it comes from the code's own first letter.
-    committee_codes = {}
-    for _code, _rec in (load(D / "committees.json", {}) or {}).items():
-        _nm = (_rec.get("name") or "").strip()
-        _ch = _code[:1].upper()
-        # A CODE IS NOT A PAGE. build_committees.py refuses to write one for
-        # H29, whose name in Committees.txt is "No Committee Assignment" --
-        # the code the General Court files a bill under when it referred it
-        # nowhere. Written into this map anyway, it made cmteLink draw
-        # committee/H29.html on 138 bill cards, and those 138 were the only
-        # dead internal target among the site's 624,515 links.
-        #
-        # The LABEL stays: "No Committee Assignment" is the General Court's own
-        # wording for a bill it never referred, so it is a fact about the bill
-        # and belongs on the card. Left out of this map, cmteLink prints it as
-        # text, which is what it is.
-        #
-        # Kept as the same set of words build_committees.py refuses on, because
-        # the two have to agree about what a committee is.
-        if _nm.lower() in NOT_A_COMMITTEE:
-            continue
-        if _nm and _ch in ("H", "S"):
-            committee_codes[f"{'House' if _ch == 'H' else 'Senate'} {_nm}"] = _code
-    committee_codes = committee_links(index, committee_codes)
-    meta = {"years": sorted(years, reverse=True),
-            "terms": sorted({b["term"] for b in index if b["term"]}, reverse=True),
-            "committees": sorted({b["committee"] for b in index if b["committee"]}),
-            # {"House Finance": "H34"}, so a committee named on a bill card is
-            # a link to that committee rather than a dead end -- 3,967
-            # mentions across the site, none of them clickable before.
-            # Written from data/committees.json, whose codes carry the
-            # chamber, because "Finance" alone names one in each. A name
-            # whose committee depends on the term is an object instead:
-            # committee_links says which, and app.js's cmteLink reads both.
-            "committee_codes": committee_codes,
-            "topics": sorted({b["topic"] for b in index if b["topic"]}),
-            "sponsors": sorted({b["sponsor"] for b in index if b["sponsor"]}),
-            "votedays": sorted({d for b in index for d in b["votedays"]}, reverse=True)}
-    # The tags' list and the words that lead to them, only where a bill
-    # carries one (site_tagging), so meta.json is as it was without them.
-    meta.update(tagging.get("meta") or {})
-    (out / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
-    print(f"facets: {len(meta['committees'])} committees, {len(meta['topics'])} topics, "
-          f"{len(meta['sponsors'])} sponsors, {len(meta['votedays'])} vote days")
+    write_meta(D, index, years, tagging, out)
 
-    total = sum(p.stat().st_size for p in out.rglob("*") if p.is_file())
-    front = ((out / "idx" / f"{newest_}.json").stat().st_size / 1024
-             if newest_ else 0)
-    print(f"\nsite data: {total/1e6:.1f} MB total, {front:,.0f} KB loaded "
-          f"up front (idx/{newest_}.json)")
-    print(f"  idx/ is {size:,.0f} KB in all, one file a term, and the build "
-          "reads the same files")
-    print(f"-> {out}/")
-    print("\nNext: the HTML shell reads idx/<term>.json and meta.json for search and")
-    print("facets, then fetches bills/<year>/<id>.json when a card is expanded.")
-    # Last, so that it is one of the lines build_all prints of this step.
-    if no_dump_for(newest_):
-        print("WARNING: " + no_dump_for(newest_))
-    # And of the term before it, where it has measures only a dump answers
-    # for (terms_without_a_dump): the one the views have just turned away from.
-    for term_, blank_ in terms_without_a_dump(bills, load("bill_status.json", {})):
-        if term_ != newest_:
-            print(f"WARNING: {no_dump_for(term_)} ({len(blank_):,} of its measures have a "
-                  "status page that states nothing)")
+    say_site_data(out, newest_, size, bills)
 
 
 if __name__ == "__main__":
