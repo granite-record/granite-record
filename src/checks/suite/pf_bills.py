@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.50
+# GRANITE_VERSION: 2026-11-16.51
 """
 preflight's checks of the bill pages, versions, requests and topics (build_site_v2.py).
 
@@ -6853,19 +6853,34 @@ def _term_seats_of_the_terms_lines(B2, BSP, EN, ST):
     m.term = "2001-2002"
     assert m.label("carlos-e-gonzalez-hills-48", "H") == "Rep. Carlos E. Gonzalez (R - Hills 48)"
     # main reads the table once, for the former members' labels and the terms' seats, and hands it to the
-    # two steps of its own that use it (former_labels, term_seats_and_voters) as their district_lines.
+    # two steps of its own that use it (former_labels, term_seats_and_voters) as their district_lines: what
+    # every call of main's gives that parameter, in its place or by its name, is main's district_lines.
     tree = _parsed(_paths.locate("build_site_v2.py"))
     fns = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
     named = lambda f, name: [n for n in ast.walk(fns[f]) if isinstance(n, ast.Call)
                              and isinstance(n.func, ast.Name) and n.func.id == name] if f in fns else []
-    steps = ("former_labels", "term_seats_and_voters")
-    handed = [c for f in steps for c in named("main", f)
-              if any(isinstance(a, ast.Name) and a.id == "district_lines" for a in c.args)]
-    assert len(handed) == 2 and all("district_lines" in [x.arg for x in fns[f].args.args] for f in steps), (
-        "main does not hand its district table to the steps that read it")
+
+    def handed(f):
+        """What each of main's calls of its step f gives f's parameter district_lines: the keyword of that
+        name, else the argument in its place (None where the call has none there, or a * at or before
+        it); [] where build_site_v2 has no such step or parameter, or main no call of it."""
+        a = fns[f].args if f in fns else None
+        place = [x.arg for x in a.posonlyargs + a.args] if a else []
+        if "district_lines" not in place:
+            return []
+        i = place.index("district_lines")
+        return [next((k.value for k in c.keywords if k.arg == "district_lines"),
+                     c.args[i] if len(c.args) > i and not any(isinstance(x, ast.Starred) for x in c.args[:i + 1])
+                     else None) for c in named("main", f)]
+    given = {f: handed(f) for f in ("former_labels", "term_seats_and_voters")}
+    assert all(v and all(isinstance(x, ast.Name) and x.id == "district_lines" for x in v) for v in given.values()), (
+        "main does not hand its district table to the steps that read it, as their district_lines: "
+        + "; ".join(f"{f} is given " + (", ".join("nothing" if x is None else ast.unparse(x) for x in v)
+                                        or "nothing (no such step, parameter or call)") for f, v in given.items()))
     calls = named("term_seats_and_voters", "term_seats")
     assert calls and all(any(k.arg == "lines" and isinstance(k.value, ast.Name) and k.value.id == "district_lines"
-                             for k in c.keywords) for c in calls), "main's term_seats is not given the district table"
+                             for k in c.keywords) for c in calls), (
+        "term_seats_and_voters does not hand term_seats the district table")
     tl = named("former_labels", "last_term_labels")
     assert tl and all(isinstance(a, ast.Name) and a.id == "district_lines" for a in tl[0].args[3:4]), (
         "the former members' labels and the terms' seats read the district table apart")
