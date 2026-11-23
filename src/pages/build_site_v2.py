@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.333
+# GRANITE_VERSION: 2026-09-05.334
 """
 Generate the faceted site from real General Court data.
 
@@ -1601,6 +1601,301 @@ def record_events(narr, bid, sources, tdb, testimony, own, unenrolled, ended_in)
             for e in docket_lines(narr)], bid)
 
 
+def record_history(_narrative, _stages, _story_who, story, narr, b, status_source, sp_list, term,
+                   bid, btext):
+    """A bill record's history: the stages' text run together (narrative), the stages as
+    they are told (stages), the members the story names where it names any
+    (story_people), and its notes -- a House Journal record's own, elsewhere the
+    docket's with where the record itself comes from (record_notes). A part of the
+    record build_bills writes, lifted out of its dict as it stood (23 November 2026)."""
+    return {
+        "narrative": _narrative,
+        "stages": _stages,
+        **({"story_people": _story_who} if _story_who else {}),
+        # Where the record comes from, on a bill the House Journal alone
+        # carries; the docket's own notes everywhere else.
+        # And where the record itself comes from, on the few that are not
+        # of the bill search's own list (record_notes).
+        "notes": (story["notes"] if story else
+                  (narr or {}).get("notes", [])
+                  + record_notes(b, narr, status_source, sp_list, term, bid,
+                                 (btext or {}).get("version", ""))),
+    }
+
+
+def record_docket(narr, rc_out, bid, sources, tdb, testimony, own, unenrolled, ended_in):
+    """What a bill record's docket gives it: the note on the floor votes the docket
+    records as voice or division votes, for the Votes tab (vote_note_for), and the
+    docket's lines, each with its citation, its plain words and its notes
+    (record_events). A part of the record build_bills writes, lifted out of its dict as
+    it stood (23 November 2026)."""
+    return {
+        # Belongs on the Votes tab, not above the history.
+        # NOT OVER THE TOP OF THE ROLL CALLS. narrative counts the
+        # floor votes the DOCKET records as voice or division votes; the
+        # table under this note comes from RollCallSummary, which knows
+        # votes the docket line does not mention. On 7,872 bills the note
+        # said "there is no record of how individual legislators voted"
+        # directly above the record of how they voted. The partial form
+        # ("3 of the floor votes were voice votes") is still true beside
+        # them and is kept.
+        "vote_note": vote_note_for(narr, rc_out),
+        # Each action keeps the citation it ends with -- "HJ 7 P. 55" -- and
+        # the URL of that journal or calendar where we have it. That is the
+        # official record of the line being displayed, and it is the thing
+        # that makes a claim on this site checkable rather than trusted.
+        # A DATE A PERSON CORRECTED (docket_corrections.json) is shown on
+        # the day it happened, beside the clerk's line, which still says
+        # the other date -- so the line carries why, in plain words.
+        "events": record_events(narr, bid, sources, tdb, testimony, own, unenrolled,
+                                ended_in),
+    }
+
+
+def record_standing(status, story, narr, b, prefix, db_st, disp, st, settled, told, term, current,
+                    kind, coverage, status_source, chapter):
+    """Where a bill record stands: the status box's next step, or the chip's own words
+    where the bill is settled or its term closed (settled_step), an archived term's
+    coverage, where its status is from, and its chapter of the session laws. A part of
+    the record build_bills writes, lifted out of its dict as it stood (23 November
+    2026)."""
+    return {
+        # Prefer what the General Court says over what we would infer.
+        # Where the docket has settled the bill, the per-chamber fields
+        # are describing a superseded state and reading them beside
+        # "Vetoed, override failed" is a contradiction. Say what happened.
+        # A CLOSED TERM HAS NOTHING PENDING. next_step reads the last
+        # recognised event, and on an archived bill that is often a
+        # committee report or a conference that never reported, so the
+        # box read "In progress" or "Pending a vote of the full chamber"
+        # under a chip saying what became of the bill -- 488 bills once
+        # the 1989-2016 histories arrived. The chip's own words are the
+        # answer there. In any term, a line claiming another kind of
+        # status than the chip's gives way to it (STEP_CLAIM).
+        "next_step": (status if story else settled_step(
+            # With the database's fields where they are what stated it.
+            bill_next_step(narr, b, prefix,
+                           db_st if disp.source == PAST_SOURCE else st, settled, told),
+            status, term, current, kind)),
+        **({"archived": (coverage or {}).get(term) or True}
+           if b.get("archived") else {}),
+        # Where the status is from (computed above, beside the status).
+        "status_source": status_source,
+        "chapter": chapter,
+    }
+
+
+def record_journey(jsteps, jrail, voters):
+    """How a bill got here, where its record tells any of it: each chamber's floor
+    decisions, the governor, the chapter and a CACR's referendum, with the rail's dated
+    stops (journey), and the voters' vote on a CACR they were sent (ballot). A part of
+    the record build_bills writes, lifted out of its dict as it stood (23 November
+    2026)."""
+    return {
+        # HOW IT GOT HERE: each chamber's floor decisions, the governor,
+        # the chapter and a CACR's referendum, dated, one line each; and
+        # the stops of the rail, dated from them -- the rail the list
+        # card draws too, from the index row's copy (index_rail).
+        **({"journey": {"steps": jsteps, "rail": jrail}}
+           if jsteps or jrail else {}),
+        # THE VOTERS' VOTE on a CACR they were sent, for its Votes tab:
+        # the election, the two counts and the outcome, or the day of an
+        # election still to come (ballot_card), made above with the
+        # voters' line of How it got here.
+        **({"ballot": voters} if voters else {}),
+    }
+
+
+def record_status_page(text_url, st, session_over, term, current, disp, srep):
+    """What the status page states of a bill -- the address of the General Court's text
+    of it, and the page's other facts -- and where it states no more: why nothing
+    follows a bill of the current term that ran out of days (session_over), and what the
+    committee reported on one taken for interim study (study_report). A part of the
+    record build_bills writes, lifted out of its dict as it stood (23 November 2026)."""
+    return {
+        # Named for what it is rather than for the format the
+        # scrape guessed at: the General Court's own text of
+        # this bill, in the form its status page links to.
+        "text_url": text_url,
+        # The rest of what the status page states. All of it was being
+        # fetched and thrown away; the detail page is where it belongs,
+        # since these are the facts someone reads when the summary card is
+        # not enough.
+        "facts": {k: st[k] for k in
+                  ("lsr", "body", "local", "gen_status", "house_status",
+                   "senate_status", "date_introduced", "floor_date",
+                   "committee_code") if st.get(k)},
+        # THE END OF A BILL THAT SIMPLY RAN OUT OF DAYS. The record's own
+        # word stays in the status -- "Committee report filed", where the
+        # chip says Died; a tabling or a disagreement between the chambers
+        # says how it died (ENDED_AS) -- and this says
+        # why nothing follows it, on the bills of the current term only:
+        # an archived term says the same thing in its coverage note.
+        **({"session_over": session_over}
+           if session_over and term == current and disp.stale else {}),
+        # What the committee reported on a bill taken for interim study.
+        **({"study_report": srep} if srep else {}),
+    }
+
+
+def record_lists(sp_list, rc_out, stations, rep_written, rep_docket, rep_actions):
+    """A bill record's lists: its sponsors, its roll calls and its stations, its
+    committee reports, the reports the docket records with no reasoning a calendar
+    printed, and what the chamber did between one report and the next. A part of the
+    record build_bills writes, lifted out of its dict as it stood (23 November 2026)."""
+    return {
+        "sponsors": sp_list, "rollcalls": rc_out, "stations": stations,
+        "reports": rep_written,
+        # Reports the docket records that no calendar this site has
+        # read printed the reasoning for. Almost all of them are the
+        # Senate's, which files one report with a vote and no
+        # minority -- the shape the tab used to say was not loaded.
+        "docket_reports": rep_docket,
+        # What the chamber did between one report and the next.
+        "report_actions": rep_actions,
+    }
+
+
+def record_veto_and_note(vetoes, term, current, bid, notes):
+    """Two things said of a bill in other words than the docket's: why the governor
+    vetoed it, in her own words (veto_message), and a person's standing note on what its
+    number means across terms (bill_note). A part of the record build_bills writes,
+    lifted out of its dict as it stood (23 November 2026)."""
+    return {
+        # Why the governor vetoed it, in her own words, from the House
+        # calendar the message was read into. The docket records that a
+        # bill was vetoed and the date; it does not record the reasons,
+        # and the reasons are the whole of a veto message.
+        "veto_message": P.per_term(vetoes or {}, term, current).get(bid),
+        # A standing note about what this bill IS, where its number
+        # carries a meaning across terms. Written by a person, and the
+        # page labels it as this site's words rather than the General
+        # Court's -- the same line the veto message draws from the other
+        # side, where the words are quoted and attributed.
+        "bill_note": bill_note(notes, term, bid),
+    }
+
+
+def record_filing(b, bid, sos_files, sos_day, docs):
+    """What a bill was filed as and where its papers are: its subject and where that
+    came from, its House and Senate committees, its LSR, and the addresses of its
+    docket, of the Secretary of State's archive page of its committee files where there
+    is one, and its documents. A part of the record build_bills writes, lifted out of
+    its dict as it stood (23 November 2026)."""
+    return {
+        "subject": b.get("subject", ""),
+        "subject_source": b.get("subject_source", ""),
+        "house_committee": names.committee(b.get("house_committee", "")),
+        "senate_committee": names.committee(b.get("senate_committee", "")),
+        "lsr": b.get("lsr", ""),
+        # None for a House Journal record: the address is built from the
+        # LSR, which such a bill does not have; whether the General
+        # Court's page has it was never asked.
+        "docket_url": ("" if b.get("journal") else
+                       "https://gc.nh.gov/bill_status/legacy/bs2016/bill_docket.aspx"
+                       f"?lsr={b.get('lsr_num','')}&sy={b.get('lsr_year','')}"
+                       f"&txtsessionyear={b.get('lsr_year','')}"
+                       f"&txtbillnumber={bid.lower()}&sortoption=billnumber"),
+        # The Secretary of State's archive page of the bill's committee
+        # files, where sos_archives.address gives one (the Reports tab).
+        **({"sos_archives": _sos} if (_sos := ("" if b.get("journal") else SA.address(
+            sos_files, b.get("lsr_year"), bid, b.get("lsr_num"), sos_day))) else {}),
+        "documents": docs,
+    }
+
+
+def record_texts(bill_amds, btext, year, bid):
+    """A bill record's texts: its amendments in the order they were taken up, the bill's
+    own text, and how many versions and amendments its Versions tab has (the manifest
+    build_bill_versions.py writes). A part of the record build_bills writes, lifted out
+    of its dict as it stood (23 November 2026)."""
+    return {
+        # The amendments this bill went through, in the order they were
+        # taken up, with the text where the calendars printed it.
+        "amendments": bill_amds,
+        # The bill itself, as the General Court publishes it.
+        "billtext": btext,
+        # HOW MANY VERSIONS THIS BILL HAS, from the manifest
+        # build_bill_versions.py writes before this step runs. Only 1,149
+        # of 2,234 bills have a second version, so without this the page
+        # would draw a Versions tab on every bill and put a 404 behind
+        # 1,085 of them. The texts and the diffs themselves are fetched
+        # when the tab is opened; this is only the count.
+        "nver": (VERSIONS.get(str(year), {}).get(bid, {})
+                 .get("versions", 0)),
+        "namd": (VERSIONS.get(str(year), {}).get(bid, {})
+                 .get("amendments", 0)),
+    }
+
+
+def record_statutes(b, rep_written, bill_amds, btext, bid, term):
+    """The statutes a bill record names: every citation the linker finds in its title,
+    its reports, its amendments and its text (rsa), the chapters its own text changes
+    (amends), the articles of the Constitution a CACR changes, and what the statutes'
+    own source notes say it changed as law (changed). A part of the record build_bills
+    writes, lifted out of its dict as it stood (23 November 2026)."""
+    return {
+        # Statutes cited in the committee's own words and in the bill's
+        # title. Committee reports cite the RSAs constantly, and a reader
+        # who has to leave to find out what 91-A says usually does not
+        # come back.
+        # Amendment text as well as report text. An amendment is mostly
+        # statute citations by volume -- "Amend RSA 415:6-e, III(a)" is
+        # how one opens -- so leaving it out meant the linker missed the
+        # place it was most useful.
+        "rsa": rsa_links(b.get("title", ""),
+                         *[e.get("text", "") for r in rep_written
+                           for e in r.get("reports", [])],
+                         *[x.get("text", "") for x in bill_amds],
+                         # And the bill, which is mostly statute citations
+                         # by weight -- it is the document the linker was
+                         # built for.
+                         (btext or {}).get("body", "")),
+        # WHICH STATUTES THIS BILL CHANGES, as against which it cites.
+        # "rsa" above is the linker's map and stays as it is: a citation
+        # anywhere -- a committee report, an amendment, the analysis --
+        # should become a link. This is the CLAIM, and the page prints it
+        # as "Amends RSA chapters".
+        #
+        # The bill's own text and nothing else. A committee report's
+        # citations are commentary and an amendment's are a proposal --
+        # 546 of them were being read as amendments -- and the text on
+        # file is the version that carries the amendments that were
+        # adopted. A bill with no text on disk gets no row rather than a
+        # row inferred from either.
+        "amends": bill_amends((btext or {}).get("body", "")),
+        # WHICH ARTICLES OF THE CONSTITUTION A CACR CHANGES (17 October
+        # 2026), from its own resolving clauses ("That article 78 of the
+        # second part of the constitution be amended ..."), each to its
+        # article on the Laws page's Constitution tab. Only a CACR, only
+        # a clause in a form that leaves no doubt, and only an article
+        # the Constitution as read holds (parse_constitution.cacr_targets).
+        **({"constitution": c} if bid.startswith("CACR")
+           and (c := constitution_targets((btext or {}).get("body", ""))) else {}),
+        # WHAT IT CHANGED, AS THE LAW IT BECAME: the statute's own source
+        # notes, not the bill's text (RSA_PAGE.md §3: the two agree on
+        # about nine in ten of the text's claims). Only on a bill a note
+        # names, and only where the statute pages are built.
+        **({"changed": ch} if (ch := statutes_enacted(term, bid)) else {}),
+    }
+
+
+def record_tags(tagging, bill_tags_):
+    """A bill record's tags (tag_rules.site_tags), in the registry's order, each by its
+    id, its name as the registry words it and the evidence that attached it; only where
+    it has any. A part of the record build_bills writes, lifted out of its dict as it
+    stood (23 November 2026)."""
+    return {
+        # THE TAGS (tag_rules.site_tags), in the registry's order, each by
+        # its id and its name as the registry words it, and the evidence
+        # that attached it ("T:mental health", the rule's phrase in the
+        # title): in the record, for the page's source data and the
+        # downloads, and never printed on the page. Only where there are any.
+        **({"tags": [{"id": t_, "name": tagging["names"][t_], "why": w_}
+                     for t_, w_ in bill_tags_.items()]} if bill_tags_ else {}),
+    }
+
+
 def say_statuses(index, status_pages, n_stated, n_stale, n_db, current, session_over):
     """What build_bills says, after its loop, of the statuses it gave: how many the
     status page stated and how many of a closed term were marked finished, the chips as
@@ -2024,193 +2319,19 @@ def build_bills(out, bills, narratives, rollcalls, reports, sponsors,
         (_bd / f"{bid}.json").write_text(json.dumps({
             "id": bid, "year": year, "term": term,
             "title": b.get("title", ""),
-            "narrative": _narrative,
-            "stages": _stages,
-            **({"story_people": _story_who} if _story_who else {}),
-            # Where the record comes from, on a bill the House Journal alone
-            # carries; the docket's own notes everywhere else.
-            # And where the record itself comes from, on the few that are not
-            # of the bill search's own list (record_notes).
-            "notes": (story["notes"] if story else
-                      (narr or {}).get("notes", [])
-                      + record_notes(b, narr, status_source, sp_list, term, bid,
-                                     (btext or {}).get("version", ""))),
-            # Belongs on the Votes tab, not above the history.
-            # NOT OVER THE TOP OF THE ROLL CALLS. narrative counts the
-            # floor votes the DOCKET records as voice or division votes; the
-            # table under this note comes from RollCallSummary, which knows
-            # votes the docket line does not mention. On 7,872 bills the note
-            # said "there is no record of how individual legislators voted"
-            # directly above the record of how they voted. The partial form
-            # ("3 of the floor votes were voice votes") is still true beside
-            # them and is kept.
-            "vote_note": vote_note_for(narr, rc_out),
-            # Each action keeps the citation it ends with -- "HJ 7 P. 55" -- and
-            # the URL of that journal or calendar where we have it. That is the
-            # official record of the line being displayed, and it is the thing
-            # that makes a claim on this site checkable rather than trusted.
-            # A DATE A PERSON CORRECTED (docket_corrections.json) is shown on
-            # the day it happened, beside the clerk's line, which still says
-            # the other date -- so the line carries why, in plain words.
-            "events": record_events(narr, bid, sources, tdb, testimony, own, unenrolled,
-                                    ended_in),
-            # Prefer what the General Court says over what we would infer.
-            # Where the docket has settled the bill, the per-chamber fields
-            # are describing a superseded state and reading them beside
-            # "Vetoed, override failed" is a contradiction. Say what happened.
-            # A CLOSED TERM HAS NOTHING PENDING. next_step reads the last
-            # recognised event, and on an archived bill that is often a
-            # committee report or a conference that never reported, so the
-            # box read "In progress" or "Pending a vote of the full chamber"
-            # under a chip saying what became of the bill -- 488 bills once
-            # the 1989-2016 histories arrived. The chip's own words are the
-            # answer there. In any term, a line claiming another kind of
-            # status than the chip's gives way to it (STEP_CLAIM).
-            "next_step": (status if story else settled_step(
-                # With the database's fields where they are what stated it.
-                bill_next_step(narr, b, prefix,
-                               db_st if disp.source == PAST_SOURCE else st, settled, told),
-                status, term, current, kind)),
-            **({"archived": (coverage or {}).get(term) or True}
-               if b.get("archived") else {}),
-            # Where the status is from (computed above, beside the status).
-            "status_source": status_source,
-            "chapter": chapter,
-            # HOW IT GOT HERE: each chamber's floor decisions, the governor,
-            # the chapter and a CACR's referendum, dated, one line each; and
-            # the stops of the rail, dated from them -- the rail the list
-            # card draws too, from the index row's copy (index_rail).
-            **({"journey": {"steps": jsteps, "rail": jrail}}
-               if jsteps or jrail else {}),
-            # THE VOTERS' VOTE on a CACR they were sent, for its Votes tab:
-            # the election, the two counts and the outcome, or the day of an
-            # election still to come (ballot_card), made above with the
-            # voters' line of How it got here.
-            **({"ballot": voters} if voters else {}),
-            # Named for what it is rather than for the format the
-            # scrape guessed at: the General Court's own text of
-            # this bill, in the form its status page links to.
-            "text_url": text_url,
-            # The rest of what the status page states. All of it was being
-            # fetched and thrown away; the detail page is where it belongs,
-            # since these are the facts someone reads when the summary card is
-            # not enough.
-            "facts": {k: st[k] for k in
-                      ("lsr", "body", "local", "gen_status", "house_status",
-                       "senate_status", "date_introduced", "floor_date",
-                       "committee_code") if st.get(k)},
-            # THE END OF A BILL THAT SIMPLY RAN OUT OF DAYS. The record's own
-            # word stays in the status -- "Committee report filed", where the
-            # chip says Died; a tabling or a disagreement between the chambers
-            # says how it died (ENDED_AS) -- and this says
-            # why nothing follows it, on the bills of the current term only:
-            # an archived term says the same thing in its coverage note.
-            **({"session_over": session_over}
-               if session_over and term == current and disp.stale else {}),
-            # What the committee reported on a bill taken for interim study.
-            **({"study_report": srep} if srep else {}),
-            "sponsors": sp_list, "rollcalls": rc_out, "stations": stations,
-            "reports": rep_written,
-            # Reports the docket records that no calendar this site has
-            # read printed the reasoning for. Almost all of them are the
-            # Senate's, which files one report with a vote and no
-            # minority -- the shape the tab used to say was not loaded.
-            "docket_reports": rep_docket,
-            # What the chamber did between one report and the next.
-            "report_actions": rep_actions,
-            # Why the governor vetoed it, in her own words, from the House
-            # calendar the message was read into. The docket records that a
-            # bill was vetoed and the date; it does not record the reasons,
-            # and the reasons are the whole of a veto message.
-            "veto_message": P.per_term(vetoes or {}, term, current).get(bid),
-            # A standing note about what this bill IS, where its number
-            # carries a meaning across terms. Written by a person, and the
-            # page labels it as this site's words rather than the General
-            # Court's -- the same line the veto message draws from the other
-            # side, where the words are quoted and attributed.
-            "bill_note": bill_note(notes, term, bid),
-            "subject": b.get("subject", ""),
-            "subject_source": b.get("subject_source", ""),
-            "house_committee": names.committee(b.get("house_committee", "")),
-            "senate_committee": names.committee(b.get("senate_committee", "")),
-            "lsr": b.get("lsr", ""),
-            # None for a House Journal record: the address is built from the
-            # LSR, which such a bill does not have; whether the General
-            # Court's page has it was never asked.
-            "docket_url": ("" if b.get("journal") else
-                           "https://gc.nh.gov/bill_status/legacy/bs2016/bill_docket.aspx"
-                           f"?lsr={b.get('lsr_num','')}&sy={b.get('lsr_year','')}"
-                           f"&txtsessionyear={b.get('lsr_year','')}"
-                           f"&txtbillnumber={bid.lower()}&sortoption=billnumber"),
-            # The Secretary of State's archive page of the bill's committee
-            # files, where sos_archives.address gives one (the Reports tab).
-            **({"sos_archives": _sos} if (_sos := ("" if b.get("journal") else SA.address(
-                sos_files, b.get("lsr_year"), bid, b.get("lsr_num"), sos_day))) else {}),
-            "documents": docs,
-            # The amendments this bill went through, in the order they were
-            # taken up, with the text where the calendars printed it.
-            "amendments": bill_amds,
-            # The bill itself, as the General Court publishes it.
-            "billtext": btext,
-            # HOW MANY VERSIONS THIS BILL HAS, from the manifest
-            # build_bill_versions.py writes before this step runs. Only 1,149
-            # of 2,234 bills have a second version, so without this the page
-            # would draw a Versions tab on every bill and put a 404 behind
-            # 1,085 of them. The texts and the diffs themselves are fetched
-            # when the tab is opened; this is only the count.
-            "nver": (VERSIONS.get(str(year), {}).get(bid, {})
-                     .get("versions", 0)),
-            "namd": (VERSIONS.get(str(year), {}).get(bid, {})
-                     .get("amendments", 0)),
-            # Statutes cited in the committee's own words and in the bill's
-            # title. Committee reports cite the RSAs constantly, and a reader
-            # who has to leave to find out what 91-A says usually does not
-            # come back.
-            # Amendment text as well as report text. An amendment is mostly
-            # statute citations by volume -- "Amend RSA 415:6-e, III(a)" is
-            # how one opens -- so leaving it out meant the linker missed the
-            # place it was most useful.
-            "rsa": rsa_links(b.get("title", ""),
-                             *[e.get("text", "") for r in rep_written
-                               for e in r.get("reports", [])],
-                             *[x.get("text", "") for x in bill_amds],
-                             # And the bill, which is mostly statute citations
-                             # by weight -- it is the document the linker was
-                             # built for.
-                             (btext or {}).get("body", "")),
-            # WHICH STATUTES THIS BILL CHANGES, as against which it cites.
-            # "rsa" above is the linker's map and stays as it is: a citation
-            # anywhere -- a committee report, an amendment, the analysis --
-            # should become a link. This is the CLAIM, and the page prints it
-            # as "Amends RSA chapters".
-            #
-            # The bill's own text and nothing else. A committee report's
-            # citations are commentary and an amendment's are a proposal --
-            # 546 of them were being read as amendments -- and the text on
-            # file is the version that carries the amendments that were
-            # adopted. A bill with no text on disk gets no row rather than a
-            # row inferred from either.
-            "amends": bill_amends((btext or {}).get("body", "")),
-            # WHICH ARTICLES OF THE CONSTITUTION A CACR CHANGES (17 October
-            # 2026), from its own resolving clauses ("That article 78 of the
-            # second part of the constitution be amended ..."), each to its
-            # article on the Laws page's Constitution tab. Only a CACR, only
-            # a clause in a form that leaves no doubt, and only an article
-            # the Constitution as read holds (parse_constitution.cacr_targets).
-            **({"constitution": c} if bid.startswith("CACR")
-               and (c := constitution_targets((btext or {}).get("body", ""))) else {}),
-            # WHAT IT CHANGED, AS THE LAW IT BECAME: the statute's own source
-            # notes, not the bill's text (RSA_PAGE.md §3: the two agree on
-            # about nine in ten of the text's claims). Only on a bill a note
-            # names, and only where the statute pages are built.
-            **({"changed": ch} if (ch := statutes_enacted(term, bid)) else {}),
-            # THE TAGS (tag_rules.site_tags), in the registry's order, each by
-            # its id and its name as the registry words it, and the evidence
-            # that attached it ("T:mental health", the rule's phrase in the
-            # title): in the record, for the page's source data and the
-            # downloads, and never printed on the page. Only where there are any.
-            **({"tags": [{"id": t_, "name": tagging["names"][t_], "why": w_}
-                         for t_, w_ in bill_tags_.items()]} if bill_tags_ else {}),
+            **record_history(_narrative, _stages, _story_who, story, narr, b, status_source,
+                             sp_list, term, bid, btext),
+            **record_docket(narr, rc_out, bid, sources, tdb, testimony, own, unenrolled, ended_in),
+            **record_standing(status, story, narr, b, prefix, db_st, disp, st, settled, told, term,
+                              current, kind, coverage, status_source, chapter),
+            **record_journey(jsteps, jrail, voters),
+            **record_status_page(text_url, st, session_over, term, current, disp, srep),
+            **record_lists(sp_list, rc_out, stations, rep_written, rep_docket, rep_actions),
+            **record_veto_and_note(vetoes, term, current, bid, notes),
+            **record_filing(b, bid, sos_files, sos_day, docs),
+            **record_texts(bill_amds, btext, year, bid),
+            **record_statutes(b, rep_written, bill_amds, btext, bid, term),
+            **record_tags(tagging, bill_tags_),
         }), encoding="utf-8")
 
     say_statuses(index, status_pages, n_stated, n_stale, n_db, current, session_over)
