@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-12.8
+# GRANITE_VERSION: 2026-11-12.9
 """
 An initial topic for a bill request, from its title.
 
@@ -74,6 +74,20 @@ two, was right on 1 of 9 on the three; Employment, the nearest (38 of 46 at a
 margin of 2 or more over the five), would have placed 3 requests and was found
 by looking at the sets it would be scored on. So they stay Miscellaneous, and
 --score says why each time it is run.
+
+AND THEIR TITLE TAGS, MEASURED (23 November 2026, the owner's "light pass on
+improving the matching of bills and LSRs currently labeled as miscellaneous").
+A request's tags are its title's (tag_rules' title phrases), and a title this
+model declines could take the topic they lean to among the coded titles it
+also declines -- with its own first choice beside them, as topic_tags.py places
+a bill. Held out over every coded title (each term left out, the current term
+by its halves): the model places 15,010 and 85.9% of them right, and declines
+9,335; a lean of 70% beside its first choice is right on 80.4% of the 5.8% it
+places, 80% on 82.1% of 1.3%, 90% on 91.4% of 0.4% (35 titles), and the tags
+alone 74.8% at 70%. Only 90% clears the 85% the bills' pass is held to, and it
+would move none of the 117 Miscellaneous requests of the build of 19 November
+and one of the 267 of 20 November. So none moves by its tags, and
+`python3 src/parse/topic_tags.py --score --requests` prints the table.
 
 TWO TITLE RULES FIRST, the site's own and exact: a study (topic_model.is_study)
 is Study Committees and Commissions, and a housing title (is_housing) is
