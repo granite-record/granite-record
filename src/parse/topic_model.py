@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-16.17
+# GRANITE_VERSION: 2026-09-16.18
 """A topic for the 29,449 bills the General Court never gave one -- second model.
 
     python3 src/parse/topic_model.py --apply              # write topics_assigned.json
@@ -1179,7 +1179,7 @@ def why_for(model, rec, text, topic, other, cfg=None, regime="", limit=6):
 
 # ------------------------------------------------------------------- the modes
 
-def apply(space="A", limit_terms=None, cfg=None):
+def apply(space="A", limit_terms=None, cfg=None, after=None):
     """Write a topic for every bill that has none. Newest term first.
 
     THE SAME FILE topics.py --apply wrote, key for key:
@@ -1197,6 +1197,16 @@ def apply(space="A", limit_terms=None, cfg=None):
 
     `why` is still a flat list of short feature tokens. There is no new
     explanation format here and none is wanted.
+
+    `after`, where given, is a pass over the answers once every term has
+    them (topic_tags.py, the topic step build_all runs since 23 November
+    2026): after(out, firsts, bills, texts), `firsts` the model's own first
+    choice for each bill it answered Miscellaneous, {(term, bill): name}. It
+    may answer a Miscellaneous bill and nothing else -- a run whose pass
+    changes any other answer stops here and writes nothing -- and returns
+    {term: how many it answered}. The opinions of the justices take their
+    bill's topic after it, so one asked about a bill it placed takes that.
+    Without it every answer is what it was.
     """
     cfg = cfg or config()
     t0 = time.time()
@@ -1215,7 +1225,7 @@ def apply(space="A", limit_terms=None, cfg=None):
     if not code_of:
         sys.exit("No data/subjects.json, so no subject codes; refusing to "
                  "write a file whose every code would be MSC.")
-    out, tally = {}, collections.Counter()
+    out, tally, firsts = {}, collections.Counter(), {}
     # NEWEST FIRST, the standing order for a backfill, and doubly right here:
     # the recent terms are the ones the committees still match and the ones
     # whose bill text exists, so they are both the most useful and the most
@@ -1248,11 +1258,35 @@ def apply(space="A", limit_terms=None, cfg=None):
                         if topic != MISC else []),
             }
             tally[term if topic != MISC else term + " (misc)"] += 1
+            if topic == MISC:
+                firsts[(term, bid)] = other
             if text:
                 tally[term + " (text)"] += 1
-        # THE SECOND PASS, once every bill of the term has its answer: a
-        # request for an opinion of the justices on a bill takes that bill's
-        # topic, or stays Miscellaneous where that bill did.
+        if got:
+            out[term] = got
+
+    # THE PASS AFTER THE MODEL, where the caller gives one (the docstring).
+    if after:
+        keys = {(t, b) for t, got in out.items() for b in got}
+        kept = {(t, b): dict(row) for t, got in out.items() for b, row in got.items()
+                if row["subject"] != MISC}
+        answered = after(out, firsts, bills, texts) or {}
+        now = {(t, b) for t, got in out.items() for b in got}
+        moved = sorted((keys ^ now) | {k for k, row in kept.items()
+                                       if (out.get(k[0]) or {}).get(k[1]) != row})
+        if moved:
+            sys.exit(f"The pass after the model changed {len(moved)} answers it did not give "
+                     f"(first {moved[0][0]} {moved[0][1]}): it may answer only a bill the "
+                     "model left Miscellaneous. Nothing written; the old file is left alone.")
+        for term, n in answered.items():
+            tally[term] += n
+            tally[term + " (misc)"] -= n
+
+    # THE SECOND PASS, once every bill of the term has its answer: a
+    # request for an opinion of the justices on a bill takes that bill's
+    # topic, or stays Miscellaneous where that bill did. After every term's
+    # first pass, which changes nothing: it reads only its own term's answers.
+    for term, got in out.items():
         for bid, row in got.items():
             if row["subject"] != MISC:
                 continue
@@ -1265,8 +1299,6 @@ def apply(space="A", limit_terms=None, cfg=None):
                        why=[rule_why("justices", re.sub(r"^([A-Z]+)", r"\1 ", ref))])
             tally[term] += 1
             tally[term + " (misc)"] -= 1
-        if got:
-            out[term] = got
 
     total = sum(len(v) for v in out.values())
     placed = sum(n for k, n in tally.items()
