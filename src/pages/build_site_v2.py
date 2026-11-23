@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.337
+# GRANITE_VERSION: 2026-09-05.338
 """
 Generate the faceted site from real General Court data.
 
@@ -1679,7 +1679,8 @@ def record_standing(status, story, narr, b, prefix, db_st, disp, st, settled, to
             status, term, current, kind)),
         **({"archived": (coverage or {}).get(term) or True}
            if b.get("archived") else {}),
-        # Where the status is from (computed above, beside the status).
+        # Where the status is from (status_source_of, worked out in
+        # build_bills' loop beside the status).
         "status_source": status_source,
         "chapter": chapter,
     }
@@ -1700,8 +1701,8 @@ def record_journey(jsteps, jrail, voters):
            if jsteps or jrail else {}),
         # THE VOTERS' VOTE on a CACR they were sent, for its Votes tab:
         # the election, the two counts and the outcome, or the day of an
-        # election still to come (ballot_card), made above with the
-        # voters' line of How it got here.
+        # election still to come (ballot_card), made in build_bills' loop
+        # with the voters' line of How it got here (journey_told).
         **({"ballot": voters} if voters else {}),
     }
 
@@ -3239,10 +3240,10 @@ def home_latest(prows, narratives, today, index):
     # LATEST ACTIVITY, A MEETING AN ITEM (the person, 24 October 2026: "bills
     # should not be repeated twice like they are right now for both the bill
     # executive sessions and the outcome of the executive session listed as
-    # two separate meetings"). `recent` above is a row a docket event, and an
-    # executive session and the report voted at it are two events, so each
-    # bill a committee voted on took two of the box's five rows. `latest` is
-    # the newest meetings -- a committee's day, a chamber's sitting -- each
+    # two separate meetings"). `recent` (home_actions) is a row a docket event,
+    # and an executive session and the report voted at it are two events, so
+    # each bill a committee voted on took two of the box's five rows. `latest`
+    # is the newest meetings -- a committee's day, a chamber's sitting -- each
     # with its bills once and what was done to each there; latest_activity.py
     # says how, and build_pages draws it.
     import latest_activity as LA
