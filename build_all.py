@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.102
+# GRANITE_VERSION: 2026-09-05.103
 """
 Run the whole pipeline in the right order.
 
@@ -554,14 +554,23 @@ def plan(a):
         # imports the first rather than replacing it, and it writes the same
         # file key for key. topics.py stays runnable and stays what preflight
         # tests.
+        #
+        # THROUGH topic_tags.py since 23 November 2026: topic_model.py's
+        # --apply --space B, then the bills it left Miscellaneous that their
+        # tags and its own first choice agree on (topic_tags.py says how that
+        # was measured). What else it reads -- the tag registry, the official
+        # codes in db/past/, the bill text -- is not needed here: without one
+        # it says so and writes the model's answers alone.
         Step("a topic for the bills the General Court gave none",
-             ["topic_model.py", "--apply", "--space", "B"],
+             ["topic_tags.py", "--apply"],
              needs=["data/bills.json"], produces=["topics_assigned.json"],
              note="learns from the 2,221 bills of 2025-2026 that carry the "
                   "General Court's own topic and answers for the other "
                   "29,449, or says Miscellaneous where it cannot; in the "
                   "site's own vocabulary -- five thin categories folded, "
-                  "Housing and Study added"),
+                  "Housing and Study added; then a bill it left "
+                  "Miscellaneous takes its first choice where the bill's "
+                  "tags lean there among the coded bills it also declined"),
 
         # AFTER build_data, for the same reason as topics: it reads
         # data/sponsors.json to leave alone every bill the database already

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.48
+# GRANITE_VERSION: 2026-11-16.49
 """
 preflight's checks of the bill pages, versions, requests and topics (build_site_v2.py).
 
@@ -11125,6 +11125,336 @@ def _topic_labelled_term_answered(TM):
     assert "if term == LABELLED_TERM" not in src, "apply() skips the labelled term whole again"
     assert "RETIRED" in src, "apply() takes a retired subject for a label"
     return "ok", "apply() answers the labelled term's unlabelled bills"
+
+
+# THE TAGS' PASS AFTER THE TOPIC MODEL (topic_tags.py, 23 November 2026: the owner's "light pass on
+# improving the matching of bills and LSRs currently labeled as miscellaneous"). A fixture small
+# enough for a child: a labelled term that teaches the model three topics; two archived terms whose
+# bills the model declines -- its floors set above 1 in the child, so every bill falls below them
+# but those a title rule answers -- with the General Court's codes for some of them; and the
+# committed tag registry (tests/tags_fixture.json), whose "Mental health" tag a title of the
+# fixture's carries. `split` codes the second archived term's bills Elections, so the tag's lean is
+# right for no bill held out.
+_TT_FOR = ("veterans", "children", "students", "workers", "families", "adults", "youth", "farmers",
+           "nurses", "teachers", "artists", "athletes")
+_TT_CHILD = r'''
+import json, sys
+from pathlib import Path
+sys.path.insert(0, REPO)
+import _paths
+import official_topics as OT
+CODES = {tuple(int(x) for x in k.split("/")): tuple(v)
+         for k, v in json.loads(Path("codes.json").read_text(encoding="utf-8")).items()}
+OT.read_codes = lambda root=None: CODES
+import topic_model as TM
+CFG = dict(TM.config(), floors={"text": 1.01, "notext": 1.01})
+TM.config = lambda: CFG
+import topic_tags as TT
+TT.MIN_MEASURED = 20
+mode = sys.argv[1]
+if mode == "model":
+    TM.OUT = Path("model.json")
+    sys.exit(TM.apply("B"))
+if mode == "apply":
+    sys.exit(TT.apply())
+if mode == "bad":
+    def bad(out, firsts, bills, texts):
+        for got in out.values():
+            for row in got.values():
+                if row["subject"] != TM.MISC:
+                    row["subject"] = "Elections"
+                    return {}
+    sys.exit(TM.apply("B", after=bad))
+if mode == "explain":
+    sys.exit(TT.explain("2001-2002", "HB900"))
+'''
+
+
+def _topic_tags_fixture(root, split=False):
+    """The fixture above, under `root`: data/bills.json, data/subjects.json, bill_text.json,
+    corrections/tags.json, codes.json (official_topics.read_codes's answer, which the child stands
+    in) and tt_child.py."""
+    lab = {}
+    for i, x in enumerate(_TT_FOR):
+        for n, (title, subject) in enumerate(((f"relative to mental health services for {x}.", "Public and Mental Health"),
+                                              (f"relative to absentee ballots for {x} voters.", "Elections"),
+                                              (f"relative to motor vehicle registration for {x}.", "Motor Vehicles"))):
+            bid = f"HB{1 + i + 12 * n}"
+            lab[bid] = {"bill": bid, "title": title, "subject": subject}
+    arch = {"2001-2002": {}, "2003-2004": {}}
+    codes = {}
+    for term, start, code in (("2001-2002", 101, "HEA"), ("2003-2004", 201, "ELE" if split else "HEA")):
+        y = int(term[:4])
+        for i, x in enumerate(_TT_FOR):
+            bid = f"HB{start + i}"
+            arch[term][bid] = {"bill": bid, "title": f"relative to mental health parity for {x}.",
+                               "lsr_year": y, "lsr_num": start + i}
+            codes[f"{y}/{start + i}"] = [code, bid]
+    for bid, title in (("HB900", "relative to mental health crisis teams."),
+                       ("HB901", "establishing a commission to study absentee ballots."),
+                       ("HB902", "honoring the mental health workers of Concord."),
+                       ("HB903", "relative to zzzq quonks.")):
+        arch["2001-2002"][bid] = {"bill": bid, "title": title, "lsr_year": 2001, "lsr_num": int(bid[2:])}
+    codes["2001/902"] = ["HEA", "HB902"]
+    (root / "data").mkdir(parents=True)
+    (root / "corrections").mkdir()
+    (root / "data" / "bills.json").write_text(json.dumps({"2025-2026": lab, **arch}), encoding="utf-8")
+    (root / "data" / "subjects.json").write_text(json.dumps({c: {"code": c, "name": n} for c, n in (
+        ("HEA", "Public and Mental Health"), ("ELE", "Elections"), ("MOT", "Motor Vehicles"),
+        ("MEM", "Memorials"))}), encoding="utf-8")
+    (root / "bill_text.json").write_text(json.dumps({"2025-2026": {"HB1": {
+        "text": "ANALYSIS This bill concerns mental health services. - - - -"}}}), encoding="utf-8")
+    fx = json.loads(_source("tests/tags_fixture.json"))
+    (root / "corrections" / "tags.json").write_text(json.dumps(
+        {"about": "the fixture's", "tags": fx["registry"], "synonyms": fx["synonyms"]}), encoding="utf-8")
+    (root / "codes.json").write_text(json.dumps(codes), encoding="utf-8")
+    (root / "tt_child.py").write_text(f"REPO = {str(Path('.').resolve())!r}\n" + _TT_CHILD, encoding="utf-8")
+
+
+def _topic_tags_child(root, mode):
+    return _run([sys.executable, "tt_child.py", mode], cwd=root, capture_output=True, text=True, timeout=300)
+
+
+@check("build", "the tags' pass after the topic model answers only a bill the model left Miscellaneous "
+                "and the General Court never coded, where its tags and the model's first choice agree; "
+                "topic_model.apply stops a pass that changes any other answer, and writes nothing",
+       needs=("topic_tags", "topic_model"))
+def _topic_tags_never_moves_a_coded_bill(TT, TM):
+    """topic_tags.place, run as the topic step runs it (topic_tags.py --apply), over _topic_tags_fixture
+    in a child. Of the model's answers -- every bill Miscellaneous but the study committee and the
+    commemoration a title rule answers -- the one that moves is HB 900, uncoded, whose "Mental health"
+    tag leans to Public and Mental Health among the coded bills the model declined and whose first
+    choice is that topic: it says so in `why`. The 25 bills the General Court coded keep the model's
+    answer, Miscellaneous or a rule's; so do the uncoded study committee and the bill no tag reads;
+    every other byte of every row is the model's own. And a pass that changes an answer the model
+    gave stops the run before anything is written."""
+    root = Path(tempfile.mkdtemp(prefix="gr-topic-tags-"))
+    try:
+        _topic_tags_fixture(root)
+        for mode in ("model", "apply"):
+            r = _topic_tags_child(root, mode)
+            assert r.returncode == 0, f"topic_tags {mode}: {(r.stderr or r.stdout)[-400:]}"
+        said = r.stdout
+        model = json.loads((root / "model.json").read_text(encoding="utf-8"))
+        got = json.loads((root / "topics_assigned.json").read_text(encoding="utf-8"))
+        assert list(got) == list(model) and all(list(got[t]) == list(model[t]) for t in got), (
+            "the pass added or dropped an answer")
+        moved = sorted((t, b) for t in got for b in got[t] if got[t][b] != model[t][b])
+        assert moved == [("2001-2002", "HB900")], f"the pass moved {moved}, not HB 900 alone"
+        assert model["2001-2002"]["HB900"]["subject"] == TM.MISC, model["2001-2002"]["HB900"]
+        row = got["2001-2002"]["HB900"]
+        assert (row["subject"], row["why"]) == ("Public and Mental Health",
+                                                ["tagged Mental health", "the model's first choice"]), row
+        assert row["subject_code"] == "HEA" and row["source"] == TM.SOURCE, row
+        coded = [("2001-2002", f"HB{101 + i}") for i in range(12)] + [("2003-2004", f"HB{201 + i}")
+                                                                     for i in range(12)]
+        assert all(got[t][b]["subject"] == TM.MISC for t, b in coded), "a coded bill the model declined moved"
+        assert got["2001-2002"]["HB902"]["subject"] == "Memorials" and \
+            got["2001-2002"]["HB901"]["subject"] == TM.STUDY, "a title rule's answer moved"
+        assert "the tags' pass placed 1 of" in said, f"the pass does not say what it placed: {said[-300:]}"
+        (root / "topics_assigned.json").unlink()
+        r = _topic_tags_child(root, "bad")
+        assert r.returncode != 0 and "may answer only a bill the model left Miscellaneous" in r.stderr, (
+            f"a pass that changed the model's answer was let through: {(r.stderr or r.stdout)[-300:]}")
+        assert not (root / "topics_assigned.json").exists(), "a refused pass wrote the file"
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    return "ok", ("over a fixture of three terms in a child: HB 900 alone moved, to the topic its tag and "
+                  "the model's first choice agree on, said in its why; 24 coded bills the model declined, "
+                  "two rule answers and an untagged bill kept the model's answer, byte for byte; a pass "
+                  "that changed a rule's answer stopped the run and wrote nothing")
+
+
+@check("build", "the tags' pass places a bill only where the rule, held out, is at least 85% right and "
+                "at least the model at its own floor, on enough bills to say so",
+       needs=("topic_tags",))
+def _topic_tags_held_out_bar(TT):
+    """The owner's brief, 23 November 2026: a placement is published only where its held-out precision
+    is at least what the model achieves at its own floor, and never below 85%. topic_tags.place
+    measures it every run, each coded bill the model declined decided on the other terms' evidence
+    alone (held_out), and places nothing where it falls short or rests on fewer than MIN_MEASURED
+    placements. Held in place() on made-up answers, two archived terms of coded declined bills: at
+    90% held out it places beside a model at 80%, and not beside one at 95%; at 50% held out it places
+    nothing; nor on 40 placements; and a bill whose tag's only evidence is its own term is decided on
+    none, and with a second term to learn from is. Then over the fixture in a child, a second term
+    coded otherwise leaves HB 900 where it was, and the run says why."""
+    assert TT.BAR >= 0.85 and TT.MIN_SHARE >= 0.7 and TT.MIN_BILLS >= 10 and TT.MIN_MEASURED >= 100, (
+        f"the bars were lowered: BAR {TT.BAR}, MIN_SHARE {TT.MIN_SHARE}, MIN_BILLS {TT.MIN_BILLS}, "
+        f"MIN_MEASURED {TT.MIN_MEASURED}")
+
+    def case(per_term, right_of_each, model_right, model_n=20):
+        bills = {"2025-2026": {}, "2001-2002": {}, "2003-2004": {}}
+        out = {"2001-2002": {}, "2003-2004": {}}
+        tags, firsts, codes = {}, {}, {}
+        for term in ("2001-2002", "2003-2004"):
+            y = int(term[:4])
+            for i in range(per_term):
+                bid = f"HB{100 + i}"
+                bills[term][bid] = {"bill": bid, "title": f"relative to ballots {i}.", "lsr_year": y,
+                                    "lsr_num": 100 + i}
+                codes[(y, 100 + i)] = ("ELE" if i < right_of_each else "MOT", bid)
+                out[term][bid] = {"subject": TT.MISC, "subject_code": "MSC", "margin": 0.3,
+                                  "source": "m", "why": []}
+                tags[(term, bid)] = {"t1": "T:ballot"}
+                firsts[(term, bid)] = "Elections"
+            for i in range(model_n):
+                bid = f"SB{i + 1}"
+                bills[term][bid] = {"bill": bid, "title": "relative to vehicles.", "lsr_year": y, "lsr_num": 900 + i}
+                codes[(y, 900 + i)] = ("MOT", bid)
+                out[term][bid] = {"subject": "Motor Vehicles" if i < model_right else "Elections",
+                                  "subject_code": "MOT", "margin": 0.9, "source": "m", "why": ["w"]}
+        bills["2001-2002"]["HB9"] = {"bill": "HB9", "title": "relative to ballots.", "lsr_year": 2001,
+                                     "lsr_num": 9}
+        out["2001-2002"]["HB9"] = {"subject": TT.MISC, "subject_code": "MSC", "margin": 0.3, "source": "m",
+                                   "why": []}
+        tags[("2001-2002", "HB9")] = {"t1": "T:ballot"}
+        firsts[("2001-2002", "HB9")] = "Elections"
+        subjects = {"ELE": {"code": "ELE", "name": "Elections"}, "MOT": {"code": "MOT", "name": "Motor Vehicles"}}
+        doc = {"tags": {"t1": {"name": "Ballots"}}, "digest": "0" * 64}
+        said = []
+        real = TT.bill_tags
+        TT.bill_tags = lambda rows, doc_, folder=None, save=True: {(t, b): tags.get((t, b), {}) for t, b, *_r in rows}
+        try:
+            placed = TT.place(out, firsts, bills, {}, doc, codes, subjects, say=said.append)
+        finally:
+            TT.bill_tags = real
+        return placed, out["2001-2002"]["HB9"]["subject"], " ".join(said), out
+    placed, hb9, said, out = case(60, 54, 16)
+    assert placed == {"2001-2002": 1} and hb9 == "Elections", f"90% held out beside a model at 80%: {said}"
+    assert all(r["subject"] == TT.MISC for t in out for b, r in out[t].items() if b.startswith("HB1")), (
+        "a coded bill the model declined was placed")
+    assert "held out 108 of 120 right (90.0%)" in said and "the bar 85.0%" in said, said
+    for args, why in (((60, 54, 19), "beside a model at 95%"), ((60, 30, 16), "at 50% held out"),
+                      ((20, 18, 16), "on 40 placements")):
+        placed, hb9, said, _o = case(*args)
+        assert placed == {} and hb9 == TT.MISC and "placed nothing" in said, f"placed {why}: {said}"
+    # Held out means held out: a tag that only the bill's own term teaches decides nothing.
+    ex = [("2001-2002", ("2001-2002", f"HB{i}"), {"t1": ""}, "Elections") for i in range(30)]
+    firsts = {key: "Elections" for _t, key, _g, _l in ex}
+    r, p, n = TT.held_out(ex, firsts, lambda k, s: s)
+    assert (r, p, n) == (0, 0, 30), f"a bill was decided on its own term's evidence: {(r, p, n)}"
+    ex += [("2003-2004", ("2003-2004", f"HB{i}"), {"t1": ""}, "Elections") for i in range(30)]
+    firsts = {key: "Elections" for _t, key, _g, _l in ex}
+    assert TT.held_out(ex, firsts, lambda k, s: s) == (60, 60, 60), (
+        "with a second term to learn from, the same bills are not decided")
+    root = Path(tempfile.mkdtemp(prefix="gr-topic-tags-"))
+    try:
+        _topic_tags_fixture(root, split=True)
+        r = _topic_tags_child(root, "apply")
+        assert r.returncode == 0, (r.stderr or r.stdout)[-400:]
+        got = json.loads((root / "topics_assigned.json").read_text(encoding="utf-8"))
+        assert got["2001-2002"]["HB900"]["subject"] == TT.MISC, got["2001-2002"]["HB900"]
+        assert "the tags' pass placed nothing" in r.stdout and "held out 0 of 12" in r.stdout, r.stdout[-400:]
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    return "ok", ("the bars as set (85%, a lean of 70% of 10, 100 placements); 90% held out places beside a "
+                  "model at 80% and not at 95%, 50% and 40 placements place nothing, a bill is never decided "
+                  "on its own term; over the fixture, terms that disagree place nothing and say so")
+
+
+@check("build", "topic_tags.py --bill names what decided a bill: each tag it carries with its lean, the "
+                "model's first choice, and the rule's answer beside the bar it clears",
+       needs=("topic_tags",))
+def _topic_tags_explainer(TT):
+    """The brief's explainer: `--bill` prints, for a bill the model left Miscellaneous, each tag it
+    carries by its registry name with the evidence that attached it and its lean among the coded bills
+    the model declined, the model's first choice, what the rule makes of them, and the rule's own
+    held-out precision against the bar -- for HB 900 of the fixture, the tag Mental health at 100% of
+    12, the first choice Public and Mental Health, and the placement --apply makes."""
+    root = Path(tempfile.mkdtemp(prefix="gr-topic-tags-"))
+    try:
+        _topic_tags_fixture(root)
+        r = _topic_tags_child(root, "explain")
+        assert r.returncode == 0, (r.stderr or r.stdout)[-400:]
+        out = r.stdout
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    for want in ("HB900 of 2001-2002", "its first choice Public and Mental Health",
+                 "Mental health (T:mental health): 100% of the 24 coded bills the model declined that carry "
+                 "it are Public and Mental Health -- leans",
+                 "this says  Public and Mental Health", "why        tagged Mental health, the model's first choice",
+                 "held out 24 of 24 right", "--apply places as this says"):
+        assert want in out, f"--bill does not say {want!r}:\n{out[-700:]}"
+    return "ok", "--bill names the tag, its evidence and lean, the first choice, the answer and the bar"
+
+
+@check("build", "the tags' pass keeps each bill's tags in the build's cache by the registry's bytes, the "
+                "bill's own title and text and the code: a warm run works out none, and a moved registry "
+                "or text works its bills out again",
+       needs=("topic_tags", "build_cache"))
+def _topic_tags_cache(TT, BC):
+    """topic_tags.bill_tags (build_cache.py: a cache never changes what is built). Over the fixture
+    registry's tags and made-up bills, cold: tag_rules' own answer for each, read with no topic, and the
+    file written; warm: the same with raw_tags made to fail, so nothing is worked out; the registry's
+    digest moved, or one bill's text: that one worked out again; save=False writes nothing; a cold
+    build (build_cache.COLD) reads none of it."""
+    fx = json.loads(_source("tests/tags_fixture.json"))
+    doc = {"tags": fx["registry"], "digest": "a" * 64}
+    rows = [("2001-2002", "HB1", "relative to mental health services.", ""),
+            ("2001-2002", "HB2", "relative to cannabis.", "ANALYSIS This bill concerns mental health. - - - -"),
+            ("2003-2004", "HB3", "relative to zzzq.", "")]
+    rules = TT.TR.compile_registry(doc["tags"])
+    want = {(t, b): TT.raw_tags(rules, t, b, ti, tx) for t, b, ti, tx in rows}
+    assert want[("2001-2002", "HB1")] and "cannabis" in want[("2001-2002", "HB2")] \
+        and not want[("2003-2004", "HB3")], f"the fixture's tags are not what this check expects: {want}"
+    tmp = Path(tempfile.mkdtemp(prefix="gr-topic-tags-cache-"))
+    real, cold = TT.raw_tags, os.environ.pop(BC.COLD, None)
+    worked = []
+    try:
+        assert TT.bill_tags(rows, doc, tmp / "none", save=False) == want and not (tmp / "none").exists(), (
+            "save=False wrote the cache, or the answer is not the rules'")
+        assert TT.bill_tags(rows, doc, tmp) == want and BC.path_of(TT.CACHE_NAME, tmp).is_file(), (
+            "the cold answer is not the rules' own, or nothing was kept")
+
+        def counted(rules_, term, bid, title, text):
+            worked.append(bid)
+            return real(rules_, term, bid, title, text)
+        TT.raw_tags = counted
+        assert TT.bill_tags(rows, doc, tmp) == want and worked == [], f"a warm run worked out {worked}"
+        assert TT.bill_tags(rows, dict(doc, digest="b" * 64), tmp) == want and worked == ["HB1", "HB2", "HB3"], (
+            f"a moved registry was answered from the cache: worked out {worked}")
+        worked.clear()
+        TT.bill_tags(rows, doc, tmp)
+        moved = [rows[0], rows[1][:3] + ("ANALYSIS This bill concerns cannabis. - - - -",), rows[2]]
+        TT.bill_tags(moved, doc, tmp)
+        assert worked == ["HB1", "HB2", "HB3", "HB2"], f"a bill whose text moved: worked out {worked}"
+        worked.clear()
+        os.environ[BC.COLD] = "1"
+        TT.bill_tags(rows, doc, tmp)
+        assert worked == ["HB1", "HB2", "HB3"], f"a cold build read the cache: worked out {worked}"
+    finally:
+        TT.raw_tags = real
+        if cold is None:
+            os.environ.pop(BC.COLD, None)
+        else:
+            os.environ[BC.COLD] = cold
+        shutil.rmtree(tmp, ignore_errors=True)
+    return "ok", ("cold the rules' own answer, kept; warm none worked out; a moved registry all three, a moved "
+                  "text its one bill; save=False keeps nothing; a cold build reads none")
+
+
+@check("build", "the tags' rule: a declined bill takes the model's first choice only where every tag of its "
+                "that leans, at 70% of 10 bills or more, leans there",
+       needs=("topic_tags",))
+def _topic_tags_rule(TT):
+    """topic_tags.decide on made-up evidence: a tag at 80% of 20 bills and the first choice that topic
+    place it, and with another first choice do not; at 65%, or 100% of 9, the tag does not lean and
+    nothing is placed; two that lean two ways place nothing; a tag that does not lean is passed over
+    beside one that does; no first choice, nothing. And lean() breaks a tie by name, the same every run."""
+    from collections import Counter as C
+    ev = {"a": C({"Elections": 16, "Motor Vehicles": 4}), "b": C({"Elections": 13, "Courts": 7}),
+          "c": C({"Elections": 9}), "d": C({"Motor Vehicles": 18, "Elections": 2}),
+          "e": C({"Courts": 5, "Elections": 5, "Animals": 2})}
+    cases = [(["a"], "Elections", "Elections"), (["a"], "Motor Vehicles", ""), (["b"], "Elections", ""),
+             (["c"], "Elections", ""), (["a", "d"], "Elections", ""), (["a", "e"], "Elections", "Elections"),
+             (["a", "b"], "Elections", "Elections"), (["a"], None, ""), ([], "Elections", ""),
+             (["zzz"], "Elections", "")]
+    for tags, first, want in cases:
+        got, _l = TT.decide({t: "" for t in tags}, first, ev)
+        assert got == want, f"decide({tags}, {first}) is {got!r}, not {want!r}"
+    assert TT.lean(ev, "e") == ("Elections", 5 / 12, 12), TT.lean(ev, "e")
+    assert [x[0] for x in TT.decide({"a": "", "e": ""}, "Elections", ev)[1]] == ["a"], "the leaning tags"
+    return "ok", f"{len(cases)} cases of decide(), and lean()'s tie broken by name"
 
 
 @check("build", "a bill's sitemap date stays put from one night to the next: a meeting to come does "

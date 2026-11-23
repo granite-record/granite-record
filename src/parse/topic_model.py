@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-16.18
+# GRANITE_VERSION: 2026-09-16.19
 """A topic for the 29,449 bills the General Court never gave one -- second model.
 
     python3 src/parse/topic_model.py --apply              # write topics_assigned.json
@@ -124,6 +124,14 @@ MISCELLANEOUS IS STILL THE POINT OF THE FLOOR. Below it the model is guessing,
 and a wrong topic on a bill page is worse than no topic, because a reader
 filtering by Elections and not finding a bill about elections has been misled
 rather than underserved.
+
+AND ONE PASS AFTER IT, 23 November 2026 (topic_tags.py, which build_all's topic
+step runs: this model's --apply, then the pass, through apply's `after`). Below
+the floor the model's first choice is right 42% of the time on the archive's
+coded bills; where every tag the bill carries that leans, among the coded bills
+this model also declined, leans to that first choice, 90% held out -- so those
+bills take it, and only those. topic_tags.py says how it was measured; run here
+alone, --apply writes the model's answers without that pass.
 
 NUMPY. This module needs numpy; topics.py does not. Importing it costs about
 0.11s per process, against a --apply run of several minutes, so the pipeline
@@ -1369,6 +1377,10 @@ def explain(term, bid, space="A"):
     # apply() writes no why for a Miscellaneous bill, and neither does this.
     why = why_for(model, rec, text, topic, other, cfg, regime) if topic != MISC else []
     print(f"  why        {', '.join(why) or '(none: Miscellaneous)'}")
+    if topic == MISC:
+        # The topic step's pass after the model (topic_tags.py) may place it.
+        print(f"  then       python3 src/parse/topic_tags.py --bill {term} {bid} says whether "
+              "its tags and this first choice place it")
     return 0
 
 

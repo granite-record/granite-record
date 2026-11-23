@@ -1033,6 +1033,23 @@ search's matcher (`billmatch.js`, `setTagWords`), so its counts are
 `/bills`'s. `CONCEPTS` is untouched: it maps a word to the bills' wording,
 which a tag does not replace until the measure in the tags report says so.
 
+The tags also place a few bills the topic model left Miscellaneous (the
+owner, 23 November 2026). `build_all`'s topic step is `src/parse/topic_tags.py
+--apply`: the model's answers (`topic_model.apply`, space B), then, through
+its `after` pass, a bill the General Court never coded takes the model's own
+first choice where every tag it carries that leans -- 70% or more of the 10
+or more coded bills the model also declined that carry it filed under one
+topic -- leans there. Each run measures the rule first, every coded bill the
+model declined decided on the other terms' evidence, and places nothing
+unless it is right at least 85% of the time and at least as often as the
+model at its own floor (90% of 613 against 83% on the record of 19 November,
+which moved 41 bills of 2,370). It answers only a Miscellaneous bill, and
+`topic_model.apply` stops a pass that changes anything else. Its tags are
+the rules' own answer with no topic and no cap, kept in
+`.build_cache/topic_tags.json.gz` by the registry's bytes and each bill's
+title and text. A bill request's title tags were measured the same way and
+place none (`request_topics.py`).
+
 ## The bill search, and what it reads
 
 One matcher, in `app.js` between its `BILLMATCH` marks, each region a part

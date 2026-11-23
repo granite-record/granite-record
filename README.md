@@ -279,7 +279,7 @@ want:
 | the frame a record page is built in (title, citation, share card, sitemap) | `src/pages/shell.py` — every page builder in `src/pages/` imports it |
 | what the search does | `src/pages/bills.html` + `src/pages/app.js` (the lines between its `BILLMATCH` marks, which `src/pages/build_pages.py` cuts into `billmatch.js` for the header's `src/pages/find.js`); what each bill is about, `src/pages/build_search_index.py` |
 | the plain-English history under a bill | `src/parse/narrative.py` (sitting terms), `src/parse/narrate_archive.py` (archived) |
-| which subject a bill is filed under | `src/parse/topic_model.py`, and `src/parse/topics.py`, the baseline it imports |
+| which subject a bill is filed under | `src/parse/topic_model.py`, and `src/parse/topics.py`, the baseline it imports; `src/parse/topic_tags.py`, the topic step, which runs the model and then places the bills it left Miscellaneous that their tags and its first choice agree on |
 | committee, member or town pages | `src/pages/build_committees.py`, `src/pages/build_legislator_pages.py`, `src/pages/build_town_pages.py` |
 | the plain lists of every bill, member and town | `src/pages/build_indexes.py` |
 | the civics explainers under `/learn` and the Resources hub, `/resources` | `src/pages/build_civics.py`, which reads `src/pages/civics.py` (the writing and its diagrams) and `src/pages/learn_numbers.py` (The Record in Numbers) |
