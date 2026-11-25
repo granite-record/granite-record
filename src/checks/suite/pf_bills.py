@@ -4,7 +4,7 @@
 preflight's checks of the bill pages, versions, requests and topics (build_site_v2.py).
 
 Moved out of preflight.py as they stood, with the comments above each (the
-refactor's stage 1, step 5); a run takes them in ORDER.json's order. This module
+refactor's stage 1, step 5); a run takes them by area, module by module. This module
 uses pf_core, pf_fixture, pf_harness, pf_runner, pf_shared and itself, and
 another area's module only for a check of it that one of these reads.
 """
@@ -7358,13 +7358,18 @@ def _former_label_is_the_last_terms_seat(B2, PDIST, ST):
     assert set(changed) == {"376341", "374900", "4", "5"} and changed["376341"] == ("Hillsborough 48", "no district"), changed
     assert {k: B2._member_address(m) for k, m in got.items()} == was, "a former member's page moved"
     assert got["376341"]["slug"] == "carlos-e-gonzalez-hills-48" and got["376341"]["county"] == "Hillsborough"
-    # The build applies it, after the seats are dated and the addresses kept, and a row keeps its address.
+    # The build applies it, after the seats are dated and the addresses kept, and a row keeps its address:
+    # main's step for the former members keeps the addresses (former_members) and the next labels them
+    # (former_labels), before the pages are written.
     text = _source(_paths.locate("build_site_v2.py"))
     tree = _parsed(_paths.locate("build_site_v2.py"))
-    main = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "main")
-    calls = [n.func.id for n in ast.walk(main) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)]
-    assert "last_term_labels" in calls and calls.index("keep_moved") < calls.index("last_term_labels") \
-        and calls.index("last_term_labels") < calls.index("build_legislators"), "main does not label former members by their last term"
+    fns = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
+    calls = lambda f: [n.func.id for n in ast.walk(fns[f]) if isinstance(n, ast.Call)
+                       and isinstance(n.func, ast.Name)] if f in fns else []
+    main = calls("main")
+    assert "keep_moved" in calls("former_members") and "last_term_labels" in calls("former_labels") \
+        and "former_labels" in main and main.index("former_members") < main.index("former_labels") \
+        < main.index("build_legislators"), "main does not label former members by their last term"
     text = _source(_paths.locate("members.py"))
     tree = _parsed(_paths.locate("members.py"))
     bl = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "build_legislators")
@@ -7459,15 +7464,36 @@ def _term_seats_of_the_terms_lines(B2, BSP, EN, ST):
     assert day == "Rep. Carlos E. Gonzalez", f"his 2015-2016 days name him {day!r}"
     m.term = "2001-2002"
     assert m.label("carlos-e-gonzalez-hills-48", "H") == "Rep. Carlos E. Gonzalez (R - Hills 48)"
-    # main reads the table once, for the former members' labels and the terms' seats.
+    # main reads the table once, for the former members' labels and the terms' seats, and hands it to the
+    # two steps of its own that use it (former_labels, term_seats_and_voters) as their district_lines: what
+    # every call of main's gives that parameter, in its place or by its name, is main's district_lines.
     tree = _parsed(_paths.locate("build_site_v2.py"))
-    main = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "main")
-    calls = [n for n in ast.walk(main) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
-             and n.func.id == "term_seats"]
+    fns = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
+    named = lambda f, name: [n for n in ast.walk(fns[f]) if isinstance(n, ast.Call)
+                             and isinstance(n.func, ast.Name) and n.func.id == name] if f in fns else []
+
+    def handed(f):
+        """What each of main's calls of its step f gives f's parameter district_lines: the keyword of that
+        name, else the argument in its place (None where the call has none there, or a * at or before
+        it); [] where build_site_v2 has no such step or parameter, or main no call of it."""
+        a = fns[f].args if f in fns else None
+        place = [x.arg for x in a.posonlyargs + a.args] if a else []
+        if "district_lines" not in place:
+            return []
+        i = place.index("district_lines")
+        return [next((k.value for k in c.keywords if k.arg == "district_lines"),
+                     c.args[i] if len(c.args) > i and not any(isinstance(x, ast.Starred) for x in c.args[:i + 1])
+                     else None) for c in named("main", f)]
+    given = {f: handed(f) for f in ("former_labels", "term_seats_and_voters")}
+    assert all(v and all(isinstance(x, ast.Name) and x.id == "district_lines" for x in v) for v in given.values()), (
+        "main does not hand its district table to the steps that read it, as their district_lines: "
+        + "; ".join(f"{f} is given " + (", ".join("nothing" if x is None else ast.unparse(x) for x in v)
+                                        or "nothing (no such step, parameter or call)") for f, v in given.items()))
+    calls = named("term_seats_and_voters", "term_seats")
     assert calls and all(any(k.arg == "lines" and isinstance(k.value, ast.Name) and k.value.id == "district_lines"
-                             for k in c.keywords) for c in calls), "main's term_seats is not given the district table"
-    tl = [n for n in ast.walk(main) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
-          and n.func.id == "last_term_labels"]
+                             for k in c.keywords) for c in calls), (
+        "term_seats_and_voters does not hand term_seats the district table")
+    tl = named("former_labels", "last_term_labels")
     assert tl and all(isinstance(a, ast.Name) and a.id == "district_lines" for a in tl[0].args[3:4]), (
         "the former members' labels and the terms' seats read the district table apart")
     return "ok", ("Gonzalez's Hills 48 and a Senate 30 in 2015-2016, no districts of the 2012 lines, refused and "

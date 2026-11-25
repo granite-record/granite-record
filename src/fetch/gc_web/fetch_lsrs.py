@@ -132,8 +132,8 @@ import html as _html
 import io
 import json
 import os
-import random
 import re
+import hosts
 import refusal
 import time
 import urllib.error
@@ -146,7 +146,9 @@ UA = {"User-Agent": "granite-record/1.0 (civic transparency project; "
 RAW_PAGE = Path("archive/lsr_search.html")
 RAW_CSV = Path("archive/lsrs.csv")
 OUT = Path("lsrs.json")
-PAUSE = 5.0
+# The Host's paces (src/lib/hosts.py): the search page's, and the texts' below.
+GC = hosts.host("gc_web")
+PAUSE = GC.gap("lsr_list")
 
 # THE CSV IS NOT A LINK. It is an ASP.NET postback:
 #
@@ -182,7 +184,7 @@ LSR_NO = re.compile(r"^\s*(\d{4})-(\d{3,4})\s*$")
 # build_lsrs.REQUEST_TEXTS reads the same folder; preflight holds the two equal.
 TEXTS = Path("archive/lsr_text")
 TEXT_STATE = Path("archive/lsr_texts.json")
-TEXT_PAUSE = 15.0
+TEXT_PAUSE = GC.gap("lsr_texts")
 TEXT_BUDGET = 10
 # The General Court's own hosts: a link anywhere else is not taken.
 GC_HOSTS = ("gc.nh.gov", "www.gc.nh.gov", "gencourt.state.nh.us", "www.gencourt.state.nh.us")
@@ -695,7 +697,7 @@ def drain_texts(a, held):
             if a.night or i > 1:
                 # Paced, with jitter; and on the night a pause before the first
                 # too, because the night asked this address a moment before.
-                time.sleep(a.delay * random.uniform(0.75, 1.25))
+                time.sleep(GC.wait("lsr_texts", a.delay))
             # Immediately before the request: a refusal another process met, or
             # a lane gone, while this one waited, stops it here.
             if refusal.MARK.exists():
@@ -705,6 +707,13 @@ def drain_texts(a, held):
             if not held.still():
                 stopped = "the lane"
                 print("\nThe lane holding archive/.lock is gone. Stopping.")
+                break
+            # And the Host's guards: a text the list links on
+            # bill_status/legacy/bs2016/ is not asked on a session day.
+            shut = GC.closed(url)
+            if shut:
+                stopped = "a session day"
+                print(f"\nStopping before {num}. {shut}")
                 break
             s = state.setdefault(num, {})
             if s.get("url") != url:
@@ -815,6 +824,7 @@ def main():
                     help=f"(--texts) seconds between requests, jittered (default {TEXT_PAUSE:g})")
     ap.add_argument("--night", action="store_true",
                     help="(--texts) the night's: a pause before the first request as well")
+    hosts.add_flag(ap)
     a = ap.parse_args()
 
     # --read-texts asks nobody, as --parse does: before the check.
@@ -843,6 +853,7 @@ def main():
     refusal.stand_down("The LSR fetch", "GitHub's nightly takes next session's bill "
                        "requests now, and lsrs.json reaches this machine from R2.")
     refusal.check("The LSR fetch")
+    GC.begin(SEARCH, "The LSR fetch", a.on_a_session_day)
     if a.texts:
         with refusal.hold("the request texts") as held:
             return drain_texts(a, held)
@@ -869,7 +880,7 @@ def main():
     if missing:
         print(f"  WARNING: the form is missing {', '.join(missing)}; "
               "the postback may be refused")
-    time.sleep(PAUSE)
+    time.sleep(GC.wait("lsr_list", PAUSE))
     raw, enc2, ctype, disp = post(SEARCH, {**fields, "__EVENTTARGET": target,
                                            "__EVENTARGUMENT": ""})
     body_text = raw.decode(enc2, "replace")
@@ -885,7 +896,7 @@ def main():
         # page carries the same four fields, so read those instead of asking
         # again in a different way.
         print("  the postback did not return a file; reading the results page")
-        time.sleep(PAUSE)
+        time.sleep(GC.wait("lsr_list", PAUSE))
         raw2, enc3 = get(RESULTS)
         RAW_PAGE.with_name("lsr_results.html").write_bytes(raw2)
         page = raw2.decode(enc3, "replace")
@@ -908,7 +919,7 @@ def main():
     if page is None:
         addr = results_link(html)
         if addr:
-            time.sleep(PAUSE)
+            time.sleep(GC.wait("lsr_list", PAUSE))
             raw3, enc4 = get(addr)
             RAW_PAGE.with_name("lsr_results.html").write_bytes(raw3)
             page = raw3.decode(enc4, "replace")

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.7
+# GRANITE_VERSION: 2026-11-16.11
 """
 preflight's checks of build checks with no module under test, for a person to sort.
 
 Moved out of preflight.py as they stood, with the comments above each (the
-refactor's stage 1, step 5); a run takes them in ORDER.json's order. This module
+refactor's stage 1, step 5); a run takes them by area, module by module. This module
 uses pf_core, pf_fixture, pf_harness, pf_runner, pf_shared and itself, and
 another area's module only for a check of it that one of these reads.
 """
@@ -30,7 +30,7 @@ from pf_shared import (AMENDMENT_PAGE, BASE_HREF, CALENDAR_PAGE, INLINE_BODY, OF
                        _ASKS_GC_FLOOR, _ELECT_DEADLINE, _ELECT_HAND, _ELECT_IN, _ELECT_SOURCE,
                        _ballot_mixed_rows, _bill_index_write, _cors_rules, _cors_said,
                        _elect_absent, _elect_blocks, _elect_built, _elect_card, _elect_fixture,
-                       _elect_part, _elect_run, _elect_strip, _mk, _site_bills,
+                       _elect_part, _elect_run, _elect_strip, _hand_off_pages, _mk, _site_bills,
                        _strip_js_comments, _tap_failures, _turn_day, _turn_files)
 
 
@@ -1037,6 +1037,8 @@ def _feed_needs_a_year():
             (site / "bill" / "2026" / f"{r['id'].lower()}.html").write_text(
                 '<script type="application/json" id="gr-data">'
                 + json.dumps(d) + "</script>", encoding="utf-8")
+        # And handed on, as build_bill_pages hands them to build_feeds.
+        _hand_off_pages(site)
         r = _run([sys.executable, _paths.script("build_feeds.py"),
                             "--site", "site", "--base", "https://x.test"],
                            cwd=root, capture_output=True, text=True, timeout=120)
@@ -1084,6 +1086,7 @@ def _feeds_keyed_and_current():
         (site / "bill" / "2026" / "hb1.html").write_text(
             '<script type="application/json" id="gr-data">' + json.dumps(d) + "</script>",
             encoding="utf-8")
+        _hand_off_pages(site)
         (site / "committee" / "H05.json").write_text(json.dumps({
             "code": "H05", "name": "Education", "chamber": "House", "bills": {},
             "sessions": [{"date": "2026-01-20", "term": "2025-2026",
@@ -1161,6 +1164,7 @@ def _legislator_feed_dates():
             page.write_text('<script type="application/json" id="gr-data">'
                             + json.dumps({"next_step": "", "sponsors": [], "events": []})
                             + "</script>", encoding="utf-8")
+        _hand_off_pages(site)
         (site / "legislators.json").write_text(json.dumps(
             [{"id": "10004", "display": "Rep. Example", "n_votes": 3}]), encoding="utf-8")
         # Out of order on purpose, the way the strings sort: 9/4 above 8/19
@@ -2845,6 +2849,111 @@ def _lane_daily():
         shutil.rmtree(root, ignore_errors=True)
 
 
+@check("build", "the lane holds a step the Host's session-day guard refuses -- never run, never recorded, "
+                "never stopping the lane -- and runs it at the Host's hour, daily steps included")
+def _lane_holds_for_the_host():
+    """watchers/gc_lane.py and hosts.CLOSED (21 November 2026). The Host
+    refuses bill_status/legacy/bs2016/ on a session day, and a fetcher it
+    refuses stops with status 6; the lane read any non-zero status as the
+    address saying no and stopped, a run-once step left undone and a daily
+    one recorded as run. Now such a step is held. Driven for real, sealed, in
+    a temp folder holding a copy of the lane, refusal.py, the Host and the
+    declaration, on stub steps, with the Host's clock set for the lane
+    (GRANITE_HOST_CLOCK_UTC):
+
+      - on a Monday in February at 10 a.m.: a daily step whose script names
+        bs2016 is held, not recorded as today's, and the day's later daily
+        step waits with it; a run-once one is held, the lane goes on to the
+        next, a step passing --on-a-session-day runs, and one that exits 6
+        unasked is held too; the lane ends at the stop as asked, exit 0, the
+        held steps in neither record, the log saying each was held and
+        until 7:00 p.m. EST, Monday 15 February 2027;
+      - at 7:00 p.m. the same day, a new lane runs the held daily steps,
+        records them, and runs the held run-once step;
+      - a daily step that exits 6 unasked, the next Monday morning, is held
+        and not recorded, and the lane goes on to its stop.
+    """
+    lane = _paths.locate("watchers/gc_lane.py")
+    if not lane.exists():
+        return "skip", "watchers/gc_lane.py not here"
+    root = Path(tempfile.mkdtemp(prefix="gr-lanehold-"))
+    seal = _Seal()
+    try:
+        for f, to in (("refusal.py", "refusal.py"), ("_paths.py", "_paths.py"),
+                      ("src/lib/state_settings.py", "src/lib/state_settings.py"),
+                      ("src/lib/state_settings.json", "src/lib/state_settings.json"),
+                      ("src/lib/hosts.py", "src/lib/hosts.py"),
+                      ("src/sources/nh.json", "src/sources/nh.json")):
+            (root / to).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(_paths.ROOT / f, root / to)
+        (root / "watchers").mkdir()
+        (root / "archive").mkdir()
+        # The lane as this tree has it, read through _source so a check of a
+        # changed lane reads the change.
+        (root / "watchers" / "gc_lane.py").write_text(_source(lane), encoding="utf-8")
+        stub = ("import pathlib, sys\n"
+                "name, code = sys.argv[1], int(sys.argv[2])\n"
+                "with open('trace.txt', 'a', encoding='utf-8') as fh:\n"
+                "    fh.write(name + '\\n')\n"
+                "if name.startswith('make-stop'):\n"
+                "    pathlib.Path('watchers/gc_lane.stop').write_text('stop', encoding='utf-8')\n"
+                "sys.exit(code)\n")
+        (root / "plain.py").write_text(stub, encoding="utf-8")
+        (root / "closer.py").write_text(stub, encoding="utf-8")
+        (root / "bs.py").write_text("# asks https://gc.nh.gov/bill_status/legacy/bs2016/Bill_status.aspx\n"
+                                    + stub, encoding="utf-8")
+        queue = root / "watchers" / "gc_lane.queue"
+        common = ["daily 00:00 bs.py daily-bs 0", "daily 00:00 plain.py daily-plain 0",
+                  "bs.py once-bs 0", "closer.py once-closer 6",
+                  "bs.py once-flag 0 --on-a-session-day", "plain.py once-plain 0"]
+
+        def run(lines_, clock):
+            queue.write_text("\n".join(lines_) + "\n", encoding="utf-8")
+            (root / "trace.txt").unlink(missing_ok=True)
+            r = seal.run([sys.executable, str(root / "watchers" / "gc_lane.py")], cwd=root,
+                         capture_output=True, text=True, timeout=120,
+                         env=dict(os.environ, GRANITE_HOST_CLOCK_UTC=clock, GRANITE_CLOCK_UTC="",
+                                  GITHUB_ACTIONS=""))
+            trace = ((root / "trace.txt").read_text(encoding="utf-8").split()
+                     if (root / "trace.txt").exists() else [])
+            read = (lambda p: p.read_text(encoding="utf-8") if p.exists() else "")
+            return (r.returncode, trace, read(root / "logs" / "gc_lane.done"),
+                    read(root / "logs" / "gc_lane.daily"), read(root / "logs" / "gc_lane.log"))
+
+        rc, trace, done, daily, log = run(common + ["plain.py make-stop 0"], "2027-02-15T15:00:00Z")
+        assert rc == 0 and trace == ["once-closer", "once-flag", "once-plain", "make-stop"], (
+            f"on a session day the lane exited {rc} having run {trace}; wanted the held steps skipped, "
+            "the flagged one and the rest run, and a stop at the boundary. Log: " + log[-600:])
+        assert "once-bs" not in done and "once-closer" not in done and "once-flag" in done \
+            and "make-stop" in done, f"the lane's record of done steps is wrong: {done!r}"
+        assert "daily-bs" not in daily and "daily-plain" not in daily, \
+            f"a held daily step, or one waiting with it, was recorded as today's: {daily!r}"
+        until = "held until 7:00 p.m. EST, Monday 15 February 2027"
+        for line in ("daily 00:00 bs.py daily-bs 0", "bs.py once-bs 0", "closer.py once-closer 6"):
+            said = [ln for ln in log.splitlines() if line in ln and "held" in ln]
+            assert len(said) == 1 and until in said[0], \
+                f"the log does not say once that {line} was held and until when: {said}"
+        rc, trace, done, daily, log = run(common + ["plain.py make-stop-2 0"], "2027-02-16T00:00:00Z")
+        assert rc == 0 and trace[:3] == ["daily-bs", "daily-plain", "once-bs"] and \
+            trace[-1] == "make-stop-2", f"at 7:00 p.m. the lane ran {trace} (exit {rc})"
+        assert "daily-bs" in daily and "daily-plain" in daily and "once-bs" in done, \
+            "the held steps were not run and recorded at the Host's hour"
+        # A daily step that exits 6 unasked, the next Monday morning: held, not recorded.
+        rc, trace, done, daily, log = run(["daily 00:00 closer.py daily-closer 6", "plain.py make-stop-3 0"],
+                                          "2027-02-22T15:00:00Z")
+        said = [ln for ln in log.splitlines() if "daily-closer" in ln and "held" in ln]
+        assert rc == 0 and trace == ["daily-closer", "make-stop-3"] and "daily-closer" not in daily and \
+            len(said) == 1 and "held until 7:00 p.m. EST, Monday 22 February 2027" in said[0], \
+            f"a daily step that exited 6 was not held: exit {rc}, {trace}, {daily!r}, {said}"
+        return "ok", ("on a session day a bs2016 step held, daily or run-once, and one that exited 6 "
+                      "held too, none recorded, the day's later daily step waiting with it, a flagged "
+                      "step run and the lane going on to its stop; each held step said once with its "
+                      "hour, 7:00 p.m. EST; at that hour all of them run and are recorded -- sealed")
+    finally:
+        seal.close()
+        shutil.rmtree(root, ignore_errors=True)
+
+
 @check("build", "the what-is-running one-liner pastes into cmd and names every kind of worker")
 def _running_oneliner():
     """watchers/README.md's process list is what CLAUDE.md and HANDOFF.md send a
@@ -4005,6 +4114,61 @@ def _sitting_sponsors_take_the_roster_seat():
                   "Terry keep their seats, and Rep. Rochefort, a senator now, keeps Grafton 1 and "
                   "its number on the bill that names him a representative (and the made-up Rep. "
                   "Adams Belknap 3, not his Senate 7)")
+
+
+@check("build", "build_data runs to its end with no corrections/member_corrections.json, as a "
+       "fork of the code has none, built on real rows")
+def _build_data_without_member_corrections():
+    """The test of whether a correction still reaches a ballot read
+    `_corrected_ids`, a name build_data bound only where the file was read,
+    so a working folder without corrections/member_corrections.json -- a fork
+    of the open-source code -- stopped there with a NameError (21 November
+    2026). build_data.py on the fixture of
+    _sitting_sponsors_take_the_roster_seat with no corrections/ folder at all:
+    it finishes, writes the term's sponsors, and says nothing of corrections."""
+    tmp = Path(tempfile.mkdtemp(prefix="gr-no-corrections-"))
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1",
+               HTTP_PROXY="http://127.0.0.1:9", HTTPS_PROXY="http://127.0.0.1:9")
+    fx, base = _SITTING_SEATS, _SPONSORS_WHO_LEFT
+    try:
+        files = _turn_files([], [r for r in base["Docket.txt"] if "|HB1449|" in r] + fx["Docket.txt"],
+                            [r for r in base["LSRs.txt"] if "|HB1449|" in r], fx["LsrsOnly.txt"],
+                            fx["LsrSponsors.txt"], [], [])
+        files["legislators.txt"] = _turn_day([f"{r}||||NH||rep{r.split('|')[0]}@example.gov"
+                                              for r in fx["legislators.txt"]])
+        for name in ("Counties.txt", "Committees.txt", "SubjectCodes.txt"):
+            files[name] = _turn_day(base[name])
+        for n, b in files.items():
+            (tmp / n).write_bytes(b)
+        db = tmp / "db"
+        db.mkdir()
+        cols = ["PersonID", "LastName", "FirstName", "Employeeno", "MiddleName", "LegislativeBody",
+                "Active", "seatno", "countycode", "District", "party", "Expr1", "Address",
+                "address2", "city", "Zipcode", "Expr2", "EMailAddress", "GenderCode",
+                "SecretaryID", "database"]
+        (db / "_columns.json").write_text(json.dumps({"Legislators": cols}), encoding="utf-8")
+        (db / "Legislators.psv").write_text(
+            "".join(r + "|" * (len(cols) - 11) + "\r\n" for r in fx["Legislators.psv"]),
+            encoding="utf-8")
+        for name in ("former_members.json", "past_members.json", "bill_status.json"):
+            (tmp / name).write_text(json.dumps(fx[name]), encoding="utf-8")
+        (tmp / "verification_manifest.csv").write_text("bill,sched_date\n", encoding="utf-8")
+        assert not (tmp / "corrections").exists()
+        r = _run([sys.executable, _paths.script("build_data.py"), "--dir", ".", "--out", "data"],
+                 cwd=tmp, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                 env=env, timeout=300)
+        out = (r.stdout or "") + (r.stderr or "")
+        assert r.returncode == 0, f"build_data with no member_corrections.json: {out[-600:]}"
+        sp = json.loads((tmp / "data" / "sponsors.json").read_text(encoding="utf-8"))
+        n = len(sp.get("2025-2026") or {})
+        assert n, "build_data with no member_corrections.json wrote no sponsors for 2025-2026"
+        assert "member_corrections.json" not in out, (
+            "build_data with no member_corrections.json speaks of it: "
+            + next(ln for ln in out.splitlines() if "member_corrections.json" in ln))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return "ok", (f"with no corrections/ folder build_data ran to its end and wrote the sponsors "
+                  f"of {n} bill(s) of 2025-2026, saying nothing of member_corrections.json")
 
 
 @check("build", "a chapter is read in every form the clerks wrote it, and a clash is withheld")

@@ -122,6 +122,13 @@ GitHub's turn is stood down for good -- the script refuses on this machine
 because GitHub runs that job now -- so it is recorded as run, the log says the
 line should come out of `gc_lane.queue`, and the lane goes on. A step GitHub's
 window stopped part way is recorded as neither, whatever it exited (above).
+A step the Host holds is neither run nor recorded and never stops the lane
+(21 November 2026): one whose script asks `bill_status/legacy/bs2016/`
+without `--on-a-session-day` on a session day (`src/lib/hosts.py`), or one
+that exits 6 (`hosts.CLOSED`). A run-once step stays queued while the lane
+goes on with the next one not held; a daily step, and the day's daily steps
+after it, wait for the Host's hour (7 p.m., or the weekend). The log says once
+that each was held, and until when.
 
 ```
 python3 watchers/gc_lane.py            # from the repository root

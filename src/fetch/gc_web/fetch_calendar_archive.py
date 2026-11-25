@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-08.15
+# GRANITE_VERSION: 2026-09-08.17
 """
 Thirty years of calendars and journals, a night at a time.
 
@@ -161,8 +161,8 @@ import csv
 import html
 import json
 import os
-import random
 import re
+import hosts
 import refusal
 import time
 import urllib.error
@@ -199,7 +199,9 @@ LISTED_NAME = "documents_listed.json"
 # of a list may be missing from tonight's before tonight's is taken for a
 # page half served -- the General Court does not unpublish a calendar -- with
 # the fewest that counts as missing at all.
-LISTING_PAUSE = 5.0
+# The Host's paces (src/lib/hosts.py): the listing's here, the documents' as --delay.
+GC = hosts.host("gc_web")
+LISTING_PAUSE = GC.gap("documents_list")
 LISTING_MOST = 8
 LISTING_BUDGET = 300
 LIST_GONE_MOST = 0.10
@@ -624,7 +626,7 @@ def listing(held, day=None, on_file=None):
         # join at which a chained run once asked twelve seconds after a
         # refusal. This cannot know what asked before it, so it always
         # waits. Jittered, so a run does not arrive on a metronome.
-        time.sleep(LISTING_PAUSE * random.uniform(0.9, 1.1))
+        time.sleep(GC.wait("documents_list", LISTING_PAUSE))
         # Immediately before the request, not before the pause that preceded
         # it: a refusal another process met while this one waited, or a lock
         # lost, stops it here.
@@ -952,10 +954,10 @@ def main():
     ap.add_argument("--to", dest="last", type=int, default=9999)
     ap.add_argument("--budget", type=int, default=150,
                     help="requests this run, then stop (default 150)")
-    ap.add_argument("--delay", type=float, default=15.0,
-                    help="seconds between requests (default 15). Jittered by "
-                         "a quarter either way, so a run does not arrive on a "
-                         "metronome.")
+    ap.add_argument("--delay", type=float, default=GC.gap("documents"),
+                    help=f"seconds between requests (default {GC.gap('documents'):g}, the Host's "
+                         "pace for the documents). Jittered as its table says, a quarter "
+                         "either way, so a run does not arrive on a metronome.")
     ap.add_argument("--night", action="store_true",
                     help="the nightly's drain (nightly.take_document_files): one "
                          "pause before the first request as well, because the night "
@@ -1007,6 +1009,7 @@ def main():
             "with python3 src/ops/cloud.py pull. The drain still runs here, and keeps "
             f"what it fetches in {fetched_file()}.")
         refusal.check("The calendar and journal listing")
+        GC.begin(SOURCES[("H", "calendar")][0], "The calendar and journal listing")
     if a.listing:
         return take_listing(a, rows)
 
@@ -1047,6 +1050,7 @@ def main():
     # lock when it finished. refusal.py names this script as the one that
     # deleted locks.
     refusal.check("The calendar drain")
+    GC.begin(SOURCES[("H", "calendar")][0], "The calendar drain")
     with refusal.hold("the calendar drain") as held:
         return drain(rows, chambers, kinds, years, a, held)
 
@@ -1092,7 +1096,7 @@ def drain(rows, chambers, kinds, years, a, held):
                 continue
             if a.night and i == 1:
                 # The night asked this address for its lists a moment before.
-                time.sleep(a.delay * random.uniform(0.75, 1.25))
+                time.sleep(GC.wait("documents", a.delay))
             # Immediately before the request, not before the sleep that
             # preceded it: a refusal another process met while this one
             # waited, or a lane killed while it waited, stops it here.
@@ -1141,7 +1145,7 @@ def drain(rows, chambers, kinds, years, a, held):
                     # not worth asking again: the index is where the name
                     # came from, so a 404 is the index being out of date.
                     r["state"] = "gone"
-                    time.sleep(a.delay * random.uniform(0.75, 1.25))
+                    time.sleep(GC.wait("documents", a.delay))
                     continue
                 if int(r["attempts"]) >= 3:
                     r["state"] = "failed"
@@ -1185,7 +1189,7 @@ def drain(rows, chambers, kinds, years, a, held):
                 print(f"  {i}/{min(len(todo), a.budget)}  {got} fetched, "
                       f"{rate * 60:.0f}/min", flush=True)
             # Jittered, so a run does not arrive on a metronome.
-            time.sleep(a.delay * random.uniform(0.75, 1.25))
+            time.sleep(GC.wait("documents", a.delay))
     finally:
         # The queue is saved however the run ends. The lock is NOT touched
         # here: refusal.hold() releases it, and only if it is this run's own.

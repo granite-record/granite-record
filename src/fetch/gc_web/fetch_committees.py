@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.10
+# GRANITE_VERSION: 2026-09-04.12
 """
 Every standing committee, from the two pages that list them.
 
@@ -50,6 +50,7 @@ import argparse
 import html as _html
 import json
 import re
+import hosts
 import refusal
 import time
 import urllib.parse
@@ -59,6 +60,9 @@ UA = {"User-Agent": "granite-record/1.0 (civic transparency project; "
                     "contact@graniterecord.org)"}
 PAGES = [("S", "https://gc.nh.gov/senate/committees/senate_committees.aspx"),
          ("H", "https://gc.nh.gov/house/committees/standingcommittees.aspx")]
+
+# The General Court's web server: its paces and guards (src/lib/hosts.py, the declaration's).
+GC = hosts.host("gc_web")
 
 WS = re.compile(r"\s+")
 # Both address shapes, and the name that goes with them.
@@ -208,12 +212,14 @@ def main():
                     help="also save each page, so a parser that "
                          "matched nothing can be fixed against "
                          "the real thing")
-    ap.add_argument("--delay", type=float, default=2.0)
+    ap.add_argument("--delay", type=float, default=GC.gap("committees"),
+                    help=f"seconds after each list (default {GC.gap('committees'):g}, the Host's pace)")
     a = ap.parse_args()
     # GitHub's weekly job owns committees.json once the laptop has stood down.
     refusal.stand_down("The committee pages fetch", "GitHub's weekly job takes "
                        "committees.json on Sunday nights now.")
     refusal.check("The committee membership fetch")
+    GC.begin(PAGES[1][1], "The committee membership fetch")
 
     found = {}
     dropped = 0
@@ -263,7 +269,7 @@ def main():
             print(f"    {r['name']:<44} {len(r['members']):>2} members"
                   + (f"   chair {chair}" if chair else "   (no chair found)"))
         found[chamber] = recs
-        time.sleep(a.delay)
+        time.sleep(GC.wait("committees", a.delay))
 
     total = sum(len(v) for v in found.values())
     nochair = [r["name"] for v in found.values() for r in v

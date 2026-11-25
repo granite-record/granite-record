@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.10
+# GRANITE_VERSION: 2026-09-04.11
 """
 Put names to the members who voted but are missing from legislators.txt.
 
@@ -33,9 +33,13 @@ import re
 import time
 import urllib.parse
 import urllib.request
+import hosts
 import refusal
 from collections import defaultdict
 from html.parser import HTMLParser
+
+# The General Court's web server: its guards (src/lib/hosts.py, the declaration's).
+GC = hosts.host("gc_web")
 
 BASE = "https://gc.nh.gov/bill_status/legacy/bs2016/Roll_calls/"
 UA = {"User-Agent": "granite-record/1.0 (civic transparency project; "
@@ -95,8 +99,10 @@ def main():
     ap.add_argument("--max-requests", type=int, default=120,
                     help="stop after this many, so a wrong assumption cannot "
                          "turn into an unbounded crawl")
+    hosts.add_flag(ap)
     a = ap.parse_args()
     refusal.check("The roll-call page lookup")
+    GC.begin(BASE, "The roll-call page lookup", a.on_a_session_day)
 
     d = Path(a.dir)
 
@@ -235,6 +241,7 @@ def main():
         after a person clears it starts where this one stopped.
         """
         nonlocal drops
+        GC.before(url)
         try:
             req = urllib.request.Request(url, headers=UA)
             with urllib.request.urlopen(req, timeout=45) as r:

@@ -10,7 +10,7 @@ code its Pages Functions share (workers/bench/), the Functions
 the two laptop tools (src/checks/bench_pack.py, src/checks/bench_pull.py).
 
 A module of its own, because the bench is one feature written across four
-folders. Its checks are not in ORDER.json, and run after those it lists.
+folders.
 This module uses pf_core, pf_shared (_tap_failures, node's TAP read as the
 follow tests' check reads it) and itself, and no other area's module.
 """

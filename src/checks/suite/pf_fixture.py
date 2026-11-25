@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.3
+# GRANITE_VERSION: 2026-11-16.4
 """
 The fixture project and site that preflight's checks build and read, and what a
 run makes once.
@@ -914,15 +914,22 @@ def _built_site_prepare(here, root, brand=True):
     return base, steps
 
 
-def _built_site_run(root, steps, env=None, run=None):
+def _built_site_run(root, steps, env=None, run=None, where=None):
     """_built_site's second half: the builders over the fixture, in order.
-    Returns how many ran. `run` is the function that starts them (_run)."""
+    Returns how many ran. `run` is the function that starts them (_run);
+    `where`, {script: the file to run}, the builders already found, for a
+    caller that must not look them up as they run (_start_early_builds); a
+    script it does not hold is not here."""
     run = run or _run
     ran = 0
     for script, args, produces in steps:
-        if not _paths.locate(script).exists():
+        if where is not None:
+            path = where.get(script)
+        else:
+            path = _paths.script(script) if _paths.locate(script).exists() else None
+        if path is None:
             continue
-        r = run([sys.executable, _paths.script(script), *args],
+        r = run([sys.executable, path, *args],
                 cwd=root, capture_output=True, text=True, timeout=180, env=env)
         if r.returncode != 0:
             tail = (r.stderr or r.stdout).strip().splitlines()
@@ -1044,12 +1051,56 @@ def _fixture_site_whole(root):
 # with the environment as main() began it, and by the real child.run: a check
 # that sets a variable or stands a stub in for run() for a moment, as several
 # do, cannot reach a build that is going on beside it.
+# NOR A STAND-IN ON A SHARED MODULE (21 November 2026, the refactor's stage 1,
+# step 7). The second shuffled full run (--shuffle 2) failed 116 checks with
+# "build_search_index.py: ... can't open file": the threads looked each
+# builder up through _paths.script as they started it, and the check run
+# second, _bug_hunt_nightly_timeout_and_lock, stands `lambda name: name` in
+# for nightly's _paths.script -- the one _paths module -- for two seconds, so
+# the shared site's builder was started by its bare name in the fixture's
+# folder. In the ordered run that check came long after the builds were done.
+# So the builders are found before the threads start (`where`), and the
+# threads start them through _run_as_now: subprocess.Popen and the
+# environment as they were when main() started the builds, so that a check
+# that stands a stub in for subprocess.run or Popen, or sets a variable child
+# would lay the builders' environment over, cannot reach them either.
 _EARLY = {}
 # The early builds' threads are named for it, and the run's map (pf_runner, "the
 # map") gives what they read and ran to _EARLY_MAP, which every check that takes
 # an early build takes.
 _EARLY_THREADS = "fixture"
 _EARLY_MAP = "the early builds"
+
+
+def _run_as_now():
+    """child.run as it would start a child now, held: subprocess.Popen and the
+    environment child lays a child's over, taken at this moment, so that a
+    stand-in a check later puts on subprocess (run, Popen) or a variable it
+    sets reaches no child this starts (above, NOR A STAND-IN ON A SHARED
+    MODULE). Takes child.run's arguments, of which the early builds use
+    cwd, capture_output, text, timeout and env."""
+    import subprocess
+    popen, done, pipe, late = (subprocess.Popen, subprocess.CompletedProcess, subprocess.PIPE,
+                               subprocess.TimeoutExpired)
+    base = dict(os.environ, PYTHONUTF8="1")
+
+    def run(cmd, timeout=None, capture_output=False, env=None, **kw):
+        kw.pop("text", None)
+        kw.pop("universal_newlines", None)
+        kw.setdefault("encoding", "utf-8")
+        kw.setdefault("errors", "replace")
+        kw["env"] = {**base, **(env or {})}
+        if capture_output:
+            kw["stdout"] = kw["stderr"] = pipe
+        with popen(cmd, **kw) as p:
+            try:
+                out, err = p.communicate(timeout=timeout)
+            except late:
+                p.kill()
+                p.communicate()
+                raise
+        return done(p.args, p.returncode, out, err)
+    return run
 
 
 def _start_early_builds(only=None):
@@ -1065,7 +1116,7 @@ def _start_early_builds(only=None):
     here = Path(".").resolve()
     if build_date is None or [x for x in CHAIN_NEEDS if not _paths.locate(x).exists()]:
         return
-    real_run = child.run
+    real_run = _run_as_now()
     env = dict(os.environ)
     day = date.today() - timedelta(days=2)
     stated = {build_date.ENV: day.isoformat()}
@@ -1077,10 +1128,11 @@ def _start_early_builds(only=None):
         root = _shared_root(f"gr-early-{what}-")
         try:
             base, steps = _built_site_prepare(here, root, brand)
+            where = {s: _paths.script(s) for s, _a, _p in steps if _paths.locate(s).exists()}
         except Exception:                                       # noqa: BLE001
             continue        # the check that asks builds its own, and says why
         _EARLY[what] = (root, base, made_with, date.today(),
-                        pool.submit(_built_site_run, root, steps, made_with, real_run))
+                        pool.submit(_built_site_run, root, steps, made_with, real_run, where))
     pool.shutdown(wait=False)
 
 

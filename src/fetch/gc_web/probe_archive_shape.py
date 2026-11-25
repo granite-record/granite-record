@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-07.8
+# GRANITE_VERSION: 2026-09-07.9
 """
 How the General Court's record changes shape as you go back through it.
 
@@ -48,7 +48,11 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import hosts
 import refusal
+
+# The General Court's web server: its guards (src/lib/hosts.py, the declaration's).
+GC = hosts.host("gc_web")
 
 BASE = "https://gc.nh.gov/bill_status/legacy/bs2016/Bill_status.aspx"
 UA = {"User-Agent": "granite-record/1.0 (civic transparency project; "
@@ -83,6 +87,7 @@ def read(html_text):
 
 
 def get(url, timeout):
+    GC.before(url)
     req = urllib.request.Request(url, headers=UA)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -175,6 +180,7 @@ def main():
     ap.add_argument("--report", action="store_true",
                     help="read what is already on disk and say nothing to the "
                          "server")
+    hosts.add_flag(ap)
     a = ap.parse_args()
 
     # --report asks nobody, so neither a refusal nor GitHub's night stops it:
@@ -182,6 +188,7 @@ def main():
     if a.report:
         return report()
     refusal.check("The archive shape probe")
+    GC.begin(BASE, "The archive shape probe", a.on_a_session_day)
 
     ids = json.loads(Path(a.ids).read_text(encoding="utf-8"))
     years = ([y.strip() for y in a.years.split(",")] if a.years

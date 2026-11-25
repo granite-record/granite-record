@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-08.19
+# GRANITE_VERSION: 2026-09-08.20
 """
 Who is hearing what, when, and in which room -- out of the calendars on disk.
 
@@ -662,9 +662,8 @@ def parsed(text, chamber):
     """parse(text, chamber), from the build's cache where this code parsed
     this text before. Rows are fresh dicts each time: load() adds to them."""
     global _KEPT, _PARSED
-    import build_cache as BC
     if _KEPT is None:
-        _KEPT = dict(BC.load(KEPT, _signature()))
+        _KEPT = _kept_now()
     key = _key(text, chamber)
     got = _KEPT.get(key)
     if isinstance(got, list) and len(got) == 3:
@@ -712,6 +711,32 @@ def _lock(path, wait=60.0, stale=600.0):
             return False
 
 
+def _lock_path():
+    import build_cache as BC
+    path = BC.path_of(KEPT)
+    return path.with_name(path.name + ".lock")
+
+
+def _kept_now():
+    """What is kept, read under the lock keep() saves under. ON WINDOWS A
+    FILE ONE PROCESS HAS OPEN CANNOT BE REPLACED BY ANOTHER (21 November
+    2026): a run's first read, made beside another run's save, made that
+    save fail, and the other run's answers were lost, as they were to a
+    scanner that opened the file just written. A lock it cannot have within
+    a minute reads without it, as before."""
+    import build_cache as BC
+    lock = _lock_path()
+    had = lock.parent.is_dir() and _lock(lock)
+    try:
+        return dict(BC.load(KEPT, _signature()))
+    finally:
+        if had:
+            try:
+                lock.unlink()
+            except OSError:
+                pass
+
+
 def keep():
     """Save what this run parsed, with what is kept, less any answer for a
     text no calendar on disk now holds. True if it wrote.
@@ -721,18 +746,20 @@ def keep():
     held left only the last one's answers -- 303 of 631 in the reviewer's run.
     Each now reads what is there under the lock, adds its own and saves, in
     the keys' order, so the file is the same whichever finished last. A lock
-    it cannot have within a minute saves nothing: the next run parses again."""
+    it cannot have within a minute saves nothing: the next run parses again.
+    A save refused while something outside the lock holds the file open (a
+    scanner, on Windows) is tried again for up to five seconds."""
     global _PARSED
     if not _PARSED or _KEPT is None:
         return False
+    import time
     import build_cache as BC
     now = set()
     for ch, conf in CHAMBERS.items():
         root = Path(conf["dir"])
         for f in (sorted(root.rglob(conf["glob"])) if root.exists() else []):
             now.add(_key(f.read_text(encoding="utf-8", errors="replace"), ch))
-    path = BC.path_of(KEPT)
-    lock = path.with_name(path.name + ".lock")
+    lock = _lock_path()
     try:
         lock.parent.mkdir(parents=True, exist_ok=True)
     except OSError:
@@ -741,7 +768,10 @@ def keep():
         return False
     try:
         merged = {**BC.load(KEPT, _signature()), **_KEPT}
-        wrote = BC.save(KEPT, _signature(), {k: merged[k] for k in sorted(merged) if k in now})
+        entries = {k: merged[k] for k in sorted(merged) if k in now}
+        end = time.monotonic() + 5.0
+        while not (wrote := BC.save(KEPT, _signature(), entries)) and time.monotonic() < end:
+            time.sleep(0.1)
     finally:
         try:
             lock.unlink()

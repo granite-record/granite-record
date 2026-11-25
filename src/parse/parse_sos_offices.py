@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-17.6
+# GRANITE_VERSION: 2026-11-17.7
 """
 The Secretary of State's count of a general election's races for Governor,
 United States Senator, Representative in Congress, Executive Councilor and
 the county offices, read into collected/election_offices_<year>.json, for
 2016 to 2026 (the elections plan's stages 4 and 5). One page step reads
-these files: a town page's Elections tab (src/pages/town_elections.py, the
+these files, and one person's run: src/parse/build_office_holders.py takes the
+Governor's, the Council's and the delegation's winners from them into
+generated/office_holders.json (the model's step 7), which nothing reads yet.
+The page step is a town page's Elections tab (src/pages/town_elections.py, the
 owner's request of 19 November 2026).
 
     python3 src/parse/parse_sos_offices.py --year 2026        # write one year

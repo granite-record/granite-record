@@ -19,27 +19,30 @@ what is run, and holds every check; these are what it imports:
   its record and its slowest line; the map of what each check read and ran,
   which a run of every check of a kind writes to
   `logs/check-map-<kind>.json.gz` (`_MapRecorder`; `--no-map` leaves it
-  out, and `src/checks/map_replay.py` reads it); and the lists of the checks
-  the night runs after its build (`BUILT_CODE`, `NOT_ON_THE_NIGHT`,
-  `RECORD_CHECKS`, `REMINDERS`).
+  out, and `src/checks/map_replay.py` reads it); `--shuffle SEED`, which
+  runs the checks in an order the seed shuffles (`_in_order`); and the
+  lists of the checks the night runs after its build (`BUILT_CODE`,
+  `NOT_ON_THE_NIGHT`, `RECORD_CHECKS`, `REMINDERS`).
 
 Each uses only those above it in this list, and none imports `preflight`.
 The checks are here too, by the module each tests (`pf_<area>.py`, the
 rule of reports/refactor/stage0-checks.md, section 7), with `pf_shared.py`
-holding what two areas share; `ORDER.json` keeps the order a run takes
-them in, which was the one file's. `pf_entities.py` holds the checks of the
-model of people, offices, terms, districts and elections
+holding what two areas share. A run takes the checks by area: module by
+module as each registers its checks (when `preflight.py`, or an area that
+reads it, first imports it), and in each as it defines them, those marked
+`last` after all the rest (`_in_order`; `ORDER.json`,
+which kept the one file's order while the checks moved, went once two
+shuffled runs answered as the ordered one did). `pf_entities.py` holds the
+checks of the model of people, offices, terms, districts and elections
 (`src/lib/entities.py`), which reads several areas' files and is no one
-area's; its checks are not in `ORDER.json`, and run after those it lists.
+area's.
 `pf_bench.py` holds the checks of the bench -- the ledger of a person's
 judgments and its readers, and the shared bench's database, Functions, page
 and laptop tools (approved 17 November 2026) -- one feature across four
-folders; its checks are not in `ORDER.json` either, and run after those it
-lists.
+folders.
 They were cut out of `preflight.py` as they stood, with the comments above
-each (the refactor's stage 1, step 4, 16 November 2026); the next step moves
-the checks here, by area, as `pf_<area>.py`, keeping the order a run takes
-them in.
+each (the refactor's stage 1, step 4, 16 November 2026); step 5 moved the
+checks here, by area, as `pf_<area>.py`.
 
 A name is unique across the code folders, so a module here is `pf_<what>`:
 `_in_suite` takes `preflight.py` and a `pf_*.py` of this folder for the

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-08.11
+# GRANITE_VERSION: 2026-09-08.12
 """
 What each committee is meeting about next, and which bills at what time.
 
@@ -73,11 +73,15 @@ import _paths  # noqa: E402,F401
 import argparse
 import json
 import re
+import hosts
 import refusal
 import time
 import urllib.error
 import urllib.request
 from html.parser import HTMLParser
+
+# The General Court's web server: its guards (src/lib/hosts.py, the declaration's).
+GC = hosts.host("gc_web")
 
 UA = {"User-Agent": "granite-record/1.0 (civic transparency project; "
                     "contact@graniterecord.org)"}
@@ -224,6 +228,7 @@ def main():
     ap.add_argument("--out", default="schedule.json")
     a = ap.parse_args()
     refusal.check("The schedule fetch")
+    GC.begin(BASE, "The schedule fetch")
 
     CACHE.mkdir(exist_ok=True)
     listing = CACHE / "_events.json"

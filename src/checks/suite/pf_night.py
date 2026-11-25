@@ -4,7 +4,7 @@
 preflight's checks of the night, the week and what runs them (nightly.py, build_all.py, handoff, the gate).
 
 Moved out of preflight.py as they stood, with the comments above each (the
-refactor's stage 1, step 5); a run takes them in ORDER.json's order. This module
+refactor's stage 1, step 5); a run takes them by area, module by module. This module
 uses pf_core, pf_fixture, pf_harness, pf_runner, pf_shared and itself, and
 another area's module only for a check of it that one of these reads.
 """
@@ -22,7 +22,7 @@ from pathlib import Path
 
 import _paths
 
-from pf_core import (CHECKS, _SWITCHED, _Seal, _in_order, _in_suite, _parsed, _run, _sealed_run,
+from pf_core import (CHECKS, _SWITCHED, _THIS_RUN, _Seal, _in_order, _manifest, _in_suite, _parsed, _run, _sealed_run,
                      _source, check, imp)
 from pf_fixture import (CHAIN_NEEDS, _built_stated, _fixture_site_shared, _fixture_site_whole)
 from pf_harness import (_app_js, _components_js, _node_file)
@@ -4456,6 +4456,450 @@ def _night_sources(NI):
                   "the kit's day, the record's own dates or last night's; the term's data against the "
                   "docket and the meetings, the list and the recordings each warn a day past the "
                   "measured limit and not at it, never on a night that did not fetch or holding one")
+
+
+def _sources_night(NI):
+    """A night's folder for the lines of its sources, laid out in the working
+    folder (a fresh temporary one, which the caller made and goes into): the
+    kit-down record of the night's files and the files, the docket changed
+    tonight and the rest as kit-down brought them, the study committees'
+    meetings with their entry times, the recordings' index, the livestream
+    state; and the verdict a fetching night leaves (`_night_sources`' own)."""
+    import hashlib
+    from datetime import datetime as dt_
+    kit = {}
+
+    def put(rel, body, day, *, changed=False):
+        p = Path(rel)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(body, encoding="utf-8")
+        data = (body + "an earlier copy") if changed else body
+        kit[rel] = [len(data.encode()), hashlib.sha256(data.encode()).hexdigest(),
+                    int(dt_.fromisoformat(day + "T12:00:00").timestamp() * 1e9)]
+    put("Docket.txt", "2026|0001|11/13/2026 10:00:00 AM|HB1|H|x|11/13/2026 10:00:00 AM\n",
+        "2026-11-10", changed=True)
+    put("LSRs.txt", "x\n", "2026-11-12")
+    for f in ("db/Legislation.psv", "db/LegislationText.psv", "db/CandH_Reports.psv",
+              "bill_status.json", "senate_reports.json", "testimony_db.json"):
+        put(f, "{}", "2026-10-01")
+    put("lsrs.json", "[]", "2026-11-14")
+    put("db/NH_RSA.psv", "x", "2026-07-01")
+    put("calendars/2026/HC041.txt", "x", "2026-11-07")
+    put("bill_text.json", "{}", "2026-09-22")
+    Path("archive/cloud").mkdir(parents=True, exist_ok=True)
+    Path(NI.KIT_DOWN).write_text(json.dumps({"files": kit}), encoding="utf-8")
+    Path(NI.STUDY_TABLE).write_text(
+        "|1|55|11/06/1991 11:00:00|RM101,LOB   (Org meeting)||\n"
+        "|3|1695|11/05/2026 09:00:00|LOB Room 101||11/05/2026 09:34:45\n", encoding="utf-8")
+    Path("collected/videos").mkdir(parents=True, exist_ok=True)
+    Path("collected/videos/videos_house_x.csv").write_text(
+        "video_id,title,published_at\na,b,2026-08-01T03:12:08Z\n", encoding="utf-8")
+    Path("videos_house_livestreams.csv").write_text(
+        "video_id,title,published_at\nc,d,2026-10-31T03:12:08Z\n", encoding="utf-8")
+    Path(NI.LIVE_STATE).write_text(json.dumps({"inbox_arrived": {"at": "2026-11-15T19:00:00Z"}}),
+                                   encoding="utf-8")
+    return {"tried": ["the export, try 1: installed"], "fetch": "installed", "files_from": "export",
+            "study_meetings": {"StatStudMeetings": "installed, 11,542 rows (was 11,542)",
+                               "StatStudDetails": "installed, 1,543 rows (was 1,543)"},
+            "term_data": {"Legislation": "installed, 2,234 rows (was 2,234)",
+                          "LegislationText": "installed, 6,825 rows (was 6,825)",
+                          "CandH_Reports": "not taken: the fetch did not complete (exit 1)",
+                          "senate_reports.json": "installed, 1,254 (was 1,254)",
+                          "testimony_db.json": "installed, 2,982 (was 2,982)",
+                          "bill_status.json": "installed, 4,230 (was 4,230)"},
+            "lsrs": "installed, 483 requests (was 483)",
+            "documents": "installed, 4,413 documents (was 4,413): nothing new",
+            "document_files": {"wanted": 3, "fetched": 2, "remain": 1, "said": "", "warn": "", "read": {}},
+            "captions": {"step": "tonight", "asked": {"captioned": 1, "from the inbox": 1}},
+            "built": True, "live_fingerprint": "abc", "live_commit": "c" * 40,
+            NI.KINDS_SERVED: {"fingerprint": "abc", "kinds": [], "day": "2026-11-15"}}
+
+
+# The night's twelve lines on _sources_night's night, as nightly.sources_record
+# said them before they were the declaration's output (16 November 2026, at
+# 2499caa9): the words may not move when the lines come from it.
+_SOURCE_LINES_THEN = (
+    "the General Court's daily export: the 14 files, whole; last new tonight",
+    "its database, for the day's files when the export fails: not needed tonight; last new not known",
+    "its database: the study committees' meetings: 11,542 meetings, 1,543 committees' details; last "
+    "new 5 November 2026 (11 days ago)",
+    "its database: the current term's bills, texts, reports, sign-ins and status fields: 5 of 6 "
+    "installed, 2,234 bills; last new 1 October 2026 (46 days ago); the installed copy stood in for "
+    "CandH_Reports",
+    "its database: the statutes: not asked tonight: taken on 1 to 3 January and 1 to 3 July, and by "
+    "the weekly job; last new 1 July 2026 (138 days ago)",
+    "its web pages: next session's bill requests: installed, 483 requests (was 483); last new 14 "
+    "November 2026 (2 days ago)",
+    "its web pages: the list of calendars and journals: installed, 4,413 documents (was 4,413): nothing "
+    "new; last new not known",
+    "its web pages: the calendars and journals themselves: 2 of the 3 not on this disk fetched, 1 left "
+    "for later nights; last new tonight",
+    "YouTube: the recordings' index: 1 captioned; last new 31 October 2026 (16 days ago)",
+    "the captions inbox, from the laptop through the bucket: 1 recording's captions; last new tonight",
+    "the laptop's share of the record, in the kit: came down in the kit as the laptop last sent it "
+    "(bill_text.json); last new 22 September 2026 (55 days ago)",
+    "graniterecord.org, read for the gate: read: it serves commit cccccccc; last new 15 November 2026 "
+    "(1 day ago)")
+
+# Each kind of sentence a take says, as the code says it (the fragment, which
+# must still be in nightly.py), and the outcome a program reads off it.
+_SOURCE_OUTCOMES = (
+    ("installed, 10 rows (was 10)", "installed, {rows:,} rows (was {was:,})", "installed"),
+    ("installed, no rows (was 4,000): 2027-2028 has none yet, and the copy it replaced held none of "
+     "it", 'TAKEN_EMPTY = "installed, no rows"', "installed"),
+    ("installed, 480 requests (was 483); 3 newly withdrawn", "newly withdrawn", "installed"),
+    ("not taken: nothing came back (exit 1)", "nothing came back (exit {rc})", "failed"),
+    ("not taken: ('08001', '[08001] [Microsoft][ODBC Driver 18 for SQL Server]Login timeout expired')",
+     'str(entry.get("error")', "failed"),
+    ("not taken: its columns are not the ones db/_columns.json reads it by",
+     "its columns are not the ones db/_columns.json reads it by", "kept"),
+    ("not taken: the file holds 10 lines and the query counted 12",
+     "the file holds {rows:,} lines and the query", "kept"),
+    ("not taken: 5 rows against 11,542 installed", "rows against {was:,} installed", "kept"),
+    ("not taken: 5 rows of 2025-2026 against 4,000 installed", "rows of {t} against", "kept"),
+    ("not taken: Legislation came back with no rows, and it is the record the others are filed "
+     "against", "came back with no rows, and it is the record", "kept"),
+    ("not taken: LegislationText and CandH_Reports were not, and the term's views go in together or "
+     "not at all", "views go in together or not at all", "kept"),
+    ("not taken: the views could not be put in place together", "could not be put in place together",
+     "failed"),
+    ("not taken: the fetch exited 1, no file", "not taken: the fetch exited {rc}", "failed"),
+    ("not taken: it came back empty", "not taken: it came back empty", "kept"),
+    ("not taken: 400 against 483 installed", "not taken: {n(got):,} against {was:,} installed", "kept"),
+    ("not taken: the fetch did not complete (exit 1); the earlier 483 kept",
+     "the fetch did not complete (exit {rc})", "failed"),
+    ("not taken: the fetch wrote no requests; none on file", "the fetch wrote no requests", "failed"),
+    ("not taken: it would newly withdraw 60 of the 483 standing requests; the earlier 483 kept",
+     "it would newly withdraw", "kept"),
+    ("not asked for: next session's bill requests were asked of the same address a moment before and "
+     "did not complete (exit 1), so nothing more is asked of it tonight; the earlier 4,413 kept",
+     "not asked for: {why}; {kept}", "not_asked"),
+    ("not taken: the General Court refused a request: it is recorded, and every fetch waits for a "
+     "person; the earlier 4,413 kept", "the General Court refused a request: it is recorded", "refused"),
+    ("not taken: the listing stopped: the page did not answer; the earlier 4,413 kept",
+     "the listing stopped: {said}", "failed"),
+    ("not taken: the fetch wrote no list; the earlier 4,413 kept", "the fetch wrote no list", "failed"),
+    ("not taken: what the fetch wrote could not be read; the earlier 4,413 kept",
+     "what the fetch wrote could not be read", "failed"),
+    ("not taken: the night's own step for it failed; the list installed stays",
+     "the night's own step for it failed", "failed"),
+    ("not taken: the House Calendar list for 2026 came back without 3 of the 40 documents it listed "
+     "when it was last read; the earlier 4,413 kept", "why = CA.judge(was, got, rec, last)", "kept"),
+    ("deferred: a fetch was running (the lock is fresh)", 'night.v["fetch"] = f"deferred: {why}"',
+     "deferred"),
+    ("refused", '{0: "installed", 2: "refused"}', "refused"))
+
+
+@check("workflows", "the night's lines of its sources are its declaration's output: in its order, "
+                    "under its names and limits, word for word as they were, each with its pieces, "
+                    "owner, cadence, outcome, rows and whether it changed", needs=("nightly", "sources"))
+def _night_sources_declared(NI, SRC):
+    """THE DECLARATION'S OUTPUT (nightly.sources_record; the refactor's stage 3,
+    step 2, 16 November 2026). The twelve lines merged that morning were the
+    night's own words in its own order; they are now written from the state's
+    declaration (src/sources/nh.json). Held here, on _sources_night's night:
+    SOURCE_NAMES and SOURCE_STILL are the declaration's; the twelve lines
+    are word for word what they were before (_SOURCE_LINES_THEN), and the
+    database standing in for the export says what it said; each line carries
+    the declaration's pieces, owner and cadence, and its outcome, rows and
+    rows before, and whether it changed tonight; every kind of sentence a
+    take says comes out as its outcome (_SOURCE_OUTCOMES, each still said in
+    nightly.py); a declaration whose lines are in another order, under
+    another name or with another limit gives the lines that way; and one
+    that gives a line the night does not say, or lacks one it says, is a
+    ValueError, which finish() logs without stopping the verdict."""
+    import copy
+    from datetime import date as d_
+    decl = SRC.declared()
+    assert NI.SOURCE_NAMES == SRC.names() and NI.SOURCE_STILL == SRC.still_own(), (
+        "nightly.SOURCE_NAMES and SOURCE_STILL are not the declaration's")
+    src = _source(_paths.locate("nightly.py"))
+    for said, fragment, want in _SOURCE_OUTCOMES:
+        assert fragment in src, f"nightly.py no longer says {fragment!r}: read what its take says now"
+        assert NI.source_outcome(said) == want, (said, NI.source_outcome(said), want)
+    for code, want in (("held", "held"), ("connect", "failed"), ("query", "failed"), ("short", "failed"),
+                       ("guard", "kept"), ("shrink", "kept"), ("error", "failed")):
+        assert code in NI.DB_WHY and NI.OUTCOME_DB_DAY.get(code, "failed") == want, (code, want)
+    assert set(NI.DB_WHY) == {"held", "connect", "query", "short", "guard", "shrink", "error"}, (
+        "the database fallback has a reason this check does not know the outcome of", sorted(NI.DB_WHY))
+    today = d_(2026, 11, 16)
+    here = Path(".").resolve()
+    tmp = Path(tempfile.mkdtemp(prefix="gr-declared-"))
+    try:
+        os.chdir(tmp)
+        Path("db").mkdir()
+        v = _sources_night(NI)
+        recs = NI.sources_record(v, today)
+        assert tuple(r["line"] for r in recs) == _SOURCE_LINES_THEN, (
+            "the lines are not word for word what they were: "
+            + "; ".join(f"{a!r} now {b!r}" for a, b in zip(_SOURCE_LINES_THEN, [r["line"] for r in recs])
+                        if a != b)[:600])
+        by = {r["source"]: r for r in recs}
+        for key, ln in ((ln["key"], ln) for ln in SRC.lines()):
+            pieces = SRC.line_pieces(key)
+            assert by[key]["pieces"] == ln["pieces"] and by[key]["owner"] == pieces[0]["owner"] and \
+                by[key]["cadence"] == pieces[0]["cadence"], (key, by[key])
+        got = {k: (r["outcome"], r["rows"], r["rows_before"], r["changed"]) for k, r in by.items()}
+        assert got == {"export": ("installed", None, None, True), "db_day": ("not_asked", None, None, False),
+                       "study": ("installed", 11542, 11542, False), "term": ("failed", 2234, 2234, False),
+                       "statutes": ("not_asked", None, None, False), "lsrs": ("installed", 483, 483, False),
+                       "documents": ("installed", 4413, 4413, False),
+                       "document_files": ("installed", None, None, True),
+                       "recordings": ("installed", None, None, False), "inbox": ("installed", None, None, True),
+                       "laptop": ("by_hand", None, None, False), "production": ("read", None, None, False)}, got
+        assert (by["statutes"]["owner"], by["statutes"]["cadence"], by["db_day"]["cadence"],
+                by["laptop"]["owner"]) == ("weekly", "weekly", "fallback", "laptop"), by
+        db = dict(v, fetch="empty: 13 of 14 files came back with no data in them", files_from="database",
+                  day_files={"source": "database", "why_code": ""}, db_nights=2)
+        got = {r["source"]: r for r in NI.sources_record(db, today)}
+        assert got["export"]["line"] == ("the General Court's daily export: empty: 13 of 14 files came back "
+                                         "with no data in them; last new tonight; the General Court's "
+                                         "database stood in") and \
+            got["db_day"]["line"] == ("its database, for the day's files when the export fails: stood in "
+                                      "for the export, night 2 in a row; last new tonight") and \
+            (got["export"]["outcome"], got["db_day"]["outcome"]) == ("failed", "installed"), (
+                got["export"], got["db_day"])
+        # The declaration's order, names and limits are the lines'.
+        other = copy.deepcopy(decl)
+        other["lines"].reverse()
+        other["lines"][0]["name"] = "graniterecord.org, read once"
+        for p in other["pieces"]:
+            if p["id"] == "gc_sql.study_meetings":
+                p["still"] = dict(p["still"], interim=5)
+        recs2 = NI.sources_record(v, today, decl=other)
+        assert [r["source"] for r in recs2] == [r["source"] for r in recs][::-1] and \
+            recs2[0]["line"].startswith("graniterecord.org, read once: read:") and \
+            [r for r in recs2 if r["source"] == "study"][0]["still"]["limit"] == 5, (
+                "the lines do not follow the declaration's order, names and limits")
+        for change, what in ((lambda d: d["lines"].append({"key": "elsewhere", "name": "x",
+                                                            "pieces": ["site.production"]}), "elsewhere"),
+                             (lambda d: d["lines"].pop(), "production")):
+            bad = copy.deepcopy(decl)
+            change(bad)
+            try:
+                NI.sources_record(v, today, decl=bad)
+            except ValueError as e:
+                assert what in str(e), e
+            else:
+                raise AssertionError(f"a declaration that differs from the night's lines by {what} was taken")
+    finally:
+        os.chdir(here)
+        shutil.rmtree(tmp, ignore_errors=True)
+    return "ok", (f"{len(recs)} lines in the declaration's order, under its names and limits, word for "
+                  "word as they were, the database standing in as well; each with its pieces, owner, "
+                  f"cadence, outcome, rows and whether it changed; {len(_SOURCE_OUTCOMES)} kinds of take "
+                  "sentence and 7 database reasons read as their outcomes; a declaration out of step "
+                  "with the night refused")
+
+
+@check("workflows", "what the night does not ask -- the weekly's pieces, the laptop's and a person's -- "
+                    "has a line each, dated by the declaration's reader of it, with its age against its "
+                    "limit where it has one, warning past it and never holding a night",
+       needs=("nightly", "sources", "cloud"))
+def _night_sources_not_asked(NI, SRC, CL):
+    """WHAT THE NIGHT DOES NOT ASK (nightly.sources_not_asked; the refactor's
+    stage 3, step 3, 16 November 2026). The weekly of 16 November stopped at
+    its preflight and took nothing, and no night said so: the night's lines
+    spoke only of what it asks. Held here, on a fixture night: a line for
+    every piece the declaration says the night does not ask, in its order,
+    and none for the night's own or the laptop's alone; each dated by its
+    reader -- the kit's day, the file's own date (a key, a path into it, the
+    newest of a field, a CSV column or a field over JSON lines), its last
+    commit -- and every piece the kit does not carry dated by something
+    else than the kit; the weekly's pieces taken on the day of the weekly's
+    verdict that installed them, else as last night's lines said, never by
+    the kit's day (which records a change), warning a day past twice the
+    cadence and not at it, and where no take is on record, on two weeklies
+    running that did not take it and not on one; the laptop's share against
+    the docket's newest line, a day past its limit and not at it, and not at
+    all on a night the share's own warning stands; nothing standing still
+    on a night that did not fetch; each warning of a kind the gate never
+    holds a night for, in the night's warnings and its standing ones; and
+    finish() writing the lines to the verdict and the log, and the run's
+    page those with a limit and a count of the rest."""
+    import contextlib
+    import hashlib
+    import io
+    import types
+    from datetime import date as d_, datetime as dt_
+    today = d_(2026, 11, 16)
+    decl = SRC.declared()
+    kit = json.loads(_source("cloud_kit.json"))
+    carried = {x for e in kit["kit"] for x in e.get("paths", []) + e.get("globs", [])}
+    for p in SRC.not_asked():
+        if not any(x in carried for x in SRC.files(p)[0] + SRC.files(p)[1]):
+            assert SRC.dated_by(p)["by"] != "kit", (
+                f"{p['id']} is not in the kit, and its last change would be read off the kit's record")
+    assert not [p for p in SRC.not_asked() if p["owner"] == "night" or p.get("laptop_only")]
+    here = Path(".").resolve()
+    tmp = Path(tempfile.mkdtemp(prefix="gr-not-asked-"))
+    saved = {k: os.environ.get(k) for k in ("GITHUB_ACTIONS", "GITHUB_STEP_SUMMARY", "GITHUB_OUTPUT")}
+    quiet, log = NI.QUIET, NI.LOG
+    try:
+        os.chdir(tmp)
+        for k in saved:
+            os.environ.pop(k, None)
+        Path("db").mkdir()
+        night = _sources_night(NI)
+        record = {}
+
+        def kitted(rel, day):
+            p = Path(rel)
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text("x", encoding="utf-8")
+            record[rel] = [1, hashlib.sha256(b"x").hexdigest(),
+                           int(dt_.fromisoformat(day + "T12:00:00").timestamp() * 1e9)]
+
+        def write_kit():
+            Path(NI.KIT_DOWN).parent.mkdir(parents=True, exist_ok=True)
+            Path(NI.KIT_DOWN).write_text(json.dumps({"files": record}), encoding="utf-8")
+        # The share: 34, 43, 42 and 39 days behind the docket's newest line (13 November).
+        for rel, day in (("bill_text.json", "2026-10-10"), ("calendars.json", "2026-10-01"),
+                         ("journals.json", "2026-10-02"), ("schedule_pages/_events.json", "2026-10-05"),
+                         ("data/committee_members.json", "2026-10-05"), ("former_members.json", "2026-09-07"),
+                         ("committees.json", "2026-09-30"), ("db/StatStudMembers.psv", "2026-11-06"),
+                         ("db/vStatStudTemp.psv", "2026-11-06"), ("db/NH_RSA.psv", "2026-10-26"),
+                         ("db/_manifest.json", "2026-11-15"), ("legislation/2024/HB0001.html", "2026-09-20")):
+            kitted(rel, day)
+        write_kit()
+        Path(NI.DOCKET).write_text("2026|0001|11/13/2026 10:00:00 AM|HB1|H|x|11/13/2026 10:00:00 AM\n",
+                                   encoding="utf-8")
+        for rel, body in (("corrections/officials.json", {"_checked": "2026-11-10"}),
+                          ("collected/county_officials.json", {"_read_on": "2024-12-05"}),
+                          ("collected/town_clerks.json", {"Acworth": {"read_on": "2026-09-20"},
+                                                          "Albany": {"read_on": "2026-09-19"}}),
+                          ("collected/constitution.json", {"_source": {"read": ["2026-09-01", "2026-10-17"]}})):
+            Path(rel).parent.mkdir(parents=True, exist_ok=True)
+            Path(rel).write_text(json.dumps(body), encoding="utf-8")
+        Path("review").mkdir()
+        Path("review/ground_truth.csv").write_text("video_id,marked_on\na,2026-09-05\nb,2026-08-01\n",
+                                                   encoding="utf-8")
+        Path("review/checked.jsonl").write_text('{"at": "2026-09-12T17:43:53"}\n{"at": "2026-09-01T10:00:00"}\n',
+                                                encoding="utf-8")
+
+        def weekly(day, results):
+            Path(NI.WEEKLY_VERDICT).write_text(json.dumps({"kind": "weekly", "day": day, "results": results}),
+                                               encoding="utf-8")
+        took = {"committee_members": "installed, 412 (was 412)", "former_members": "not taken: the fetch exited 1",
+                "study StatStudMembers": "installed, 10 rows (was 10)", "study vStatStudTemp": "installed, 5 rows (was 5)",
+                "statutes NH_RSA": "installed, 30 rows (was 30)", "committees": "installed, 40 (was 40)"}
+        weekly("2026-11-15", took)
+
+        def lines(**kw):
+            return {r["source"]: r for r in NI.sources_not_asked({}, today, changed=lambda paths: d_(2026, 11, 13),
+                                                                 **kw)}
+        prev = [{"source": "gc_sql.former_members", "taken": "2026-11-01"}]
+        got = lines(prev=prev)
+        assert list(got) == [p["id"] for p in SRC.not_asked()], list(got)
+        # Each dated by its reader.
+        for pid, want in (("gc_web.bill_text", "2026-10-10"), ("gc_web.legislation", "2026-09-20"),
+                          ("person.officials", "2026-11-10"), ("sos.county", "2024-12-05"),
+                          ("sos.clerks", "2026-09-20"), ("state_web.constitution", "2026-10-17"),
+                          ("person.ground_truth", "2026-09-05"), ("person.bench", "2026-09-12"),
+                          ("person.corrections", "2026-11-13"), ("gc_sql.dump", None)):
+            assert got[pid]["new"] == want, (pid, got[pid]["new"], want)
+        # The weekly: taken by its verdict, else as carried; a day past twice the cadence warns.
+        cm, fm = got["gc_sql.committee_members"], got["gc_sql.former_members"]
+        assert (cm["taken"], cm["outcome"], cm["warns"], cm["still"]["days"]) == ("2026-11-15", "installed", False, 1), cm
+        assert (fm["taken"], fm["outcome"], fm["warns"], fm["still"]["days"], fm["missed"]) == (
+            "2026-11-01", "failed", True, 15, ["2026-11-15"]), fm
+        assert fm["line"] == ("the weekly job: the members who have left (former_members.json): taken 1 November "
+                              "2026 (15 days ago), past its 14 days; not by the weekly of 15 November 2026; last "
+                              "new 7 September 2026 (70 days ago)"), fm["line"]
+        at_limit = lines(prev=[{"source": "gc_sql.former_members", "taken": "2026-11-02"}])["gc_sql.former_members"]
+        assert (at_limit["still"]["days"], at_limit["warns"]) == (14, False), at_limit
+        # No take on record: never the kit's day; two weeklies running that did not take it warn, one does not.
+        weekly("2026-11-15", {})
+        one = lines()
+        assert all(one[p]["taken"] is None and not one[p]["warns"] and one[p]["outcome"] == "not_asked"
+                   for p in ("gc_sql.committee_members", "gc_web.committees")), one["gc_sql.committee_members"]
+        two = lines(prev=[{"source": "gc_web.committees", "missed": ["2026-11-08"]}])["gc_web.committees"]
+        assert two["warns"] and two["missed"] == ["2026-11-08", "2026-11-15"] and "still" not in two, two
+        assert "not by the weeklies of 8 November 2026 and 15 November 2026" in two["line"], two["line"]
+        weekly("2026-11-15", took)
+        # The share, against the docket's newest line: a day past the limit warns, at it does not.
+        share = {p: got[p] for p in SRC.line("laptop")["pieces"]}
+        assert {p: (r["still"]["days"], r["warns"]) for p, r in share.items()} == {
+            "gc_web.bill_text": (34, False), "gc_web.calendar_links": (43, True),
+            "gc_web.journal_links": (42, False), "gc_web.schedule": (39, False)}, share
+        assert share["gc_web.calendar_links"]["line"] == (
+            "the laptop: the links to the calendars (calendars.json): in the kit as the laptop last sent it; "
+            "last new 1 October 2026 (46 days ago); 43 days behind the docket's newest line, past its 42"), \
+            share["gc_web.calendar_links"]["line"]
+        assert got["person.officials"]["line"] == (
+            "by hand: the offices filled by hand from official sources (corrections/officials.json): in the "
+            "repository; last new 10 November 2026 (6 days ago)") and "still" not in got["person.officials"], \
+            got["person.officials"]
+        warned = NI.not_asked_warned(list(got.values()))
+        assert [k for k, _s in warned] == [NI.KIND_SOURCE_STILL + "gc_sql.former_members",
+                                           NI.KIND_SOURCE_STILL + "gc_web.calendar_links"], warned
+        assert NI.warning_reasons(warned, [], ()) == [] and all(k.startswith(NI.KIND_HEALTH) for k, _s in warned), (
+            "a piece the night does not ask, standing still, would hold the night")
+        assert "fetch_committee_reports.py on the laptop refreshes it" in warned[1][1] and \
+            "has not been taken by the weekly job since 1 November 2026: 15 days" in warned[0][1], warned
+        # When the share's own warning stands, it speaks for every file of it.
+        for rel in ("bill_text.json", "calendars.json", "journals.json", "schedule_pages/_events.json"):
+            kitted(rel, "2026-09-01")
+        write_kit()
+        assert NI.laptop_share_behind(today) and not any(
+            r["warns"] for p, r in lines(prev=prev).items() if p in share), "the share warned twice"
+        # Nothing stands still on a night that did not fetch.
+        assert not any(r["warns"] or r.get("still") for r in lines(prev=prev, fetched=False).values()), (
+            "a night that did not fetch was told that a piece it does not ask stood still")
+        # The weekly's verdict missing: not asked, and nothing taken.
+        Path(NI.WEEKLY_VERDICT).unlink()
+        gone = lines()["gc_web.committees"]
+        assert (gone["outcome"], gone["taken"], gone["warns"]) == ("not_asked", None, False), gone
+        weekly("2026-11-15", took)
+        for rel, day in (("bill_text.json", "2026-10-10"), ("calendars.json", "2026-10-01"),
+                         ("journals.json", "2026-10-02"), ("schedule_pages/_events.json", "2026-10-05")):
+            kitted(rel, day)
+        write_kit()
+        # In the night's warnings and its standing ones; and finish() writes the verdict, the log, the page.
+        v = {"started": "2026-11-16T03:20:00", "sources_not_asked": list(got.values())}
+        mine = dict(NI.Night.warned(types.SimpleNamespace(v=v)))
+        assert all(mine.get(k) == s for k, s in warned) and all(s in NI.warns_of(v) for _k, s in warned), (
+            "a piece the night does not ask, standing still, is not among the night's warnings")
+        Path("summary.md").write_text("", encoding="utf-8")
+        os.environ["GITHUB_STEP_SUMMARY"] = str(Path("summary.md").resolve())
+        n = NI.Night.__new__(NI.Night)
+        n.a = types.SimpleNamespace(no_fetch=False, dry_run=True, new_term=False)
+        n.day, n.path, n.review_why, n.prev_sources, n.prev_not_asked = "2026-11-16", NI.DRY_VERDICT, [], None, prev
+        n.v = night | {"preflight": "passed", "started": "2026-11-16T03:20:00", "built": False}
+        NI.LOG = []
+        real = NI.commit_day
+        NI.commit_day = lambda paths: d_(2026, 11, 13)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                n.finish(0)
+        finally:
+            NI.commit_day = real
+        page = Path("summary.md").read_text(encoding="utf-8")
+        kept = json.loads(Path(NI.DRY_VERDICT).read_text(encoding="utf-8"))
+        recs = kept.get("sources_not_asked") or []
+        limited = [r for r in recs if r.get("limited")]
+        assert [r["source"] for r in recs] == [p["id"] for p in SRC.not_asked()] and \
+            all(r["line"] in "\n".join(NI.LOG) for r in recs), "the lines are not in the verdict and the log"
+        assert "- what the night does not ask, one line each:" in page and \
+            all(f"  - {r['line']}" in page for r in limited) and \
+            f"  - and {len(recs) - len(limited)} more, with no limit yet" in page and \
+            not any(f"  - {r['line']}" in page for r in recs if not r.get("limited")), (
+                "the run's page does not give the lines with a limit and count the rest")
+        assert len(limited) == 9 and kept.get("warnings") and \
+            any(NI.KIND_SOURCE_STILL + "gc_web.calendar_links" == k for k in kept.get("warning_kinds") or []), (
+                len(limited), kept.get("warning_kinds"))
+    finally:
+        NI.QUIET, NI.LOG = quiet, log
+        os.chdir(here)
+        shutil.rmtree(tmp, ignore_errors=True)
+        for k, val in saved.items():
+            os.environ.pop(k, None) if val is None else os.environ.__setitem__(k, val)
+    return "ok", (f"{len(SRC.not_asked())} pieces the night does not ask, a line each in the declaration's "
+                  "order, dated by their readers (the kit, their own dates, their last commit); the weekly's "
+                  "by its verdict's takes, never the kit's day, warning a day past 14 and on two weeklies "
+                  "missed; the share against the docket a day past its limit, and not where its own warning "
+                  "stands; never on a night that did not fetch or holding one; in the verdict, the log, and "
+                  "on the page the 9 with a limit")
 
 
 @check("workflows", "after each deploy the night asks every Function once, by GET alone, judges each "
@@ -16318,6 +16762,111 @@ def _no_watch_left(NI):
     assert not after, (f"{len(after)} machine watches are still going after nightly.main() "
                        "returned: it no longer stops the one it starts (_watch_ends)")
     return "ok", "none was going before it, the week ran with its watch, and none is going after"
+
+
+# ---- the order shuffled (21 November 2026, the refactor's stage 1, step 7) ----
+#
+# `preflight.py --shuffle SEED` runs the checks in an order that seed shuffles
+# them into, so that a check whose answer leans on another having run first --
+# a fixture, a folder or a switch it assumes an earlier one made -- shows as a
+# difference from the ordered run. _in_order does the shuffling, as main()'s
+# one order, and _no_watch_left still finds itself last.
+
+@check("files", "preflight --shuffle SEED runs every check once, in an order the seed shuffles "
+       "and the same seed repeats, with those marked last still last")
+def _shuffle_keeps_every_check():
+    """_in_order under three seeds and none: each a permutation of CHECKS;
+    the order with no seed the ordered one; a seed's order the same when
+    asked twice and different from the ordered one and from another seed's;
+    the checks marked `last` the tail of every one, in the same order; and
+    main() takes the seed from its arguments into _THIS_RUN.shuffle before
+    the loop that runs the checks in _in_order's order."""
+    import inspect
+    saved = _THIS_RUN.shuffle
+    try:
+        _THIS_RUN.shuffle = None
+        plain = _in_order(CHECKS)
+        got = {}
+        for seed in (1, 2, 20261121):
+            _THIS_RUN.shuffle = seed
+            got[seed] = [_in_order(CHECKS), _in_order(CHECKS)]
+    finally:
+        _THIS_RUN.shuffle = saved
+    ids = sorted(map(id, CHECKS))
+    lasts = [c for c in plain if c.get("last")]
+    assert lasts and plain[-len(lasts):] == lasts, "the checks marked last are not the ordered run's tail"
+    for seed, (one, again) in got.items():
+        assert sorted(map(id, one)) == ids, f"seed {seed} drops or repeats a check"
+        assert one == again, f"seed {seed} gives a different order each time it is asked"
+        assert one != plain, f"seed {seed} leaves the checks in the ordered run's order"
+        assert one[-len(lasts):] == lasts, f"seed {seed} moves a check marked last off the end"
+    assert got[1][0] != got[2][0], "two seeds give the same order"
+    # The manifest's order is the unshuffled one whatever the seed (it failed
+    # _manifest_lists_the_registry in the first shuffled run, 21 November 2026:
+    # the run listed the checks shuffled, and the --manifest child, told no
+    # seed, did not).
+    _THIS_RUN.shuffle = 1
+    try:
+        unshuffled = _in_order(CHECKS, shuffled=False)
+    finally:
+        _THIS_RUN.shuffle = saved
+    assert unshuffled == plain, "under a seed, _in_order(shuffled=False) is not the ordered run's order"
+    assert "_in_order(CHECKS, shuffled=False)" in inspect.getsource(_manifest), (
+        "the manifest lists the checks in the run's shuffled order, so a run told a seed and "
+        "--manifest, told none, write two manifests")
+    src = inspect.getsource(main)
+    at, loop = src.find("_THIS_RUN.shuffle = a.shuffle"), src.find("for c in _in_order(CHECKS)")
+    assert '"--shuffle"' in src and at != -1 and loop != -1 and at < loop, (
+        "main() does not take --shuffle's seed into _THIS_RUN.shuffle before it runs the checks")
+    return "ok", (f"{len(CHECKS)} checks, each once under three seeds, each seed's order its own "
+                  f"and repeatable, the {len(lasts)} marked last still last")
+
+
+@check("files", "a run takes the checks by area: module by module as they register, each "
+       "module's in one stretch as it defines them, those marked last after all the rest, and no "
+       "list of names orders them")
+def _checks_run_by_area():
+    """THE RUN ORDER IS THE AREAS' (pf_core, above _settle). With no seed,
+    _in_order hands main() the checks not marked `last` exactly as they
+    registered, each module's in one stretch, every area preflight.py imports
+    among them (a module registers its checks when it is first imported, by
+    preflight.py or by an area that reads it); then those marked `last`, the published-copy
+    check among them (it holds every harness to how it came out on the source
+    in this run, so it runs after them) and _no_watch_left the very last; and
+    nothing in pf_core reads a file to order them (ORDER.json, which kept the
+    one file's order while the checks moved, is gone)."""
+    import ast
+    saved = _THIS_RUN.shuffle
+    try:
+        _THIS_RUN.shuffle = None
+        order = _in_order(CHECKS)
+    finally:
+        _THIS_RUN.shuffle = saved
+    first = [c for c in CHECKS if not c.get("last")]
+    assert order[:len(first)] == first, (
+        "_in_order does not hand main() the checks as they registered, by area: "
+        + ", ".join(c["fn"].__name__ for c, d in zip(order, first) if c is not d)[:200])
+    mods = [c["fn"].__module__ for c in first]
+    runs = [m for i, m in enumerate(mods) if i == 0 or mods[i - 1] != m]
+    assert len(runs) == len(set(runs)), (
+        "a module's checks do not run in one stretch: "
+        + ", ".join(sorted({m for m in runs if runs.count(m) > 1})))
+    imported = [n.names[0].name for n in ast.parse(_source("preflight.py")).body
+                if isinstance(n, ast.Import) and n.names[0].name.startswith("pf_")]
+    assert len(imported) >= 20 and set(imported) <= set(runs), (
+        "an area preflight.py imports runs no check in its stretch: "
+        + ", ".join(sorted(set(imported) - set(runs))))
+    tail = [c["fn"].__name__ for c in order[len(first):]]
+    assert "_published_scripts_run_the_same" in tail and tail[-1] == "_no_watch_left", (
+        f"the checks marked last run as {tail}: the published-copy check must be among them and "
+        "_no_watch_left the last")
+    import inspect
+    how = inspect.getsource(_in_order)
+    assert not any(w in how for w in ("ORDER.json", "_run_order", "_source(", "open(", "json.")) and not (
+            _paths.ROOT / "src" / "checks" / "suite" / "ORDER.json").exists(), (
+        "a list of names orders the checks again (ORDER.json, or a file _in_order reads)")
+    return "ok", (f"{len(first)} checks in {len(runs)} modules, each in one stretch as they "
+                  f"registered, then {len(tail)} marked last: {', '.join(tail)}")
 
 
 @check("files", "every run ends on its ten slowest checks, and the run's record keeps every "
