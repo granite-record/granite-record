@@ -2661,11 +2661,18 @@ then its primary (`sort_rows`, `cycle_of`). Under it `app.js` draws two columns
 (`electionPairs`; the owner, 21 November 2026): each primary on the left beside its
 general of the same race on the right, a special primary beside its special, and a
 card with no partner in its own column, the other cell empty; one column on a phone,
-the primary first. A tab with no primary is one column of cards. A special election
+the primary first. A tab with no primary is one column of cards. Each card opens
+with its kind in a label of its own (`electionKind`; the owner, 25 November 2026),
+General election, the party's primary, Special election or Special primary, a
+primary's in another colour than a general's, then its day: a general's linked to
+its race on the elections page, a State Primary's to nothing (no page of the
+primaries is on this site, and the primary files carry no address of the
+Secretary of State's). A special election
 and its party primaries (`special_rows`, from `collected/specials.json`) carry
 in `cy` the cycle of the general that elected the term whose seat they fill, so
 the March 2026 special sits under 2024 above that cycle's general; each is
-headed "Special election" or "Special primary" and links no elections page, and a
+headed "Special election" or "Special primary", its day linked to the Secretary of
+State's page of the special, and a
 candidate is linked by the certain rule around that term (`special_window`: the
 term, or the one before or after on the same lines). An uncontested race is a card too,
 labelled Unopposed (19 November 2026). On an Unopposed card, here and on the

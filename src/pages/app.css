@@ -1,4 +1,4 @@
-/* GRANITE_VERSION: 2026-09-07.428 */
+/* GRANITE_VERSION: 2026-09-07.429 */
 /* ONE STYLESHEET FOR EVERY PAGE (23 October 2026). Every page of the site
    links this file, /app.css: the record pages shell.page() makes from
    bills.html, and the five build_pages.py writes -- the home page, Officials,
@@ -10336,7 +10336,16 @@ text-wrap:balance}
 .er-out{color:var(--ink);font-size:var(--t-ui)}
 /* A member's Elections tab draws these cards (app.js electionCard): the day above the
    race, and the member's own row in a light outline (the owner, 18 November 2026). */
-.er-when{margin:0 0 var(--sp-1);font-size:var(--t-sm);font-weight:600}
+.er-when{margin:0 0 var(--sp-2);font-size:var(--t-sm);font-weight:600}
+/* WHICH ELECTION, AT A GLANCE (the owner, 25 November 2026: "it would be good to make the
+   primary and general labels more obvious"; app.js electionKind): the card's kind in the
+   label role's capitals before its day, with a bar of its colour -- a general's and a
+   special's in pine, a primary's in the ink -- so the two columns read as Primary and
+   General before a word of them is read. */
+.er-kind{font:600 var(--t-label)/1.3 var(--sans);letter-spacing:.06em;text-transform:uppercase;
+  border-left:3px solid currentColor;padding-left:var(--sp-3);margin-right:var(--sp-2);white-space:nowrap}
+.er-kind-g{color:var(--pine)}
+.er-kind-p{color:var(--ink)}
 .er-row.er-me{outline:1px solid var(--rule-2);outline-offset:-1px;border-radius:var(--r-in);
   margin:0 calc(-1 * var(--sp-3));padding-left:var(--sp-3);padding-right:var(--sp-3)}
 .er-county{margin:var(--sp-7) 0 0}

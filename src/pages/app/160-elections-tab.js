@@ -52,22 +52,38 @@ function memberElectionTab(m){
 // member's own row marked er-me; headed here by the election's day, linked to
 // the race on that page as the row was.
 // A primary (the owner, 19 November 2026) is headed by its party's ballot and
-// its day, and links nowhere: no page of the primaries is built yet. A special
-// election (the owner's "Yes to all 9", the same day) is headed "Special
-// election" and its day, a tie's re-run saying so; its primary "Special
-// primary" and its party's ballot; neither links anywhere on this site.
+// its day. A special election (the owner's "Yes to all 9", the same day) is
+// headed "Special election" and its day, a tie's re-run saying so; its primary
+// "Special primary" and its party's ballot.
+// WHICH ELECTION, AT A GLANCE (the owner on the bench, 25 November 2026: "it would
+// be good to make the primary and general labels more obvious"): the kind is a
+// label of its own before the day (electionKind), General election, the party's
+// primary, Special election or Special primary, a general's and a special's in one
+// colour and a primary's in another (app.css .er-kind). THE DAY LINKS TO THE
+// ELECTION'S PAGE WHERE ONE IS ON HAND (her words the same day: "sometimes the
+// general election has a link but the primary doesn't"): a general's to its race on
+// the elections page; a special's and its primary's both to the Secretary of State's
+// page of that special, which gives the two ("u"); a State Primary's nowhere, for no
+// page of the primaries is on this site and the primary files on hand carry no
+// address of the Secretary of State's.
+function electionKind(word,primary){
+  return `<span class="er-kind ${primary?"er-kind-p":"er-kind-g"}">${esc(word)}</span>`;
+}
+function electionBallot(r,special){
+  return special?(r.pp==="D"?tr("race.special_primary_d","Special primary (Democratic)"):r.pp==="R"
+      ?tr("race.special_primary_r","Special primary (Republican)"):tr("race.special_primary","Special primary"))
+    :r.pp==="D"?tr("race.primary_d","Democratic primary"):r.pp==="R"?tr("race.primary_r","Republican primary")
+    :r.pp==="L"?tr("race.primary_l","Libertarian primary"):tr("cal.kd.state_primary","State primary");
+}
 function electionCard(r){
   const href=`/elections/${esc(r.d)}-general#${esc(r.a)}`;
-  const ballot=r.pp==="D"?tr("race.primary_d","Democratic primary"):r.pp==="R"
-    ?tr("race.primary_r","Republican primary"):tr("race.primary_l","Libertarian primary");
-  const sballot=r.pp==="D"?tr("race.special_primary_d","Special primary (Democratic)"):r.pp==="R"
-    ?tr("race.special_primary_r","Special primary (Republican)"):tr("race.special_primary","Special primary");
   const tie=r.tie?", "+tr("race.special_tie","held after the {year} tie (House Resolution {n})",
     {year:r.tie.y,n:r.tie.hr}):"";
-  const when=r.st==="primary"?`<p class="er-when">${esc(ballot)}, ${esc(dateWords(r.d))}</p>`
-    :r.st==="special"?`<p class="er-when">${esc(tr("race.special","Special election"))}, ${esc(dateWords(r.d))}${esc(tie)}</p>`
-    :r.st==="special-primary"?`<p class="er-when">${esc(sballot)}, ${esc(dateWords(r.d))}</p>`
-    :`<p class="er-when"><a href="${href}">${esc(dateWords(r.d))}</a></p>`;
+  const day=u=>u?`<a href="${esc(u)}">${esc(dateWords(r.d))}</a>`:esc(dateWords(r.d));
+  const when=r.st==="primary"?`<p class="er-when">${electionKind(electionBallot(r,false),true)} ${day("")}</p>`
+    :r.st==="special"?`<p class="er-when">${electionKind(tr("race.special","Special election"),false)} ${day(r.u)}${esc(tie)}</p>`
+    :r.st==="special-primary"?`<p class="er-when">${electionKind(electionBallot(r,true),true)} ${day(r.u)}</p>`
+    :`<p class="er-when">${electionKind(tr("cal.kd.general_election","General election"),false)} <a href="${href}">${esc(dateWords(r.d))}</a></p>`;
   return electionWords(electionMarks(electionIncumbent(String(r.c),r.k))).replace(/^<article\b[^>]*>/,m=>m+when);
 }
 // THE CHECK MARK (the owner, 25 November 2026, in place of the Elected and Nominated

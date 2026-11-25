@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.49
+# GRANITE_VERSION: 2026-11-16.50
 """
 preflight's checks of members-elect and election results.
 
@@ -2309,7 +2309,8 @@ def _member_elections_cards(BMEL, BME, BE):
                    names=("renderMemberElections",))
     if html is None:
         return "skip", "node, app.js or the stub is not here (the cards were proven in Python)"
-    heads = re.findall(r'<article class="er-race"><p class="er-when"><a href="([^"]+)">', html)
+    heads = re.findall(r'<article class="er-race"><p class="er-when"><span class="er-kind er-kind-g">General election'
+                       r'</span> <a href="([^"]+)">', html)
     assert heads == ["/elections/2026-11-03-general#r-s-5",
                      "/elections/2024-11-05-general#r-h-rockingham-3"], f"the cards' heads: {heads}"
     assert '<div class="er-cards er-stack">' in html and "<table" not in html and len(re.findall(r"\ber-me(?![\w-])", html)) == 2 \
@@ -2375,7 +2376,8 @@ def _member_elections_primaries(BMEL, BE):
                    names=("renderMemberElections",))
     if html is None:
         return "ok", "the rows and cards held in Python; node, app.js or the stub is not here for the tab"
-    assert '<p class="er-when">Republican primary, ' in html and "/elections/2026-09-08" not in html, (
+    assert '<p class="er-when"><span class="er-kind er-kind-p">Republican primary</span> ' in html \
+        and "/elections/2026-09-08" not in html and "<a " not in re.search(r'<p class="er-when">.*?</p>', html).group(0), (
         f"the primary's head: {html[:600]}")
     assert "marks a candidate elected, or, in a primary, nominated." in html and "State Primary results files: 2026" in html \
         and "shown on the elections pages" not in html, f"the tab's notes for a primary: {html[-700:]}"
@@ -2713,10 +2715,82 @@ def _member_elections_pairs(BMEL):
                   "unpaired; two columns, one on a phone with the empty cells hidden; no primary, one column")
 
 
+@check("build", "each card on a member's Elections tab is headed by its kind in a label of its own -- General "
+       "election, the party's primary, Special election, Special primary -- a primary's in another colour than "
+       "a general's, then its day, linked to the election's page where one is on hand: a general's to its race on "
+       "the elections page, a special's and its primary's both to the Secretary of State's page of the special, "
+       "a State Primary's nowhere", needs=("build_member_elections",))
+def _election_card_heads(BMEL):
+    """The owner on the bench, 25 November 2026: "it would be good to make the primary and general
+    labels more obvious. Also sometimes the general election has a link but the primary doesn't."
+    Why the primary had none: a general's card linked its day to its race on the elections page,
+    and nothing else did -- no page of the State Primaries is on this site, and the primary files
+    on hand (collected/primary_<year>.json, each _source's "url" null) carry no address of the
+    Secretary of State's results page; a special and its primary had the Secretary of State's page
+    of the special ("u", the page that gives both) and linked it only in the source line. Now, on
+    made-up rows drawn by app.js renderMemberElections in node: each card's head opens with its
+    kind (electionKind), General election and Special election in the general's colour
+    (er-kind-g), the Democratic and the Republican primary and a special primary in the
+    primary's (er-kind-p); the general's day links to /elections/<day>-general#<race>, a
+    special's and its special primary's to "u", a special with no "u" and a State Primary
+    nowhere; app.css draws the kind in the label role (the label size, capitals, spaced), with
+    a bar, in two colours that differ; and on a Spanish page each kind is the catalog's
+    Spanish."""
+    def row(d, k, st=None, **more):
+        r = {"d": d, "k": k, "a": "r-" + k.replace("|", "-").lower(), "r": "won", "v": 1, "s": 1,
+             "c": f'<article class="er-race"><div class="er-hd"><h3>{d}</h3></div></article>'}
+        if st:
+            r["st"] = st
+        r.update(more)
+        return r
+    rows = BMEL.sort_rows([
+        row("2026-11-03", "H|Coos|7"), row("2026-09-08", "H|Coos|7", "primary", pp="D"),
+        row("2026-03-10", "H|Carroll|7", "special", cy="2024", u="https://example.org/sp/a"),
+        row("2026-01-20", "H|Carroll|7", "special-primary", pp="D", cy="2024", u="https://example.org/sp/a"),
+        row("2024-11-05", "H|Coos|5"), row("2024-09-10", "H|Coos|5", "primary", pp="R"),
+        row("2023-05-16", "H|Hillsborough|3", "special", cy="2022")])
+    import i18n
+    es = i18n.catalog("es")["strings"]
+    keys = ("cal.kd.general_election", "race.primary_d", "race.primary_r", "race.special", "race.special_primary_d")
+    words = {k: es[k]["es"] for k in keys}
+    got = _app_js("(()=>{const m={elections:" + json.dumps(rows) + "};const en=scope.renderMemberElections(m);"
+                  "window.GR_WORDS=" + json.dumps(words, ensure_ascii=False) + ";window.GR_LANG='es';"
+                  "const es=scope.renderMemberElections(m);delete window.GR_WORDS;delete window.GR_LANG;"
+                  "return [en,es];})()", names=("renderMemberElections",))
+    css = _source(Path("src/pages/app.css")).replace(" ", "")
+    kind = re.search(r"(?<![\w-])\.er-kind\{([^}]*)\}", css)
+    g, p = re.search(r"\.er-kind-g\{color:([^;}]+)", css), re.search(r"\.er-kind-p\{color:([^;}]+)", css)
+    assert kind and "var(--t-label)" in kind.group(1) and "text-transform:uppercase" in kind.group(1) \
+        and "letter-spacing" in kind.group(1) and "border-left:3pxsolidcurrentColor" in kind.group(1), (
+            f"app.css does not draw the kind in the label role, with a bar: {kind and kind.group(1)}")
+    assert g and p and g.group(1) != p.group(1), f"a primary's label is a general's colour: {g and g.group(1)}"
+    if got is None:
+        return "ok", "app.css's label held; node, app.js or the stub is not here for the tab"
+    en, sp = got
+    heads = re.findall(r'<p class="er-when"><span class="er-kind (er-kind-[gp])">([^<]+)</span> (.*?)</p>', en)
+    found = [(c, w) for c, w, _day in heads]
+    links = [re.findall(r'<a href="([^"]+)">', day) for _c, _w, day in heads]
+    assert found == [
+        ("er-kind-p", "Democratic primary"), ("er-kind-g", "General election"),
+        ("er-kind-p", "Special primary (Democratic)"), ("er-kind-g", "Special election"),
+        ("er-kind-p", "Republican primary"), ("er-kind-g", "General election"),
+        ("er-kind-g", "Special election")], f"the cards' kinds, primary then general cycle by cycle: {found}"
+    assert links == [[], ["/elections/2026-11-03-general#r-h-coos-7"], ["https://example.org/sp/a"],
+                     ["https://example.org/sp/a"], [], ["/elections/2024-11-05-general#r-h-coos-5"], []], (
+        f"the days' links: {links}")
+    sheads = re.findall(r'<span class="er-kind er-kind-[gp]">([^<]+)</span>', sp)
+    assert sheads == [words["race.primary_d"], words["cal.kd.general_election"], words["race.special_primary_d"],
+                      words["race.special"], words["race.primary_r"], words["cal.kd.general_election"],
+                      words["race.special"]], f"the Spanish tab's kinds: {sheads}"
+    return "ok", ("each card headed by its kind, a primary's label in its own colour, the label role in app.css; a "
+                  "general's day linked to its race, a special's and its primary's to the Secretary of State's page, "
+                  "a State Primary's and a special with no page linked nowhere; the kinds in Spanish")
+
+
 @check("build", "a member's Elections tab shows a special election and its primary under the cycle of the "
        "term whose seat it filled, by date, strictly newest first -- the March 2026 special under 2024, "
        "above that cycle's general -- headed Special election and Special primary, by the same cards, "
-       "margin and certain rule, and links nowhere on the site",
+       "margin and certain rule, and links to no elections page of the site",
        needs=("build_member_elections",))
 def _member_elections_specials(BMEL):
     """The owner, 19 November 2026 ("Yes to all 9" of reports/money-specials-design/
@@ -2732,8 +2806,9 @@ def _member_elections_specials(BMEL):
     primary (st special-primary, Nominated, Unopposed); sorted with her 2026 general, 2024
     general and 2024 primary, the order is 2026's general, then under 2024 the special, its
     primary, the 2024 general and its primary. app.js draws headings 2026 and 2024 in that order,
-    heads the cards "Special election, " and "Special primary (Democratic), " with no link to an
-    elections page, says a tie's re-run, and names the Secretary of State's page in its sources.
+    heads the cards "Special election" and "Special primary (Democratic)", each day linked to the
+    Secretary of State's page of the special and to no elections page of this site, says a tie's
+    re-run, and names the Secretary of State's page in its sources.
     Nothing on a card says whom the winner replaced."""
     sitting = [_mel_member("5001", "Zane", "Bea", "H", "Carroll", "7")]
     former = [_mel_member("5002", "Teller", "Max", "H", "Coos", "5", "former", ["2025-2026"]),
@@ -2807,14 +2882,17 @@ def _member_elections_specials(BMEL):
     heads = re.findall(r'<h3 class="er-cycle">([^<]+)</h3>', html)
     assert heads == ["2026", "2024"], f"the tab's headings: {heads}"
     under = html.split('<h3 class="er-cycle">2024</h3>', 1)
-    assert "Special election, " in under[1] and "Special election, " not in under[0], (
+    assert ">Special election</span>" in under[1] and ">Special election</span>" not in under[0], (
         "the March 2026 special is not under the 2024 heading")
     # In the page's order: the special primary in the left column beside its special
-    # (the owner, 21 November 2026; _member_elections_pairs).
+    # (the owner, 21 November 2026; _member_elections_pairs). Since 25 November 2026 each is
+    # headed by its kind's label, and both days link to the Secretary of State's page of the
+    # special, the one page that gives the two (_election_card_heads).
     when = re.findall(r'<p class="er-when">(.*?)</p>', html)
-    assert when[2].startswith("Special election, ") and "held after the 2024 tie (House Resolution 6)" in when[2] \
-        and when[1].startswith("Special primary (Democratic), ") and "<a " not in when[1] + when[2], (
-        f"the specials' heads: {when}")
+    said = [re.sub(r"<[^>]+>", "", w) for w in when]
+    assert said[2].startswith("Special election ") and "held after the 2024 tie (House Resolution 6)" in said[2] \
+        and said[1].startswith("Special primary (Democratic) ") \
+        and all('<a href="https://example.org/sp/a">' in when[i] for i in (1, 2)), f"the specials' heads: {when}"
     assert "/elections/2026-03-10" not in html and "/elections/2026-01-20" not in html, "a special links an elections page"
     assert '<a href="https://example.org/sp/a">special election of ' in html and "A special election is shown" in html, (
         f"the tab's notes for a special: {html[-900:]}")
