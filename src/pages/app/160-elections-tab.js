@@ -87,23 +87,29 @@ function electionMarkDrawing(rows){
   for(const r of rows){const m=/<svg class="[^"]*\ber-cksvg"[\s\S]*?<\/svg>/.exec(String(r.c||""));if(m)return m[0];}
   return "";
 }
-// THE INCUMBENT CHIP (the owner, 21 November 2026, in place of the asterisk and its
-// line under the cards): build_elections.inc_chip writes it into the card in English,
-// beside the candidate's name; here its word and its title are the page's language's.
-// The race's chamber is the first letter of its key, as the card's own is. Only the
-// title and the word are put in: the chip itself stays the card's.
+// THE INCUMBENT'S ASTERISK (the owner on the bench, 25 November 2026: "move the asterisk
+// within the name chip so it reads more cleanly like 'Loren Selig (D)*'", with "* =
+// incumbent" at the bottom; in place of the Incumbent chip of 21 November):
+// build_elections.inc_mark writes it into the name's chip in English; here its title and
+// its hidden word are the page's language's, and each cycle's list that shows one has
+// the note "* Incumbent" ("* Titular") at its foot (electionIncumbentNote). The race's
+// chamber is the first letter of its key, as the card's own is.
 function electionIncumbent(card,k){
   const say=String(k||"").startsWith("S|")
     ?tr("race.incumbent_s","Held a seat in the Senate on election day.")
     :tr("race.incumbent_h","Held a seat in the House on election day.");
-  return card.replace(/(class="[^"]*\ber-incb" title=")[^"]*(">)[^<]*/g,
+  return card.replace(/(class="[^"]*\ber-inc" translate="yes" title=")[^"]*(">[\s\S]*?class="[^"]*\bsr">)[^<]*/g,
     (_m,a,b)=>a+esc(say)+b+esc(tr("race.incumbent","Incumbent")));
+}
+function electionIncumbentNote(rows){
+  return rows.some(r=>/class="[^"]*\ber-inc"/.test(String(r.c||"")))
+    ?`<p class="er-tabkey">* ${esc(tr("race.incumbent","Incumbent"))}</p>`:"";
 }
 // THE CARD IN THE PAGE'S LANGUAGE (the owner, 21 November 2026: "Spanish pages can have
 // those terms translated"). build_elections.race_card writes the card in English, for the
 // elections pages and this tab alike; here every word it writes is said in the page's
 // language, through tr() and es.json as the rest of the tab: the chips (Tied for the last
-// seat and the margin's Unopposed, Tied and "over"; the Incumbent chip is
+// seat and the margin's Unopposed, Tied and "over"; the incumbent's asterisk is
 // electionIncumbent's, the check mark electionMarks'), the race's name and its seats, a
 // write-in, the line under the rows, and the notes and footnotes under the card. Each is matched where
 // the card writes it -- a chip's whole word, the heading's, an item of the line under the
@@ -190,7 +196,7 @@ function electionLine(s){
 }
 function electionWords(card){
   if(!window.GR_WORDS)return card;
-  // Matched from the class on, as electionIncumbent matches its chip: a pattern holding
+  // Matched from the class on, as electionIncumbent matches its asterisk: a pattern holding
   // an opening tag reads to _bills_html as a tag the script leaves open, and one holding
   // the chip's class written out as a chip written by hand (_chips_one_shape).
   return String(card)
@@ -271,7 +277,7 @@ function renderMemberElections(m){
     const rs=cards.filter(r=>(r.cy||r.d.slice(0,4))===y);
     return `<h3 class="er-cycle">${esc(y)}</h3>`+(two
       ?`<div class="er-cards er-pairs">${electionPairs(rs).map(p=>cell(p.p)+cell(p.g)).join("")}</div>`
-      :`<div class="er-cards er-stack">${rs.map(electionCard).join("")}</div>`);
+      :`<div class="er-cards er-stack">${rs.map(electionCard).join("")}</div>`)+electionIncumbentNote(rs);
   }).join("");
   // What the check mark means, where a card draws one (the owner, 25 November 2026; draft
   // E of the mock: the opening sentence says it, for a phone and a printed page, which

@@ -2673,9 +2673,12 @@ elections pages, the scattered write-ins are a row of their own ("Write-ins")
 and every share is of all the votes cast with them; a contested card keeps them
 in its note.
 
-Every race card, on the elections pages and the tab, marks with an Incumbent chip
-beside the name (`build_elections.inc_chip`, the owner, 21 November 2026, in place
-of an asterisk) a candidate who held a seat in the race's chamber on election day
+Every race card, on the elections pages and the tab, marks with an asterisk
+inside the name's chip, after the party ("Loren Selig (D)*",
+`build_elections.inc_mark`; the owner, 25 November 2026, in place of the Incumbent
+chip of 21 November), and "* Incumbent" at the foot of every list of cards that
+shows one (`inc_key`, and the tab's own note in the page's language), a candidate
+who held a seat in the race's chamber on election day
 (`build_member_elections.incumbents`):
 the member is found as the tab finds one (the page's own link for a winner, the
 owner's hand-file match, else `Roster.certain`), and held a seat of that chamber
@@ -2687,7 +2690,7 @@ column of its own at the start of each row (`build_elections.mark`; the owner,
 25 November 2026, in place of the Elected and Nominated chips: draft E of the
 mock), Elected or Nominated hidden in it and in its title; the elections page's
 lead and the tab's opening sentence say what it means where a card draws one.
-The chip's title says what it means; on a member's tab `app.js` says its word
+The asterisk's title says what it means; on a member's tab `app.js` says its word
 and title in the page's language (`electionIncumbent`), the mark's
 (`electionMarks`), and every other word the
 card writes -- its chips (Tied for the last seat, the margin's Unopposed, Tied and

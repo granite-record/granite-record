@@ -28,6 +28,13 @@
         flat.hidden=false;
         heads.forEach(function(h){h.hidden=true;if(h.nextElementSibling)h.nextElementSibling.hidden=true;});
       }
+      // The note under a list, "* Incumbent" (25 November 2026): shown while its list is,
+      // and while a card shown in it marks one.
+      each(".er-cards",pane).forEach(function(g){
+        var k=g.nextElementSibling;
+        if(!k||!/(^|\s)er-key(\s|$)/.test(k.getAttribute("class")||""))return;
+        k.hidden=g.hidden||!each(".er-race",g).some(function(c){return !c.hidden&&c.querySelector(".er-inc");});
+      });
       say.textContent=band||q?n+" of "+cards.length+" races"+(q?" with a town or ward matching \u201c"+find.value.trim()+"\u201d":""):"";
     }
     btns.forEach(function(b){b.addEventListener("click",function(){

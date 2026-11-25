@@ -1,4 +1,4 @@
-/* GRANITE_VERSION: 2026-09-07.427 */
+/* GRANITE_VERSION: 2026-09-07.428 */
 /* ONE STYLESHEET FOR EVERY PAGE (23 October 2026). Every page of the site
    links this file, /app.css: the record pages shell.page() makes from
    bills.html, and the five build_pages.py writes -- the home page, Officials,
@@ -10371,11 +10371,14 @@ text-wrap:balance}
 .er-c{font-weight:400;font-variant-numeric:tabular-nums}
 .er-filt .er-count{flex-basis:100%;margin:0;font-size:var(--t-ui);color:var(--ink-2)}
 .er-filt .er-count:empty{display:none}
-/* AN INCUMBENT'S CHIP after the name (build_elections.inc_chip; the owner, 21 November
-   2026, in place of the asterisk): the Elected chip's shape and size, on the wash with a
-   quiet bar, so it reads as a fact about the candidate and never as a result. What it
-   means is in its title. */
-.chip.er-incb{background:var(--wash);color:var(--ink-2);border-left-color:var(--rule-2);cursor:help}
+/* AN INCUMBENT'S ASTERISK, inside the name's chip after the party: "Loren Selig (D)*" (the
+   owner, 25 November 2026, in place of the Incumbent chip of 21 November;
+   build_elections.inc_mark), what it means in its title, and "* Incumbent" at the foot of
+   each list of cards that shows one -- the elections page's (.er-key, which its script
+   hides with its list) and a member's tab's (.er-tabkey). */
+.er-inc{margin-left:.125em;font-weight:700;cursor:help}
+.er-key,.er-tabkey{margin:calc(-1 * var(--sp-3)) 0 var(--sp-6);font-size:var(--t-sm);color:var(--ink-2)}
+.er-key[hidden]{display:none}
 /* A MEMBER'S ELECTIONS TAB (the owner, 19 November 2026): one column of cards the
    tab's full width at every width, under a heading for each election cycle. */
 .er-cards.er-stack{grid-template-columns:minmax(0,1fr)}
