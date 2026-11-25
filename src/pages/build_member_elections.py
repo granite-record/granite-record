@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-10.20
+# GRANITE_VERSION: 2026-11-10.21
 """
 Each member's Elections tab: the general elections on file in which the member
 is recorded, newest first (the owner's design of 10 November 2026,
@@ -78,7 +78,10 @@ THE MATCHING (the owner's approval of 10 November 2026):
   says so about: the surname, the very seat held in the term before or after,
   the party where both give one, and no other candidate of the surname in the
   race (Roster.surname_match). A win there is linked by the elections page's own
-  matching, which for these years is the seat held (by_history).
+  matching, which for these years is the seat held (by_history). The State
+  Primary's files of those years print a surname too, the Senate's as the
+  House's, and every race of theirs is marked so (race["surnames"]): a
+  primary's candidate there is placed by the same weaker match.
 
   Never a looser string match. A candidate who could be a member and is not
   certain is not shown; the report names the race, the printed name, the likely
@@ -241,7 +244,8 @@ class Roster:
 
     def surname_match(self, name, key, window, race, party):
         """([members], why not) for a candidate the results print as a surname
-        (a House race of 2016-2022, race["surnames"]). The weaker kind of match,
+        (race["surnames"]: a general's House race of 2016-2022, and a State
+        Primary's House or Senate race of those years). The weaker kind of match,
         said so in the report: the surname, the very seat held in the term
         before or after the election, the party the candidate filed under
         where both give one, and no other candidate of the surname in the race.

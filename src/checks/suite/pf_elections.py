@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.52
+# GRANITE_VERSION: 2026-11-16.53
 """
 preflight's checks of members-elect and election results.
 
@@ -6102,6 +6102,69 @@ def _primary_reader_reads(P):
                   "unnamed write-ins could take; the general's towns, seats and floterial; a later "
                   "upload, a refused file listed, a race refused alone; a 2018 Senate sheet's note of "
                   "places and its mistyped title")
+
+
+@check("build", "State Primary results: every race of 2016-2022, the Senate's as the House's, is marked as "
+                "printing surnames, as its files do, and a member's Elections tab places a senator's primary "
+                "of those years by the surname rule; no race of 2024 on is so marked",
+       needs=("parse_sos_primary_results", "build_member_elections"))
+def _primary_senate_surnames(P, BMEL):
+    """Found on 25 November 2026: the Senate's primary files of 2016-2022 print a surname for each
+    candidate ("Watters, d"), as the House's do, but the reader marked only House races "surnames"
+    -- the general's Senate files of those years print whole names -- so the tab's certain rule
+    asked a whole name of "Watters" and placed nobody: 78 of the tab's boxes said a senator's
+    primary was on file and not certainly them. race_record now marks every race of a year to
+    2022. Held: a 2018 Senate sheet as the files print it, read by the reader's read_senate, its
+    race marked by race_record for 2016-2022 and not for 2024 or 2026; on a made-up court, a
+    senator who held Senate 4 is placed on a 2018 Senate primary
+    printing "Watters" once it is marked, and on nobody's tab without the mark; and, where the
+    committed files are here, every race of collected/primary_2016 to 2022.json is marked and none
+    of 2024 or 2026 (re-read from the saved files on 25 November 2026: 168 Senate races newly
+    marked and nothing else moved; on the tabs 88 Senate primaries placed, 74 of them in the
+    place of the 78 boxes, and no other row changed)."""
+    # A 2018 Senate sheet as the files print it, read by the reader's own Senate reader, and
+    # its race written by race_record: marked; the same race of 2024 is not.
+    root = Path(tempfile.mkdtemp(prefix="gr-sen-surnames-"))
+    try:
+        _legacy_book(root / "senate.xlsx", [
+            ["New Hampshire Primary Election - September 11, 2018"], ["State Senate District No. 4 - Democratic"],
+            [None, "Watters, d", "Casey, r", "Scatter"], ["Alpha", 5466, 8, 3], ["Totals", 5466, 8, 3]])
+        got = P.read_senate(root / "senate.xlsx", P.Primary(2018, "democratic"), True, (4, 4), [])
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    rec = got[4]
+    assert [c["name"] for c in rec["candidates"]] == ["Watters", "Casey"], f"the sheet's names: {rec['candidates']}"
+    marks = {y: P.race_record("democratic", rec, 1, False, ["Alpha"], y <= P.PSR.LEGACY_UNTIL).get("surnames")
+             for y in (2016, 2018, 2022, 2024, 2026)}
+    assert marks == {2016: True, 2018: True, 2022: True, 2024: None, 2026: None}, (
+        f"a Senate race's surname mark by year: {marks}")
+    # A senator's 2018 primary on the tab, marked and not.
+    sitting = [dict(_mel_member("4301", "Watters", "David", "S", "Strafford", "4"), party="D")]
+    roster = BMEL.Roster(sitting, [], ["2019-2020", "2017-2018"])
+    race = {"party": "d", "seats": 1, "floterial": False, "towns": ["Alpha"], "scatter": 0, "surnames": True,
+            "candidates": [{"name": "Watters", "party": "d", "votes": 5466, "write_in": False, "nominated": True},
+                           {"name": "Casey", "party": "r", "votes": 8, "write_in": False, "nominated": False}]}
+    doc = {"election": "2018-09-11", "general": "2018-11-06", "races": {"D|S|4": race}}
+    rows, _rep = BMEL.primary_rows("2018-09-11", doc, roster)
+    bare = {"election": "2018-09-11", "general": "2018-11-06",
+            "races": {"D|S|4": {k: v for k, v in race.items() if k != "surnames"}}}
+    rows0, _rep0 = BMEL.primary_rows("2018-09-11", bare, roster)
+    assert [(r["k"], r["r"], r["v"]) for r in rows.get("4301", [])] == [("S|4", "most", 5466)] and not rows0, (
+        f"the senator's marked primary: {dict(rows)}; unmarked: {dict(rows0)}")
+    files = {y: Path(f"collected/primary_{y}.json") for y in (2016, 2018, 2020, 2022, 2024, 2026)}
+    if not all(p.is_file() for p in files.values()):
+        return "ok", "the mark and the tab held on made-up races; the committed primary files are not here"
+    counts = {}
+    for y, p in files.items():
+        races = json.loads(p.read_text(encoding="utf-8"))["races"]
+        sl = [k for k in races if k.split("|")[1] in ("S", "H")]
+        marked = [k for k in sl if races[k].get("surnames")]
+        assert (marked == sl) if y <= 2022 else not marked, (
+            f"{y}: {len(marked)} of {len(sl)} House and Senate races marked surnames")
+        counts[y] = sum(1 for k in marked if "|S|" in k)
+    return "ok", ("race_record marks every race to 2022 and none after; a senator's 2018 primary placed by the "
+                  "surname rule once marked and on nobody's tab without; Senate races marked on file: "
+                  + ", ".join(f"{y} {n}" for y, n in counts.items() if y <= 2022))
 
 
 @check("build", "State Primary results: a primary's day is the one RSA 653:8 in force on it gives -- the "

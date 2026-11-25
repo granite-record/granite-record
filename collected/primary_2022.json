@@ -333,168 +333,168 @@
     {"name": "Shoshanna Kelley", "party": "d", "votes": 13504, "write_in": false, "nominated": true, "id": "2022-09-13.primary-d.executive-council.5.shoshanna-kelley-d"},
     {"name": "Anne Copp", "party": "r", "votes": 9, "write_in": false, "nominated": false, "id": "2022-09-13.primary-d.executive-council.5.anne-copp-r"},
     {"name": "Dave Wheeler", "party": "r", "votes": 33, "write_in": false, "nominated": false, "id": "2022-09-13.primary-d.executive-council.5.dave-wheeler-r"}]},
-  "D|S|1": {"party": "d", "seats": 1, "floterial": false, "towns": ["Atk. & Gil. Academy Grant", "Bath", "Benton", "Berlin", "Bethlehem", "Cambridge", "Carroll", "Clarksville", "Colebrook", "Columbia", "Dalton", "Dix's Grant", "Dixville", "Dummer", "Easton", "Ellsworth", "Errol", "Erving's Location", "Franconia", "Gorham", "Haverhill", "Jefferson", "Kilkenny", "Lancaster", "Landaff", "Lisbon", "Littleton", "Low & Burbank's Grant", "Lyman", "Milan", "Millsfield", "Monroe", "Northumberland", "Odell", "Piermont", "Pittsburg", "Randolph", "Rumney", "Second College Gt", "Shelburne", "Stark", "Stewartstown", "Stratford", "Success", "Sugar Hill", "Warren", "Wentworth's Loc.", "Whitefield", "Woodstock"], "scatter": 12, "printed_totals": 1, "candidates": [
+  "D|S|1": {"party": "d", "seats": 1, "floterial": false, "towns": ["Atk. & Gil. Academy Grant", "Bath", "Benton", "Berlin", "Bethlehem", "Cambridge", "Carroll", "Clarksville", "Colebrook", "Columbia", "Dalton", "Dix's Grant", "Dixville", "Dummer", "Easton", "Ellsworth", "Errol", "Erving's Location", "Franconia", "Gorham", "Haverhill", "Jefferson", "Kilkenny", "Lancaster", "Landaff", "Lisbon", "Littleton", "Low & Burbank's Grant", "Lyman", "Milan", "Millsfield", "Monroe", "Northumberland", "Odell", "Piermont", "Pittsburg", "Randolph", "Rumney", "Second College Gt", "Shelburne", "Stark", "Stewartstown", "Stratford", "Success", "Sugar Hill", "Warren", "Wentworth's Loc.", "Whitefield", "Woodstock"], "scatter": 12, "printed_totals": 1, "surnames": true, "candidates": [
     {"name": "Tucker", "party": "d", "votes": 2978, "write_in": false, "nominated": true},
     {"name": "Gendreau", "party": "r", "votes": 19, "write_in": false, "nominated": false}]},
-  "R|S|1": {"party": "r", "seats": 1, "floterial": false, "towns": ["Atk. & Gil. Academy Grant", "Bath", "Benton", "Berlin", "Bethlehem", "Cambridge", "Carroll", "Clarksville", "Colebrook", "Columbia", "Dalton", "Dix's Grant", "Dixville", "Dummer", "Easton", "Ellsworth", "Errol", "Erving's Location", "Franconia", "Gorham", "Haverhill", "Jefferson", "Kilkenny", "Lancaster", "Landaff", "Lisbon", "Littleton", "Low & Burbank's Grant", "Lyman", "Milan", "Millsfield", "Monroe", "Northumberland", "Odell", "Piermont", "Pittsburg", "Randolph", "Rumney", "Second College Gt", "Shelburne", "Stark", "Stewartstown", "Stratford", "Success", "Sugar Hill", "Warren", "Wentworth's Loc.", "Whitefield", "Woodstock"], "scatter": 57, "printed_totals": 3, "candidates": [
+  "R|S|1": {"party": "r", "seats": 1, "floterial": false, "towns": ["Atk. & Gil. Academy Grant", "Bath", "Benton", "Berlin", "Bethlehem", "Cambridge", "Carroll", "Clarksville", "Colebrook", "Columbia", "Dalton", "Dix's Grant", "Dixville", "Dummer", "Easton", "Ellsworth", "Errol", "Erving's Location", "Franconia", "Gorham", "Haverhill", "Jefferson", "Kilkenny", "Lancaster", "Landaff", "Lisbon", "Littleton", "Low & Burbank's Grant", "Lyman", "Milan", "Millsfield", "Monroe", "Northumberland", "Odell", "Piermont", "Pittsburg", "Randolph", "Rumney", "Second College Gt", "Shelburne", "Stark", "Stewartstown", "Stratford", "Success", "Sugar Hill", "Warren", "Wentworth's Loc.", "Whitefield", "Woodstock"], "scatter": 57, "printed_totals": 3, "surnames": true, "candidates": [
     {"name": "Gendreau", "party": "r", "votes": 4731, "write_in": false, "nominated": true},
     {"name": "Tucker", "party": "d", "votes": 24, "write_in": false, "nominated": false}]},
-  "D|S|2": {"party": "d", "seats": 1, "floterial": false, "towns": ["Ashland", "Belmont", "Campton", "Center Harbor", "Gilford", "Holderness", "Laconia Ward 1", "Laconia Ward 2", "Laconia Ward 3", "Laconia Ward 4", "Laconia Ward 5", "Laconia Ward 6", "Meredith", "New Hampton", "Sanbornton", "Sandwich", "Thornton"], "scatter": 12, "printed_totals": 5, "candidates": [
+  "D|S|2": {"party": "d", "seats": 1, "floterial": false, "towns": ["Ashland", "Belmont", "Campton", "Center Harbor", "Gilford", "Holderness", "Laconia Ward 1", "Laconia Ward 2", "Laconia Ward 3", "Laconia Ward 4", "Laconia Ward 5", "Laconia Ward 6", "Meredith", "New Hampton", "Sanbornton", "Sandwich", "Thornton"], "scatter": 12, "printed_totals": 5, "surnames": true, "candidates": [
     {"name": "Miller", "party": "d", "votes": 3526, "write_in": false, "nominated": true},
     {"name": "DeVoy II", "party": "r", "votes": 4, "write_in": false, "nominated": false},
     {"name": "Lang", "party": "r", "votes": 16, "write_in": false, "nominated": false},
     {"name": "Plumer", "party": "r", "votes": 4, "write_in": false, "nominated": false}]},
-  "R|S|2": {"party": "r", "seats": 1, "floterial": false, "towns": ["Ashland", "Belmont", "Campton", "Center Harbor", "Gilford", "Holderness", "Laconia Ward 1", "Laconia Ward 2", "Laconia Ward 3", "Laconia Ward 4", "Laconia Ward 5", "Laconia Ward 6", "Meredith", "New Hampton", "Sanbornton", "Sandwich", "Thornton"], "scatter": 10, "printed_totals": 5, "candidates": [
+  "R|S|2": {"party": "r", "seats": 1, "floterial": false, "towns": ["Ashland", "Belmont", "Campton", "Center Harbor", "Gilford", "Holderness", "Laconia Ward 1", "Laconia Ward 2", "Laconia Ward 3", "Laconia Ward 4", "Laconia Ward 5", "Laconia Ward 6", "Meredith", "New Hampton", "Sanbornton", "Sandwich", "Thornton"], "scatter": 10, "printed_totals": 5, "surnames": true, "candidates": [
     {"name": "DeVoy", "party": "r", "votes": 3149, "write_in": false, "nominated": false},
     {"name": "Lang", "party": "r", "votes": 3485, "write_in": false, "nominated": true},
     {"name": "Plumer", "party": "r", "votes": 1169, "write_in": false, "nominated": false},
     {"name": "Miller", "party": "d", "votes": 4, "write_in": false, "nominated": false}]},
-  "D|S|3": {"party": "d", "seats": 1, "floterial": false, "towns": ["Albany", "Bartlett", "Bean's Grant", "Bean's Purchase", "Brookfield", "Chandler's Pur.", "Chatham", "Conway", "Crawford's Pur.", "Cutt's Grant", "Eaton", "Effingham", "Freedom", "Green's Grant", "Hadley's Purchase", "Hale's Location", "Hart's Location", "Jackson", "Lincoln", "Livermore", "Madison", "Martin's Location", "Middleton", "Milton", "Moultonborough", "Ossipee", "Pinkham's Grant", "Sargent's Purchase", "Tamworth", "Thompson & Mes's Purchase", "Tuftonboro", "Wakefield", "Waterville Valley", "Wolfeboro"], "scatter": 7, "printed_totals": 4, "candidates": [
+  "D|S|3": {"party": "d", "seats": 1, "floterial": false, "towns": ["Albany", "Bartlett", "Bean's Grant", "Bean's Purchase", "Brookfield", "Chandler's Pur.", "Chatham", "Conway", "Crawford's Pur.", "Cutt's Grant", "Eaton", "Effingham", "Freedom", "Green's Grant", "Hadley's Purchase", "Hale's Location", "Hart's Location", "Jackson", "Lincoln", "Livermore", "Madison", "Martin's Location", "Middleton", "Milton", "Moultonborough", "Ossipee", "Pinkham's Grant", "Sargent's Purchase", "Tamworth", "Thompson & Mes's Purchase", "Tuftonboro", "Wakefield", "Waterville Valley", "Wolfeboro"], "scatter": 7, "printed_totals": 4, "surnames": true, "candidates": [
     {"name": "Marsh", "party": "d", "votes": 3854, "write_in": false, "nominated": true},
     {"name": "Bradley", "party": "r", "votes": 17, "write_in": false, "nominated": false},
     {"name": "Cunning", "party": "r", "votes": 4, "write_in": false, "nominated": false}]},
-  "R|S|3": {"party": "r", "seats": 1, "floterial": false, "towns": ["Albany", "Bartlett", "Bean's Grant", "Bean's Purchase", "Brookfield", "Chandler's Pur.", "Chatham", "Conway", "Crawford's Pur.", "Cutt's Grant", "Eaton", "Effingham", "Freedom", "Green's Grant", "Hadley's Purchase", "Hale's Location", "Hart's Location", "Jackson", "Lincoln", "Livermore", "Madison", "Martin's Location", "Middleton", "Milton", "Moultonborough", "Ossipee", "Pinkham's Grant", "Sargent's Purchase", "Tamworth", "Thompson & Mes's Purchase", "Tuftonboro", "Wakefield", "Waterville Valley", "Wolfeboro"], "scatter": 27, "printed_totals": 4, "candidates": [
+  "R|S|3": {"party": "r", "seats": 1, "floterial": false, "towns": ["Albany", "Bartlett", "Bean's Grant", "Bean's Purchase", "Brookfield", "Chandler's Pur.", "Chatham", "Conway", "Crawford's Pur.", "Cutt's Grant", "Eaton", "Effingham", "Freedom", "Green's Grant", "Hadley's Purchase", "Hale's Location", "Hart's Location", "Jackson", "Lincoln", "Livermore", "Madison", "Martin's Location", "Middleton", "Milton", "Moultonborough", "Ossipee", "Pinkham's Grant", "Sargent's Purchase", "Tamworth", "Thompson & Mes's Purchase", "Tuftonboro", "Wakefield", "Waterville Valley", "Wolfeboro"], "scatter": 27, "printed_totals": 4, "surnames": true, "candidates": [
     {"name": "Bradley", "party": "r", "votes": 6407, "write_in": false, "nominated": true},
     {"name": "Cunning", "party": "r", "votes": 1502, "write_in": false, "nominated": false},
     {"name": "Marsh", "party": "d", "votes": 8, "write_in": false, "nominated": false}]},
-  "D|S|4": {"party": "d", "seats": 1, "floterial": false, "towns": ["Barrington", "Dover Ward 1", "Dover Ward 2", "Dover Ward 3", "Dover Ward 4", "Dover Ward 5", "Dover Ward 6", "Rollinsford", "Somersworth Ward 1", "Somersworth Ward 2", "Somersworth Ward 3", "Somersworth Ward 4", "Somersworth Ward 5"], "scatter": 13, "printed_totals": 3, "candidates": [
+  "D|S|4": {"party": "d", "seats": 1, "floterial": false, "towns": ["Barrington", "Dover Ward 1", "Dover Ward 2", "Dover Ward 3", "Dover Ward 4", "Dover Ward 5", "Dover Ward 6", "Rollinsford", "Somersworth Ward 1", "Somersworth Ward 2", "Somersworth Ward 3", "Somersworth Ward 4", "Somersworth Ward 5"], "scatter": 13, "printed_totals": 3, "surnames": true, "candidates": [
     {"name": "Watters", "party": "d", "votes": 4064, "write_in": false, "nominated": true},
     {"name": "Casey", "party": "r", "votes": 8, "write_in": false, "nominated": false}]},
-  "R|S|4": {"party": "r", "seats": 1, "floterial": false, "towns": ["Barrington", "Dover Ward 1", "Dover Ward 2", "Dover Ward 3", "Dover Ward 4", "Dover Ward 5", "Dover Ward 6", "Rollinsford", "Somersworth Ward 1", "Somersworth Ward 2", "Somersworth Ward 3", "Somersworth Ward 4", "Somersworth Ward 5"], "scatter": 30, "printed_totals": 3, "candidates": [
+  "R|S|4": {"party": "r", "seats": 1, "floterial": false, "towns": ["Barrington", "Dover Ward 1", "Dover Ward 2", "Dover Ward 3", "Dover Ward 4", "Dover Ward 5", "Dover Ward 6", "Rollinsford", "Somersworth Ward 1", "Somersworth Ward 2", "Somersworth Ward 3", "Somersworth Ward 4", "Somersworth Ward 5"], "scatter": 30, "printed_totals": 3, "surnames": true, "candidates": [
     {"name": "Casey", "party": "r", "votes": 3158, "write_in": false, "nominated": true},
     {"name": "Watters", "party": "d", "votes": 11, "write_in": false, "nominated": false}]},
-  "D|S|5": {"party": "d", "seats": 1, "floterial": false, "towns": ["Canaan", "Cornish", "Dorchester", "Enfield", "Grantham", "Groton", "Hanover", "Lebanon Ward 1", "Lebanon Ward 2", "Lebanon Ward 3", "Lyme", "New London", "Orford", "Plainfield", "Plymouth", "Springfield", "Wentworth"], "scatter": 11, "printed_totals": 3, "candidates": [
+  "D|S|5": {"party": "d", "seats": 1, "floterial": false, "towns": ["Canaan", "Cornish", "Dorchester", "Enfield", "Grantham", "Groton", "Hanover", "Lebanon Ward 1", "Lebanon Ward 2", "Lebanon Ward 3", "Lyme", "New London", "Orford", "Plainfield", "Plymouth", "Springfield", "Wentworth"], "scatter": 11, "printed_totals": 3, "surnames": true, "candidates": [
     {"name": "Prentiss", "party": "d", "votes": 6525, "write_in": false, "nominated": true},
     {"name": "McIntyre", "party": "r", "votes": 1, "write_in": false, "nominated": false}]},
-  "R|S|5": {"party": "r", "seats": 1, "floterial": false, "towns": ["Canaan", "Cornish", "Dorchester", "Enfield", "Grantham", "Groton", "Hanover", "Lebanon Ward 1", "Lebanon Ward 2", "Lebanon Ward 3", "Lyme", "New London", "Orford", "Plainfield", "Plymouth", "Springfield", "Wentworth"], "scatter": 19, "printed_totals": 3, "candidates": [
+  "R|S|5": {"party": "r", "seats": 1, "floterial": false, "towns": ["Canaan", "Cornish", "Dorchester", "Enfield", "Grantham", "Groton", "Hanover", "Lebanon Ward 1", "Lebanon Ward 2", "Lebanon Ward 3", "Lyme", "New London", "Orford", "Plainfield", "Plymouth", "Springfield", "Wentworth"], "scatter": 19, "printed_totals": 3, "surnames": true, "candidates": [
     {"name": "McIntyre", "party": "r", "votes": 2741, "write_in": false, "nominated": true},
     {"name": "Prentiss", "party": "d", "votes": 8, "write_in": false, "nominated": false}]},
-  "D|S|6": {"party": "d", "seats": 1, "floterial": false, "towns": ["Alton", "Farmington", "Gilmanton", "New Durham", "Rochester Ward 1", "Rochester Ward 2", "Rochester Ward 3", "Rochester Ward 4", "Rochester Ward 5", "Rochester Ward 6", "Strafford"], "scatter": 17, "printed_totals": 3, "candidates": [
+  "D|S|6": {"party": "d", "seats": 1, "floterial": false, "towns": ["Alton", "Farmington", "Gilmanton", "New Durham", "Rochester Ward 1", "Rochester Ward 2", "Rochester Ward 3", "Rochester Ward 4", "Rochester Ward 5", "Rochester Ward 6", "Strafford"], "scatter": 17, "printed_totals": 3, "surnames": true, "candidates": [
     {"name": "Larson", "party": "d", "votes": 2419, "write_in": false, "nominated": true},
     {"name": "Gray", "party": "r", "votes": 11, "write_in": false, "nominated": false}]},
-  "R|S|6": {"party": "r", "seats": 1, "floterial": false, "towns": ["Alton", "Farmington", "Gilmanton", "New Durham", "Rochester Ward 1", "Rochester Ward 2", "Rochester Ward 3", "Rochester Ward 4", "Rochester Ward 5", "Rochester Ward 6", "Strafford"], "scatter": 52, "printed_totals": 3, "candidates": [
+  "R|S|6": {"party": "r", "seats": 1, "floterial": false, "towns": ["Alton", "Farmington", "Gilmanton", "New Durham", "Rochester Ward 1", "Rochester Ward 2", "Rochester Ward 3", "Rochester Ward 4", "Rochester Ward 5", "Rochester Ward 6", "Strafford"], "scatter": 52, "printed_totals": 3, "surnames": true, "candidates": [
     {"name": "Gray", "party": "r", "votes": 4569, "write_in": false, "nominated": true},
     {"name": "Larson", "party": "d", "votes": 9, "write_in": false, "nominated": false}]},
-  "D|S|7": {"party": "d", "seats": 1, "floterial": false, "towns": ["Alexandria", "Andover", "Boscawen", "Bradford", "Bridgewater", "Bristol", "Danbury", "Franklin Ward 1", "Franklin Ward 2", "Franklin Ward 3", "Goshen", "Grafton", "Hebron", "Henniker", "Hill", "Hillsborough", "Newbury", "Orange", "Salisbury", "Sutton", "Tilton", "Warner", "Webster", "Wilmot"], "scatter": 12, "printed_totals": 4, "candidates": [
+  "D|S|7": {"party": "d", "seats": 1, "floterial": false, "towns": ["Alexandria", "Andover", "Boscawen", "Bradford", "Bridgewater", "Bristol", "Danbury", "Franklin Ward 1", "Franklin Ward 2", "Franklin Ward 3", "Goshen", "Grafton", "Hebron", "Henniker", "Hill", "Hillsborough", "Newbury", "Orange", "Salisbury", "Sutton", "Tilton", "Warner", "Webster", "Wilmot"], "scatter": 12, "printed_totals": 4, "surnames": true, "candidates": [
     {"name": "Lobban Jr", "party": "d", "votes": 3288, "write_in": false, "nominated": true},
     {"name": "Dunne", "party": "r", "votes": 4, "write_in": false, "nominated": false},
     {"name": "Innis", "party": "r", "votes": 7, "write_in": false, "nominated": false}]},
-  "R|S|7": {"party": "r", "seats": 1, "floterial": false, "towns": ["Alexandria", "Andover", "Boscawen", "Bradford", "Bridgewater", "Bristol", "Danbury", "Franklin Ward 1", "Franklin Ward 2", "Franklin Ward 3", "Goshen", "Grafton", "Hebron", "Henniker", "Hill", "Hillsborough", "Newbury", "Orange", "Salisbury", "Sutton", "Tilton", "Warner", "Webster", "Wilmot"], "scatter": 27, "printed_totals": 4, "candidates": [
+  "R|S|7": {"party": "r", "seats": 1, "floterial": false, "towns": ["Alexandria", "Andover", "Boscawen", "Bradford", "Bridgewater", "Bristol", "Danbury", "Franklin Ward 1", "Franklin Ward 2", "Franklin Ward 3", "Goshen", "Grafton", "Hebron", "Henniker", "Hill", "Hillsborough", "Newbury", "Orange", "Salisbury", "Sutton", "Tilton", "Warner", "Webster", "Wilmot"], "scatter": 27, "printed_totals": 4, "surnames": true, "candidates": [
     {"name": "Dunne", "party": "r", "votes": 2044, "write_in": false, "nominated": false},
     {"name": "Innis", "party": "r", "votes": 3509, "write_in": false, "nominated": true},
     {"name": "Lobban Jr", "party": "d", "votes": 8, "write_in": false, "nominated": false}]},
-  "D|S|8": {"party": "d", "seats": 1, "floterial": false, "towns": ["Acworth", "Antrim", "Bennington", "Charlestown", "Claremont Ward 1", "Claremont Ward 2", "Claremont Ward 3", "Croydon", "Deering", "Dunbarton", "Francestown", "Gilsum", "Langdon", "Lempster", "Marlow", "Newport", "Stoddard", "Sunapee", "Unity", "Washington", "Weare", "Windsor"], "scatter": 12, "printed_totals": 3, "candidates": [
+  "D|S|8": {"party": "d", "seats": 1, "floterial": false, "towns": ["Acworth", "Antrim", "Bennington", "Charlestown", "Claremont Ward 1", "Claremont Ward 2", "Claremont Ward 3", "Croydon", "Deering", "Dunbarton", "Francestown", "Gilsum", "Langdon", "Lempster", "Marlow", "Newport", "Stoddard", "Sunapee", "Unity", "Washington", "Weare", "Windsor"], "scatter": 12, "printed_totals": 3, "surnames": true, "candidates": [
     {"name": "Lovett", "party": "d", "votes": 3068, "write_in": false, "nominated": true},
     {"name": "Ward", "party": "r", "votes": 9, "write_in": false, "nominated": false}]},
-  "R|S|8": {"party": "r", "seats": 1, "floterial": false, "towns": ["Acworth", "Antrim", "Bennington", "Charlestown", "Claremont Ward 1", "Claremont Ward 2", "Claremont Ward 3", "Croydon", "Deering", "Dunbarton", "Francestown", "Gilsum", "Langdon", "Lempster", "Marlow", "Newport", "Stoddard", "Sunapee", "Unity", "Washington", "Weare", "Windsor"], "scatter": 44, "printed_totals": 3, "candidates": [
+  "R|S|8": {"party": "r", "seats": 1, "floterial": false, "towns": ["Acworth", "Antrim", "Bennington", "Charlestown", "Claremont Ward 1", "Claremont Ward 2", "Claremont Ward 3", "Croydon", "Deering", "Dunbarton", "Francestown", "Gilsum", "Langdon", "Lempster", "Marlow", "Newport", "Stoddard", "Sunapee", "Unity", "Washington", "Weare", "Windsor"], "scatter": 44, "printed_totals": 3, "surnames": true, "candidates": [
     {"name": "Ward", "party": "r", "votes": 4980, "write_in": false, "nominated": true},
     {"name": "Lovett", "party": "d", "votes": 8, "write_in": false, "nominated": false}]},
-  "D|S|9": {"party": "d", "seats": 1, "floterial": false, "towns": ["Bedford", "Fitzwilliam", "Greenfield", "Hinsdale", "Jaffrey", "Lyndeborough", "Mont Vernon", "New Boston", "Richmond", "Sharon", "Temple", "Troy", "Winchester"], "scatter": 2, "printed_totals": 3, "candidates": [
+  "D|S|9": {"party": "d", "seats": 1, "floterial": false, "towns": ["Bedford", "Fitzwilliam", "Greenfield", "Hinsdale", "Jaffrey", "Lyndeborough", "Mont Vernon", "New Boston", "Richmond", "Sharon", "Temple", "Troy", "Winchester"], "scatter": 2, "printed_totals": 3, "surnames": true, "candidates": [
     {"name": "McLaughlin", "party": "d", "votes": 3500, "write_in": false, "nominated": true},
     {"name": "Ricciardi", "party": "r", "votes": 2, "write_in": false, "nominated": false}]},
-  "R|S|9": {"party": "r", "seats": 1, "floterial": false, "towns": ["Bedford", "Fitzwilliam", "Greenfield", "Hinsdale", "Jaffrey", "Lyndeborough", "Mont Vernon", "New Boston", "Richmond", "Sharon", "Temple", "Troy", "Winchester"], "scatter": 70, "printed_totals": 3, "candidates": [
+  "R|S|9": {"party": "r", "seats": 1, "floterial": false, "towns": ["Bedford", "Fitzwilliam", "Greenfield", "Hinsdale", "Jaffrey", "Lyndeborough", "Mont Vernon", "New Boston", "Richmond", "Sharon", "Temple", "Troy", "Winchester"], "scatter": 70, "printed_totals": 3, "surnames": true, "candidates": [
     {"name": "Ricciardi", "party": "r", "votes": 5442, "write_in": false, "nominated": true},
     {"name": "McLaughlin", "party": "d", "votes": 6, "write_in": false, "nominated": false}]},
-  "D|S|10": {"party": "d", "seats": 1, "floterial": false, "towns": ["Alstead", "Chesterfield", "Dublin", "Hancock", "Harrisville", "Keene Ward 1", "Keene Ward 2", "Keene Ward 3", "Keene Ward 4", "Keene Ward 5", "Marlborough", "Nelson", "Peterborough", "Roxbury", "Sullivan", "Surry", "Swanzey", "Walpole", "Westmoreland"], "scatter": 6, "printed_totals": 5, "candidates": [
+  "D|S|10": {"party": "d", "seats": 1, "floterial": false, "towns": ["Alstead", "Chesterfield", "Dublin", "Hancock", "Harrisville", "Keene Ward 1", "Keene Ward 2", "Keene Ward 3", "Keene Ward 4", "Keene Ward 5", "Marlborough", "Nelson", "Peterborough", "Roxbury", "Sullivan", "Surry", "Swanzey", "Walpole", "Westmoreland"], "scatter": 6, "printed_totals": 5, "surnames": true, "candidates": [
     {"name": "Fenton", "party": "d", "votes": 4525, "write_in": false, "nominated": true},
     {"name": "Williams", "party": "d", "votes": 2250, "write_in": false, "nominated": false},
     {"name": "Freeman", "party": "r", "votes": 1, "write_in": false, "nominated": false},
     {"name": "Karasinski", "party": "r", "votes": 1, "write_in": false, "nominated": false}]},
-  "R|S|10": {"party": "r", "seats": 1, "floterial": false, "towns": ["Alstead", "Chesterfield", "Dublin", "Hancock", "Harrisville", "Keene Ward 1", "Keene Ward 2", "Keene Ward 3", "Keene Ward 4", "Keene Ward 5", "Marlborough", "Nelson", "Peterborough", "Roxbury", "Sullivan", "Surry", "Swanzey", "Walpole", "Westmoreland"], "scatter": 29, "printed_totals": 5, "candidates": [
+  "R|S|10": {"party": "r", "seats": 1, "floterial": false, "towns": ["Alstead", "Chesterfield", "Dublin", "Hancock", "Harrisville", "Keene Ward 1", "Keene Ward 2", "Keene Ward 3", "Keene Ward 4", "Keene Ward 5", "Marlborough", "Nelson", "Peterborough", "Roxbury", "Sullivan", "Surry", "Swanzey", "Walpole", "Westmoreland"], "scatter": 29, "printed_totals": 5, "surnames": true, "candidates": [
     {"name": "Freeman", "party": "r", "votes": 1253, "write_in": false, "nominated": false},
     {"name": "Karasinski", "party": "r", "votes": 2268, "write_in": false, "nominated": true},
     {"name": "Fenton", "party": "d", "votes": 26, "write_in": false, "nominated": false},
     {"name": "Williams", "party": "d", "votes": 3, "write_in": false, "nominated": false}]},
-  "D|S|11": {"party": "d", "seats": 1, "floterial": false, "towns": ["Amherst", "Merrimack", "Milford", "Wilton"], "scatter": 2, "printed_totals": 4, "candidates": [
+  "D|S|11": {"party": "d", "seats": 1, "floterial": false, "towns": ["Amherst", "Merrimack", "Milford", "Wilton"], "scatter": 2, "printed_totals": 4, "surnames": true, "candidates": [
     {"name": "Chandley", "party": "d", "votes": 3251, "write_in": false, "nominated": true},
     {"name": "Daniels", "party": "r", "votes": 1, "write_in": false, "nominated": false},
     {"name": "Frechette", "party": "r", "votes": 0, "write_in": false, "nominated": false}]},
-  "R|S|11": {"party": "r", "seats": 1, "floterial": false, "towns": ["Amherst", "Merrimack", "Milford", "Wilton"], "scatter": 8, "printed_totals": 4, "candidates": [
+  "R|S|11": {"party": "r", "seats": 1, "floterial": false, "towns": ["Amherst", "Merrimack", "Milford", "Wilton"], "scatter": 8, "printed_totals": 4, "surnames": true, "candidates": [
     {"name": "Daniels", "party": "r", "votes": 4387, "write_in": false, "nominated": true},
     {"name": "Frechette", "party": "r", "votes": 1264, "write_in": false, "nominated": false},
     {"name": "Chandley", "party": "d", "votes": 0, "write_in": false, "nominated": false}]},
-  "D|S|12": {"party": "d", "seats": 1, "floterial": false, "towns": ["Brookline", "Greenville", "Hollis", "Mason", "Nashua Ward 1", "Nashua Ward 2", "Nashua Ward 5", "New Ipswich", "Rindge"], "scatter": 5, "printed_totals": 3, "candidates": [
+  "D|S|12": {"party": "d", "seats": 1, "floterial": false, "towns": ["Brookline", "Greenville", "Hollis", "Mason", "Nashua Ward 1", "Nashua Ward 2", "Nashua Ward 5", "New Ipswich", "Rindge"], "scatter": 5, "printed_totals": 3, "surnames": true, "candidates": [
     {"name": "Levesque", "party": "d", "votes": 3391, "write_in": false, "nominated": true},
     {"name": "Avard", "party": "r", "votes": 9, "write_in": false, "nominated": false}]},
-  "R|S|12": {"party": "r", "seats": 1, "floterial": false, "towns": ["Brookline", "Greenville", "Hollis", "Mason", "Nashua Ward 1", "Nashua Ward 2", "Nashua Ward 5", "New Ipswich", "Rindge"], "scatter": 39, "printed_totals": 3, "candidates": [
+  "R|S|12": {"party": "r", "seats": 1, "floterial": false, "towns": ["Brookline", "Greenville", "Hollis", "Mason", "Nashua Ward 1", "Nashua Ward 2", "Nashua Ward 5", "New Ipswich", "Rindge"], "scatter": 39, "printed_totals": 3, "surnames": true, "candidates": [
     {"name": "Avard", "party": "r", "votes": 5283, "write_in": false, "nominated": true},
     {"name": "Levesque", "party": "d", "votes": 7, "write_in": false, "nominated": false}]},
-  "D|S|13": {"party": "d", "seats": 1, "floterial": false, "towns": ["Nashua Ward 3", "Nashua Ward 4", "Nashua Ward 6", "Nashua Ward 7", "Nashua Ward 8", "Nashua Ward 9"], "scatter": 9, "printed_totals": 4, "candidates": [
+  "D|S|13": {"party": "d", "seats": 1, "floterial": false, "towns": ["Nashua Ward 3", "Nashua Ward 4", "Nashua Ward 6", "Nashua Ward 7", "Nashua Ward 8", "Nashua Ward 9"], "scatter": 9, "printed_totals": 4, "surnames": true, "candidates": [
     {"name": "Rosenwald", "party": "d", "votes": 2177, "write_in": false, "nominated": true},
     {"name": "Paul", "party": "r", "votes": 3, "write_in": false, "nominated": false},
     {"name": "Scaer", "party": "r", "votes": 7, "write_in": false, "nominated": false}]},
-  "R|S|13": {"party": "r", "seats": 1, "floterial": false, "towns": ["Nashua Ward 3", "Nashua Ward 4", "Nashua Ward 6", "Nashua Ward 7", "Nashua Ward 8", "Nashua Ward 9"], "scatter": 24, "printed_totals": 4, "candidates": [
+  "R|S|13": {"party": "r", "seats": 1, "floterial": false, "towns": ["Nashua Ward 3", "Nashua Ward 4", "Nashua Ward 6", "Nashua Ward 7", "Nashua Ward 8", "Nashua Ward 9"], "scatter": 24, "printed_totals": 4, "surnames": true, "candidates": [
     {"name": "Paul", "party": "r", "votes": 1207, "write_in": false, "nominated": false},
     {"name": "Scaer", "party": "r", "votes": 1249, "write_in": false, "nominated": true},
     {"name": "Rosenwald", "party": "d", "votes": 4, "write_in": false, "nominated": false}]},
-  "D|S|14": {"party": "d", "seats": 1, "floterial": false, "towns": ["Auburn", "Hudson", "Londonderry"], "scatter": 19, "printed_totals": 3, "candidates": [
+  "D|S|14": {"party": "d", "seats": 1, "floterial": false, "towns": ["Auburn", "Hudson", "Londonderry"], "scatter": 19, "printed_totals": 3, "surnames": true, "candidates": [
     {"name": "Robinson", "party": "d", "votes": 2242, "write_in": false, "nominated": true},
     {"name": "Carson", "party": "r", "votes": 9, "write_in": false, "nominated": false}]},
-  "R|S|14": {"party": "r", "seats": 1, "floterial": false, "towns": ["Auburn", "Hudson", "Londonderry"], "scatter": 44, "printed_totals": 3, "candidates": [
+  "R|S|14": {"party": "r", "seats": 1, "floterial": false, "towns": ["Auburn", "Hudson", "Londonderry"], "scatter": 44, "printed_totals": 3, "surnames": true, "candidates": [
     {"name": "Carson", "party": "r", "votes": 5198, "write_in": false, "nominated": true},
     {"name": "Robinson", "party": "d", "votes": 2, "write_in": false, "nominated": false}]},
-  "D|S|15": {"party": "d", "seats": 1, "floterial": false, "towns": ["Bow", "Concord Ward 1", "Concord Ward 10", "Concord Ward 2", "Concord Ward 3", "Concord Ward 4", "Concord Ward 5", "Concord Ward 6", "Concord Ward 7", "Concord Ward 8", "Concord Ward 9", "Hopkinton"], "scatter": 15, "printed_totals": 3, "candidates": [
+  "D|S|15": {"party": "d", "seats": 1, "floterial": false, "towns": ["Bow", "Concord Ward 1", "Concord Ward 10", "Concord Ward 2", "Concord Ward 3", "Concord Ward 4", "Concord Ward 5", "Concord Ward 6", "Concord Ward 7", "Concord Ward 8", "Concord Ward 9", "Hopkinton"], "scatter": 15, "printed_totals": 3, "surnames": true, "candidates": [
     {"name": "Whitley", "party": "d", "votes": 5639, "write_in": false, "nominated": true},
     {"name": "Banfill", "party": "r", "votes": 4, "write_in": false, "nominated": false}]},
-  "R|S|15": {"party": "r", "seats": 1, "floterial": false, "towns": ["Bow", "Concord Ward 1", "Concord Ward 10", "Concord Ward 2", "Concord Ward 3", "Concord Ward 4", "Concord Ward 5", "Concord Ward 6", "Concord Ward 7", "Concord Ward 8", "Concord Ward 9", "Hopkinton"], "scatter": 55, "printed_totals": 3, "candidates": [
+  "R|S|15": {"party": "r", "seats": 1, "floterial": false, "towns": ["Bow", "Concord Ward 1", "Concord Ward 10", "Concord Ward 2", "Concord Ward 3", "Concord Ward 4", "Concord Ward 5", "Concord Ward 6", "Concord Ward 7", "Concord Ward 8", "Concord Ward 9", "Hopkinton"], "scatter": 55, "printed_totals": 3, "surnames": true, "candidates": [
     {"name": "Banfill", "party": "r", "votes": 3170, "write_in": false, "nominated": true},
     {"name": "Whitley", "party": "d", "votes": 8, "write_in": false, "nominated": false}]},
-  "D|S|16": {"party": "d", "seats": 1, "floterial": false, "towns": ["Candia", "Goffstown", "Hooksett", "Manchester Ward 1", "Raymond"], "scatter": 51, "printed_totals": 4, "candidates": [
+  "D|S|16": {"party": "d", "seats": 1, "floterial": false, "towns": ["Candia", "Goffstown", "Hooksett", "Manchester Ward 1", "Raymond"], "scatter": 51, "printed_totals": 4, "surnames": true, "candidates": [
     {"name": "Griffin", "party": "r", "votes": 6, "write_in": false, "nominated": false},
     {"name": "Yakubovich", "party": "r", "votes": 9, "write_in": false, "nominated": false},
     {"name": "Trisciani, June", "party": "", "votes": 661, "write_in": true, "nominated": true}]},
-  "R|S|16": {"party": "r", "seats": 1, "floterial": false, "towns": ["Candia", "Goffstown", "Hooksett", "Manchester Ward 1", "Raymond"], "scatter": 19, "printed_totals": 3, "candidates": [
+  "R|S|16": {"party": "r", "seats": 1, "floterial": false, "towns": ["Candia", "Goffstown", "Hooksett", "Manchester Ward 1", "Raymond"], "scatter": 19, "printed_totals": 3, "surnames": true, "candidates": [
     {"name": "Griffin", "party": "r", "votes": 2640, "write_in": false, "nominated": false},
     {"name": "Yakubovich", "party": "r", "votes": 3565, "write_in": false, "nominated": true}]},
-  "D|S|17": {"party": "d", "seats": 1, "floterial": false, "towns": ["Allenstown", "Barnstead", "Canterbury", "Chichester", "Deerfield", "Epsom", "Loudon", "Northfield", "Northwood", "Nottingham", "Pembroke", "Pittsfield"], "scatter": 11, "printed_totals": 4, "candidates": [
+  "D|S|17": {"party": "d", "seats": 1, "floterial": false, "towns": ["Allenstown", "Barnstead", "Canterbury", "Chichester", "Deerfield", "Epsom", "Loudon", "Northfield", "Northwood", "Nottingham", "Pembroke", "Pittsfield"], "scatter": 11, "printed_totals": 4, "surnames": true, "candidates": [
     {"name": "Tappan", "party": "d", "votes": 2927, "write_in": false, "nominated": true},
     {"name": "Bryer", "party": "r", "votes": 3, "write_in": false, "nominated": false},
     {"name": "Pearl", "party": "r", "votes": 9, "write_in": false, "nominated": false}]},
-  "R|S|17": {"party": "r", "seats": 1, "floterial": false, "towns": ["Allenstown", "Barnstead", "Canterbury", "Chichester", "Deerfield", "Epsom", "Loudon", "Northfield", "Northwood", "Nottingham", "Pembroke", "Pittsfield"], "scatter": 162, "printed_totals": 4, "candidates": [
+  "R|S|17": {"party": "r", "seats": 1, "floterial": false, "towns": ["Allenstown", "Barnstead", "Canterbury", "Chichester", "Deerfield", "Epsom", "Loudon", "Northfield", "Northwood", "Nottingham", "Pembroke", "Pittsfield"], "scatter": 162, "printed_totals": 4, "surnames": true, "candidates": [
     {"name": "Bryer", "party": "r", "votes": 1906, "write_in": false, "nominated": false},
     {"name": "Pearl", "party": "r", "votes": 4436, "write_in": false, "nominated": true},
     {"name": "Tappan", "party": "d", "votes": 7, "write_in": false, "nominated": false}]},
-  "D|S|18": {"party": "d", "seats": 1, "floterial": false, "towns": ["Litchfield", "Manchester Ward 5", "Manchester Ward 6", "Manchester Ward 7", "Manchester Ward 8", "Manchester Ward 9"], "scatter": 13, "printed_totals": 4, "candidates": [
+  "D|S|18": {"party": "d", "seats": 1, "floterial": false, "towns": ["Litchfield", "Manchester Ward 5", "Manchester Ward 6", "Manchester Ward 7", "Manchester Ward 8", "Manchester Ward 9"], "scatter": 13, "printed_totals": 4, "surnames": true, "candidates": [
     {"name": "Soucy", "party": "d", "votes": 2221, "write_in": false, "nominated": true},
     {"name": "Lambert", "party": "r", "votes": 4, "write_in": false, "nominated": false},
     {"name": "Terrio", "party": "r", "votes": 4, "write_in": false, "nominated": false}]},
-  "R|S|18": {"party": "r", "seats": 1, "floterial": false, "towns": ["Litchfield", "Manchester Ward 5", "Manchester Ward 6", "Manchester Ward 7", "Manchester Ward 8", "Manchester Ward 9"], "scatter": 18, "printed_totals": 4, "candidates": [
+  "R|S|18": {"party": "r", "seats": 1, "floterial": false, "towns": ["Litchfield", "Manchester Ward 5", "Manchester Ward 6", "Manchester Ward 7", "Manchester Ward 8", "Manchester Ward 9"], "scatter": 18, "printed_totals": 4, "surnames": true, "candidates": [
     {"name": "Lambert", "party": "r", "votes": 2168, "write_in": false, "nominated": true},
     {"name": "Terrio", "party": "r", "votes": 1773, "write_in": false, "nominated": false},
     {"name": "Soucy", "party": "d", "votes": 1, "write_in": false, "nominated": false}]},
-  "D|S|19": {"party": "d", "seats": 1, "floterial": false, "towns": ["Derry", "Hampstead", "Windham"], "scatter": 66, "printed_totals": 2, "candidates": [
+  "D|S|19": {"party": "d", "seats": 1, "floterial": false, "towns": ["Derry", "Hampstead", "Windham"], "scatter": 66, "printed_totals": 2, "surnames": true, "candidates": [
     {"name": "Birdsell", "party": "r", "votes": 28, "write_in": false, "nominated": null}]},
-  "R|S|19": {"party": "r", "seats": 1, "floterial": false, "towns": ["Derry", "Hampstead", "Windham"], "scatter": 21, "printed_totals": 2, "candidates": [
+  "R|S|19": {"party": "r", "seats": 1, "floterial": false, "towns": ["Derry", "Hampstead", "Windham"], "scatter": 21, "printed_totals": 2, "surnames": true, "candidates": [
     {"name": "Birdsell", "party": "r", "votes": 5229, "write_in": false, "nominated": true}]},
-  "D|S|20": {"party": "d", "seats": 1, "floterial": false, "towns": ["Manchester Ward 10", "Manchester Ward 11", "Manchester Ward 12", "Manchester Ward 2", "Manchester Ward 3", "Manchester Ward 4"], "scatter": 16, "printed_totals": 3, "candidates": [
+  "D|S|20": {"party": "d", "seats": 1, "floterial": false, "towns": ["Manchester Ward 10", "Manchester Ward 11", "Manchester Ward 12", "Manchester Ward 2", "Manchester Ward 3", "Manchester Ward 4"], "scatter": 16, "printed_totals": 3, "surnames": true, "candidates": [
     {"name": "D'Allesandro", "party": "d", "votes": 2641, "write_in": false, "nominated": true},
     {"name": "Girard", "party": "r", "votes": 5, "write_in": false, "nominated": false}]},
-  "R|S|20": {"party": "r", "seats": 1, "floterial": false, "towns": ["Manchester Ward 10", "Manchester Ward 11", "Manchester Ward 12", "Manchester Ward 2", "Manchester Ward 3", "Manchester Ward 4"], "scatter": 61, "printed_totals": 3, "candidates": [
+  "R|S|20": {"party": "r", "seats": 1, "floterial": false, "towns": ["Manchester Ward 10", "Manchester Ward 11", "Manchester Ward 12", "Manchester Ward 2", "Manchester Ward 3", "Manchester Ward 4"], "scatter": 61, "printed_totals": 3, "surnames": true, "candidates": [
     {"name": "Girard", "party": "r", "votes": 2648, "write_in": false, "nominated": true},
     {"name": "D'Allesandro", "party": "d", "votes": 9, "write_in": false, "nominated": false}]},
-  "D|S|21": {"party": "d", "seats": 1, "floterial": false, "towns": ["Durham", "Lee", "Madbury", "New Castle", "Newfields", "Newington", "Newmarket", "Portsmouth Ward 1", "Portsmouth Ward 2", "Portsmouth Ward 3", "Portsmouth Ward 4", "Portsmouth Ward 5"], "scatter": 18, "printed_totals": 2, "candidates": [
+  "D|S|21": {"party": "d", "seats": 1, "floterial": false, "towns": ["Durham", "Lee", "Madbury", "New Castle", "Newfields", "Newington", "Newmarket", "Portsmouth Ward 1", "Portsmouth Ward 2", "Portsmouth Ward 3", "Portsmouth Ward 4", "Portsmouth Ward 5"], "scatter": 18, "printed_totals": 2, "surnames": true, "candidates": [
     {"name": "Kwoka", "party": "d", "votes": 5577, "write_in": false, "nominated": true}]},
-  "R|S|21": {"party": "r", "seats": 1, "floterial": false, "towns": ["Durham", "Lee", "Madbury", "New Castle", "Newfields", "Newington", "Newmarket", "Portsmouth Ward 1", "Portsmouth Ward 2", "Portsmouth Ward 3", "Portsmouth Ward 4", "Portsmouth Ward 5"], "scatter": 136, "printed_totals": 2, "candidates": [
+  "R|S|21": {"party": "r", "seats": 1, "floterial": false, "towns": ["Durham", "Lee", "Madbury", "New Castle", "Newfields", "Newington", "Newmarket", "Portsmouth Ward 1", "Portsmouth Ward 2", "Portsmouth Ward 3", "Portsmouth Ward 4", "Portsmouth Ward 5"], "scatter": 136, "printed_totals": 2, "surnames": true, "candidates": [
     {"name": "Kwoka", "party": "d", "votes": 9, "write_in": false, "nominated": null}]},
-  "D|S|22": {"party": "d", "seats": 1, "floterial": false, "towns": ["Atkinson", "Pelham", "Plaistow", "Salem"], "scatter": 8, "printed_totals": 4, "candidates": [
+  "D|S|22": {"party": "d", "seats": 1, "floterial": false, "towns": ["Atkinson", "Pelham", "Plaistow", "Salem"], "scatter": 8, "printed_totals": 4, "surnames": true, "candidates": [
     {"name": "Haubner", "party": "d", "votes": 2244, "write_in": false, "nominated": true},
     {"name": "Abbas", "party": "r", "votes": 11, "write_in": false, "nominated": false},
     {"name": "Torosian", "party": "r", "votes": 6, "write_in": false, "nominated": false}]},
-  "R|S|22": {"party": "r", "seats": 1, "floterial": false, "towns": ["Atkinson", "Pelham", "Plaistow", "Salem"], "scatter": 43, "printed_totals": 4, "candidates": [
+  "R|S|22": {"party": "r", "seats": 1, "floterial": false, "towns": ["Atkinson", "Pelham", "Plaistow", "Salem"], "scatter": 43, "printed_totals": 4, "surnames": true, "candidates": [
     {"name": "Abbas", "party": "r", "votes": 4233, "write_in": false, "nominated": true},
     {"name": "Torosian", "party": "r", "votes": 3353, "write_in": false, "nominated": false},
     {"name": "Haubner", "party": "d", "votes": 5, "write_in": false, "nominated": false}]},
-  "D|S|23": {"party": "d", "seats": 1, "floterial": false, "towns": ["Brentwood", "Chester", "Danville", "East Kingston", "Epping", "Fremont", "Kensington", "Kingston", "Newton", "Sandown", "Seabrook", "South Hampton"], "scatter": 9, "printed_totals": 3, "candidates": [
+  "D|S|23": {"party": "d", "seats": 1, "floterial": false, "towns": ["Brentwood", "Chester", "Danville", "East Kingston", "Epping", "Fremont", "Kensington", "Kingston", "Newton", "Sandown", "Seabrook", "South Hampton"], "scatter": 9, "printed_totals": 3, "surnames": true, "candidates": [
     {"name": "Oldak", "party": "d", "votes": 2895, "write_in": false, "nominated": true},
     {"name": "Gannon", "party": "r", "votes": 6, "write_in": false, "nominated": false}]},
-  "R|S|23": {"party": "r", "seats": 1, "floterial": false, "towns": ["Brentwood", "Chester", "Danville", "East Kingston", "Epping", "Fremont", "Kensington", "Kingston", "Newton", "Sandown", "Seabrook", "South Hampton"], "scatter": 35, "printed_totals": 4, "candidates": [
+  "R|S|23": {"party": "r", "seats": 1, "floterial": false, "towns": ["Brentwood", "Chester", "Danville", "East Kingston", "Epping", "Fremont", "Kensington", "Kingston", "Newton", "Sandown", "Seabrook", "South Hampton"], "scatter": 35, "printed_totals": 4, "surnames": true, "candidates": [
     {"name": "Gannon", "party": "r", "votes": 6924, "write_in": false, "nominated": true},
     {"name": "Oldak", "party": "d", "votes": 7, "write_in": false, "nominated": false},
     {"name": "O'Shea", "party": "", "votes": 46, "write_in": true, "nominated": false}]},
-  "D|S|24": {"party": "d", "seats": 1, "floterial": false, "towns": ["Exeter", "Greenland", "Hampton", "Hampton Falls", "North Hampton", "Rye", "Stratham"], "scatter": 5, "printed_totals": 3, "candidates": [
+  "D|S|24": {"party": "d", "seats": 1, "floterial": false, "towns": ["Exeter", "Greenland", "Hampton", "Hampton Falls", "North Hampton", "Rye", "Stratham"], "scatter": 5, "printed_totals": 3, "surnames": true, "candidates": [
     {"name": "Altschiller", "party": "d", "votes": 5090, "write_in": false, "nominated": true},
     {"name": "Gargiulo", "party": "r", "votes": 1, "write_in": false, "nominated": false}]},
-  "R|S|24": {"party": "r", "seats": 1, "floterial": false, "towns": ["Exeter", "Greenland", "Hampton", "Hampton Falls", "North Hampton", "Rye", "Stratham"], "scatter": 23, "printed_totals": 3, "candidates": [
+  "R|S|24": {"party": "r", "seats": 1, "floterial": false, "towns": ["Exeter", "Greenland", "Hampton", "Hampton Falls", "North Hampton", "Rye", "Stratham"], "scatter": 23, "printed_totals": 3, "surnames": true, "candidates": [
     {"name": "Gargiulo", "party": "r", "votes": 5930, "write_in": false, "nominated": true},
     {"name": "Altschiller", "party": "d", "votes": 9, "write_in": false, "nominated": false}]},
   "D|H|Belknap|1": {"party": "d", "seats": 1, "floterial": false, "towns": ["Center Harbor", "New Hampton"], "scatter": 0, "printed_totals": 1, "surnames": true, "candidates": [
