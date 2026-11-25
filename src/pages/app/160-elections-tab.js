@@ -1,11 +1,15 @@
 // ------------------------------------------------ THE ELECTIONS TAB ---
-// The general elections on file in which this member is recorded, newest
-// first (build_member_elections.py; the owner's design of 10 November 2026).
-// m.elections is the list the builder wrote, one row for each election, and
-// is absent for a member with no race on file, who has no tab. Official
-// figures only: the Secretary of State's counts, in the words the elections
-// page uses, each row linked to its race's card there. No margin is named and
-// nothing is rated.
+// The elections on file in which this member is recorded -- general elections,
+// State Primaries and special elections -- newest first under a heading for each
+// cycle (build_member_elections.py; the owner's design of 10 November 2026 and
+// the changes she has asked for since). m.elections is the list the builder wrote,
+// one row for each election, and is absent for a member with no race on file, who
+// has no tab. Each race is the elections page's own card (build_elections.race_card),
+// with the margin's label at its top right and the sentence under its rows
+// (election_margin.py, the one rule); a primary stands beside its general, and a
+// box says what the record shows where none does. Official figures only: the
+// Secretary of State's counts, in the words the elections page uses; nothing is
+// called close, safe or competitive.
 function electionOrd(n){
   if(window.GR_LANG==="es")return n+".º";
   const t=n%100, s=(t>=11&&t<=13)?"th":({1:"st",2:"nd",3:"rd"})[n%10]||"th";
