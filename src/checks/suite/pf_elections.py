@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.50
+# GRANITE_VERSION: 2026-11-16.51
 """
 preflight's checks of members-elect and election results.
 
@@ -2902,6 +2902,223 @@ def _member_elections_specials(BMEL):
                   "cycle's general, 2026's general first; Max D. Teller listed for the owner, not linked; headed "
                   "Special election and Special primary, the tie's re-run said, no elections-page link, the "
                   "Secretary of State's page cited, nothing of whom a winner replaced")
+
+
+def _np_world():
+    """(rows, prims): a made-up member's tab rows, each with the private ballot ("_pa") and a
+    special's listed primaries ("_sp") build_member_elections writes, and a made-up 2026 State
+    Primary file with the races and refusals the rows' boxes are worked out from."""
+    def g(d, k, pa, **more):
+        return dict({"d": d, "k": k, "a": "r", "r": "won", "v": 1, "s": 1, "c": "<article></article>", "_pa": pa},
+                    **more)
+    doc = {"election": "2026-09-08", "races": {"D|H|Coos|7": {"candidates": []}, "R|H|Merrimack|1": {"candidates": []}},
+           "_refused": [{"file": "2026-sp-house-belknap-republican.xlsx", "why": "made up"},
+                        {"file": "2026-sp-house-strafford-democratic.xlsx", "race": "D|H|Strafford|3", "why": "made up"},
+                        {"file": "2026-sp-state-senate-1-12-democratic.xlsx", "why": "made up"}]}
+    rows = [g("2026-11-03", "H|Coos|7", "d"),                        # on file, nobody certainly her: unmatched
+            g("2026-11-03", "H|Belknap|1", "r"),                     # the county's Republican file refused: unread
+            g("2026-11-03", "H|Belknap|2", "d"),                     # that refusal is the Republicans': none
+            g("2026-11-03", "H|Strafford|3", "d"),                   # the race refused: unread
+            g("2026-11-03", "S|5", "d"),                             # the Senate file for 1 to 12 refused: unread
+            g("2026-11-03", "S|20", "d"),                            # outside it: none
+            g("2026-11-03", "H|Merrimack|1", "r"),                   # its primary beside it: no box
+            g("2026-09-08", "H|Merrimack|1", "", st="primary", pp="R"),
+            g("2026-11-03", "H|Grafton|1", "r/d"),                   # two ballots, neither on file: none, no pp
+            g("2026-11-03", "H|Grafton|2", ""),                      # no party printed: no box
+            g("2024-11-05", "H|Coos|5", "d"),                        # no 2024 primary file: nofile
+            g("2025-11-04", "H|Coos|5", "d", st="special", cy="2024", _sp=[]),        # none listed: special
+            g("2026-03-10", "H|Carroll|7", "d", st="special", cy="2024", _sp=["R"]),  # another's only: special, other
+            g("2026-06-02", "H|Carroll|8", "d", st="special", cy="2024", _sp=["D"]),  # hers listed: unmatched
+            g("2023-05-16", "H|Grafton|9", "d", st="special", cy="2022", _sp=[]),
+            g("2023-03-01", "H|Grafton|9", "", st="primary", pp="D", cy="2022")]   # a State Primary is no mate
+    return rows, {"2026": ("2026-09-08", doc)}
+
+
+@check("build", "where a member's Elections tab has a general or a special with no primary beside it, the "
+       "primary's cell holds a box saying what the record shows of that primary -- a special's page listing "
+       "none, on file with nobody certainly the member, its file refused, no such race, no file of the year -- "
+       "and never a reason the record does not give; the two columns kept; in Spanish too",
+       needs=("build_member_elections",))
+def _election_no_primary(BMEL):
+    """The owner on the bench, 25 November 2026: "I'd rather say that we should have a box on the
+    left side where the primary box would usually go that specifically explains that there was no
+    primary since otherwise it's a bit confusing." build_member_elections.with_no_primary gives a
+    general's or a special's row with no primary of its own beside it -- of its kind, race and
+    cycle, as app.js pairs them -- an "np" from the record alone (NO_PRIMARY), and takes the rows'
+    private ballot off; app.js electionNoPrimary draws it. On _np_world's rows and file:
+
+    - "unmatched" where the member's ballot's race is on file (Coos 7, the Cascadden case of 25
+      November: her 2026 Democratic write-in is printed "Corrine Cascadden"); "unread" where the
+      reader refused the race, the county's file of that party, or the Senate file whose districts
+      take it in; "none" where neither, the other party's refusal not counting; "nofile" for a
+      year with no file; a special "special" where its page lists no primary, with "other" where
+      it lists another party's only, and "unmatched" where it lists the member's; the primary's
+      day and the ballot carried, a cross-nomination's both ballots asked and no single one
+      named; no box beside a general with its primary, nor for a ballot printed as no party; a
+      State Primary is no special's mate; no row keeps "_pa" or "_sp";
+    - the tab in node: two columns, each box in the primary's cell headed by its ballot and day
+      with the sentence its kind says, the other cells as before; a tab whose only left cells
+      are boxes is two columns too; and on a Spanish page every box's words are the catalog's;
+    - app.css draws the box (.er-nop) with a dashed edge and no race card's ground."""
+    rows, prims = _np_world()
+    BMEL.with_no_primary({"m": rows}, prims)
+    got = {(r["d"], r["k"], r.get("st") or "general"): r.get("np") for r in rows}
+    want = {
+        ("2026-11-03", "H|Coos|7", "general"): {"pp": "D", "pd": "2026-09-08", "w": "unmatched"},
+        ("2026-11-03", "H|Belknap|1", "general"): {"pp": "R", "pd": "2026-09-08", "w": "unread"},
+        ("2026-11-03", "H|Belknap|2", "general"): {"pp": "D", "pd": "2026-09-08", "w": "none"},
+        ("2026-11-03", "H|Strafford|3", "general"): {"pp": "D", "pd": "2026-09-08", "w": "unread"},
+        ("2026-11-03", "S|5", "general"): {"pp": "D", "pd": "2026-09-08", "w": "unread"},
+        ("2026-11-03", "S|20", "general"): {"pp": "D", "pd": "2026-09-08", "w": "none"},
+        ("2026-11-03", "H|Merrimack|1", "general"): None,
+        ("2026-09-08", "H|Merrimack|1", "primary"): None,
+        ("2026-11-03", "H|Grafton|1", "general"): {"pd": "2026-09-08", "w": "none"},
+        ("2026-11-03", "H|Grafton|2", "general"): None,
+        ("2024-11-05", "H|Coos|5", "general"): {"pp": "D", "w": "nofile"},
+        ("2025-11-04", "H|Coos|5", "special"): {"pp": "D", "w": "special"},
+        ("2026-03-10", "H|Carroll|7", "special"): {"pp": "D", "w": "special", "other": 1},
+        ("2026-06-02", "H|Carroll|8", "special"): {"pp": "D", "w": "unmatched"},
+        ("2023-05-16", "H|Grafton|9", "special"): {"pp": "D", "w": "special"},
+        ("2023-03-01", "H|Grafton|9", "primary"): None}
+    assert got == want, "the boxes: " + "; ".join(f"{k}: {got.get(k)} not {v}" for k, v in want.items() if got.get(k) != v)
+    assert not any("_pa" in r or "_sp" in r for r in rows), "a row keeps the private ballot"
+    assert set(BMEL.NO_PRIMARY) == {v["w"] for v in want.values() if v}, "a kind of box is not held here"
+    # The tab, in node.
+    import i18n
+    es = i18n.catalog("es")["strings"]
+    keys = ("race.np_special", "race.np_special_p", "race.np_unmatched", "race.np_unread", "race.np_none",
+            "race.np_nofile", "race.primary_d", "race.primary_r", "race.special_primary_d", "cal.kd.state_primary")
+    words = {k: es[k]["es"] for k in keys}
+    card = lambda r: dict(r, c=f'<article class="er-race"><div class="er-hd"><h3>{r["d"]} {r["k"]}</h3></div></article>')
+    tab = [card(r) for r in BMEL.sort_rows(rows)]
+    only = [card(r) for r in rows if r["k"] == "H|Coos|7"]
+    got = _app_js("(()=>{const t=x=>scope.renderMemberElections({elections:x});const en=[t(" + json.dumps(tab) + "),t("
+                  + json.dumps(only) + ")];window.GR_WORDS=" + json.dumps(words, ensure_ascii=False)
+                  + ";window.GR_LANG='es';const es=t(" + json.dumps(tab) + ");delete window.GR_WORDS;"
+                  "delete window.GR_LANG;return [en,es];})()", names=("renderMemberElections",))
+    css = _source(Path("src/pages/app.css")).replace(" ", "")
+    box = re.search(r"(?<![\w-])\.er-nop\{([^}]*)\}", css)
+    assert box and "border:1pxdashed" in box.group(1) and "background" not in box.group(1), (
+        f"app.css does not draw the box as no race card: {box and box.group(1)}")
+    if got is None:
+        return "ok", "the boxes and app.css held in Python; node, app.js or the stub is not here for the tab"
+    (en, one), sp = got
+
+    def cells(html):
+        out = []
+        for m in re.finditer(r'<article class="er-race">(?:<p class="er-when">.*?</p>)?<div class="er-hd"><h3>([^<]+)'
+                             r'</h3>|<div class="er-gap" aria-hidden="true"></div>|<div class="er-nop"><p class="er-when">'
+                             r'(.*?)</p><p class="er-nopw">(.*?)</p></div>', html):
+            out.append(m.group(1) if m.group(1) else "-" if m.group(0).startswith('<div class="er-gap"')
+                       else ("box", re.sub(r"<[^>]+>", "", m.group(2)), m.group(3)))
+        return out
+    S = "The Secretary of State&rsquo;s page of this special election lists no primary"
+    unread = "Not shown: the Secretary of State&rsquo;s results file for it could not be read."
+    none = "No result for this district is on file."
+    # 2026's cells in the tab's order (sort_rows: the Senate first within a day), primary then general.
+    want_cells = [
+        ("box", "Democratic primary Sep 8, 2026", unread), "2026-11-03 S|5",
+        ("box", "Democratic primary Sep 8, 2026", none), "2026-11-03 S|20",
+        ("box", "Democratic primary Sep 8, 2026", "Not shown: the results are on file, but no candidate in them is "
+                "certainly this member."), "2026-11-03 H|Coos|7",
+        ("box", "Republican primary Sep 8, 2026", unread), "2026-11-03 H|Belknap|1",
+        ("box", "Democratic primary Sep 8, 2026", none), "2026-11-03 H|Belknap|2",
+        ("box", "Democratic primary Sep 8, 2026", unread), "2026-11-03 H|Strafford|3",
+        "2026-09-08 H|Merrimack|1", "2026-11-03 H|Merrimack|1",
+        ("box", "State primary Sep 8, 2026", none), "2026-11-03 H|Grafton|1",
+        "-", "2026-11-03 H|Grafton|2"]
+    got_cells = cells(en)
+    # Every cell of 2026, then 2024's (the specials and the 2024 general) and 2022's.
+    assert got_cells[:len(want_cells)] == want_cells, f"2026's cells: {got_cells[:len(want_cells)]}"
+    rest = got_cells[len(want_cells):]
+    assert rest == [
+        ("box", "Special primary (Democratic)", "Not shown: the results are on file, but no candidate in them is "
+                "certainly this member."), "2026-06-02 H|Carroll|8",
+        ("box", "Special primary (Democratic)", S + " of this party."), "2026-03-10 H|Carroll|7",
+        ("box", "Special primary (Democratic)", S + "."), "2025-11-04 H|Coos|5",
+        ("box", "Democratic primary", "No State Primary results for this year are on file."), "2024-11-05 H|Coos|5",
+        ("box", "Special primary (Democratic)", S + "."), "2023-05-16 H|Grafton|9",
+        "2023-03-01 H|Grafton|9", "-"], f"the specials' and 2024's cells: {rest}"
+    assert '<div class="er-cards er-pairs">' in one and "er-stack" not in one and cells(one)[0][0] == "box", (
+        f"a tab whose only left cell is a box is not two columns: {one[:500]}")
+    for k in keys[:6]:
+        assert words[k] in sp, f"the Spanish tab does not say {k}: {words[k]!r}"
+    boxes = re.findall(r'<div class="er-nop"><p class="er-when">(.*?)</p><p class="er-nopw">(.*?)</p>', sp)
+    assert len(boxes) == 12 and not any(re.search(r"Not shown|on file|could not be read|lists no|primary\b", h + w)
+                                        for h, w in boxes), f"English is left in a Spanish box: {boxes}"
+    return "ok", ("each kind of box worked out from the record alone and drawn in the primary's cell -- a special's "
+                  "page listing none or another party's, on file with nobody certain, refused by race, county file "
+                  "or Senate file, no such race, no file of the year -- none beside a primary, a ballot of no party "
+                  "or a State Primary for a special; two columns kept; the boxes in Spanish; app.css's dashed box")
+
+
+@check("data", "on today's roster and results, every box where no primary is shown says what the files say of "
+       "that primary, worked out again by a second hand, counted by kind",
+       needs=("build_member_elections", "build_members_elect"))
+def _election_no_primary_on_file(BMEL, BME):
+    """The owner's box of 25 November 2026 (_election_no_primary), on a built site's roster and
+    collected/: build_member_elections.build's rows, and for each "np" the files read again here
+    -- "unmatched" only where collected/primary_<year>.json holds the race on the member's ballot,
+    "unread" only where it does not and its "_refused" names the race or a file of that party
+    and place, "none" where neither, "nofile" only for a year with no file, a special's only
+    where collected/specials.json lists no primary of the member's party for it (or lists it,
+    for "unmatched") -- and every general or special without a primary beside it has a box but
+    one whose ballot is printed as no party. Corinne Cascadden's 2026 general (Coos 7) is named
+    in the answer where it is on the tab, the case that asked for the box: her Democratic
+    write-in is printed "Corrine Cascadden"."""
+    site = Path("site")
+    need = [site / n for n in ("legislators.json", "former.json", "districts.json", "meta.json")]
+    if not all(p.is_file() for p in need):
+        return "skip", "not here: " + ", ".join(p.as_posix() for p in need if not p.is_file())
+    import build_date
+    by_member, _report, _e = BMEL.build(site, "collected", BME.HAND_DEFAULT, build_date.today().isoformat())
+    prims = {d[:4]: doc for d, doc in BMEL.primaries_on_file("collected")}
+    sp = {(s["election"], (s.get("keys") or {}).get("results")): {str(q.get("party") or "").upper() for q, _c in ps}
+          for s, _c, ps, _u in BMEL.specials_on_file("collected")}
+    kinds, bare, said = {}, 0, ""
+    for mid, rows in by_member.items():
+        for r in rows:
+            assert "_pa" not in r and "_sp" not in r, f"{mid} {r['d']}: a row keeps the private ballot"
+            np = r.get("np")
+            if r.get("st") in ("primary", "special-primary"):
+                assert not np, f"{mid} {r['d']}: a primary has a box"
+                continue
+            want = "special-primary" if r.get("st") == "special" else "primary"
+            mate = any(x.get("st") == want and x["k"] == r["k"] and BMEL.cycle_of(x) == BMEL.cycle_of(r) for x in rows)
+            assert not (mate and np), f"{mid} {r['d']} {r['k']}: a box beside its own primary"
+            if mate:
+                continue
+            if not np:
+                bare += 1
+                continue
+            w, pp = np["w"], np.get("pp")
+            kinds[w] = kinds.get(w, 0) + 1
+            if not pp:
+                # A cross-nomination: each of its ballots asked (_election_no_primary holds it).
+                continue
+            if r.get("st") == "special":
+                listed = sp.get((r["d"], r["k"]), set())
+                assert (w == "unmatched") == (pp in listed) and w in ("special", "unmatched") \
+                    and bool(np.get("other")) == (w == "special" and bool(listed)), f"{mid} {r['d']}: {np}, listed {listed}"
+                continue
+            doc = prims.get(r["d"][:4])
+            if doc is None:
+                assert w == "nofile", f"{mid} {r['d']}: no file and {np}"
+                continue
+            assert np.get("pd") == doc["election"], f"{mid} {r['d']}: the primary's day {np.get('pd')}"
+            on = pp and f"{pp}|{r['k']}" in doc["races"]
+            if w == "unmatched":
+                assert on, f"{mid} {r['d']} {r['k']}: unmatched, and no {pp} race on file"
+            elif w in ("unread", "none"):
+                assert not on and pp, f"{mid} {r['d']} {r['k']}: {w}, and the race is on file"
+                held = any(BMEL.refused_holds(x, pp, r["k"]) for x in doc.get("_refused") or [])
+                assert held == (w == "unread"), f"{mid} {r['d']} {r['k']}: {w}, the refusals say {held}"
+            else:
+                raise AssertionError(f"{mid} {r['d']} {r['k']}: {np}")
+            if mid == "9754" and r["d"] == "2026-11-03":
+                said = f"; Cascadden's 2026 Coos 7: {w}"
+    return "ok", ("boxes by kind: " + ", ".join(f"{k} {n:,}" for k, n in sorted(kinds.items()))
+                  + f"; {bare} with no box (a ballot of no party){said}")
 
 
 @check("build", "a member's Elections tab shows upcoming elections only for a member with a filing on record "

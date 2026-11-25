@@ -2661,7 +2661,14 @@ then its primary (`sort_rows`, `cycle_of`). Under it `app.js` draws two columns
 (`electionPairs`; the owner, 21 November 2026): each primary on the left beside its
 general of the same race on the right, a special primary beside its special, and a
 card with no partner in its own column, the other cell empty; one column on a phone,
-the primary first. A tab with no primary is one column of cards. Each card opens
+the primary first. A general or a special with no primary beside it keeps the two
+columns (the owner, 25 November 2026): its row carries `np`, what the record shows
+of that primary (`build_member_elections.with_no_primary`, `NO_PRIMARY`: the
+special's page lists none, it is on file and nobody in it is certainly the member,
+the State Primary reader refused its file or race, the file holds no such race, or
+no file of the year is on disk), and `app.js` draws a box saying so in the
+primary's cell (`electionNoPrimary`). A tab with neither a primary nor a box is one
+column of cards. Each card opens
 with its kind in a label of its own (`electionKind`; the owner, 25 November 2026),
 General election, the party's primary, Special election or Special primary, a
 primary's in another colour than a general's, then its day: a general's linked to

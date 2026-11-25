@@ -26133,6 +26133,36 @@
    "es": "El archivo de la Secretaría de Estado da {printed} como total de {name}, pero sus propios recuentos por municipio suman {sum}, la cifra que se muestra aquí: al total del archivo le faltan {diff}.",
    "state": "draft"
   },
+  "race.np_nofile": {
+   "en": "No State Primary results for this year are on file.",
+   "es": "No hay resultados de las primarias estatales registrados para este año.",
+   "state": "draft"
+  },
+  "race.np_none": {
+   "en": "No result for this district is on file.",
+   "es": "No hay ningún resultado registrado para este distrito.",
+   "state": "draft"
+  },
+  "race.np_special": {
+   "en": "The Secretary of State&rsquo;s page of this special election lists no primary.",
+   "es": "La página de la Secretaría de Estado sobre esta elección especial no indica ninguna primaria.",
+   "state": "draft"
+  },
+  "race.np_special_p": {
+   "en": "The Secretary of State&rsquo;s page of this special election lists no primary of this party.",
+   "es": "La página de la Secretaría de Estado sobre esta elección especial no indica ninguna primaria de este partido.",
+   "state": "draft"
+  },
+  "race.np_unmatched": {
+   "en": "Not shown: the results are on file, but no candidate in them is certainly this member.",
+   "es": "No se muestra: los resultados están registrados, pero ningún candidato en ellos es con certeza este miembro.",
+   "state": "draft"
+  },
+  "race.np_unread": {
+   "en": "Not shown: the Secretary of State&rsquo;s results file for it could not be read.",
+   "es": "No se muestra: no se pudo leer el archivo de resultados de la Secretaría de Estado.",
+   "state": "draft"
+  },
   "race.omitted": {
    "en": "A race this member lost appears only where the name and the district match the record exactly, or but for a middle initial; any other is left off.",
    "es": "Una contienda que este miembro perdió aparece solo cuando el nombre y el distrito coinciden exactamente con el registro, o salvo por una inicial del segundo nombre; las demás se omiten.",

@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-09-07.380
+// GRANITE_VERSION: 2026-09-07.381
 // esc, dateWords and dateSpan, clock, cmteLink and pchip are components.js's,
 // which every page loads before this file (the component plan's C1 and C2),
 // and so is WORDBOOK, the words of src/pages/words/ that the build writes into
@@ -10478,6 +10478,24 @@ function electionBallot(r,special){
     :r.pp==="D"?tr("race.primary_d","Democratic primary"):r.pp==="R"?tr("race.primary_r","Republican primary")
     :r.pp==="L"?tr("race.primary_l","Libertarian primary"):tr("cal.kd.state_primary","State primary");
 }
+// WHERE NO PRIMARY IS SHOWN (the owner on the bench, 25 November 2026: "a box on the left side
+// where the primary box would usually go that specifically explains that there was no
+// primary"): the primary's cell beside a general or a special with none, headed as a
+// primary's card is, by its ballot and its day where the file gives one, and saying what the
+// record shows of it from the row's "np" (build_member_elections.with_no_primary) -- never a
+// reason the record does not give.
+function electionNoPrimary(g){
+  const np=g.np||{}, special=g.st==="special";
+  const why=np.w==="special"?(np.other
+      ?tr("race.np_special_p","The Secretary of State&rsquo;s page of this special election lists no primary of this party.")
+      :tr("race.np_special","The Secretary of State&rsquo;s page of this special election lists no primary."))
+    :np.w==="unmatched"?tr("race.np_unmatched","Not shown: the results are on file, but no candidate in them is certainly this member.")
+    :np.w==="unread"?tr("race.np_unread","Not shown: the Secretary of State&rsquo;s results file for it could not be read.")
+    :np.w==="nofile"?tr("race.np_nofile","No State Primary results for this year are on file.")
+    :tr("race.np_none","No result for this district is on file.");
+  return `<div class="er-nop"><p class="er-when">${electionKind(electionBallot({pp:np.pp},special),true)}${
+    np.pd?" "+esc(dateWords(np.pd)):""}</p><p class="er-nopw">${why}</p></div>`;
+}
 function electionCard(r){
   const href=`/elections/${esc(r.d)}-general#${esc(r.a)}`;
   const tie=r.tie?", "+tr("race.special_tie","held after the {year} tie (House Resolution {n})",
@@ -10689,13 +10707,16 @@ function renderMemberElections(m){
   // primary; a special carries its cycle in "cy". Under it each primary beside its
   // general (electionPairs), a cell with no card left empty; a tab with no primary at
   // all is one column the tab's full width, as it was.
+  // A general or a special with no primary beside it (its "np", the owner's box of 25
+  // November 2026) keeps the two columns too, the box in the primary's cell.
   const cyc=[...new Set(cards.map(r=>r.cy||r.d.slice(0,4)))];
-  const two=cards.some(r=>r.st==="primary"||r.st==="special-primary");
+  const two=cards.some(r=>r.st==="primary"||r.st==="special-primary"||r.np);
   const cell=r=>r?electionCard(r):`<div class="er-gap" aria-hidden="true"></div>`;
+  const left=p=>!p.p&&p.g&&p.g.np?electionNoPrimary(p.g):cell(p.p);
   const stack=cyc.map(y=>{
     const rs=cards.filter(r=>(r.cy||r.d.slice(0,4))===y);
     return `<h3 class="er-cycle">${esc(y)}</h3>`+(two
-      ?`<div class="er-cards er-pairs">${electionPairs(rs).map(p=>cell(p.p)+cell(p.g)).join("")}</div>`
+      ?`<div class="er-cards er-pairs">${electionPairs(rs).map(p=>left(p)+cell(p.g)).join("")}</div>`
       :`<div class="er-cards er-stack">${rs.map(electionCard).join("")}</div>`)+electionIncumbentNote(rs);
   }).join("");
   // What the check mark means, where a card draws one (the owner, 25 November 2026; draft

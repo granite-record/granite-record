@@ -1,4 +1,4 @@
-/* GRANITE_VERSION: 2026-09-07.429 */
+/* GRANITE_VERSION: 2026-09-07.430 */
 /* ONE STYLESHEET FOR EVERY PAGE (23 October 2026). Every page of the site
    links this file, /app.css: the record pages shell.page() makes from
    bills.html, and the five build_pages.py writes -- the home page, Officials,
@@ -10396,6 +10396,12 @@ text-wrap:balance}
    height so their rows compare across, an empty cell (.er-gap) keeping a lone card in
    its own column. On a phone one column, the primary first, the empty cells gone. */
 .er-cards.er-pairs{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* ...where no primary is shown beside a general (the owner, 25 November 2026; app.js
+   electionNoPrimary), a box in the primary's cell saying what the record shows of it:
+   headed as a primary's card is, its edge dashed and its ground the page's, so it reads as
+   no race; on a phone it stands first, as a primary's card would. */
+.er-nop{border:1px dashed var(--rule-2);border-radius:var(--r-out);padding:var(--sp-5) var(--sp-6);min-width:0}
+.er-nopw{margin:var(--sp-2) 0 0;font-size:var(--t-ui);color:var(--ink-2);max-width:var(--measure)}
 @media (max-width:45em){.er-cards.er-pairs{grid-template-columns:minmax(0,1fr)}.er-gap{display:none}}
 .er-cycle{margin:var(--sp-6) 0 var(--sp-2);font:600 var(--t-h3)/1.3 var(--serif)}
 /* A TOWN PAGE'S ELECTIONS TAB (the owner, 19 November 2026; town_elections.py): a card

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-10.18
+# GRANITE_VERSION: 2026-11-10.19
 """
 Each member's Elections tab: the general elections on file in which the member
 is recorded, newest first (the owner's design of 10 November 2026,
@@ -136,6 +136,13 @@ day (A5.4): the March 2026 special under 2024, above that cycle's general,
 its primary after it. app.js draws each primary in a left column beside its
 general in a right one, a special primary beside its special (the owner, 21
 November 2026), and a tab with no primary as one column of cards.
+
+WHERE NO PRIMARY IS SHOWN (the owner, 25 November 2026): a general or a special
+with no primary of its own beside it carries "np", what the record shows of that
+primary -- the special's page lists none, it is on file and nobody in it is
+certainly the member, the reader refused its file, the file holds no such race,
+or no file of the year is on disk (with_no_primary, NO_PRIMARY) -- and app.js
+draws a box saying so in the primary's column.
 
 UPCOMING ELECTIONS, ONLY FOR A MEMBER WHO HAS FILED (the owner, 19 November
 2026: "Upcoming elections doesn't need to be included on members pages unless
@@ -432,6 +439,9 @@ def election_rows(election, results, races_me, hand, roster, people):
                                     mine=BE.same_name(c["name"]), anchor=False, inc=inc)
             if inc:
                 row["inc"] = key[0]
+            # The ballot the member ran on, for the box where no primary is shown (no_primary);
+            # build() takes it off before the row is written.
+            row["_pa"] = str(c.get("party") or "")
             rows[member["id"]].append(row)
     return rows, report
 
@@ -833,6 +843,9 @@ def special_rows(specials, generals, roster, people=None):
                 row["tie"] = tie
             row["c"] = BE.race_card(key, race, me, {}, {}, sp["election"], {}, mine=BE.same_name(c["name"]),
                                     anchor=False)
+            # The ballot, and the parties whose special primaries the page lists (no_primary).
+            row["_pa"] = str(c.get("party") or "")
+            row["_sp"] = sorted({str(pc.get("party") or "").upper() for pc, _c in prims})
             rows[m["id"]].append(row)
         for pc, pcands in prims:
             ballot = str(pc.get("party") or "").upper()
@@ -863,6 +876,105 @@ def sort_rows(rows):
     return sorted(rows, key=lambda r: (cycle_of(r), r["d"], r["k"].startswith("S|")), reverse=True)
 
 
+# THE BOX WHERE NO PRIMARY IS SHOWN (the owner on the bench, 25 November 2026: "I'd rather
+# say that we should have a box on the left side where the primary box would usually go that
+# specifically explains that there was no primary since otherwise it's a bit confusing"). A
+# general or a special on the tab with no primary of its own beside it carries "np", what
+# the record shows of that primary, and app.js draws the box from it in the primary's
+# column. Only what the record says, never a reason it does not give ("w"):
+#   special    the Secretary of State's page of the special lists no primary, or none of the
+#              member's party ("other": it lists another party's)
+#   unmatched  the primary of the member's ballot for the race is on file, and no candidate in
+#              it is certainly the member (the certain rule, Roster.certain; or two races of
+#              one day, which the clash rule shows in none)
+#   unread     the State Primary reader refused the race, or the file that holds it (its
+#              "_refused"), so it is not on file
+#   none       the year's primary file is on disk and holds no such race, and no refusal
+#              names one
+#   nofile     no State Primary file for the year is on disk
+# "pp" is the member's ballot where it is one party's, "pd" the primary's day where the
+# file gives it. A row whose ballot the results print as no party has no box: which
+# primary it would be is not on record.
+NO_PRIMARY = ("special", "unmatched", "unread", "none", "nofile")
+
+
+def refused_holds(ref, ballot, key):
+    """Whether a refusal of the State Primary reader (an entry of a primary file's
+    "_refused") names the race of `ballot` ("D") for `key` ("H|Coos|7"), or a whole file
+    that holds it: that party's House file of the race's county, or its Senate file whose
+    districts take the race in -- read by the names the reader reads its files by
+    (parse_sos_primary_results: HOUSE_FILE, SENATE_FILE, FILE_TYPOS, PARTIES)."""
+    if ref.get("race"):
+        return ref["race"] == f"{ballot}|{key}"
+    # Imported here: the reader is only asked where a whole file was refused.
+    import parse_sos_primary_results as PSP
+    name = str(ref.get("file") or "")
+    county, party = PSP.FILE_TYPOS.get(name, (None, None))
+    m = PSP.HOUSE_FILE.match(name)
+    if m and not county:
+        county, party = m.group("a") or m.group("b"), m.group("party")
+    if county:
+        return key.startswith("H|") and key.split("|")[1].lower() == county \
+            and PSP.PARTIES[party].upper() == ballot
+    m = PSP.SENATE_FILE.match(name)
+    if m:
+        a, b = int(m.group("a")), int(m.group("b") or m.group("a"))
+        return key.startswith("S|") and a <= int(key.split("|")[1]) <= b \
+            and PSP.PARTIES[m.group("party")].upper() == ballot
+    return False
+
+
+def no_primary(row, prims):
+    """The "np" of a general's or a special's row with no primary beside it (NO_PRIMARY, above),
+    or None where the ballot it ran on is no party's. `prims` is {year: (primary day,
+    document)} of primaries_on_file. The row's "_pa" is the ballot, "_sp" a special's listed
+    primaries' parties."""
+    ballots = [b for b in str(row.get("_pa") or "").upper().split("/") if b]
+    if not ballots:
+        return None
+    out = {"pp": ballots[0]} if len(ballots) == 1 else {}
+    if row.get("st") == "special":
+        listed = row.get("_sp") or []
+        if any(b in listed for b in ballots):
+            out["w"] = "unmatched"
+        else:
+            out["w"] = "special"
+            if listed:
+                out["other"] = 1
+        return out
+    got = prims.get(row["d"][:4])
+    if got is None:
+        return {"w": "nofile", **out}
+    day, doc = got
+    out["pd"] = day
+    if any(f"{b}|{row['k']}" in doc["races"] for b in ballots):
+        out["w"] = "unmatched"
+    elif any(refused_holds(r, b, row["k"]) for r in doc.get("_refused") or [] for b in ballots):
+        out["w"] = "unread"
+    else:
+        out["w"] = "none"
+    return out
+
+
+def with_no_primary(by_member, prims):
+    """Give each general's or special's row that no primary of its own sits beside on the
+    tab -- one of the member's own, of its kind, race and cycle, as app.js electionPairs
+    pairs them -- its "np" (no_primary); and take the rows' private "_pa" and "_sp" off."""
+    for rows in by_member.values():
+        for r in rows:
+            if r.get("st") in ("primary", "special-primary"):
+                continue
+            want = "special-primary" if r.get("st") == "special" else "primary"
+            mate = any(x.get("st") == want and x["k"] == r["k"] and cycle_of(x) == cycle_of(r) for x in rows)
+            np = None if mate else no_primary(r, prims)
+            if np:
+                r["np"] = np
+        for r in rows:
+            r.pop("_pa", None)
+            r.pop("_sp", None)
+    return by_member
+
+
 def build(site, collected, hand_path, today, sponsors=BME.SPONSORS_DEFAULT, up=None):
     """(rows by member id, report lines, elections) for the site folder.
     Given a dict `up`, fills it with the upcoming elections of each member with
@@ -891,7 +1003,8 @@ def build(site, collected, hand_path, today, sponsors=BME.SPONSORS_DEFAULT, up=N
             by_member[mid] += rows
         report += rep
     # The primaries (the owner, 19 November 2026): each on the member's own party's ballot.
-    for day, doc in primaries_on_file(collected):
+    prims = primaries_on_file(collected)
+    for day, doc in prims:
         got, rep = primary_rows(day, doc, roster)
         for mid, rows in got.items():
             by_member[mid] += rows
@@ -921,6 +1034,9 @@ def build(site, collected, hand_path, today, sponsors=BME.SPONSORS_DEFAULT, up=N
         p = roster.members.get(mid, {})
         report.append((d, ", ".join(keys), p.get("name", ""), f"{p.get('label', mid)} [{mid}]",
                        "matched to more than one race of one election; shown in none"))
+    # Where no primary sits beside a general or a special, what the record shows of it
+    # (the owner, 25 November 2026; with_no_primary).
+    with_no_primary(by_member, {day[:4]: (day, doc) for day, doc in prims})
     if up is not None:
         up.update(upcoming_for(by_member, collected, districts, today))
     return {mid: sort_rows(rs) for mid, rs in by_member.items()}, report, [i[0] for i in items]
