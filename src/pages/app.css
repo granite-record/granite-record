@@ -1,4 +1,4 @@
-/* GRANITE_VERSION: 2026-09-07.426 */
+/* GRANITE_VERSION: 2026-09-07.427 */
 /* ONE STYLESHEET FOR EVERY PAGE (23 October 2026). Every page of the site
    links this file, /app.css: the record pages shell.page() makes from
    bills.html, and the five build_pages.py writes -- the home page, Officials,
@@ -10318,6 +10318,18 @@ text-wrap:balance}
 .er-n span{color:var(--ink-2)}
 .er-b{grid-column:1/-1;display:block;height:.5rem;border-radius:2px;background:var(--wash);overflow:hidden}
 .er-b > i{display:block;height:100%}
+/* THE CHECK MARK (the owner, 25 November 2026, in place of the Elected and Nominated chips;
+   build_elections.mark, draft E of the mock): a column of its own at the start of each row,
+   the mark in the ink, so a race's winners line up down the card's left edge, and the bar
+   under the name and the count. A row it does not mark keeps the cell, empty. The drawing
+   alone is the size of the words it stands in, in the sentence that says what it means. */
+.er-rows.er-ckcol .er-row{grid-template-columns:1.5rem minmax(0,1fr) auto;column-gap:var(--sp-3)}
+.er-rows.er-ckcol .er-b{grid-column:2/-1}
+.er-ckc{display:flex;align-items:center;justify-content:center}
+.er-ck{display:inline-flex;align-items:center;justify-content:center;width:1.5rem;height:1.5rem;color:var(--ink);cursor:help}
+.er-cksvg{width:1em;height:1em;vertical-align:-.125em;fill:none;stroke:currentColor;stroke-width:2.4;
+  stroke-linecap:round;stroke-linejoin:round}
+.er-ck .er-cksvg{width:1.25rem;height:1.25rem;vertical-align:0}
 .er-race .elnf,.er-race .elnone{margin:var(--sp-4) 0 0;font-size:var(--t-ui)}
 .er-note{margin:var(--sp-4) 0 0;font-size:var(--t-ui);border-left:3px solid var(--st-table);padding-left:var(--sp-4)}
 .er-foot,.er-out{font-size:var(--t-sm);color:var(--ink-2);margin:var(--sp-4) 0 0}

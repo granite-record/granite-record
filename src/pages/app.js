@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-09-07.377
+// GRANITE_VERSION: 2026-09-07.378
 // esc, dateWords and dateSpan, clock, cmteLink and pchip are components.js's,
 // which every page loads before this file (the component plan's C1 and C2),
 // and so is WORDBOOK, the words of src/pages/words/ that the build writes into
@@ -10471,7 +10471,24 @@ function electionCard(r){
     :r.st==="special"?`<p class="er-when">${esc(tr("race.special","Special election"))}, ${esc(dateWords(r.d))}${esc(tie)}</p>`
     :r.st==="special-primary"?`<p class="er-when">${esc(sballot)}, ${esc(dateWords(r.d))}</p>`
     :`<p class="er-when"><a href="${href}">${esc(dateWords(r.d))}</a></p>`;
-  return electionWords(electionIncumbent(String(r.c),r.k)).replace(/^<article\b[^>]*>/,m=>m+when);
+  return electionWords(electionMarks(electionIncumbent(String(r.c),r.k))).replace(/^<article\b[^>]*>/,m=>m+when);
+}
+// THE CHECK MARK (the owner, 25 November 2026, in place of the Elected and Nominated
+// chips; build_elections.mark): one drawing at the start of a row, its word hidden in it
+// and in its title, which here are the page's language's -- Elected on a general's card,
+// Nominated on a primary's. Matched from the class on, as the chips are (electionWords).
+function electionMarks(card){
+  if(!window.GR_WORDS)return card;
+  const say={Elected:[tr("race.won","Elected"),tr("race.won","Elected")],
+    Nominated:[tr("race.nominated","Nominated"),tr("race.nominated_t","Nominated in this primary")]};
+  return card.replace(/(class="[^"]*\ber-ck" title=")[^"]*(">[\s\S]*?class="[^"]*\bsr">)([^<]*)/g,
+    (m,a,b,w)=>say[w]?a+esc(say[w][1])+b+esc(say[w][0]):m);
+}
+// The mark as the tab's opening sentence shows it: the drawing of the first card that
+// carries one, so the sentence's mark is the cards' own, or "" where no card has one.
+function electionMarkDrawing(rows){
+  for(const r of rows){const m=/<svg class="[^"]*\ber-cksvg"[\s\S]*?<\/svg>/.exec(String(r.c||""));if(m)return m[0];}
+  return "";
 }
 // THE INCUMBENT CHIP (the owner, 21 November 2026, in place of the asterisk and its
 // line under the cards): build_elections.inc_chip writes it into the card in English,
@@ -10488,10 +10505,10 @@ function electionIncumbent(card,k){
 // THE CARD IN THE PAGE'S LANGUAGE (the owner, 21 November 2026: "Spanish pages can have
 // those terms translated"). build_elections.race_card writes the card in English, for the
 // elections pages and this tab alike; here every word it writes is said in the page's
-// language, through tr() and es.json as the rest of the tab: the chips (Elected,
-// Nominated, Tied for the last seat and the margin's Unopposed, Tied and "over"; the
-// Incumbent chip is electionIncumbent's), the race's name and its seats, a write-in, the
-// line under the rows, and the notes and footnotes under the card. Each is matched where
+// language, through tr() and es.json as the rest of the tab: the chips (Tied for the last
+// seat and the margin's Unopposed, Tied and "over"; the Incumbent chip is
+// electionIncumbent's, the check mark electionMarks'), the race's name and its seats, a
+// write-in, the line under the rows, and the notes and footnotes under the card. Each is matched where
 // the card writes it -- a chip's whole word, the heading's, an item of the line under the
 // heading, a sentence of a paragraph under the rows -- by its English, the catalog's
 // English, the {name}s in it standing for what the card put there. In English tr gives
@@ -10501,7 +10518,7 @@ function electionIncumbent(card,k){
 // function of its own in tr's place to read the English and the keys back.
 function electionWordTable(tr){
   return {
-    chip:[tr("race.won","Elected"),tr("race.nominated","Nominated"),tr("race.tie","Tied for the last seat"),
+    chip:[tr("race.tie","Tied for the last seat"),
       tr("race.unopposed","Unopposed"),tr("race.mg_tied","Tied"),tr("race.mg_over","{label} over {party}"),
       tr("race.recounted","Recounted"),tr("elect.not_final","Result not final")],
     name:[tr("race.card_senate","Senate District {n}"),tr("race.card_house","{county} District {n}"),
@@ -10587,7 +10604,8 @@ function electionWords(card){
       return bold?"<b>"+electionWhole("meta",bold[1])+"</b>":electionWhole("meta",x);
     }).join(" &middot; "))
     .replace(/(class="er-wi">)([^<]+)/g,(_m,a,s)=>a+electionWhole("row",s))
-    .replace(/(class="er-row er-wirow">)<(span class="er-who">)([^<]+)/g,(_m,a,b,s)=>a+"<"+b+electionWhole("row",s))
+    .replace(/(class="er-row er-wirow">(?:<[a-z]+ [^>]*><\/[a-z]+>)?)<(span class="er-who">)([^<]+)/g,
+      (_m,a,b,s)=>a+"<"+b+electionWhole("row",s))
     .replace(/(class="(?:er-out|er-note|er-foot|elnf|elnone)">)(.*?)(?=<\/p>)/g,(_m,a,s)=>a+electionLine(s));
 }
 // UPCOMING ELECTIONS (the owner, 19 November 2026, "Yes to all 9" of the
@@ -10658,7 +10676,14 @@ function renderMemberElections(m){
       ?`<div class="er-cards er-pairs">${electionPairs(rs).map(p=>cell(p.p)+cell(p.g)).join("")}</div>`
       :`<div class="er-cards er-stack">${rs.map(electionCard).join("")}</div>`);
   }).join("");
-  return `<p class="src">${tr("race.intro","The general elections on file in which this member is recorded, newest first, as the Secretary of State counted them. In a race for one seat a share is of every vote cast, write-ins included; in a race for more than one, where each voter could choose several, it is of all the votes cast for the candidates listed.")}${prim?" "+tr("race.intro_primary","A primary is shown on the member&rsquo;s own party&rsquo;s ballot, first, with that year&rsquo;s general election beside it; a candidate it nominated is marked Nominated."):""}${sp.length?" "+tr("race.intro_special","A special election is shown under the election cycle of the term whose seat it filled, by its date, with its primary first, beside it."):""}</p>
+  // What the check mark means, where a card draws one (the owner, 25 November 2026; draft
+  // E of the mock: the opening sentence says it, for a phone and a printed page, which
+  // have no title to show), with the cards' own drawing.
+  const mk=electionMarkDrawing(cards);
+  const anyp=cards.some(r=>r.st==="primary"||r.st==="special-primary");
+  const marks=!mk?"":" "+(anyp?tr("race.intro_check_p","A check {mark} marks a candidate elected, or, in a primary, nominated.",{mark:mk})
+    :tr("race.intro_check","A check {mark} marks a candidate elected.",{mark:mk}));
+  return `<p class="src">${tr("race.intro","The general elections on file in which this member is recorded, newest first, as the Secretary of State counted them. In a race for one seat a share is of every vote cast, write-ins included; in a race for more than one, where each voter could choose several, it is of all the votes cast for the candidates listed.")}${prim?" "+tr("race.intro_primary","A primary is shown on the member&rsquo;s own party&rsquo;s ballot, first, with that year&rsquo;s general election beside it."):""}${sp.length?" "+tr("race.intro_special","A special election is shown under the election cycle of the term whose seat it filled, by its date, with its primary first, beside it."):""}${marks}</p>
     ${electionUpcoming(m.up)}${stack}${plain.length?`
     <table class="votes vfull"><thead><tr><th>${esc(tr("race.col_election","Election"))}</th>
       <th>${esc(tr("race.col_race","Race"))}</th><th>${esc(tr("race.col_result","Result"))}</th>

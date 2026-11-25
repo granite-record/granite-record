@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-07.24
+# GRANITE_VERSION: 2026-11-07.25
 """
 The official results of each general election on file, one page each, under
 Officials (docs/design/elections/DESIGN.md and BUILD_PLAN.md; the owner's
@@ -326,6 +326,27 @@ def inc_chip(chamber):
     return " " + C.chip(INC_WORD, "er-incb").replace('">', f'" title="{E(INC_WORDS[chamber])}">', 1)
 
 
+# THE CHECK MARK (the owner on the bench, 25 November 2026: "Check marks in place of the
+# Elected and Nominated chips: Yes, check marks"; "one mark for both Elected and Nominated:
+# One mark"; "in their own column, or after the name: Own column (E)", draft E of the
+# check-mark mock). One drawing in the ink, in a column of its own at the start of each
+# row (.er-ckc), so a race's winners line up down its left edge; a row it does not mark
+# keeps the cell, empty. The word it stands for is in it as hidden text (.sr) and in its
+# title: Elected on a general's card, Nominated on a primary's. A member's Elections tab
+# says both in the page's language (app.js electionMarks: race.won, race.nominated and
+# race.nominated_t).
+CHECK_SVG = ('<svg class="er-cksvg" viewBox="0 0 16 16" aria-hidden="true" focusable="false">'
+             '<path d="M2.6 8.7 6.3 12.3 13.4 4.3"/></svg>')
+MARK_WORDS = {"won": ("Elected", "Elected"), "most": ("Nominated", "Nominated in this primary")}
+
+
+def mark(kind):
+    """The check mark a row's result is drawn with: "won" (a general's winner, Elected) or
+    "most" (a primary's nominee, Nominated), its word hidden in it and in its title."""
+    word, title = MARK_WORDS[kind]
+    return f'<span class="er-ck" title="{E(title)}">{CHECK_SVG}<span class="sr">{E(word)}</span></span>'
+
+
 def candidate_rows(race, elected_names, held=frozenset(), mine=None, primary=False, inc=frozenset(),
                    chamber="H", unopposed=False, links=None):
     """The race's rows, most votes first. `mine` is the candidate a member's
@@ -338,10 +359,13 @@ def candidate_rows(race, elected_names, held=frozenset(), mine=None, primary=Fal
     of 2026, Alice Wade's 8,807 of 29,275, 30.1%. None where a winner is held
     back: the shares would say what the hidden row holds.
 
-    A PRIMARY (`primary`, a member's Elections tab): the reader's leaders,
-    "nominated": true -- as many as the race has seats -- are marked
-    Nominated (the owner's word, 20 November 2026; until then "Most votes",
-    which a three-seat primary showed three times), and nothing is Elected.
+    THE RESULT IS A CHECK MARK in the row's first cell (mark; the owner, 25
+    November 2026, in place of the Elected and Nominated chips): a general's
+    winner members_elect draws is marked Elected; on a primary (`primary`, a
+    member's Elections tab) the reader's leaders, "nominated": true -- as many
+    as the race has seats -- are marked Nominated (the owner's word, 20
+    November 2026; until then "Most votes"), and nothing is Elected. A tie for
+    the last seat keeps its chip after the name.
 
     AN INCUMBENT (`inc`, same_name of each, build_member_elections.incumbents:
     a certain match who held a seat of the race's chamber on election day) has
@@ -376,20 +400,20 @@ def candidate_rows(race, elected_names, held=frozenset(), mine=None, primary=Fal
                  "slug": chip_slug(won) or (links or {}).get(same_name(c["name"]), "")}
         share = f' <span>&middot; {100 * c["votes"] / counted:.1f}%</span>' if one and counted else ""
         bar_cls = p[:1] if p[:1] in ("R", "D") else "X"
+        kind = "won" if won else "most" if most else ""
         out.append(
             '<li class="er-row' + (" er-me" if mine and same_name(c["name"]) == mine else "")
-            + '"><span class="er-who">' + C.pchip(chipm)
+            + '"><span class="er-ckc">' + (mark(kind) if kind else "") + '</span>'
+            + '<span class="er-who">' + C.pchip(chipm)
             + (inc_chip(chamber) if same_name(c["name"]) in inc else "")
             + (' <span class="er-wi">write-in</span>' if c.get("write_in") else "")
-            + (" " + C.chip("Elected") if won else "")
-            + (" " + C.chip("Nominated") if most else "")
             + (" " + C.chip("Tied for the last seat") if tied and not won else "")
             + f'</span><span class="er-n">{c["votes"]:,}{share}</span>'
             + f'<span class="er-b" aria-hidden="true"><i class="er-{bar_cls}" '
               f'style="width:{100 * c["votes"] / top:.1f}%"></i></span></li>')
     if unopposed and scatter and not held:
         share = f' <span>&middot; {100 * scatter / counted:.1f}%</span>' if counted else ""
-        out.append('<li class="er-row er-wirow"><span class="er-who">Write-ins</span>'
+        out.append('<li class="er-row er-wirow"><span class="er-ckc"></span><span class="er-who">Write-ins</span>'
                    f'<span class="er-n">{scatter:,}{share}</span>'
                    f'<span class="er-b" aria-hidden="true"><i class="er-X" '
                    f'style="width:{100 * scatter / top:.1f}%"></i></span></li>')
@@ -551,7 +575,7 @@ def race_card(key, race, me, results, tnotes, election, hand=None, h="h3", mine=
     return (f'<article class="er-race"{at}>'
             f'<div class="er-hd"><{h}>{E(race_name(key, race))}</{h}>{margin_chip(m)}</div>'
             f'<p class="er-meta">{" &middot; ".join(E(x) if not x.startswith("<b>") else x for x in meta)}</p>'
-            f'<ul class="er-rows">{candidate_rows(race, elected_names, held, mine, bool(primary), inc, key[0], unopp, links)}</ul>'
+            f'<ul class="er-rows er-ckcol">{candidate_rows(race, elected_names, held, mine, bool(primary), inc, key[0], unopp, links)}</ul>'
             + margin_line(m, seats, not me.get("not_final"), bool(primary), last_winner(race, m))
             + status_lines(me)
             + "".join(f'<p class="er-note">{n}</p>' for n in notes)
@@ -972,6 +996,10 @@ def page_body(election, results, decided_races, report, hand, site, ballots, set
                        ballot_block(ballots, site, results)))
     lead = (f"{E(C.date_words(election, 'full'))}. Every State Senate and State House race, as the "
             "Secretary of State&rsquo;s results files count it, with the votes for every candidate.")
+    if any('class="er-ck"' in body for _pid, _name, body in panels):
+        # What the mark means, where the page draws one (draft E: the opening sentence says it,
+        # for a printed page and a phone, which have no title to show).
+        lead += f" A check {CHECK_SVG} marks each candidate elected."
     if gone_words:
         # Said, and filled from nowhere: what the Secretary of State's site no
         # longer serves is not on this page, and nothing stands in for it.

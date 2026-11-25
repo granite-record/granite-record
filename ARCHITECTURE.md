@@ -2682,9 +2682,15 @@ owner's hand-file match, else `Roster.certain`), and held a seat of that chamber
 in the term sitting that day by the roster's seat or the seats their bills print
 (`entities.printed_tenures`); a former member whose last recorded day is before
 the election's year had left. A candidate the rule cannot place is not marked.
+A race's winners, or a primary's nominees, are marked by one check mark in a
+column of its own at the start of each row (`build_elections.mark`; the owner,
+25 November 2026, in place of the Elected and Nominated chips: draft E of the
+mock), Elected or Nominated hidden in it and in its title; the elections page's
+lead and the tab's opening sentence say what it means where a card draws one.
 The chip's title says what it means; on a member's tab `app.js` says its word
-and title in the page's language (`electionIncumbent`), and every other word the
-card writes -- its chips (Elected, Nominated, the margin's Unopposed, Tied and
+and title in the page's language (`electionIncumbent`), the mark's
+(`electionMarks`), and every other word the
+card writes -- its chips (Tied for the last seat, the margin's Unopposed, Tied and
 "over"), its heading and seats, a write-in, the line under the rows and its notes
 -- through `electionWords` (the owner, 21 November 2026: "Spanish pages can have
 those terms translated"), which finds each by its English, the catalog's, where

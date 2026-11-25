@@ -3958,6 +3958,10 @@ A Learn page: veto,learn.veto.pending_one,One is still awaiting its override vot
 A Learn page: veto,learn.veto.stood,the veto stood,se mantuvo el veto,dev
 A member's page: the Elections tab,race.gap,<b>{n} votes</b>,<b>{n} votos</b>,elections-feedback
 A member's page: the Elections tab,race.gap_one,<b>{n} vote</b>,<b>{n} voto</b>,elections-feedback
+A member's page: the Elections tab,race.intro_check,A check {mark} marks a candidate elected.,Una marca de verificación {mark} señala a un candidato elegido.,elections-feedback
+A member's page: the Elections tab,race.intro_check_p,"A check {mark} marks a candidate elected, or, in a primary, nominated.","Una marca de verificación {mark} señala a un candidato elegido o, en una primaria, nominado.",elections-feedback
+A member's page: the Elections tab,race.intro_primary,"A primary is shown on the member&rsquo;s own party&rsquo;s ballot, first, with that year&rsquo;s general election beside it.","Una primaria se muestra en la papeleta del propio partido del miembro, primero, con las elecciones generales de ese año a su lado.",elections-feedback
+A member's page: the Elections tab,race.nominated_t,Nominated in this primary,Nominado/a en esta primaria,elections-feedback
 A member's page: the Elections tab,race.out_last,{name} won the last seat by {gap}. {n} votes moved from the last winner to the first out would have changed the result.,{name} ganó el último escaño por {gap}. {n} votos pasados del último ganador al primero que quedó fuera habrían cambiado el resultado.,elections-feedback
 A member's page: the Elections tab,race.out_last_one,{name} won the last seat by {gap}. {n} vote moved from the last winner to the first out would have changed the result.,{name} ganó el último escaño por {gap}. {n} voto pasado del último ganador al primero que quedó fuera habría cambiado el resultado.,elections-feedback
 A member's page: the Elections tab,race.out_won,{name} won by {gap}. {n} voters choosing the other way would have changed the result.,{name} ganó por {gap}. {n} votantes que hubieran elegido lo contrario habrían cambiado el resultado.,elections-feedback
