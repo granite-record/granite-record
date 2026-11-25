@@ -106,15 +106,15 @@ function electionWordTable(tr){
     meta:[tr("race.seat_one","{n} seat"),tr("race.seat_many","{n} seats"),tr("race.unopposed","Unopposed"),
       tr("race.recounted","Recounted")],
     row:[tr("race.write_in","write-in"),tr("race.write_ins","Write-ins")],
-    line:[tr("race.gap_one","<b>{n} vote</b>, {points} points"),tr("race.gap","<b>{n} votes</b>, {points} points"),
+    line:[tr("race.gap_one","<b>{n} vote</b>"),tr("race.gap","<b>{n} votes</b>"),
       tr("race.out_most","Most votes by {gap}."),
       tr("race.out_most_n","The last of the {seats} places with the most votes by {gap}."),
       tr("race.out_gap_first","The gap between the first two is {gap}."),
       tr("race.out_gap_last","The gap at the last seat is {gap}."),
-      tr("race.out_won_one","Won by {gap}. {n} voter choosing the other way would have changed the result."),
-      tr("race.out_won","Won by {gap}. {n} voters choosing the other way would have changed the result."),
-      tr("race.out_last_one","The last seat by {gap}. {n} vote moved from the last winner to the first out would have changed the result."),
-      tr("race.out_last","The last seat by {gap}. {n} votes moved from the last winner to the first out would have changed the result."),
+      tr("race.out_won_one","{name} won by {gap}. {n} voter choosing the other way would have changed the result."),
+      tr("race.out_won","{name} won by {gap}. {n} voters choosing the other way would have changed the result."),
+      tr("race.out_last_one","{name} won the last seat by {gap}. {n} vote moved from the last winner to the first out would have changed the result."),
+      tr("race.out_last","{name} won the last seat by {gap}. {n} votes moved from the last winner to the first out would have changed the result."),
       tr("elect.not_final","Result not final"),tr("elect.recount","&mdash; a recount was requested"),
       tr("elect.none_one","No member-elect on file for {n} seat."),tr("elect.none","No member-elect on file for {n} seats."),
       tr("race.note_total","The Secretary of State&rsquo;s file prints {printed} as {name}&rsquo;s total, but its own town counts add up to {sum}, the count shown here: the file&rsquo;s total leaves out {diff}."),
@@ -130,7 +130,9 @@ function electionWordTable(tr){
       tr("race.foot_other","{n} candidates of another party, with {votes} votes, are not shown.")]};
 }
 // Each English as a pattern: its words as they are, each {name} a capture -- a number
-// where it leads a sentence, so the match starts at the sentence and not before it --
+// where it leads a sentence, so the match starts at the sentence and not before it,
+// and a name leading one (the margin's winner, "{name} won by", the owner's words of
+// 25 November 2026) held to the paragraph's start, the one place the card writes it --
 // longest words first, so "Senate District {n}" is tried before "{county} District {n}".
 let ELECTION_WORDS=null;
 function electionWordPatterns(){
@@ -144,7 +146,8 @@ function electionWordPatterns(){
       const m=/^\{([a-z_]+)\}$/.exec(x);
       if(!m)return x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
       names.push(m[1]);
-      return !whole&&i===1&&parts[0]===""?"([0-9][0-9,]*)":m[1]==="n"?"([0-9][0-9,]*)":"(.+?)";
+      if(!whole&&i===1&&parts[0]==="")return m[1]==="name"?"^(.+?)":"([0-9][0-9,]*)";
+      return m[1]==="n"?"([0-9][0-9,]*)":"(.+?)";
     }).join("");
     return {key:w.key,en:w.en,names,re:new RegExp(whole?"^"+src+"$":src,whole?"":"g")};
   };

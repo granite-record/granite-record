@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-19.1
+# GRANITE_VERSION: 2026-11-19.2
 """
 The margin of a race, defined once (the elections display design of 19 November 2026,
 reports/elections2-design/proposal.md section 2, approved in full by the owner that day).
@@ -12,6 +12,7 @@ two of them can disagree.
     EM.words(m)       # "R+1.3", or "R+0.7 over R" where both share a party
     EM.band(m)        # "u5", "5-10", "10-20", "20", "unopposed", or "" (no seat count)
     EM.flip(m)        # 20: the votes that would have changed the result
+    EM.ordered(race)  # the candidates most votes first: the last winner is [seats - 1]
 
 THE RULE. The last winner is the candidate placed at the race's seat count by votes; the
 first out is the next one (for one seat, the winner and the runner-up). The points are the
@@ -91,6 +92,14 @@ def results_contest(election, key, stage="general", party=""):
     return EN.contest_id(election, stage, "senate", str(int(parts[1])), party)
 
 
+def ordered(race):
+    """The race's candidates in the order the rule reads them: most votes first, a tie by
+    name. The last winner is the one at the seat count, the first out the next (margin);
+    a card's sentence under the rows names the last winner from here (build_elections
+    .margin_line), so it can never name another."""
+    return sorted(race.get("candidates") or [], key=lambda c: (-c["votes"], c.get("name") or ""))
+
+
 def margin(race, contest=None, primary=False):
     """The race's margin, {status, last, first_out, gap, points, label, over}: `last` and
     `first_out` the two candidacies' ids (None where there is none, or no contest to id
@@ -105,7 +114,7 @@ def margin(race, contest=None, primary=False):
     if not isinstance(seats, int) or isinstance(seats, bool) or seats < 1:
         out["status"] = "no_seats"
         return out
-    cands = sorted(race.get("candidates") or [], key=lambda c: (-c["votes"], c.get("name") or ""))
+    cands = ordered(race)
     if len(cands) <= seats:
         out["status"], out["label"] = "unopposed", "Unopposed"
         if cands:

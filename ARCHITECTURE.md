@@ -2628,7 +2628,10 @@ winner over the first out, in points to one decimal, labelled with the last
 winner's printed letters ("R+1.3", "R+0.7 over R" where both share a party,
 Unopposed, Tied, none with no seat count; a primary's with no letter). The
 elections page draws it at the top right of each race's card in the one chip,
-with the gap in votes and the votes that would have changed it under the rows,
+with the winner, the gap in votes and the votes that would have changed it under
+the rows ("Marc Tremblay won by 5 votes. 3 voters choosing the other way would
+have changed the result."; the points are the label's alone, the owner, 25
+November 2026; the last winner is `election_margin.ordered`'s at the seat count),
 and so does a member's Elections tab, whose cards are the page's own; each card
 on the page carries `data-band`, `data-points` and `data-gap`, which the House
 and Senate tabs' margin buttons, with their counts, and Order read

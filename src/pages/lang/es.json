@@ -26049,13 +26049,13 @@
    "state": "draft"
   },
   "race.gap": {
-   "en": "<b>{n} votes</b>, {points} points",
-   "es": "<b>{n} votos</b>, {points} puntos",
+   "en": "<b>{n} votes</b>",
+   "es": "<b>{n} votos</b>",
    "state": "draft"
   },
   "race.gap_one": {
-   "en": "<b>{n} vote</b>, {points} points",
-   "es": "<b>{n} voto</b>, {points} puntos",
+   "en": "<b>{n} vote</b>",
+   "es": "<b>{n} voto</b>",
    "state": "draft"
   },
   "race.house": {
@@ -26134,13 +26134,13 @@
    "state": "draft"
   },
   "race.out_last": {
-   "en": "The last seat by {gap}. {n} votes moved from the last winner to the first out would have changed the result.",
-   "es": "El último escaño, por {gap}. {n} votos pasados del último ganador al primero que quedó fuera habrían cambiado el resultado.",
+   "en": "{name} won the last seat by {gap}. {n} votes moved from the last winner to the first out would have changed the result.",
+   "es": "{name} ganó el último escaño por {gap}. {n} votos pasados del último ganador al primero que quedó fuera habrían cambiado el resultado.",
    "state": "draft"
   },
   "race.out_last_one": {
-   "en": "The last seat by {gap}. {n} vote moved from the last winner to the first out would have changed the result.",
-   "es": "El último escaño, por {gap}. {n} voto pasado del último ganador al primero que quedó fuera habría cambiado el resultado.",
+   "en": "{name} won the last seat by {gap}. {n} vote moved from the last winner to the first out would have changed the result.",
+   "es": "{name} ganó el último escaño por {gap}. {n} voto pasado del último ganador al primero que quedó fuera habría cambiado el resultado.",
    "state": "draft"
   },
   "race.out_most": {
@@ -26154,13 +26154,13 @@
    "state": "draft"
   },
   "race.out_won": {
-   "en": "Won by {gap}. {n} voters choosing the other way would have changed the result.",
-   "es": "Ganó por {gap}. {n} votantes que hubieran elegido lo contrario habrían cambiado el resultado.",
+   "en": "{name} won by {gap}. {n} voters choosing the other way would have changed the result.",
+   "es": "{name} ganó por {gap}. {n} votantes que hubieran elegido lo contrario habrían cambiado el resultado.",
    "state": "draft"
   },
   "race.out_won_one": {
-   "en": "Won by {gap}. {n} voter choosing the other way would have changed the result.",
-   "es": "Ganó por {gap}. {n} votante que hubiera elegido lo contrario habría cambiado el resultado.",
+   "en": "{name} won by {gap}. {n} voter choosing the other way would have changed the result.",
+   "es": "{name} ganó por {gap}. {n} votante que hubiera elegido lo contrario habría cambiado el resultado.",
    "state": "draft"
   },
   "race.place": {

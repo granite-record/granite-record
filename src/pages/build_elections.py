@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-07.23
+# GRANITE_VERSION: 2026-11-07.24
 """
 The official results of each general election on file, one page each, under
 Officials (docs/design/elections/DESIGN.md and BUILD_PLAN.md; the owner's
@@ -63,7 +63,9 @@ spreadsheet data that readers don't need to know".
 THE MARGIN IS election_margin.py's, the one rule (the elections display
 design of 19 November 2026, approved that day): each card's label at its top
 right in the party chip's shape ("R+1.3", "R+0.7 over R", Unopposed, Tied),
-the gap in votes and the votes that would have changed it under the rows; on
+the winner, the gap in votes and the votes that would have changed it under
+the rows ("Marc Tremblay won by 5 votes. 3 voters ...", the owner, 25 November
+2026: the points are the label's alone); on
 the House and Senate tabs, margin buttons with their counts and an order,
 smallest margin first, which the overview's Smallest Margins lists the first
 eight of. A race whose winner the owner holds back has no margin shown: it
@@ -433,16 +435,22 @@ def margin_chip(m):
     return C.chip(EM.words(m), "er-mg" + (f" pt-{p}" if p in ("R", "D", "I") else ""))
 
 
-def margin_line(m, seats, final, primary=False):
+def margin_line(m, seats, final, primary=False, winner=""):
     """The figures beside the label (the owner's of 11 November 2026): the gap
-    in votes and the points and, once the result is final, the votes that
+    in votes and, once the result is final, who won by it and the votes that
     would have changed it, floor(gap/2)+1 (election_margin.flip). Figures only.
-    A primary's says the most votes by how many, and no more: what the files
-    count, never who was nominated."""
+
+    THE WINNER NAMED, THE POINTS LEFT TO THE LABEL (the owner, 25 November 2026:
+    "Marc Tremblay won by 5 votes. 3 voters choosing the other way would have
+    changed the result.", for "Won by 5 votes, 0.3 points. ..."). `winner` is
+    the last winner's name as the card prints it -- election_margin.ordered at
+    the seat count, the candidate the margin is of -- and no sentence gives the
+    points, which the label at the card's top right says. A race not final names
+    nobody; a primary's says the most votes by how many, and no more."""
     if not m or m["status"] != "contested":
         return ""
     g = m["gap"]
-    gap = f'<b>{g:,} vote{"s" if g != 1 else ""}</b>, {m["points"]:.1f} points'
+    gap = f'<b>{g:,} vote{"s" if g != 1 else ""}</b>'
     if primary:
         return ('<p class="er-out">' + ("Most votes" if seats == 1 else
                                         f"The last of the {seats} places with the most votes")
@@ -452,10 +460,18 @@ def margin_line(m, seats, final, primary=False):
                 f"is {gap}.</p>")
     n = EM.flip(m)
     if seats == 1:
-        return (f'<p class="er-out">Won by {gap}. {n:,} voter{"s" if n != 1 else ""} choosing the '
-                "other way would have changed the result.</p>")
-    return (f'<p class="er-out">The last seat by {gap}. {n:,} vote{"s" if n != 1 else ""} moved from '
-            "the last winner to the first out would have changed the result.</p>")
+        return (f'<p class="er-out">{E(winner)} won by {gap}. {n:,} voter{"s" if n != 1 else ""} choosing '
+                "the other way would have changed the result.</p>")
+    return (f'<p class="er-out">{E(winner)} won the last seat by {gap}. {n:,} vote{"s" if n != 1 else ""} '
+            "moved from the last winner to the first out would have changed the result.</p>")
+
+
+def last_winner(race, m):
+    """The name of the candidate the margin `m` is of -- the last winner, at the seat
+    count of election_margin.ordered -- or "" where the race has no margin."""
+    if not m or m["status"] != "contested":
+        return ""
+    return EM.ordered(race)[race["seats"] - 1]["name"]
 
 
 def margin_data(m):
@@ -536,7 +552,7 @@ def race_card(key, race, me, results, tnotes, election, hand=None, h="h3", mine=
             f'<div class="er-hd"><{h}>{E(race_name(key, race))}</{h}>{margin_chip(m)}</div>'
             f'<p class="er-meta">{" &middot; ".join(E(x) if not x.startswith("<b>") else x for x in meta)}</p>'
             f'<ul class="er-rows">{candidate_rows(race, elected_names, held, mine, bool(primary), inc, key[0], unopp, links)}</ul>'
-            + margin_line(m, seats, not me.get("not_final"), bool(primary))
+            + margin_line(m, seats, not me.get("not_final"), bool(primary), last_winner(race, m))
             + status_lines(me)
             + "".join(f'<p class="er-note">{n}</p>' for n in notes)
             + (f'<p class="er-foot">{" ".join(foot)}</p>' if foot else "")

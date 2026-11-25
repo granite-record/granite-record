@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.46
+# GRANITE_VERSION: 2026-11-16.47
 """
 preflight's checks of members-elect and election results.
 
@@ -1743,9 +1743,9 @@ def _elections_margins_page(BE, EM):
     - each card's chip says election_margin's words (R+1.3, R+0.7 over R, Unopposed, Tied), in
       the party chip's family where the party has one, at the top right (.er-hd beside the
       name), and carries data-band, data-points and data-gap; a held winner's race has none;
-    - the figures under the rows: "Won by 39 votes, 1.3 points. 20 voters ..." for one seat,
-      "The last seat by 33 votes, 0.7 points. 17 votes moved ..." for more, and before the
-      result is final the gap alone;
+    - the figures under the rows: "Ed Eaton won by 39 votes. 20 voters ..." for one seat,
+      "Hal Hart won the last seat by 33 votes. 17 votes moved ..." for more, and before the
+      result is final the gap alone, the points the label's alone (25 November 2026);
     - each pane's buttons count its races by band, as the data's own bands come to (the
       results' races less the held one), Any all of them;
     - in node, the page's own script (MARGIN_JS) on the page's own markup: each button shows
@@ -1773,7 +1773,7 @@ def _elections_margins_page(BE, EM):
         assert chip, f"{k}: no head with the name and the label at its right: {card[:300]}"
         if m is None:
             assert not chip.group(2) and attrs == {"data-band": "", "data-points": "", "data-gap": ""} \
-                and "Won by" not in card and "votes moved" not in card, (
+                and " won by " not in card and "votes moved" not in card, (
                     f"{k}, its winner held: the margin says who won: {card[:400]}")
             continue
         p = m["label"].split("+")[0] if m["status"] == "contested" else ""
@@ -1784,15 +1784,16 @@ def _elections_margins_page(BE, EM):
                          ("0" if m["status"] == "tie" else "")}, f"{k}: the card's data {attrs}, the margin {m}"
     one = re.search(r'id="r-h-belknap-1".*?</article>', body, re.S).group(0)
     two = re.search(r'id="r-h-belknap-2".*?</article>', body, re.S).group(0)
-    assert ('<p class="er-out">Won by <b>39 votes</b>, 1.3 points. 20 voters choosing the other way would '
+    assert ('<p class="er-out">Ed Eaton won by <b>39 votes</b>. 20 voters choosing the other way would '
             "have changed the result.</p>") in one, f"Belknap 1's figures: {one[-400:]}"
-    assert ('<p class="er-out">The last seat by <b>33 votes</b>, 0.7 points. 17 votes moved from the last '
+    assert ('<p class="er-out">Hal Hart won the last seat by <b>33 votes</b>. 17 votes moved from the last '
             "winner to the first out would have changed the result.</p>") in two and "R+0.7 over R" in two, (
         f"Belknap 2's figures: {two[-400:]}")
     early = BE.race_card("H|Belknap|1", races["H|Belknap|1"], {"seats": 1, "elected": [], "not_final": 1},
                          res, {}, res["election"])
-    assert "The gap between the first two is <b>39 votes</b>, 1.3 points.</p>" in early \
-        and "would have changed" not in early, f"a race not final says what would have changed it: {early}"
+    assert "The gap between the first two is <b>39 votes</b>.</p>" in early \
+        and "would have changed" not in early and "Ed Eaton won" not in early, (
+            f"a race not final says what would have changed it, or who won: {early}")
     tab = BE.race_card("H|Belknap|1", races["H|Belknap|1"], me["H|Belknap|1"], res, {}, res["election"],
                        mine=BE.same_name("Ed Eaton"), anchor=False)
     assert tab.startswith('<article class="er-race"><div class="er-hd"><h3>Belknap District 1</h3>'
@@ -1856,6 +1857,122 @@ def _elections_margins_page(BE, EM):
                   "two and before the result is final, the held winner's race without them, each "
                   "button's count the data's band and the races it shows in node, smallest and largest "
                   "first, back by district, the town box, the overview's eight and its link")
+
+
+@check("build", "a race card's sentence under the rows names the winner and gives no points -- \"Marc Tremblay "
+       "won by 5 votes. 3 voters choosing the other way would have changed the result.\" -- on the elections "
+       "pages and a member's tab, in one vote and in more, for the last seat of several, a race not final "
+       "and a primary naming nobody, a tie and a held winner with none, and in Spanish on the tab",
+       needs=("build_elections", "election_margin"))
+def _election_margin_sentence(BE, EM):
+    """The owner on the bench, 25 November 2026: "This phrasing can also be modified: 'Won by 5
+    votes, 0.3 points. 3 voters choosing the other way would have changed the result.' to 'Marc
+    Tremblay won by 5 votes. 3 voters choosing the other way would have changed the result.'"
+    build_elections.margin_line names the last winner, election_margin.ordered at the seat count
+    -- the candidate the margin is of -- and leaves the points to the label at the card's top right.
+    On made-up races drawn by race_card, as the elections pages and the tab both draw them: her
+    own figures (1,001 to 996: 5 votes, 0.3 points, 3 voters); one vote (1 voter) and two (2
+    voters); two seats, the second named and not the first, in 33 votes and in one ("1 vote
+    moved"); a name with an apostrophe as the chip prints it; a race not final, which names
+    nobody and says the gap alone; a primary of one place and of three, the most votes by how
+    many; a tie and a held winner, which have no sentence. No sentence under the rows says
+    "points" while the label still does. The elections page carries the same sentence, and in
+    node a member's tab says it in Spanish (lang/es.json, as the build ships it) and in English
+    as it came."""
+    def race(seats, *cands, **kw):
+        return {"seats": seats, "floterial": False, "towns": ["Alpha"], "scatter": 0, "candidates": [
+            {"name": n, "party": p, "votes": v, "write_in": False, "elected": e} for n, p, v, e in cands], **kw}
+
+    def card(key, r, primary="", final=True, hand=None):
+        won = [c["name"] for c in r["candidates"] if c["elected"]]
+        me = {"seats": r["seats"], "elected": [] if not final else [{"n": BE.same_name(n)} for n in won],
+              "not_final": 0 if final else 1}
+        return BE.race_card(key, r, me, {}, {}, "2026-11-03", hand, anchor=False, primary=primary)
+
+    def out(c):
+        return re.findall(r'<p class="er-out">(.*?)</p>', c)
+    marc = race(1, ("Marc Tremblay", "r", 1001, True), ("Ann Ober", "d", 996, False))
+    cards = {
+        "marc": card("H|Belknap|5", marc),
+        "one": card("S|7", race(1, ("Al Ash", "d", 500, True), ("Bo Bly", "r", 499, False))),
+        "two": card("S|8", race(1, ("Cy Cole", "d", 502, True), ("Di Dunn", "r", 500, False))),
+        "last": card("H|Belknap|2", race(2, ("Gus Gale", "d", 2250, True), ("Hal Hart", "r", 2220, True),
+                                         ("Ike Ives", "r", 2187, False), ("Jo Jay", "d", 1921, False))),
+        "last1": card("H|Belknap|3", race(2, ("Kit Kaye", "d", 900, True), ("Lu Lane", "r", 801, True),
+                                          ("Mo Moss", "d", 800, False))),
+        "apos": card("S|20", race(1, ("Lou D'Allesandro", "d", 1000, True), ("Ray Roe", "r", 900, False))),
+        "early": card("H|Belknap|5", marc, final=False),
+        "tie": card("S|9", race(1, ("Ned Nye", "d", 700, None), ("Oz Orr", "r", 700, None))),
+        "held": card("H|Belknap|5", marc, hand={"held": {"H|Belknap|5": {"Marc Tremblay": "x"}}}),
+        "p1": card("H|Belknap|6", race(1, ("Pam Park", "r", 400, False), ("Quin Quay", "r", 300, False)),
+                   primary="R"),
+        "p3": card("H|Belknap|7", race(3, ("Ru Ray", "d", 900, False), ("Sy Sims", "d", 800, False),
+                                       ("Ty Tate", "d", 700, False), ("Una Urn", "d", 650, False)), primary="D"),
+    }
+    m = EM.margin(marc, EM.results_contest("2026-11-03", "H|Belknap|5"))
+    assert (m["gap"], m["points"], EM.flip(m)) == (5, 0.3, 3), f"her figures are not the rule's: {m}"
+    want = {
+        "marc": ["Marc Tremblay won by <b>5 votes</b>. 3 voters choosing the other way would have changed the result."],
+        "one": ["Al Ash won by <b>1 vote</b>. 1 voter choosing the other way would have changed the result."],
+        "two": ["Cy Cole won by <b>2 votes</b>. 2 voters choosing the other way would have changed the result."],
+        "last": ["Hal Hart won the last seat by <b>33 votes</b>. 17 votes moved from the last winner to the first "
+                 "out would have changed the result."],
+        "last1": ["Lu Lane won the last seat by <b>1 vote</b>. 1 vote moved from the last winner to the first out "
+                  "would have changed the result."],
+        "apos": [BE.E("Lou D'Allesandro") + " won by <b>100 votes</b>. 51 voters choosing the other way would have "
+                 "changed the result."],
+        "early": ["The gap between the first two is <b>5 votes</b>."],
+        "tie": [], "held": [],
+        "p1": ["Most votes by <b>100 votes</b>."],
+        "p3": ["The last of the 3 places with the most votes by <b>50 votes</b>."]}
+    for k, w in want.items():
+        assert out(cards[k]) == w, f"{k}: the sentence under the rows says {out(cards[k])}, not {w}"
+    chip = re.search(r'translate="no">([^<]+?) <span class="mtag">', cards["apos"]).group(1)
+    assert out(cards["apos"])[0].startswith(chip + " won by "), (
+        f"the sentence does not name the winner as the chip prints them: {chip!r}, {out(cards['apos'])}")
+    for k, c in cards.items():
+        assert not any("point" in s for s in out(c)), f"{k}: a sentence under the rows still gives points: {out(c)}"
+    assert '<span class="chip er-mg pt-R">R+0.3</span>' in cards["marc"] and '<span class="chip er-mg">+3.7</span>' in \
+        cards["p3"] and '<span class="chip er-mg">Tied</span>' in cards["tie"], "a label no longer carries the points"
+    # The elections page draws the same sentence: its card is race_card's own.
+    res = {"election": "2026-11-03", "term": "2027-2028", "races": {"H|Belknap|5": marc},
+           "_source": [{"file": "made-up.xlsx", "saved": "2026-11-05"}], "_notes": []}
+    body = BE.page_body("2026-11-03", res, {"H|Belknap|5": {"seats": 1, "elected": [{"n": "Marc Tremblay"}],
+                                                           "not_final": 0}}, {}, {}, "site", [], settled=True)
+    assert want["marc"][0] in body and "Won by" not in body, "the elections page does not say who won"
+    # The tab, in node: the same card in English as it came, and in Spanish.
+    import i18n
+    es = i18n.catalog("es")["strings"]
+    keys = ("race.out_won", "race.out_won_one", "race.out_last", "race.out_last_one", "race.gap", "race.gap_one",
+            "race.out_gap_first", "race.out_most", "race.out_most_n")
+    words = {k: es[k]["es"] for k in keys}
+    rows = [{"d": "2026-11-03", "k": "H|Belknap|5", "a": "r", "r": "won", "v": 1, "s": 1, "c": cards[k]}
+            for k in ("marc", "one", "last", "last1", "apos", "early", "p3")]
+    got = _app_js("(()=>{const cs=" + json.dumps(rows) + ";const en=cs.map(x=>scope.electionCard(x));"
+                  "window.GR_WORDS=" + json.dumps(words, ensure_ascii=False) + ";window.GR_LANG='es';"
+                  "const es=cs.map(x=>scope.electionCard(x));delete window.GR_WORDS;delete window.GR_LANG;"
+                  "return [en,es];})()", names=("electionCard",))
+    if got is None:
+        return "ok", "the sentences held in Python; node, app.js or the stub is not here for the tab"
+    en, sp = got
+    for r, e in zip(rows, en):
+        assert out(e) == out(r["c"]), f"the English tab changed the sentence: {out(e)}"
+    said = [out(s) for s in sp]
+    assert said[:5] == [
+        ["Marc Tremblay ganó por <b>5 votos</b>. 3 votantes que hubieran elegido lo contrario habrían cambiado el "
+         "resultado."],
+        ["Al Ash ganó por <b>1 voto</b>. 1 votante que hubiera elegido lo contrario habría cambiado el resultado."],
+        ["Hal Hart ganó el último escaño por <b>33 votos</b>. 17 votos pasados del último ganador al primero que "
+         "quedó fuera habrían cambiado el resultado."],
+        ["Lu Lane ganó el último escaño por <b>1 voto</b>. 1 voto pasado del último ganador al primero que quedó "
+         "fuera habría cambiado el resultado."],
+        [out(cards["apos"])[0].split(" won by ")[0] + " ganó por <b>100 votos</b>. 51 votantes que hubieran "
+         "elegido lo contrario habrían cambiado el resultado."]], f"the Spanish tab's sentences: {said[:5]}"
+    assert said[5] == ["La diferencia entre los dos primeros es de <b>5 votos</b>."] and said[6] == [
+        "El último de los 3 puestos con más votos, por <b>50 votos</b>."], f"the Spanish tab's others: {said[5:]}"
+    return "ok", ("her figures read \"Marc Tremblay won by 5 votes. 3 voters ...\"; one vote, two, the last of two "
+                  "seats named in 33 and in one, an apostrophe, not final, a primary of one and three, a tie and a "
+                  "held winner right, no points under the rows, the elections page the same, the tab in Spanish")
 
 
 @check("data", "on the built elections pages every card's margin is election_margin's of the results "
@@ -2240,7 +2357,7 @@ def _member_elections_primaries(BMEL, BE):
         and card.count('<span class="chip">Nominated</span>') == 1 and "Elected" not in card, f"Moss's card: {card}"
     assert "Dan Dunn" not in card and "1 candidate of another party, with 5 votes, is not shown." in card, (
         f"the Democrat written in on the Republican ballot: {card[-300:]}")
-    assert "Most votes by <b>100 votes</b>, 14.3 points." in card and "would have changed" not in card, (
+    assert "Most votes by <b>100 votes</b>.</p>" in card and "would have changed" not in card, (
         f"the figures of a primary: {card}")
     low = re.sub(r"<[^>]+>", " ", " ".join(r["c"] for rs in rows.values() for r in rs)).lower()
     assert low.count("nominat") == low.count(" nominated ") == 2 and "won by" not in low \
@@ -2983,7 +3100,7 @@ def _race_cards_every_word(BE):
 # English that must not be left on a card a Spanish page draws: each chip's, footnote's
 # and line's words (names and towns of _race_cards_every_word are chosen to hold none).
 _CARD_ENGLISH = re.compile(r"\b(Elected|Nominated|Unopposed|Tied|Recounted|Result not final|recount|"
-                           r"write-ins?|Write-ins|seats?|votes?|voters?|points|Won by|Most votes|gap|"
+                           r"write-ins?|Write-ins|seats?|votes?|voters?|points|[Ww]on by|won the|Most votes|gap|"
                            r"Each voter|scattered|candidates?|another party|not shown|Senate|District|"
                            r"floterial|No member-elect|Secretary of State|over|places|winner)\b")
 
