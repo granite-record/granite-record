@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-10.19
+# GRANITE_VERSION: 2026-11-10.20
 """
 Each member's Elections tab: the general elections on file in which the member
 is recorded, newest first (the owner's design of 10 November 2026,
@@ -170,6 +170,7 @@ import _paths  # noqa: E402,F401
 
 import argparse
 import json
+import re
 import unicodedata
 from collections import defaultdict
 
@@ -898,29 +899,30 @@ def sort_rows(rows):
 NO_PRIMARY = ("special", "unmatched", "unread", "none", "nofile")
 
 
+BALLOT_WORDS = {"democratic": "D", "republican": "R", "libertarian": "L"}
+
+
 def refused_holds(ref, ballot, key):
     """Whether a refusal of the State Primary reader (an entry of a primary file's
     "_refused") names the race of `ballot` ("D") for `key` ("H|Coos|7"), or a whole file
     that holds it: that party's House file of the race's county, or its Senate file whose
-    districts take the race in -- read by the names the reader reads its files by
-    (parse_sos_primary_results: HOUSE_FILE, SENATE_FILE, FILE_TYPOS, PARTIES)."""
+    districts take the race in. A file's name is read by its words -- its party, "house"
+    and its county, or "state", "senate" and its first and last district -- as the reader
+    names the files it reads (parse_sos_primary_results.HOUSE_FILE and SENATE_FILE; no page
+    step imports the reader, _primaries_read_by_nothing, and _election_no_primary holds the
+    two readings to one answer). A name read no other way, the reader's misspelt ones among
+    them (its FILE_TYPOS), names no race: its box then says no result is on file."""
     if ref.get("race"):
         return ref["race"] == f"{ballot}|{key}"
-    # Imported here: the reader is only asked where a whole file was refused.
-    import parse_sos_primary_results as PSP
-    name = str(ref.get("file") or "")
-    county, party = PSP.FILE_TYPOS.get(name, (None, None))
-    m = PSP.HOUSE_FILE.match(name)
-    if m and not county:
-        county, party = m.group("a") or m.group("b"), m.group("party")
-    if county:
-        return key.startswith("H|") and key.split("|")[1].lower() == county \
-            and PSP.PARTIES[party].upper() == ballot
-    m = PSP.SENATE_FILE.match(name)
-    if m:
-        a, b = int(m.group("a")), int(m.group("b") or m.group("a"))
-        return key.startswith("S|") and a <= int(key.split("|")[1]) <= b \
-            and PSP.PARTIES[m.group("party")].upper() == ballot
+    words = re.split(r"[-_.]", str(ref.get("file") or "").lower())
+    if next((BALLOT_WORDS[w] for w in words if w in BALLOT_WORDS), None) != ballot:
+        return False
+    chamber, place = key.split("|")[:2]
+    if "house" in words:
+        return chamber == "H" and place.lower() in words
+    if "state" in words and "senate" in words:
+        ends = [int(w) for w in words[words.index("senate") + 1:] if w.isdigit()]
+        return chamber == "S" and bool(ends) and ends[0] <= int(place) <= ends[min(1, len(ends) - 1)]
     return False
 
 

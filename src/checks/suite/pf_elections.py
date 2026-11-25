@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.51
+# GRANITE_VERSION: 2026-11-16.52
 """
 preflight's checks of members-elect and election results.
 
@@ -2590,7 +2590,9 @@ def _primary_nominees_link(BMEL, BE):
         assert linked(card) == ["wayne-burton", "loren-selig"], f"{mid}'s card links {linked(card)}"
         assert '<span class="mchip p-D" translate="no"><a href="legislator/wayne-burton">Wayne M. Burton' in card, (
             "a nominee's chip is not the general's chip with its link")
-        assert 'translate="no">Cy Out <span class="mtag">(D)</span></span>' in card, "the member who lost is linked"
+        # Unlinked: the name straight inside the chip, no link round it (an incumbent's asterisk
+        # follows the party inside the chip since 25 November 2026).
+        assert 'translate="no">Cy Out <span class="mtag">(D)</span>' in card, "the member who lost is linked"
     general = dict(race, candidates=[dict(c, elected=c["nominated"]) for c in race["candidates"]])
     me = {"seats": 2, "elected": [{"n": "Wayne M. Burton", "id": "3001", "s": "wayne-burton"},
                                   {"n": "Loren Selig", "id": "3002", "s": "loren-selig"}]}
@@ -2904,6 +2906,29 @@ def _member_elections_specials(BMEL):
                   "Secretary of State's page cited, nothing of whom a winner replaced")
 
 
+def _reader_holds(ref, ballot, key):
+    """The State Primary reader's own reading of a refusal (a primary file's "_refused"
+    entry): the race it names, or the races of the file it names by the reader's
+    HOUSE_FILE, SENATE_FILE and FILE_TYPOS -- the second hand build_member_elections
+    .refused_holds is held to (it may not import the reader: _primaries_read_by_nothing)."""
+    import parse_sos_primary_results as PSP
+    if ref.get("race"):
+        return ref["race"] == f"{ballot}|{key}"
+    name = str(ref.get("file") or "")
+    county, party = PSP.FILE_TYPOS.get(name, (None, None))
+    m = PSP.HOUSE_FILE.match(name)
+    if m and not county:
+        county, party = m.group("a") or m.group("b"), m.group("party")
+    if county:
+        return key.startswith("H|") and key.split("|")[1].lower() == county and PSP.PARTIES[party].upper() == ballot
+    m = PSP.SENATE_FILE.match(name)
+    if m:
+        a, b = int(m.group("a")), int(m.group("b") or m.group("a"))
+        return key.startswith("S|") and a <= int(key.split("|")[1]) <= b \
+            and PSP.PARTIES[m.group("party")].upper() == ballot
+    return False
+
+
 def _np_world():
     """(rows, prims): a made-up member's tab rows, each with the private ballot ("_pa") and a
     special's listed primaries ("_sp") build_member_elections writes, and a made-up 2026 State
@@ -2983,6 +3008,25 @@ def _election_no_primary(BMEL):
     assert got == want, "the boxes: " + "; ".join(f"{k}: {got.get(k)} not {v}" for k, v in want.items() if got.get(k) != v)
     assert not any("_pa" in r or "_sp" in r for r in rows), "a row keeps the private ballot"
     assert set(BMEL.NO_PRIMARY) == {v["w"] for v in want.values() if v}, "a kind of box is not held here"
+    # A refused file's name, read by its words in the page step, is the reader's own reading
+    # of it (_reader_holds) on both House layouts, Senate files of a range and of one district,
+    # and files of other offices; a name only the reader's typo table reads names no race.
+    import parse_sos_primary_results as PSP
+    names = ["2016-sp-belknap-house-democratic.xls", "2018-sp-house-merrimack-republican_0.xls",
+             "2026-sp-house-strafford-democratic.xlsx", "2018-sp-state-senate-1-24-libertarian_0.xls",
+             "2026-sp-state-senate-13-24-republican.xlsx", "2026-sp-state-senate-5-democratic.xlsx",
+             "2020-sp-united-states-senate-democratic.xls", "2016-sp-belknap-county-republican.xls",
+             "2022-sp-executive-council-1-5-republican-_0.xls", "2026-sp-us-senator-belknap-republican.xlsx",
+             "2016-sp-governor-republican.xls"]
+    keys = ["H|Belknap|1", "H|Merrimack|30", "H|Strafford|3", "H|Sullivan|1", "S|1", "S|5", "S|12", "S|13", "S|24"]
+    differ = [(n, b, k) for n in names for b in "DRL" for k in keys
+              if BMEL.refused_holds({"file": n}, b, k) != _reader_holds({"file": n}, b, k)]
+    # Eleven races in all: a House file's one, Senate 1-24's five, 13-24's two and 5's one.
+    held = sum(_reader_holds({"file": n}, b, k) for n in names for b in "DRL" for k in keys)
+    assert not differ and held == 11, (
+        f"the page step reads a refused file's name otherwise than the reader: {differ[:6]}; {held} races held")
+    assert not any(BMEL.refused_holds({"file": n}, b, k) for n in PSP.FILE_TYPOS for b in "DRL" for k in keys), (
+        "a name only the reader's typo table reads was read as a race")
     # The tab, in node.
     import i18n
     es = i18n.catalog("es")["strings"]
@@ -3111,7 +3155,8 @@ def _election_no_primary_on_file(BMEL, BME):
                 assert on, f"{mid} {r['d']} {r['k']}: unmatched, and no {pp} race on file"
             elif w in ("unread", "none"):
                 assert not on and pp, f"{mid} {r['d']} {r['k']}: {w}, and the race is on file"
-                held = any(BMEL.refused_holds(x, pp, r["k"]) for x in doc.get("_refused") or [])
+                # The reader's own reading of its refusals is the second hand (_reader_holds).
+                held = any(_reader_holds(x, pp, r["k"]) for x in doc.get("_refused") or [])
                 assert held == (w == "unread"), f"{mid} {r['d']} {r['k']}: {w}, the refusals say {held}"
             else:
                 raise AssertionError(f"{mid} {r['d']} {r['k']}: {np}")
