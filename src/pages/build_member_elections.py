@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-10.21
+# GRANITE_VERSION: 2026-11-10.22
 """
 Each member's Elections tab: the general elections on file in which the member
 is recorded, newest first (the owner's design of 10 November 2026,
@@ -182,6 +182,7 @@ import build_elections as BE
 import build_lsrs as BL
 import build_members_elect as BME
 import key_dates as KD
+import state_settings as ST
 
 # The tab's rows are kept to what the page draws; the rest is in the race's card.
 REPORT_DEFAULT = Path("reports") / "elections_uncertain.md"
@@ -903,7 +904,9 @@ def sort_rows(rows):
 NO_PRIMARY = ("special", "unmatched", "unread", "none", "nofile")
 
 
-BALLOT_WORDS = {"democratic": "D", "republican": "R", "libertarian": "L"}
+# A State Primary file names its party by the party's adjective ("2016-sp-belknap-house-
+# democratic.xls"): the state's one party table's words for it (state_settings.party_words).
+BALLOT_WORDS = {w.lower(): x for x, w in ST.party_words("adjective").items()}
 
 
 def refused_holds(ref, ballot, key):
