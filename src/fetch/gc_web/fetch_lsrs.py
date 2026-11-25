@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-18.11
+# GRANITE_VERSION: 2026-09-18.12
 """
 Next session's bill requests, before any of them is a bill.
 
