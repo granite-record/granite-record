@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-07.26
+# GRANITE_VERSION: 2026-11-07.27
 """
 The official results of each general election on file, one page each, under
 Officials (docs/design/elections/DESIGN.md and BUILD_PLAN.md; the owner's
@@ -478,7 +478,7 @@ def margin_chip(m):
     return C.chip(EM.words(m), "er-mg" + (f" pt-{p}" if p in ("R", "D", "I") else ""))
 
 
-def margin_line(m, seats, final, primary=False, winner=""):
+def margin_line(m, seats, final, primary=False, winner="", lead=""):
     """The figures beside the label (the owner's of 11 November 2026): the gap
     in votes and, once the result is final, who won by it and the votes that
     would have changed it, floor(gap/2)+1 (election_margin.flip). Figures only.
@@ -489,24 +489,26 @@ def margin_line(m, seats, final, primary=False, winner=""):
     the last winner's name as the card prints it -- election_margin.ordered at
     the seat count, the candidate the margin is of -- and no sentence gives the
     points, which the label at the card's top right says. A race not final names
-    nobody; a primary's says the most votes by how many, and no more."""
+    nobody; a primary's says the most votes by how many, and no more. `lead`
+    opens the sentence: a town page's card, whose rows are the town's own
+    counts, says the sentence is the whole race's (town_elections.race_card)."""
     if not m or m["status"] != "contested":
         return ""
     g = m["gap"]
     gap = f'<b>{g:,} vote{"s" if g != 1 else ""}</b>'
     if primary:
-        return ('<p class="er-out">' + ("Most votes" if seats == 1 else
-                                        f"The last of the {seats} places with the most votes")
-                + f" by {gap}.</p>")
-    if not final:
-        return (f'<p class="er-out">The gap {"between the first two" if seats == 1 else "at the last seat"} '
-                f"is {gap}.</p>")
-    n = EM.flip(m)
-    if seats == 1:
-        return (f'<p class="er-out">{E(winner)} won by {gap}. {n:,} voter{"s" if n != 1 else ""} choosing '
-                "the other way would have changed the result.</p>")
-    return (f'<p class="er-out">{E(winner)} won the last seat by {gap}. {n:,} vote{"s" if n != 1 else ""} '
-            "moved from the last winner to the first out would have changed the result.</p>")
+        text = ("Most votes" if seats == 1 else f"The last of the {seats} places with the most votes") + f" by {gap}."
+    elif not final:
+        text = f'The gap {"between the first two" if seats == 1 else "at the last seat"} is {gap}.'
+    else:
+        n = EM.flip(m)
+        if seats == 1:
+            text = (f'{E(winner)} won by {gap}. {n:,} voter{"s" if n != 1 else ""} choosing '
+                    "the other way would have changed the result.")
+        else:
+            text = (f'{E(winner)} won the last seat by {gap}. {n:,} vote{"s" if n != 1 else ""} '
+                    "moved from the last winner to the first out would have changed the result.")
+    return f'<p class="er-out">{lead}{text}</p>'
 
 
 def last_winner(race, m):

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.53
+# GRANITE_VERSION: 2026-11-16.54
 """
 preflight's checks of members-elect and election results.
 
@@ -2423,8 +2423,10 @@ def _primary_nominees_say_nominated(BE, TE):
                          "cands": [{"name": "Ana Hill", "party": "d", "votes": 9, "most": True, "slug": ""},
                                    {"name": "Ty Last", "party": "d", "votes": 1, "most": False, "slug": ""}]},
                         primary=True)
-    assert town.count('<span class="chip">Nominated</span>') == 1 and "Most votes" not in town, (
-        f"a town tab's special primary: {town}")
+    # A town tab's card takes the same mark since 25 November 2026 (_town_election_cards).
+    assert (town.count('<span class="er-ck" title="Nominated in this primary">') == 1
+            and town.count('<span class="sr">Nominated</span>') == 1 and "Most votes" not in town
+            and '<span class="chip">Nominated</span>' not in town), f"a town tab's special primary: {town}"
     return "ok", ("a three-seat primary's three nominees Nominated and nobody Most votes; the same race as a "
                   "general, Elected three times; a town tab's special primary, its leader Nominated")
 

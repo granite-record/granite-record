@@ -2727,10 +2727,18 @@ of every race on its ballot -- the House and Senate from
 Governor, US Senate, Congress, the Council and the county offices from the place
 rows of `collected/election_offices_<year>.json` (a recount's column where one is
 printed) -- in the ballot's order, a floterial after the town's own district.
-"Won the race" is the race's outcome: `members_elect`'s for the House and Senate,
-as the elections page decides it, the offices file's most votes for the rest,
-shown only once the election's results are final; no margin is drawn, because
-the race's would read as the town's. A special carries no town's count on file,
+The card is the elections page's, in the owner's decisions of 25 November 2026,
+which are the site's: the elections page's check mark, in a column of its own,
+marks the race's outcome -- `members_elect`'s for the House and Senate, as the
+elections page decides it, the offices file's most votes for the rest, shown
+only once the election's results are final -- and a special primary's nominee;
+a House or Senate incumbent (`build_member_elections.incumbents`, as the
+elections page marks them) has the asterisk inside the name's chip, with
+"* Incumbent" under each list that shows one; and the margin's sentence names
+the winner. The sentence is the whole race's: on a general's card, whose rows are
+the town's own count, it opens "The whole race:", and the margin's label, which
+beside the town's rows would read as the town's lead, is not drawn; only the House
+and Senate have one, as on the elections page. A special carries no town's count on file,
 so it shows the district's, says so, and is folded under its heading. The State
 Primary is left off (the owner, 19 November 2026: a town shows only its own
 counts): `collected/primary_<year>.json` holds no town's count, and the primaries
@@ -2742,8 +2750,9 @@ member's page only where that member's own Elections tab carries the same race a
 the same count (`member_links`), a winner's where the elections page links it.
 The tab adds no file: it is part of each town page. preflight holds the counts
 against the files (`_town_elections_counts`), the reading of every printed place
-(`_town_elections_places`), and the order, the marks and the links
-(`_town_elections_order_and_marks`). Municipal contests would be one more kind of
+(`_town_elections_places`), the order, the marks and the links
+(`_town_elections_order_and_marks`), and the card's mark, asterisk and sentence
+(`_town_election_cards`). Municipal contests would be one more kind of
 election entry when a source is found; none is drawn until then.
 
 The next state general election's dates -- its primary's filing period, the

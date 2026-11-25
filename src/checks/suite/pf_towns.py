@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.6
+# GRANITE_VERSION: 2026-11-16.7
 """
 preflight's checks of towns, districts and the map.
 
@@ -3262,7 +3262,9 @@ def _te_world(TE, BME):
 
 def _te_drawn(html):
     """{(year, election heading, race name): [(name, votes, marks)]} of a tab's general
-    elections, read off its HTML: the chip's name, the count and the chips after it."""
+    elections, read off its HTML: the chip's name, the count, and its marks -- the check
+    mark's word in its own first cell (Elected, Nominated), the chips after the name, and
+    "*" where the chip carries an incumbent's asterisk (since 25 November 2026)."""
     out = {}
     for ysec in re.findall(r'<section class="twnsec twnwide te-year">(.*?)</section>', html, re.S):
         year = re.match(r'<h3 class="twnh">(\d{4})</h3>', ysec).group(1)
@@ -3271,13 +3273,16 @@ def _te_drawn(html):
             if not head.startswith("General election"):
                 continue
             for name, rows in re.findall(r'<article class="er-race te-race"><div class="er-hd"><h5>([^<]*)'
-                                         r'</h5>.*?<ul class="er-rows">(.*?)</ul>', body, re.S):
+                                         r'</h5>.*?<ul class="er-rows er-ckcol">(.*?)</ul>', body, re.S):
                 got = []
                 for li in re.findall(r'<li class="er-row">(.*?)</li>', rows, re.S):
                     who = re.search(r'translate="no">(?:<a href="[^"]*">)?(.*?)(?: <span class="mtag">|</a>|</span>)',
                                     li).group(1)
                     n = int(re.search(r'<span class="er-n">([\d,]+)', li).group(1).replace(",", ""))
-                    marks = re.findall(r'<span class="chip">([^<]*)</span>', li)
+                    cell = re.match(r'<span class="er-ckc">(.*?)</span><span class="er-who">', li, re.S)
+                    marks = (re.findall(r'<span class="sr">([^<]*)</span>', cell.group(1)) if cell else ["no cell"])
+                    marks += re.findall(r'<span class="chip">([^<]*)</span>', li)
+                    marks += ["*"] if 'class="er-inc"' in li else []
                     got.append((who, n, tuple(marks)))
                 out[(year, head, name)] = got
     return out
@@ -3456,9 +3461,11 @@ def _town_elections_order_and_marks(TE, BMEL, BME):
         f"the general's races read {names}"
     gov = re.search(r"<h5>Governor</h5>.*?</ul>", html, re.S).group(0)
     rows = re.findall(r'<li class="er-row">(.*?)</li>', gov, re.S)
-    assert "Ann Lead" in rows[0] and "Won the race" not in rows[0], \
+    # The mark is the elections page's check (since 25 November 2026; _town_election_cards).
+    assert "Ann Lead" in rows[0] and 'class="er-ck"' not in rows[0], \
         "the town's leader, who lost the race, is marked as its winner"
-    assert "Bo Win" in rows[1] and "Won the race" in rows[1], "the race's winner is not marked"
+    assert "Bo Win" in rows[1] and '<span class="er-ck" title="Elected">' in rows[1], "the race's winner is not marked"
+    assert "Won the race" not in html, "a card still says Won the race"
     # A member's chip: linked only where the member's own tab carries that race.
     keep_for = BMEL.member_for
     try:
@@ -3510,15 +3517,169 @@ def _town_elections_order_and_marks(TE, BMEL, BME):
                     if r["seats"] == 1 and r["cands"] and r["cands"][0]["name"] not in want and want:
                         upsets += 1
                         card = TE.race_card(r)
-                        first = re.findall(r'<li class="er-row">(.*?)</li>', card, re.S)[0]
-                        if "Won the race" in first:
+                        lis = re.findall(r'<li class="er-row">(.*?)</li>', card, re.S)
+                        if 'class="er-ck"' in lis[0]:
                             bad.append(f"{town} {ward} {e['day']} {r['name']}: the town's leader is "
                                        "drawn as the winner")
+                        checked = {c["name"] for c, li in zip(r["cands"], lis) if 'class="er-ck"' in li}
+                        if checked != want:
+                            bad.append(f"{town} {ward} {e['day']} {r['name']}: the card checks "
+                                       f"{sorted(checked)}, the race's winners {sorted(want)}")
     assert upsets > 100, f"only {upsets} races where a town's leader lost: the test is not testing"
     assert not bad, f"{len(bad)} race(s) marked by the town, not the race: " + "; ".join(bad[:6])
     return "ok", (f"order, marks and links held on a made-up town; on the files {n:,} general "
                   f"races on the pages mark exactly the race's winners, {upsets:,} of them where "
                   "the town's own leader lost")
+
+
+@check("build", "a town page's Elections tab draws the elections page's card: one check mark in a column of "
+                "its own on the race's winners and a special primary's nominee, in place of the Won the race "
+                "and Nominated chips; a House or Senate incumbent's asterisk inside the name's chip, with "
+                "\"* Incumbent\" under each list that shows one and no other; and the margin's sentence naming "
+                "the winner, the whole race's and said to be on a general's card, none for another office",
+       needs=("town_elections", "build_elections"))
+def _town_election_cards(TE, BE):
+    """The owner on the bench, 25 November 2026, made three decisions about race cards (the check
+    mark, the asterisk, the sentence naming the winner), which are the site's (the manager
+    session's word the same day), so a town page's Elections tab, which draws its own cards
+    from the town's counts (town_elections.cand_rows and race_card), takes them as the
+    elections page has them. On a
+    made-up town, Lyme, read through the module's own add_house_senate, add_offices and
+    add_specials:
+      a one-seat House race the town's leader lost, the race's winner an incumbent: the mark
+      (build_elections.mark, Elected) in the winner's first cell and an empty cell on the
+      leader's row; the asterisk inside the winner's chip after the party (inc_mark,
+      with_mark); and the sentence of the whole race's count, never the town's, opened by
+      "The whole race:" -- "Bo Win won by 5 votes", where the town gave Ann Lead 900 to 100;
+      a two-seat race: the last seat's sentence, naming its last winner;
+      a race not final: the gap, the whole race's, naming nobody;
+      a race whose winner is held back: no sentence, and no mark on anyone;
+      a tie for the last seat: its chip after the name, and no mark;
+      Governor: the mark on the state's winner, and no sentence (the elections page draws no
+      other office, so none has a margin);
+      "* Incumbent" once, under the general's list, and under no list without an asterisk;
+      a special and its primary, whose counts are the district's: the sentence as the member
+      tab says it, with no "The whole race:", the nominee's mark Nominated in this primary
+      and "Most votes by"; no asterisk and no note there;
+      the tab's opening sentence says what the mark means, the nominee's part only where one
+      is drawn, and no card says Won the race."""
+    table = {"Lyme": {"0": {}}}
+    ledger = TE.Ledger(table)
+    day = "2024-11-05"
+
+    def cand(name, party, votes, elected):
+        return {"name": name, "party": party, "votes": votes, "write_in": False, "elected": elected}
+    results = {"election": day, "races": {
+        "H|Grafton|12": {"seats": 1, "floterial": False, "candidates": [
+            cand("Ann Lead", "d", 2000, False), cand("Bo Win", "r", 2005, True)]},
+        "H|Grafton|13": {"seats": 2, "floterial": False, "candidates": [
+            cand("Cy One", "d", 3000, True), cand("Di Two", "d", 2900, True), cand("Ed Out", "r", 2890, False)]},
+        "S|5": {"seats": 1, "floterial": False, "candidates": [
+            cand("Fay Ahead", "d", 7000, True), cand("Gus Near", "r", 6990, False)]},
+        "H|Grafton|14": {"seats": 1, "floterial": False, "candidates": [
+            cand("Hal Kept", "d", 800, True), cand("Ida Lost", "r", 700, False)]},
+        "H|Grafton|15": {"seats": 1, "floterial": False, "candidates": [
+            cand("Jo Even", "d", 500, None), cand("Kit Even", "r", 500, None)]}}}
+    rows = {"H|Grafton|12": {("Lyme", ""): {"Ann Lead": 900, "Bo Win": 100}},
+            "H|Grafton|13": {("Lyme", ""): {"Cy One": 500, "Di Two": 450, "Ed Out": 470}},
+            "S|5": {("Lyme", ""): {"Fay Ahead": 300, "Gus Near": 310}},
+            "H|Grafton|14": {("Lyme", ""): {"Hal Kept": 80, "Ida Lost": 70}},
+            "H|Grafton|15": {("Lyme", ""): {"Jo Even": 50, "Kit Even": 40}}}
+    me = {k: {"seats": r["seats"], "elected": [{"n": BE.same_name(c["name"])} for c in r["candidates"]
+                                                if c["elected"] is True]} for k, r in results["races"].items()}
+    me["S|5"]["not_final"] = 1
+    TE.add_house_senate(ledger, 2024, rows, results, me, {}, {},
+                        lambda k: frozenset({"Hal Kept"}) if k == "H|Grafton|14" else frozenset(),
+                        lambda k: frozenset({"Bo Win"}) if k == "H|Grafton|12" else frozenset())
+    TE.add_offices(ledger, 2024, {"election": day, "races": {"governor": {
+        "seats": 1, "candidates": [{"name": "Lu Gov", "party": "r", "elected": True},
+                                   {"name": "Mo Town", "party": "d", "elected": False}],
+        "columns": ["Lu Gov, r", "Mo Town, d"], "places": [["Grafton", "Lyme", [120, 880]]]}}}, True)
+    sp = {"keys": {"results": "H|Grafton|12"}, "term": "2025-2026", "election": "2025-04-08", "stage": "general",
+          "seats": 1}
+    prim = {"election": "2025-02-11", "stage": "primary", "party": "d", "seats": 1}
+    TE.add_specials(ledger, [(sp, [{"printed": "Sy Tee", "party": "d", "votes": 300, "elected": True},
+                                   {"printed": "Uma Vee", "party": "r", "votes": 200, "elected": False}],
+                              [(prim, [{"printed": "Sy Tee", "party": "d", "votes": 50},
+                                       {"printed": "Wil Zed", "party": "d", "votes": 40}])],
+                              "https://sos.example/special")],
+                    {2024: rows}, {})
+    html = "".join(TE.tab_cards(TE.sort_elections(ledger.for_page("Lyme", "0")), "Lyme"))
+    general = html.split("General election, November 5, 2024", 1)[1]
+    special = html.split("Special election, April 8, 2025", 1)[1].split("</details>", 1)[0]
+    sp_own, sp_prim = special.split('<h5 class="te-ballot">', 1)
+    card_re = r'<article class="er-race te-race"><div class="er-hd"><h5>([^<]*)</h5>.*?</article>'
+    cards = {}
+    for where, part in (("general", general), ("special", sp_own), ("special primary", sp_prim)):
+        for m in re.finditer(card_re, part, re.S):
+            cards[(where, m.group(1))] = m.group(0)
+    assert set(cards) >= {("general", "State House, Grafton 12"), ("general", "State House, Grafton 13"),
+                          ("general", "State Senate, District 5"), ("general", "State House, Grafton 14"),
+                          ("general", "State House, Grafton 15"), ("general", "Governor"),
+                          ("special", "State House, Grafton 12"), ("special primary", "State House, Grafton 12")}, (
+        f"the made-up tab's cards: {sorted(cards)}")
+
+    def rows_of(card):
+        assert '<ul class="er-rows er-ckcol">' in card, f"a card's rows are not in the mark's columns: {card[:300]}"
+        out = []
+        for li in re.findall(r'<li class="er-row[^"]*">(.*?)</li>', card, re.S):
+            cell = re.match(r'<span class="er-ckc">(.*?)</span><span class="er-who">', li, re.S)
+            assert cell, f"a row with no cell of its own for the mark: {li[:200]}"
+            who = re.search(r'<span class="er-who">(?:<span class="mchip[^"]*" translate="no">)?([^<]*)', li).group(1)
+            out.append((who.strip(), cell.group(1), li))
+        return out
+    mark_won, mark_most = BE.mark("won"), BE.mark("most")
+    g12 = cards[("general", "State House, Grafton 12")]
+    r12 = rows_of(g12)
+    assert [(w, c) for w, c, _l in r12] == [("Ann Lead", ""), ("Bo Win", mark_won)], (
+        f"Grafton 12's rows and marks: {[(w, c[:40]) for w, c, _l in r12]}")
+    assert ('Bo Win <span class="mtag">(R)</span>' + BE.inc_mark("H") + "</span>") in r12[1][2] \
+        and 'class="er-inc"' not in r12[0][2], f"the incumbent's asterisk, inside the chip: {r12[1][2]}"
+    out12 = re.findall(r'<p class="er-out">(.*?)</p>', g12)
+    assert out12 == ["The whole race: Bo Win won by <b>5 votes</b>. 3 voters choosing the other way would "
+                     "have changed the result."], f"Grafton 12's sentence: {out12}"
+    out13 = re.findall(r'<p class="er-out">(.*?)</p>', cards[("general", "State House, Grafton 13")])
+    assert out13 == ["The whole race: Di Two won the last seat by <b>10 votes</b>. 6 votes moved from the last "
+                     "winner to the first out would have changed the result."], f"Grafton 13's sentence: {out13}"
+    s5 = cards[("general", "State Senate, District 5")]
+    out5 = re.findall(r'<p class="er-out">(.*?)</p>', s5)
+    assert out5 == ["The whole race: The gap between the first two is <b>10 votes</b>."], (
+        f"a race not final: {out5}")
+    g14 = cards[("general", "State House, Grafton 14")]
+    assert "er-out" not in g14 and 'class="er-ck"' not in g14 and "not shown here yet" in g14, (
+        f"a race with its winner held back: {g14}")
+    g15 = cards[("general", "State House, Grafton 15")]
+    assert g15.count("Tied for the last seat") == 2 and 'class="er-ck"' not in g15, f"a tie: {g15}"
+    gov = cards[("general", "Governor")]
+    rg = rows_of(gov)
+    assert [(w, c) for w, c, _l in rg] == [("Mo Town", ""), ("Lu Gov", mark_won)] and "er-out" not in gov, (
+        f"Governor: {[(w, c[:40]) for w, c, _l in rg]}; a sentence: {'er-out' in gov}")
+    assert general.count('<p class="er-key">* Incumbent</p>') == 1 and re.search(
+        r'</article></div><p class="er-key">\* Incumbent</p>', general), "the note under the general's list"
+    sp_card = cards[("special", "State House, Grafton 12")]
+    pr_card = cards[("special primary", "State House, Grafton 12")]
+    assert re.findall(r'<p class="er-out">(.*?)</p>', sp_card) == [
+        "Sy Tee won by <b>100 votes</b>. 51 voters choosing the other way would have changed the result."], (
+        f"the special's sentence: {re.findall(r'<p class=.er-out.>(.*?)</p>', sp_card)}")
+    assert rows_of(sp_card)[0][:2] == ("Sy Tee", mark_won), "the special's winner unmarked"
+    assert [(w, c) for w, c, _l in rows_of(pr_card)] == [("Sy Tee", mark_most), ("Wil Zed", "")] and \
+        re.findall(r'<p class="er-out">(.*?)</p>', pr_card) == ["Most votes by <b>10 votes</b>."], (
+        f"the special primary: {pr_card}")
+    assert "er-inc" not in special and "er-key" not in special, "an asterisk or a note on a special"
+    intro = re.search(r'<p class="note twnwide te-intro">(.*?)</p>', html, re.S).group(1)
+    assert (f"A check {BE.CHECK_SVG} marks each candidate the whole district or state elected, and a special "
+            "primary&rsquo;s nominee.") in intro, f"the tab's opening sentence: {intro}"
+    assert "Won the race" not in html and '<span class="chip">Nominated</span>' not in html, "a chip the mark replaced"
+    # The nominee's part only where a special primary's nominee is marked.
+    bare = TE.Ledger(table)
+    TE.add_house_senate(bare, 2024, rows, results, me, {}, {}, lambda k: frozenset())
+    plain = "".join(TE.tab_cards(TE.sort_elections(bare.for_page("Lyme", "0")), "Lyme"))
+    assert "special primary&rsquo;s nominee" not in plain and BE.CHECK_SVG in plain and "er-key" not in plain, (
+        "a tab with no special primary, or no incumbent, says what it does not draw")
+    return "ok", ("on a made-up Lyme: the race's winners checked in their own cell and the town's leader not; Bo Win "
+                  "(R)* inside the chip and \"* Incumbent\" once under the general; \"The whole race: Bo Win won by "
+                  "5 votes\" where the town gave him 100 to 900, the last seat's and a race not final's too, none "
+                  "held back or for Governor; the special's sentence as the tab's, its primary's nominee Nominated")
 
 
 @check("build", "the Officials page's seven tabs say their short names, in both languages, over "
