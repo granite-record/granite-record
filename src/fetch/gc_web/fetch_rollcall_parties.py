@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-10.9
+# GRANITE_VERSION: 2026-09-10.10
 """The party of everyone who voted before 2017, from one roll call a chamber a year.
 
     python3 src/fetch/gc_web/fetch_rollcall_parties.py --plan     # which votes, no network
@@ -72,8 +72,12 @@ import urllib.error
 import urllib.request
 
 import past_members
+import hosts
 import refusal
 import state_settings as ST
+
+# The General Court's web server: its guards (src/lib/hosts.py, the declaration's).
+GC = hosts.host("gc_web")
 
 URL = ("https://gc.nh.gov/bill_status/legacy/bs2016/Roll_calls/"
        "billstatus_rcdetails.aspx?sy={year}&vs={vs}&lb={body}")
@@ -158,6 +162,7 @@ def fetch(year, body, vs, delay):
         return "cached"
     time.sleep(delay)
     url = URL.format(year=year, vs=vs, body=body)
+    GC.before(url)
     try:
         req = urllib.request.Request(url, headers=UA)
         with urllib.request.urlopen(req, timeout=60) as r:
@@ -402,6 +407,7 @@ def main():
     ap.add_argument("--parse", action="store_true")
     ap.add_argument("--solve", action="store_true",
                     help="pin the printed rows the join misses; no network")
+    hosts.add_flag(ap)
     a = ap.parse_args()
 
     if a.solve:
@@ -437,6 +443,7 @@ def main():
                  f"--plan lists the {len(todo)} it would ask for.")
 
     refusal.check("The roll call party fetch")
+    GC.begin(URL, "The roll call party fetch", a.on_a_session_day)
     if a.probe:
         todo = todo[:a.probe]
     budget = a.budget or len(todo)

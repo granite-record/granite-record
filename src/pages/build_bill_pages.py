@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.81
+# GRANITE_VERSION: 2026-09-04.82
 """
 Write a real address for every bill, and the sitemap that points at them.
 
@@ -38,7 +38,10 @@ machine-readable route for anyone who wants the record without running a
 browser is site/bills/<year>/<id>.json, which is the same file the page reads.
 The <noscript> block says so and links the General Court directly.
 
-Writes site/bill/<year>/<id>.html, plus sitemap.xml and robots.txt.
+Writes site/bill/<year>/<id>.html, plus sitemap.xml and robots.txt. And
+every record it puts in a page, once more, into site-records/<term>.jsonl
+beside site/ (site_read.HandOff): the committee pages, the feeds and the
+downloads read the records there rather than reading every page back.
 """
 
 # The bootstrap: _paths.py, found above this file, puts every code folder on the import path.
@@ -438,6 +441,10 @@ def main():
     written, missing, noyear = 0, 0, 0
     inlined, kept = 0, 0
     urls = []
+    # THE RECORDS HANDED ON (21 November 2026): each record, as its page
+    # carries it, into site-records/<term>.jsonl for the steps after this one
+    # (site_read, the hand-off). Its index is written when every page is.
+    hand = SR.HandOff(site)
     for b in idx:
         yr = str(b.get("year") or "")
         if not yr:
@@ -466,6 +473,7 @@ def main():
                      data_url=None if small else f"/bills/{yr}/{b['id']}.json",
                      current_term=current_term, modified=moved)
         page.write_text(S.clean_links(html), encoding="utf-8")
+        hand.add(b.get("term") or "", yr, b["id"], raw)
         # THE PAGE IS WRITTEN BEFORE THE FILE IS REMOVED, and only the one
         # file whose contents are now inside it. A run that stops half way
         # leaves every bill either inlined or with its file, never neither.
@@ -487,6 +495,9 @@ def main():
     print(f"  {inlined:,} records travel inside their page; "
           f"{kept:,} are larger than {INLINE_CAP // 1024} KB and keep a file "
           "of their own")
+    handed = hand.close()
+    print(f"  {handed['bills']:,} records handed on to the later steps, a file a term "
+          f"in {hand.dir.name}/ beside {site}/")
 
     for p in ("index.html", "bills.html", "officials.html",
               # data.html was added to the nav and not here, so the downloads

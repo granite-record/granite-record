@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.14
+# GRANITE_VERSION: 2026-09-04.15
 """
 Fetch the bill STATUS page for bills the current-session files no longer cover.
 
@@ -37,6 +37,7 @@ import argparse
 import json
 import proceedings as P
 import re
+import hosts
 import refusal
 import time
 import urllib.error
@@ -44,6 +45,9 @@ import urllib.parse
 import urllib.request
 from collections import Counter
 from html.parser import HTMLParser
+
+# The General Court's web server: its guards (src/lib/hosts.py, the declaration's).
+GC = hosts.host("gc_web")
 
 BASE = "https://gc.nh.gov/bill_status/legacy/bs2016/Bill_status.aspx"
 UA = {"User-Agent": "granite-record/1.0 (civic transparency project; "
@@ -282,6 +286,7 @@ def get(url, timeout, tries=3):
     a dropped connection -- this address's usual way of saying no -- comes
     straight back to the caller, which records it; a block page served as a
     200 is read as the refusal it is."""
+    GC.before(url)
     last, kind = None, None
     for n in range(tries):
         try:
@@ -380,8 +385,10 @@ def main():
                     help="kept for compatibility; every bill is the default now")
     ap.add_argument("--missing", action="store_true",
                     help="only bills lacking a title or sponsors, the old default")
+    hosts.add_flag(ap)
     a = ap.parse_args()
     refusal.check("The bill status fetch")
+    GC.begin(BASE, "The bill status fetch", a.on_a_session_day)
 
     # bills.json is {term: {bill: record}}. The newest term by default, which
     # is what a run during a session wants; --term names an archived one. The
@@ -537,6 +544,12 @@ def main():
             continue
         else:
             time.sleep(a.delay)
+            # And the Host's guards: bill_status/legacy/bs2016/ is not asked on a
+            # session day. What was fetched is saved first, as at a refusal.
+            shut = GC.closed(BASE)
+            if shut:
+                save()
+                GC.stop(shut, "The bill status fetch")
             html, err, kind = get(f"{BASE}?{q}", a.timeout)
             if html is None:
                 fails[type(err).__name__] += 1

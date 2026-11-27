@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-07.12
+# GRANITE_VERSION: 2026-09-07.13
 """
 Each committee's own page: the clerk, the staff, and what the committee is for.
 
@@ -83,7 +83,11 @@ import time
 import urllib.request
 
 import committee_details as CD
+import hosts
 import refusal
+
+# The General Court's web server: its guards (src/lib/hosts.py, the declaration's).
+GC = hosts.host("gc_web")
 
 UA = {"User-Agent": "granite-record/1.0 (civic transparency project; "
                     "contact@graniterecord.org)"}
@@ -109,6 +113,7 @@ WIPE_FLOOR = 3
 
 
 def get(url):
+    GC.before(url)
     req = urllib.request.Request(url, headers=UA)
     with urllib.request.urlopen(req, timeout=60) as r:
         return r.read().decode("utf-8", errors="replace")
@@ -288,6 +293,7 @@ def main():
     # asks the same pages. It changes no request this makes: it only stops it
     # starting.
     refusal.check("The committee pages fetch")
+    GC.begin("house/committees/", "The committee pages fetch")
 
     path = Path(a.file)
     if not path.exists():

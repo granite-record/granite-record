@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-10.75
+# GRANITE_VERSION: 2026-09-10.76
 """
 The record as CSV, for anyone who wants to work with it rather than read it.
 
@@ -374,7 +374,9 @@ def proceedings_table(out, site, table=None, histories=None):
     # then no station either; main() has already stopped in bills() for it.
     folder = {(b.get("term"), b.get("id")): str(b.get("year") or "")
               for b in (SR.bill_index(site) or [])}
-    stations = SR.by_bill(site, SR.video_years(), fields=("stations",))
+    # From the records the bill pages handed on (site_read.handed): what the
+    # pages carry, without reading them back.
+    stations = SR.handed_by_bill(site, SR.video_years(), fields=("stations",))
 
     def published(r):
         key = (folder.get((r.get("term"), r.get("bill"))),
@@ -448,12 +450,13 @@ def early_parties(site):
     bill's own page draws with a party: build_site_v2.early_party gives one who has a page
     the page's party where every record of them gives that one party (the owner, 15
     November 2026), which data/sponsors.json, read below, does not carry. Read from the
-    pages themselves (site_read.by_bill), so the download says what each page says. {}
-    where there is no site."""
+    pages' own records, as the bill pages handed them on (site_read.handed_by_bill), so the
+    download says what each page says. {} where there is no site."""
     if not site:
         return {}
     out = {}
-    for (year, bid), rec in SR.by_bill(site, years=range(1989, 1999), fields=("sponsors",)).items():
+    for (year, bid), rec in SR.handed_by_bill(site, years=range(1989, 1999),
+                                              fields=("sponsors",)).items():
         for s in rec.get("sponsors") or []:
             if s.get("party") and s.get("member_id"):
                 out[(str(year), bid, str(s["member_id"]))] = s["party"]
@@ -1399,16 +1402,16 @@ def api_record(rec):
 def bill_files(out, site, collect=None, cache=False):
     """Every bill's full record, one gzipped JSON Lines file a term:
     bills-<term>.jsonl.gz (the data API's branch 3; docs/design/api/DESIGN.md,
-    2.4). Each line is the record the bill's own page carries, read back by
-    site_read.records, with "key" put first, "2025-2026/HB1442": a bill
-    number is a key only with its term. Lines run in the order bills.csv
-    lists them (bill_order). Returns their rows for the manifest's "files".
+    2.4). Each line is the record the bill's own page carries, as the bill
+    pages handed it on (site_read.handed), with "key" put first,
+    "2025-2026/HB1442": a bill number is a key only with its term. Lines run
+    in the order bills.csv lists them (bill_order). Returns their rows for the manifest's "files".
     collect(term, record), where given, is handed every record on the way,
     so that the database's tables read the same records in the same pass.
 
     A TERM AT A TIME. All nineteen terms' records are about 900 MB of JSON
     opened; holding them at once is gigabytes on the nightly's machine. Each
-    term is read from its own two year folders, written, and let go.
+    term is read from its own file of the hand-off, written, and let go.
 
     THE BYTES ARE THE SAME FOR THE SAME RECORDS. The gzip header names no
     file and no time (mtime 0), so a night that changed nothing writes the
@@ -1446,7 +1449,7 @@ def bill_files(out, site, collect=None, cache=False):
     stray = sorted(f"{y}/{b}" for y, b in pages if (y, b) not in term_of)
     rows, short, parts = [], {}, []
     for term in sorted(want, reverse=True):
-        recs = [r for y, b, r in SR.records(site, years=sorted(years_of[term]))
+        recs = [r for y, b, r in SR.handed(site, years=sorted(years_of[term]))
                 if term_of.get((y, b)) == term]
         if len(recs) != want[term]:
             short[term] = (len(recs), want[term])

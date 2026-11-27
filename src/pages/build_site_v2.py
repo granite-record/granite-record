@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.337
+# GRANITE_VERSION: 2026-09-05.338
 """
 Generate the faceted site from real General Court data.
 
@@ -1603,6 +1603,302 @@ def record_events(narr, bid, sources, tdb, testimony, own, unenrolled, ended_in)
             for e in docket_lines(narr)], bid)
 
 
+def record_history(_narrative, _stages, _story_who, story, narr, b, status_source, sp_list, term,
+                   bid, btext):
+    """A bill record's history: the stages' text run together (narrative), the stages as
+    they are told (stages), the members the story names where it names any
+    (story_people), and its notes -- a House Journal record's own, elsewhere the
+    docket's with where the record itself comes from (record_notes). A part of the
+    record build_bills writes, lifted out of its dict as it stood (23 November 2026)."""
+    return {
+        "narrative": _narrative,
+        "stages": _stages,
+        **({"story_people": _story_who} if _story_who else {}),
+        # Where the record comes from, on a bill the House Journal alone
+        # carries; the docket's own notes everywhere else.
+        # And where the record itself comes from, on the few that are not
+        # of the bill search's own list (record_notes).
+        "notes": (story["notes"] if story else
+                  (narr or {}).get("notes", [])
+                  + record_notes(b, narr, status_source, sp_list, term, bid,
+                                 (btext or {}).get("version", ""))),
+    }
+
+
+def record_docket(narr, rc_out, bid, sources, tdb, testimony, own, unenrolled, ended_in):
+    """What a bill record's docket gives it: the note on the floor votes the docket
+    records as voice or division votes, for the Votes tab (vote_note_for), and the
+    docket's lines, each with its citation, its plain words and its notes
+    (record_events). A part of the record build_bills writes, lifted out of its dict as
+    it stood (23 November 2026)."""
+    return {
+        # Belongs on the Votes tab, not above the history.
+        # NOT OVER THE TOP OF THE ROLL CALLS. narrative counts the
+        # floor votes the DOCKET records as voice or division votes; the
+        # table under this note comes from RollCallSummary, which knows
+        # votes the docket line does not mention. On 7,872 bills the note
+        # said "there is no record of how individual legislators voted"
+        # directly above the record of how they voted. The partial form
+        # ("3 of the floor votes were voice votes") is still true beside
+        # them and is kept.
+        "vote_note": vote_note_for(narr, rc_out),
+        # Each action keeps the citation it ends with -- "HJ 7 P. 55" -- and
+        # the URL of that journal or calendar where we have it. That is the
+        # official record of the line being displayed, and it is the thing
+        # that makes a claim on this site checkable rather than trusted.
+        # A DATE A PERSON CORRECTED (docket_corrections.json) is shown on
+        # the day it happened, beside the clerk's line, which still says
+        # the other date -- so the line carries why, in plain words.
+        "events": record_events(narr, bid, sources, tdb, testimony, own, unenrolled,
+                                ended_in),
+    }
+
+
+def record_standing(status, story, narr, b, prefix, db_st, disp, st, settled, told, term, current,
+                    kind, coverage, status_source, chapter):
+    """Where a bill record stands: the status box's next step, or the chip's own words
+    where the bill is settled or its term closed (settled_step), an archived term's
+    coverage, where its status is from, and its chapter of the session laws. A part of
+    the record build_bills writes, lifted out of its dict as it stood (23 November
+    2026)."""
+    return {
+        # Prefer what the General Court says over what we would infer.
+        # Where the docket has settled the bill, the per-chamber fields
+        # are describing a superseded state and reading them beside
+        # "Vetoed, override failed" is a contradiction. Say what happened.
+        # A CLOSED TERM HAS NOTHING PENDING. next_step reads the last
+        # recognised event, and on an archived bill that is often a
+        # committee report or a conference that never reported, so the
+        # box read "In progress" or "Pending a vote of the full chamber"
+        # under a chip saying what became of the bill -- 488 bills once
+        # the 1989-2016 histories arrived. The chip's own words are the
+        # answer there. In any term, a line claiming another kind of
+        # status than the chip's gives way to it (STEP_CLAIM).
+        "next_step": (status if story else settled_step(
+            # With the database's fields where they are what stated it.
+            bill_next_step(narr, b, prefix,
+                           db_st if disp.source == PAST_SOURCE else st, settled, told),
+            status, term, current, kind)),
+        **({"archived": (coverage or {}).get(term) or True}
+           if b.get("archived") else {}),
+        # Where the status is from (status_source_of, worked out in
+        # build_bills' loop beside the status).
+        "status_source": status_source,
+        "chapter": chapter,
+    }
+
+
+def record_journey(jsteps, jrail, voters):
+    """How a bill got here, where its record tells any of it: each chamber's floor
+    decisions, the governor, the chapter and a CACR's referendum, with the rail's dated
+    stops (journey), and the voters' vote on a CACR they were sent (ballot). A part of
+    the record build_bills writes, lifted out of its dict as it stood (23 November
+    2026)."""
+    return {
+        # HOW IT GOT HERE: each chamber's floor decisions, the governor,
+        # the chapter and a CACR's referendum, dated, one line each; and
+        # the stops of the rail, dated from them -- the rail the list
+        # card draws too, from the index row's copy (index_rail).
+        **({"journey": {"steps": jsteps, "rail": jrail}}
+           if jsteps or jrail else {}),
+        # THE VOTERS' VOTE on a CACR they were sent, for its Votes tab:
+        # the election, the two counts and the outcome, or the day of an
+        # election still to come (ballot_card), made in build_bills' loop
+        # with the voters' line of How it got here (journey_told).
+        **({"ballot": voters} if voters else {}),
+    }
+
+
+def record_status_page(text_url, st, session_over, term, current, disp, srep):
+    """What the status page states of a bill -- the address of the General Court's text
+    of it, and the page's other facts -- and where it states no more: why nothing
+    follows a bill of the current term that ran out of days (session_over), and what the
+    committee reported on one taken for interim study (study_report). A part of the
+    record build_bills writes, lifted out of its dict as it stood (23 November 2026)."""
+    return {
+        # Named for what it is rather than for the format the
+        # scrape guessed at: the General Court's own text of
+        # this bill, in the form its status page links to.
+        "text_url": text_url,
+        # The rest of what the status page states. All of it was being
+        # fetched and thrown away; the detail page is where it belongs,
+        # since these are the facts someone reads when the summary card is
+        # not enough.
+        "facts": {k: st[k] for k in
+                  ("lsr", "body", "local", "gen_status", "house_status",
+                   "senate_status", "date_introduced", "floor_date",
+                   "committee_code") if st.get(k)},
+        # THE END OF A BILL THAT SIMPLY RAN OUT OF DAYS. The record's own
+        # word stays in the status -- "Committee report filed", where the
+        # chip says Died; a tabling or a disagreement between the chambers
+        # says how it died (ENDED_AS) -- and this says
+        # why nothing follows it, on the bills of the current term only:
+        # an archived term says the same thing in its coverage note.
+        **({"session_over": session_over}
+           if session_over and term == current and disp.stale else {}),
+        # What the committee reported on a bill taken for interim study.
+        **({"study_report": srep} if srep else {}),
+    }
+
+
+def record_lists(sp_list, rc_out, stations, rep_written, rep_docket, rep_actions):
+    """A bill record's lists: its sponsors, its roll calls and its stations, its
+    committee reports, the reports the docket records with no reasoning a calendar
+    printed, and what the chamber did between one report and the next. A part of the
+    record build_bills writes, lifted out of its dict as it stood (23 November 2026)."""
+    return {
+        "sponsors": sp_list, "rollcalls": rc_out, "stations": stations,
+        "reports": rep_written,
+        # Reports the docket records that no calendar this site has
+        # read printed the reasoning for. Almost all of them are the
+        # Senate's, which files one report with a vote and no
+        # minority -- the shape the tab used to say was not loaded.
+        "docket_reports": rep_docket,
+        # What the chamber did between one report and the next.
+        "report_actions": rep_actions,
+    }
+
+
+def record_veto_and_note(vetoes, term, current, bid, notes):
+    """Two things said of a bill in other words than the docket's: why the governor
+    vetoed it, in her own words (veto_message), and a person's standing note on what its
+    number means across terms (bill_note). A part of the record build_bills writes,
+    lifted out of its dict as it stood (23 November 2026)."""
+    return {
+        # Why the governor vetoed it, in her own words, from the House
+        # calendar the message was read into. The docket records that a
+        # bill was vetoed and the date; it does not record the reasons,
+        # and the reasons are the whole of a veto message.
+        "veto_message": P.per_term(vetoes or {}, term, current).get(bid),
+        # A standing note about what this bill IS, where its number
+        # carries a meaning across terms. Written by a person, and the
+        # page labels it as this site's words rather than the General
+        # Court's -- the same line the veto message draws from the other
+        # side, where the words are quoted and attributed.
+        "bill_note": bill_note(notes, term, bid),
+    }
+
+
+def record_filing(b, bid, sos_files, sos_day, docs):
+    """What a bill was filed as and where its papers are: its subject and where that
+    came from, its House and Senate committees, its LSR, and the addresses of its
+    docket, of the Secretary of State's archive page of its committee files where there
+    is one, and its documents. A part of the record build_bills writes, lifted out of
+    its dict as it stood (23 November 2026)."""
+    return {
+        "subject": b.get("subject", ""),
+        "subject_source": b.get("subject_source", ""),
+        "house_committee": names.committee(b.get("house_committee", "")),
+        "senate_committee": names.committee(b.get("senate_committee", "")),
+        "lsr": b.get("lsr", ""),
+        # None for a House Journal record: the address is built from the
+        # LSR, which such a bill does not have; whether the General
+        # Court's page has it was never asked.
+        "docket_url": ("" if b.get("journal") else
+                       "https://gc.nh.gov/bill_status/legacy/bs2016/bill_docket.aspx"
+                       f"?lsr={b.get('lsr_num','')}&sy={b.get('lsr_year','')}"
+                       f"&txtsessionyear={b.get('lsr_year','')}"
+                       f"&txtbillnumber={bid.lower()}&sortoption=billnumber"),
+        # The Secretary of State's archive page of the bill's committee
+        # files, where sos_archives.address gives one (the Reports tab).
+        **({"sos_archives": _sos} if (_sos := ("" if b.get("journal") else SA.address(
+            sos_files, b.get("lsr_year"), bid, b.get("lsr_num"), sos_day))) else {}),
+        "documents": docs,
+    }
+
+
+def record_texts(bill_amds, btext, year, bid):
+    """A bill record's texts: its amendments in the order they were taken up, the bill's
+    own text, and how many versions and amendments its Versions tab has (the manifest
+    build_bill_versions.py writes). A part of the record build_bills writes, lifted out
+    of its dict as it stood (23 November 2026)."""
+    return {
+        # The amendments this bill went through, in the order they were
+        # taken up, with the text where the calendars printed it.
+        "amendments": bill_amds,
+        # The bill itself, as the General Court publishes it.
+        "billtext": btext,
+        # HOW MANY VERSIONS THIS BILL HAS, from the manifest
+        # build_bill_versions.py writes before this step runs. Only 1,149
+        # of 2,234 bills have a second version, so without this the page
+        # would draw a Versions tab on every bill and put a 404 behind
+        # 1,085 of them. The texts and the diffs themselves are fetched
+        # when the tab is opened; this is only the count.
+        "nver": (VERSIONS.get(str(year), {}).get(bid, {})
+                 .get("versions", 0)),
+        "namd": (VERSIONS.get(str(year), {}).get(bid, {})
+                 .get("amendments", 0)),
+    }
+
+
+def record_statutes(b, rep_written, bill_amds, btext, bid, term):
+    """The statutes a bill record names: every citation the linker finds in its title,
+    its reports, its amendments and its text (rsa), the chapters its own text changes
+    (amends), the articles of the Constitution a CACR changes, and what the statutes'
+    own source notes say it changed as law (changed). A part of the record build_bills
+    writes, lifted out of its dict as it stood (23 November 2026)."""
+    return {
+        # Statutes cited in the committee's own words and in the bill's
+        # title. Committee reports cite the RSAs constantly, and a reader
+        # who has to leave to find out what 91-A says usually does not
+        # come back.
+        # Amendment text as well as report text. An amendment is mostly
+        # statute citations by volume -- "Amend RSA 415:6-e, III(a)" is
+        # how one opens -- so leaving it out meant the linker missed the
+        # place it was most useful.
+        "rsa": rsa_links(b.get("title", ""),
+                         *[e.get("text", "") for r in rep_written
+                           for e in r.get("reports", [])],
+                         *[x.get("text", "") for x in bill_amds],
+                         # And the bill, which is mostly statute citations
+                         # by weight -- it is the document the linker was
+                         # built for.
+                         (btext or {}).get("body", "")),
+        # WHICH STATUTES THIS BILL CHANGES, as against which it cites.
+        # "rsa" above is the linker's map and stays as it is: a citation
+        # anywhere -- a committee report, an amendment, the analysis --
+        # should become a link. This is the CLAIM, and the page prints it
+        # as "Amends RSA chapters".
+        #
+        # The bill's own text and nothing else. A committee report's
+        # citations are commentary and an amendment's are a proposal --
+        # 546 of them were being read as amendments -- and the text on
+        # file is the version that carries the amendments that were
+        # adopted. A bill with no text on disk gets no row rather than a
+        # row inferred from either.
+        "amends": bill_amends((btext or {}).get("body", "")),
+        # WHICH ARTICLES OF THE CONSTITUTION A CACR CHANGES (17 October
+        # 2026), from its own resolving clauses ("That article 78 of the
+        # second part of the constitution be amended ..."), each to its
+        # article on the Laws page's Constitution tab. Only a CACR, only
+        # a clause in a form that leaves no doubt, and only an article
+        # the Constitution as read holds (parse_constitution.cacr_targets).
+        **({"constitution": c} if bid.startswith("CACR")
+           and (c := constitution_targets((btext or {}).get("body", ""))) else {}),
+        # WHAT IT CHANGED, AS THE LAW IT BECAME: the statute's own source
+        # notes, not the bill's text (RSA_PAGE.md §3: the two agree on
+        # about nine in ten of the text's claims). Only on a bill a note
+        # names, and only where the statute pages are built.
+        **({"changed": ch} if (ch := statutes_enacted(term, bid)) else {}),
+    }
+
+
+def record_tags(tagging, bill_tags_):
+    """A bill record's tags (tag_rules.site_tags), in the registry's order, each by its
+    id, its name as the registry words it and the evidence that attached it; only where
+    it has any. A part of the record build_bills writes, lifted out of its dict as it
+    stood (23 November 2026)."""
+    return {
+        # THE TAGS (tag_rules.site_tags), in the registry's order, each by
+        # its id and its name as the registry words it, and the evidence
+        # that attached it ("T:mental health", the rule's phrase in the
+        # title): in the record, for the page's source data and the
+        # downloads, and never printed on the page. Only where there are any.
+        **({"tags": [{"id": t_, "name": tagging["names"][t_], "why": w_}
+                     for t_, w_ in bill_tags_.items()]} if bill_tags_ else {}),
+    }
+
+
 def say_statuses(index, status_pages, n_stated, n_stale, n_db, current, session_over):
     """What build_bills says, after its loop, of the statuses it gave: how many the
     status page stated and how many of a closed term were marked finished, the chips as
@@ -2026,193 +2322,19 @@ def build_bills(out, bills, narratives, rollcalls, reports, sponsors,
         (_bd / f"{bid}.json").write_text(json.dumps({
             "id": bid, "year": year, "term": term,
             "title": b.get("title", ""),
-            "narrative": _narrative,
-            "stages": _stages,
-            **({"story_people": _story_who} if _story_who else {}),
-            # Where the record comes from, on a bill the House Journal alone
-            # carries; the docket's own notes everywhere else.
-            # And where the record itself comes from, on the few that are not
-            # of the bill search's own list (record_notes).
-            "notes": (story["notes"] if story else
-                      (narr or {}).get("notes", [])
-                      + record_notes(b, narr, status_source, sp_list, term, bid,
-                                     (btext or {}).get("version", ""))),
-            # Belongs on the Votes tab, not above the history.
-            # NOT OVER THE TOP OF THE ROLL CALLS. narrative counts the
-            # floor votes the DOCKET records as voice or division votes; the
-            # table under this note comes from RollCallSummary, which knows
-            # votes the docket line does not mention. On 7,872 bills the note
-            # said "there is no record of how individual legislators voted"
-            # directly above the record of how they voted. The partial form
-            # ("3 of the floor votes were voice votes") is still true beside
-            # them and is kept.
-            "vote_note": vote_note_for(narr, rc_out),
-            # Each action keeps the citation it ends with -- "HJ 7 P. 55" -- and
-            # the URL of that journal or calendar where we have it. That is the
-            # official record of the line being displayed, and it is the thing
-            # that makes a claim on this site checkable rather than trusted.
-            # A DATE A PERSON CORRECTED (docket_corrections.json) is shown on
-            # the day it happened, beside the clerk's line, which still says
-            # the other date -- so the line carries why, in plain words.
-            "events": record_events(narr, bid, sources, tdb, testimony, own, unenrolled,
-                                    ended_in),
-            # Prefer what the General Court says over what we would infer.
-            # Where the docket has settled the bill, the per-chamber fields
-            # are describing a superseded state and reading them beside
-            # "Vetoed, override failed" is a contradiction. Say what happened.
-            # A CLOSED TERM HAS NOTHING PENDING. next_step reads the last
-            # recognised event, and on an archived bill that is often a
-            # committee report or a conference that never reported, so the
-            # box read "In progress" or "Pending a vote of the full chamber"
-            # under a chip saying what became of the bill -- 488 bills once
-            # the 1989-2016 histories arrived. The chip's own words are the
-            # answer there. In any term, a line claiming another kind of
-            # status than the chip's gives way to it (STEP_CLAIM).
-            "next_step": (status if story else settled_step(
-                # With the database's fields where they are what stated it.
-                bill_next_step(narr, b, prefix,
-                               db_st if disp.source == PAST_SOURCE else st, settled, told),
-                status, term, current, kind)),
-            **({"archived": (coverage or {}).get(term) or True}
-               if b.get("archived") else {}),
-            # Where the status is from (computed above, beside the status).
-            "status_source": status_source,
-            "chapter": chapter,
-            # HOW IT GOT HERE: each chamber's floor decisions, the governor,
-            # the chapter and a CACR's referendum, dated, one line each; and
-            # the stops of the rail, dated from them -- the rail the list
-            # card draws too, from the index row's copy (index_rail).
-            **({"journey": {"steps": jsteps, "rail": jrail}}
-               if jsteps or jrail else {}),
-            # THE VOTERS' VOTE on a CACR they were sent, for its Votes tab:
-            # the election, the two counts and the outcome, or the day of an
-            # election still to come (ballot_card), made above with the
-            # voters' line of How it got here.
-            **({"ballot": voters} if voters else {}),
-            # Named for what it is rather than for the format the
-            # scrape guessed at: the General Court's own text of
-            # this bill, in the form its status page links to.
-            "text_url": text_url,
-            # The rest of what the status page states. All of it was being
-            # fetched and thrown away; the detail page is where it belongs,
-            # since these are the facts someone reads when the summary card is
-            # not enough.
-            "facts": {k: st[k] for k in
-                      ("lsr", "body", "local", "gen_status", "house_status",
-                       "senate_status", "date_introduced", "floor_date",
-                       "committee_code") if st.get(k)},
-            # THE END OF A BILL THAT SIMPLY RAN OUT OF DAYS. The record's own
-            # word stays in the status -- "Committee report filed", where the
-            # chip says Died; a tabling or a disagreement between the chambers
-            # says how it died (ENDED_AS) -- and this says
-            # why nothing follows it, on the bills of the current term only:
-            # an archived term says the same thing in its coverage note.
-            **({"session_over": session_over}
-               if session_over and term == current and disp.stale else {}),
-            # What the committee reported on a bill taken for interim study.
-            **({"study_report": srep} if srep else {}),
-            "sponsors": sp_list, "rollcalls": rc_out, "stations": stations,
-            "reports": rep_written,
-            # Reports the docket records that no calendar this site has
-            # read printed the reasoning for. Almost all of them are the
-            # Senate's, which files one report with a vote and no
-            # minority -- the shape the tab used to say was not loaded.
-            "docket_reports": rep_docket,
-            # What the chamber did between one report and the next.
-            "report_actions": rep_actions,
-            # Why the governor vetoed it, in her own words, from the House
-            # calendar the message was read into. The docket records that a
-            # bill was vetoed and the date; it does not record the reasons,
-            # and the reasons are the whole of a veto message.
-            "veto_message": P.per_term(vetoes or {}, term, current).get(bid),
-            # A standing note about what this bill IS, where its number
-            # carries a meaning across terms. Written by a person, and the
-            # page labels it as this site's words rather than the General
-            # Court's -- the same line the veto message draws from the other
-            # side, where the words are quoted and attributed.
-            "bill_note": bill_note(notes, term, bid),
-            "subject": b.get("subject", ""),
-            "subject_source": b.get("subject_source", ""),
-            "house_committee": names.committee(b.get("house_committee", "")),
-            "senate_committee": names.committee(b.get("senate_committee", "")),
-            "lsr": b.get("lsr", ""),
-            # None for a House Journal record: the address is built from the
-            # LSR, which such a bill does not have; whether the General
-            # Court's page has it was never asked.
-            "docket_url": ("" if b.get("journal") else
-                           "https://gc.nh.gov/bill_status/legacy/bs2016/bill_docket.aspx"
-                           f"?lsr={b.get('lsr_num','')}&sy={b.get('lsr_year','')}"
-                           f"&txtsessionyear={b.get('lsr_year','')}"
-                           f"&txtbillnumber={bid.lower()}&sortoption=billnumber"),
-            # The Secretary of State's archive page of the bill's committee
-            # files, where sos_archives.address gives one (the Reports tab).
-            **({"sos_archives": _sos} if (_sos := ("" if b.get("journal") else SA.address(
-                sos_files, b.get("lsr_year"), bid, b.get("lsr_num"), sos_day))) else {}),
-            "documents": docs,
-            # The amendments this bill went through, in the order they were
-            # taken up, with the text where the calendars printed it.
-            "amendments": bill_amds,
-            # The bill itself, as the General Court publishes it.
-            "billtext": btext,
-            # HOW MANY VERSIONS THIS BILL HAS, from the manifest
-            # build_bill_versions.py writes before this step runs. Only 1,149
-            # of 2,234 bills have a second version, so without this the page
-            # would draw a Versions tab on every bill and put a 404 behind
-            # 1,085 of them. The texts and the diffs themselves are fetched
-            # when the tab is opened; this is only the count.
-            "nver": (VERSIONS.get(str(year), {}).get(bid, {})
-                     .get("versions", 0)),
-            "namd": (VERSIONS.get(str(year), {}).get(bid, {})
-                     .get("amendments", 0)),
-            # Statutes cited in the committee's own words and in the bill's
-            # title. Committee reports cite the RSAs constantly, and a reader
-            # who has to leave to find out what 91-A says usually does not
-            # come back.
-            # Amendment text as well as report text. An amendment is mostly
-            # statute citations by volume -- "Amend RSA 415:6-e, III(a)" is
-            # how one opens -- so leaving it out meant the linker missed the
-            # place it was most useful.
-            "rsa": rsa_links(b.get("title", ""),
-                             *[e.get("text", "") for r in rep_written
-                               for e in r.get("reports", [])],
-                             *[x.get("text", "") for x in bill_amds],
-                             # And the bill, which is mostly statute citations
-                             # by weight -- it is the document the linker was
-                             # built for.
-                             (btext or {}).get("body", "")),
-            # WHICH STATUTES THIS BILL CHANGES, as against which it cites.
-            # "rsa" above is the linker's map and stays as it is: a citation
-            # anywhere -- a committee report, an amendment, the analysis --
-            # should become a link. This is the CLAIM, and the page prints it
-            # as "Amends RSA chapters".
-            #
-            # The bill's own text and nothing else. A committee report's
-            # citations are commentary and an amendment's are a proposal --
-            # 546 of them were being read as amendments -- and the text on
-            # file is the version that carries the amendments that were
-            # adopted. A bill with no text on disk gets no row rather than a
-            # row inferred from either.
-            "amends": bill_amends((btext or {}).get("body", "")),
-            # WHICH ARTICLES OF THE CONSTITUTION A CACR CHANGES (17 October
-            # 2026), from its own resolving clauses ("That article 78 of the
-            # second part of the constitution be amended ..."), each to its
-            # article on the Laws page's Constitution tab. Only a CACR, only
-            # a clause in a form that leaves no doubt, and only an article
-            # the Constitution as read holds (parse_constitution.cacr_targets).
-            **({"constitution": c} if bid.startswith("CACR")
-               and (c := constitution_targets((btext or {}).get("body", ""))) else {}),
-            # WHAT IT CHANGED, AS THE LAW IT BECAME: the statute's own source
-            # notes, not the bill's text (RSA_PAGE.md §3: the two agree on
-            # about nine in ten of the text's claims). Only on a bill a note
-            # names, and only where the statute pages are built.
-            **({"changed": ch} if (ch := statutes_enacted(term, bid)) else {}),
-            # THE TAGS (tag_rules.site_tags), in the registry's order, each by
-            # its id and its name as the registry words it, and the evidence
-            # that attached it ("T:mental health", the rule's phrase in the
-            # title): in the record, for the page's source data and the
-            # downloads, and never printed on the page. Only where there are any.
-            **({"tags": [{"id": t_, "name": tagging["names"][t_], "why": w_}
-                         for t_, w_ in bill_tags_.items()]} if bill_tags_ else {}),
+            **record_history(_narrative, _stages, _story_who, story, narr, b, status_source,
+                             sp_list, term, bid, btext),
+            **record_docket(narr, rc_out, bid, sources, tdb, testimony, own, unenrolled, ended_in),
+            **record_standing(status, story, narr, b, prefix, db_st, disp, st, settled, told, term,
+                              current, kind, coverage, status_source, chapter),
+            **record_journey(jsteps, jrail, voters),
+            **record_status_page(text_url, st, session_over, term, current, disp, srep),
+            **record_lists(sp_list, rc_out, stations, rep_written, rep_docket, rep_actions),
+            **record_veto_and_note(vetoes, term, current, bid, notes),
+            **record_filing(b, bid, sos_files, sos_day, docs),
+            **record_texts(bill_amds, btext, year, bid),
+            **record_statutes(b, rep_written, bill_amds, btext, bid, term),
+            **record_tags(tagging, bill_tags_),
         }), encoding="utf-8")
 
     say_statuses(index, status_pages, n_stated, n_stale, n_db, current, session_over)
@@ -2764,36 +2886,12 @@ def ballots_by_bill_and_member(D, MOVED_TO_BILL):
     return votes_by_bill, votes_by_member
 
 
-def main():
-    a = parse_args()
-
-    D, out = Path(a.data), Path(a.out)
-    (out / "bills").mkdir(parents=True, exist_ok=True)
-    (out / "legislators").mkdir(parents=True, exist_ok=True)
-
-    bills = bills_with_topics(D)
-    sponsors = sponsors_merged(D, bills)
-    legs, leg_by_sort, leg_by_name = sitting_roster(D)
-
-    # Members who left mid-term are already named upstream: resolve_members.py
-    # writes former_members.json to the project root, build_data.py reads it
-    # there, and every member_votes row therefore carries a resolved "name"
-    # whether the member is sitting or not. That is what the double build_data
-    # pass in build_all.py exists for. Reading the file a second time here
-    # would only add a way for the two to disagree -- and the copy this looked
-    # for, under the data directory, is not where the pipeline writes it.
-    towns = load(D / "towns.json", {})
-    narratives, notes, rollcalls, MOVED_TO_BILL = dockets_and_rollcalls(a, bills)
-    reports, vetoes, chapters, hearing_reports = committee_records(a, narratives)
-    amend_texts, bill_texts = bill_and_amendment_texts()
-    tagging = site_tagging(bills, bill_texts)
-    sources, testimony, testimony_db = citations_and_signins()
-    prows, procs, floor = proceedings_by_bill(a)
-
-    votes_by_bill, votes_by_member = ballots_by_bill_and_member(D, MOVED_TO_BILL)
-    print(f"{len(bills):,} bills, {len(legs):,} legislators, "
-          f"{sum(len(x) for x in votes_by_member.values()):,} member votes")
-
+def sitting_members_joined(a, legs, votes_by_member):
+    """{sitting id: [the other numbers]}: the sitting members who also voted under a
+    number in the other chamber, joined on the rules member_links.py sets out
+    (member_links.links), and the line said of them and of the candidates not joined.
+    `a` is the parsed arguments (its districts file). A step of main's members' records,
+    lifted out of it as it stood (23 November 2026)."""
     # Sitting members who also voted under a number in the other chamber, joined
     # on the rules member_links.py sets out -- not on the name alone, which is
     # how careers.json came to merge two different Rep. Patrick Longs. Before
@@ -2804,6 +2902,17 @@ def main():
           "chamber, and their pages carry both"
           + (f"; {len(not_joined)} candidate(s) not joined, listed by "
              "python3 src/parse/member_links.py" if not_joined else ""))
+    return links
+
+
+def former_members(legs, votes_by_member, links, bills):
+    """(former, register): the members in the record who hold no seat now, {id: member}
+    (former_roster), with one page for each who sat in both chambers and has left
+    (former_movers), whose earlier numbers it adds to `links`, the seat their last
+    term's bills print (date_former_seats) and the recorded addresses kept answering
+    (keep_moved), each said; and the person register (generated/person_numbers.json), by
+    which build_bills names a sponsor's employee number. A step of main's members'
+    records, lifted out of it as it stood (23 November 2026)."""
     # The mid-term departures: they voted this term and the roster, which is a
     # snapshot of who serves today, does not carry them. former_roster says at
     # length why this is a separate map and not an addition to `legs`.
@@ -2868,9 +2977,15 @@ def main():
         print(f"  WARNING: {len(_unrecorded)} former address(es) answered with a 301 are not "
               f"in {MOVED_ADDRESSES}: record them with python3 src/ops/record_moves.py "
               f"after this build, and commit the file. First: {', '.join(_unrecorded[:4])}")
-    # THE LABEL NAMES THE LAST TERM'S SEAT, OR NONE (last_term_labels); the page stays put.
-    import parse_districts as PDIST
-    district_lines = PDIST.table(".", ST.SETTINGS)
+    return former, register
+
+
+def former_labels(former, votes_by_member, district_lines):
+    """The former members labelled with their last term's seat, or with none where it is
+    not a district of the lines that term sat on (last_term_labels, against
+    `district_lines`, the district table main reads once), and the lines said of those
+    relabelled and of how many hold no seat now; no page moves. A step of main's
+    members' records, lifted out of it as it stood (23 November 2026)."""
     former, relabelled = last_term_labels(former, votes_by_member, printed_record(),
                                           district_lines)
     if relabelled:
@@ -2882,6 +2997,15 @@ def main():
         print(f"{len(former):,} member(s) in the record hold no seat now; "
               "they get a page of their own and the sitting roster is "
               "unchanged")
+    return former
+
+
+def frozen_term_rosters(D):
+    """{term: {id: member}}, the roster of each term whose own roster is frozen and is
+    not the sitting one (freeze_term.own_roster_terms), as build_data wrote it to
+    data/frozen/<term>/legislators.json, and the line said of them; {} before the first
+    Organization Day. `D` is the data folder. A step of main's members' records, lifted
+    out of it as it stood (23 November 2026)."""
     # The terms whose own roster is frozen and is not the sitting one
     # (freeze_term.own_roster_terms): every finished term, and the session's
     # once Organization Day has seated the next House before the files show
@@ -2897,6 +3021,19 @@ def main():
         print(f"  {', '.join(term_rosters)}: a frozen roster that is not the sitting one, "
               f"{sum(len(v) for v in term_rosters.values()):,} members; their sponsors are "
               "labelled from it and looked for among the members who hold no seat now")
+    return term_rosters
+
+
+def turned_page_addresses(term_rosters, legs, former, votes_by_member, links, bills,
+                          district_lines):
+    """{sitting id: [addresses]}, turned_addresses' map for build_legislators' `moved`:
+    the address each member of a frozen roster (`term_rosters`, frozen_term_rosters')
+    had then, where their page is at another now, and the addresses of the former
+    member's page of each former member the roster seats again, and the line said of
+    them; {} while no roster is frozen. A step of main's members' records, straight
+    after frozen_term_rosters, whose members its first comment speaks of: lifted out of
+    main as it stood, when the lines the switch of 3 December gave main (25 November
+    2026) met main's steps (27 November 2026)."""
     # AND THE ADDRESS EACH OF THEM HAD THEN, where their page is at another now
     # (turned_addresses): a 301 to it, from the night the roster turns. And a
     # FORMER MEMBER THE ROSTER SEATS AGAIN, who held no seat in a term it froze
@@ -2924,6 +3061,17 @@ def main():
               f"in {', '.join(term_rosters)} answer with a 301 to the page their record is on now: "
               + ", ".join(f"{a} -> {legs[k].get('name')}" for k, v in sorted(turned.items())
                           for a in v)[:400])
+    return turned
+
+
+def sponsor_evidence(legs, former, votes_by_member, links, bills, sponsors):
+    """(seats, record_chambers, id_parties), what a bill's sponsor is held to in
+    build_bills: each term and chamber every member, sitting or former, sat in
+    (member_links.seats_held), which a sponsor matched on a name alone must have held;
+    the chamber of the term the Manual gives a 1989-1998 sponsor
+    (sponsor_record_chambers), said; and what each other record of a person says their
+    party is (party_ids), or None where no Manual seat list is read, said. A step of
+    main's members' records, lifted out of it as it stood (23 November 2026)."""
     # BEFORE seats_held, and over both populations. A sponsor matched on their
     # name alone is only that member if this says they held a seat in that
     # chamber that term -- so a former member absent from it would be matched
@@ -2956,13 +3104,17 @@ def main():
     elif not _careers:
         print("  sponsors: no generated/careers.json read; a 1989-1998 sponsor's party is not "
               "held to the legislators table's")
+    return seats, record_chambers, id_parties
 
-    segs, marks = load_transcripts(a, procs, prows)
-    # Each roll call's card on its bill's Votes tab, filled by build_bills
-    # for write_floor_record.
-    rc_cards = {}
-    # And each floor station's moment, for the session day's cards.
-    floor_moments = {}
+
+def term_seats_and_voters(votes_by_member, district_lines):
+    """(floor_seats, floor_ballots, voters): the seat each member held in each term, of
+    the lines the term sat on (term_seats, against `district_lines`), and the ballots it
+    was read from, both for the session days (write_floor_record), the seats refused
+    said; and each term's members as their ballots give them with that seat
+    (term_voters), among whom build_bills looks for a roll call's mover of an earlier
+    term. A step of main's members' records, lifted out of it as it stood (23 November
+    2026)."""
     # THE SEAT EACH MEMBER HELD IN EACH TERM (term_seats), worked out once, here,
     # for the movers of the terms before the current one (term_voters) and the
     # session days (write_floor_record), so both name a member by one seat.
@@ -2975,44 +3127,16 @@ def main():
               "so the member is named without a seat on that term's days: "
               + ", ".join(f"{lab} in {t}" for t, _m, lab in seats_refused[:8]))
     voters = term_voters(votes_by_member, floor_seats)
-    # -------------------------------------------------------------- index --
-    # Who each term's bills name, for the Sponsor filter (sponsor_roster).
-    sponsor_people = {}
-    index, years, unnamed, sponsored = build_bills(out, bills, narratives, rollcalls, reports,
-                               sponsors, bill_texts, amend_texts, testimony,
-                               testimony_db,
-                               procs, floor, segs, marks, sources,
-                               legs, leg_by_sort, leg_by_name,
-                               votes_by_bill, vetoes=vetoes, notes=notes,
-                               chapters=chapters, seats=seats,
-                               former=former, links=links,
-                               hearing_reports=hearing_reports,
-                               term_rosters=term_rosters,
-                               people=sponsor_people,
-                               numbers={str(_n): str(_q.get("person") or "")
-                                        for _q in ((register or {}).get("people") or [])
-                                        for _n in (_q.get("numbers") or [])},
-                               session_over=session_over(a.status),
-                               coverage=archive_coverage(
-                                   bills, narratives, sponsors, reports,
-                                   rollcalls, procs,
-                                   max(bills) if bills else ""),
-                               ballots=load_ballots(BALLOTS, bills),
-                               rc_cards=rc_cards, moments=floor_moments,
-                               record_chambers=record_chambers, id_parties=id_parties,
-                               tagging=tagging, voter_pools=voters)
-    add_related(out, index)
-    add_same_number(out, index, notes)
-    # NO index.json (retired 5 October 2026). It was every row below in one
-    # file, read by six build steps and by no page: 23.7 MB on 2 October,
-    # 90.5% of the 25 MiB Cloudflare Pages takes in one file, and a term's
-    # worth bigger with every field added to a row. The build reads the term
-    # files instead, through site_read.bill_index. The copy an earlier build
-    # left is deleted: site/ is never emptied, so it would stay and publish
-    # would go on deploying a frozen list of every bill. check_site refuses
-    # one as well.
-    (out / "index.json").unlink(missing_ok=True)
+    return floor_seats, floor_ballots, voters
 
+
+def write_index_files(out, index, sponsor_people, bills, term_rosters, legs, former):
+    """idx/<term>.json, the index rows a file a term, which the browser fetches and the
+    build reads (site_read.bill_index), stopping on a row that names no term and
+    removing a term's file an earlier build left; the Sponsor filter's members a file a
+    term beside them (sponsor_roster); and the lines said of them. Returns (newest_,
+    size): the newest term, and idx/'s size in KB, for main's closing lines. A step of
+    main, lifted out of it as it stood (23 November 2026)."""
     # ONE TERM AT A TIME, BECAUSE THAT IS ALL THE PAGE EVER SHOWS. The search
     # has always filtered to a single term -- there is a term picker and
     # render() reads it -- so a visitor was downloading nineteen terms to look
@@ -3074,30 +3198,18 @@ def main():
                   default=(0, ""))
     print(f"idx/: {size:,.0f} KB for {len(index):,} bills; the largest, "
           f"{biggest[1]}, is {biggest[0] / 1024:,.0f} KB")
+    return newest_, size
 
-    # (term, bill) -> the year its page is under, so a vote can link to the
-    # right one of two bills sharing a number.
-    bill_year = {(t, b): str(r.get("lsr_year") or "")
-                 for t, byb in bills.items() for b, r in byb.items()}
-    # Who held the chair's offices, for the vote cards' presiding ballots
-    # and the officers' own pages (build_officers).
-    offices = build_officers(out, votes_by_member, legs)
-    # What the session days need of the floor that only the ballots and the
-    # bills' Votes tabs say: who presided over each roll call, and where each
-    # roll call's card is (write_floor_record, FLOOR_RECORD).
-    # The cards of the roll calls on no bill first (nobill/<term>.json),
-    # since the session days draw those from them too.
-    nobill = write_nobill_cards(out, rollcalls, votes_by_bill, legs, unnamed)
-    write_floor_record(D, votes_by_member, rc_cards, floor_moments, nobill,
-                       worked=(floor_seats, floor_ballots))
-    # The members' Votes tabs' shared file, once build_bills has said where
-    # each roll call's card is (write_rollcall_index).
-    write_rollcall_index(out, rollcalls, rc_cards, nobill)
-    # The terms of 1989-1998 each member's Manual for the General Court seats them in with no
-    # bill that term (manual_seats), and what was left out, said.
-    manual, manual_left = manual_seats({**legs, **former}, links, sponsored, votes_by_member)
-    for _said in manual_said(manual, manual_left):
-        print(_said)
+
+def seats_as_elected(a, legs, former, links, bills, term_rosters, votes_by_member,
+                     district_lines):
+    """seat_switched's {"members": {id: the member as the election left them}, ...} for
+    build_legislators' `switched`, from the day after Organization Day until the roster
+    turns; {} where the site does not switch, or where build_members_elect refuses, said.
+    `a` is main's arguments, read for the districts file. A step of main, after the bills
+    and before the members' pages: lifted out of main as it stood, when the lines the
+    switch of 3 December gave main (25 November 2026) met main's steps (27 November
+    2026)."""
     # THE SEATS AS THE ELECTION LEFT THEM, FROM THE DAY AFTER ORGANIZATION DAY
     # (build_members_elect.seat_switch, members.seat_switched; the owner, 25
     # November 2026): until the roster turns, a member not returning is drawn as
@@ -3114,18 +3226,16 @@ def main():
     except BME.Refused as e:
         switched = {}
         print(f"  WARNING: no member is drawn as the election left them: {e}")
-    lg = build_legislators(out, legs, votes_by_member, towns, unnamed,
-                           sponsored, bill_year, links, former, offices,
-                           index_rows={(r.get("term"), r.get("id")): r for r in index},
-                           manual=manual, moved=turned, switched=switched)
+    return switched
 
-    # ---- home page data ----------------------------------------------------
-    # Everything the landing page needs, precomputed here where the full records
-    # are already in memory rather than making the browser fetch 2,000 files.
-    today = build_date.today().isoformat()
-    soon = (build_date.today() + _td(days=14)).isoformat()
-    recent_cut = (build_date.today() - _td(days=3650)).isoformat()
 
+def home_actions(index, narratives, today):
+    """The docket's lines of every bill, newest first (home.json's `recent`, no longer
+    drawn, kept as it was): each dated action on or before `today` that is not
+    cancelled, with its bill, the bill's number, the year its page is filed under and
+    its title, and what was done in the history's words, the line as typed where the
+    history tells the row in none. A step of main's home page data, lifted out of it as
+    it stood (23 November 2026)."""
     def _said(e):
         s = (e.get("told") or "").strip()
         if not s:
@@ -3149,7 +3259,14 @@ def main():
                             # only where the history tells the row in none.
                             "what": _said(e)})
     actions.sort(key=lambda x: x["date"], reverse=True)
+    return actions
 
+
+def home_upcoming(procs, today, soon):
+    """The committee sittings from `today` to `soon`, by day and time, each with its
+    bill and term, its committee and chamber, what it is and where (home.json's
+    `upcoming`, which the status box counts and the feeds read). A step of main's home
+    page data, lifted out of it as it stood (23 November 2026)."""
     upcoming = []
     # (term, bill), NOT bill. procs was re-keyed when bill numbers turned out
     # to repeat every biennium, and this loop was not: it put the whole tuple
@@ -3181,14 +3298,22 @@ def main():
                                  "what": pr.get("proceeding"),
                                  "venue": pr.get("venue")})
     upcoming.sort(key=lambda x: (x["date"], x["time"] or ""))
+    return upcoming
 
+
+def home_latest(prows, narratives, today, index):
+    """The newest meetings -- a committee's day, a chamber's sitting -- each with its
+    bills once and what was done to each there (latest_activity.latest; home.json's
+    `latest`, which the home page draws), and the line said of them, a warning where
+    there is none. A step of main's home page data, lifted out of it as it stood (23
+    November 2026)."""
     # LATEST ACTIVITY, A MEETING AN ITEM (the person, 24 October 2026: "bills
     # should not be repeated twice like they are right now for both the bill
     # executive sessions and the outcome of the executive session listed as
-    # two separate meetings"). `recent` above is a row a docket event, and an
-    # executive session and the report voted at it are two events, so each
-    # bill a committee voted on took two of the box's five rows. `latest` is
-    # the newest meetings -- a committee's day, a chamber's sitting -- each
+    # two separate meetings"). `recent` (home_actions) is a row a docket event,
+    # and an executive session and the report voted at it are two events, so
+    # each bill a committee voted on took two of the box's five rows. `latest`
+    # is the newest meetings -- a committee's day, a chamber's sitting -- each
     # with its bills once and what was done to each there; latest_activity.py
     # says how, and build_pages draws it.
     import latest_activity as LA
@@ -3202,7 +3327,14 @@ def main():
         # a General Court that has not met.
         print("  WARNING: latest activity holds no meeting: no committee day or sitting "
               "on or before today in proceedings.csv or narratives.json")
+    return latest
 
+
+def home_contested_and_closest(index, rollcalls):
+    """(contested, closest): the eight bills with the most roll calls, without their
+    rails, and every floor roll call on a bill's own question decided by twelve votes or
+    fewer, the closest first. A step of main's home page data, lifted out of it as it
+    stood (23 November 2026)."""
     # "Most contested" beats "most viewed": it is a fact about the record rather
     # than about traffic, and needs no analytics on a static site.
     contested = [without_rail(b) for b in sorted([b for b in index if b["nrc"] > 1],
@@ -3223,7 +3355,13 @@ def main():
                                 "date": r.get("date"), "q": r.get("question"),
                                 "y": r["yeas"], "nn": r["nays"], "margin": m})
     closest.sort(key=lambda x: (x["margin"], x["date"] or ""))
+    return contested, closest
 
+
+def home_by_kind(index):
+    """The bills counted by kind for the home page, the ones still moving in the newest
+    term only. A step of main's home page data, lifted out of it as it stood (23
+    November 2026)."""
     # "Still moving" counts the CURRENT term only. A bill that did not finish
     # before its biennium ended did not carry on moving -- it died with the
     # session -- and counting 492 bills of 2023-2024 among the 599 the home
@@ -3236,6 +3374,13 @@ def main():
         if b["kind"] == "active" and b.get("term") and b["term"] != newest:
             continue
         by_kind[b["kind"]] += 1
+    return by_kind
+
+
+def home_latest_sessions(floor):
+    """(latest_by_body, latest_session): each chamber's latest floor session with a
+    recording, and the House's alone, kept for older page versions. A step of main's
+    home page data, lifted out of it as it stood (23 November 2026)."""
     # One per chamber. The House and Senate sit on different days, so a single
     # "most recent" hides whichever sat second.
     latest_by_body = {}
@@ -3249,6 +3394,36 @@ def main():
                 latest_by_body[b] = {"date": f["date"], "video_id": f["video_id"],
                                      "chamber": "House" if b == "H" else "Senate"}
     latest_session = latest_by_body.get("H")   # kept for older page versions
+    return latest_by_body, latest_session
+
+
+def write_home(index, narratives, procs, prows, rollcalls, floor, a, legs, out, lg,
+               votes_by_member):
+    """home.json, everything the landing page needs, worked out where the whole record
+    is in memory: the status box (build_status), each chamber's seats
+    (build_composition), the counts, the terms, the docket's newest lines, the latest
+    meetings, the next fortnight's sittings, the most contested bills and the closest
+    votes, and each chamber's latest session; and the lines said of it. `a` is the
+    parsed arguments, and `lg` what build_legislators wrote, which the count of
+    legislators is of. A step of main, lifted out of it as it stood (23 November
+    2026)."""
+    # ---- home page data ----------------------------------------------------
+    # Everything the landing page needs, precomputed here where the full records
+    # are already in memory rather than making the browser fetch 2,000 files.
+    today = build_date.today().isoformat()
+    soon = (build_date.today() + _td(days=14)).isoformat()
+    recent_cut = (build_date.today() - _td(days=3650)).isoformat()
+
+    actions = home_actions(index, narratives, today)
+
+    upcoming = home_upcoming(procs, today, soon)
+
+    latest = home_latest(prows, narratives, today, index)
+
+    contested, closest = home_contested_and_closest(index, rollcalls)
+
+    by_kind = home_by_kind(index)
+    latest_by_body, latest_session = home_latest_sessions(floor)
 
     comp, vac = build_composition(a, legs)
     status = build_status(a, index, procs, floor, today,
@@ -3285,6 +3460,13 @@ def main():
         print(f"  {sum(v['vacant'] for v in vac)} vacant House seats identified "
               f"across {len(vac)} districts")
 
+
+def write_meta(D, index, years, tagging, out):
+    """meta.json, the facets the bill search offers -- the years and the terms, the
+    committees with the code of each one's page from data/committees.json
+    (committee_links), the topics, the sponsors and the vote days, and the tags' list
+    where a bill carries one (site_tagging) -- and the line said of them. `D` is the
+    data folder. A step of main, lifted out of it as it stood (23 November 2026)."""
     # Name as the index writes it -- "House Finance" -- to the code its page
     # lives at. Both chambers have a Finance, so the chamber is part of the
     # key, and it comes from the code's own first letter.
@@ -3332,6 +3514,13 @@ def main():
     print(f"facets: {len(meta['committees'])} committees, {len(meta['topics'])} topics, "
           f"{len(meta['sponsors'])} sponsors, {len(meta['votedays'])} vote days")
 
+
+def say_site_data(out, newest_, size, bills):
+    """What main says last: the site data's size and what a visitor loads up front,
+    where the pages read it from, and a warning for the newest term, and for the term
+    before it, where the database's dump does not answer for it (no_dump_for,
+    terms_without_a_dump) -- last, so that build_all shows it. A step of main, lifted
+    out of it as it stood (23 November 2026)."""
     total = sum(p.stat().st_size for p in out.rglob("*") if p.is_file())
     front = ((out / "idx" / f"{newest_}.json").stat().st_size / 1024
              if newest_ else 0)
@@ -3351,6 +3540,132 @@ def main():
         if term_ != newest_:
             print(f"WARNING: {no_dump_for(term_)} ({len(blank_):,} of its measures have a "
                   "status page that states nothing)")
+
+
+def main():
+    a = parse_args()
+
+    D, out = Path(a.data), Path(a.out)
+    (out / "bills").mkdir(parents=True, exist_ok=True)
+    (out / "legislators").mkdir(parents=True, exist_ok=True)
+
+    bills = bills_with_topics(D)
+    sponsors = sponsors_merged(D, bills)
+    legs, leg_by_sort, leg_by_name = sitting_roster(D)
+
+    # Members who left mid-term are already named upstream: resolve_members.py
+    # writes former_members.json to the project root, build_data.py reads it
+    # there, and every member_votes row therefore carries a resolved "name"
+    # whether the member is sitting or not. That is what the double build_data
+    # pass in build_all.py exists for. Reading the file a second time here
+    # would only add a way for the two to disagree -- and the copy this looked
+    # for, under the data directory, is not where the pipeline writes it.
+    towns = load(D / "towns.json", {})
+    narratives, notes, rollcalls, MOVED_TO_BILL = dockets_and_rollcalls(a, bills)
+    reports, vetoes, chapters, hearing_reports = committee_records(a, narratives)
+    amend_texts, bill_texts = bill_and_amendment_texts()
+    tagging = site_tagging(bills, bill_texts)
+    sources, testimony, testimony_db = citations_and_signins()
+    prows, procs, floor = proceedings_by_bill(a)
+
+    votes_by_bill, votes_by_member = ballots_by_bill_and_member(D, MOVED_TO_BILL)
+    print(f"{len(bills):,} bills, {len(legs):,} legislators, "
+          f"{sum(len(x) for x in votes_by_member.values()):,} member votes")
+
+    links = sitting_members_joined(a, legs, votes_by_member)
+    former, register = former_members(legs, votes_by_member, links, bills)
+    # THE LABEL NAMES THE LAST TERM'S SEAT, OR NONE (last_term_labels); the page stays put.
+    import parse_districts as PDIST
+    district_lines = PDIST.table(".", ST.SETTINGS)
+    former = former_labels(former, votes_by_member, district_lines)
+    term_rosters = frozen_term_rosters(D)
+    turned = turned_page_addresses(term_rosters, legs, former, votes_by_member, links, bills,
+                                   district_lines)
+    seats, record_chambers, id_parties = sponsor_evidence(legs, former, votes_by_member, links,
+                                                          bills, sponsors)
+
+    segs, marks = load_transcripts(a, procs, prows)
+    # Each roll call's card on its bill's Votes tab, filled by build_bills
+    # for write_floor_record.
+    rc_cards = {}
+    # And each floor station's moment, for the session day's cards.
+    floor_moments = {}
+    floor_seats, floor_ballots, voters = term_seats_and_voters(votes_by_member, district_lines)
+    # -------------------------------------------------------------- index --
+    # Who each term's bills name, for the Sponsor filter (sponsor_roster).
+    sponsor_people = {}
+    index, years, unnamed, sponsored = build_bills(out, bills, narratives, rollcalls, reports,
+                               sponsors, bill_texts, amend_texts, testimony,
+                               testimony_db,
+                               procs, floor, segs, marks, sources,
+                               legs, leg_by_sort, leg_by_name,
+                               votes_by_bill, vetoes=vetoes, notes=notes,
+                               chapters=chapters, seats=seats,
+                               former=former, links=links,
+                               hearing_reports=hearing_reports,
+                               term_rosters=term_rosters,
+                               people=sponsor_people,
+                               numbers={str(_n): str(_q.get("person") or "")
+                                        for _q in ((register or {}).get("people") or [])
+                                        for _n in (_q.get("numbers") or [])},
+                               session_over=session_over(a.status),
+                               coverage=archive_coverage(
+                                   bills, narratives, sponsors, reports,
+                                   rollcalls, procs,
+                                   max(bills) if bills else ""),
+                               ballots=load_ballots(BALLOTS, bills),
+                               rc_cards=rc_cards, moments=floor_moments,
+                               record_chambers=record_chambers, id_parties=id_parties,
+                               tagging=tagging, voter_pools=voters)
+    add_related(out, index)
+    add_same_number(out, index, notes)
+    # NO index.json (retired 5 October 2026). It was every row below in one
+    # file, read by six build steps and by no page: 23.7 MB on 2 October,
+    # 90.5% of the 25 MiB Cloudflare Pages takes in one file, and a term's
+    # worth bigger with every field added to a row. The build reads the term
+    # files instead, through site_read.bill_index. The copy an earlier build
+    # left is deleted: site/ is never emptied, so it would stay and publish
+    # would go on deploying a frozen list of every bill. check_site refuses
+    # one as well.
+    (out / "index.json").unlink(missing_ok=True)
+
+    newest_, size = write_index_files(out, index, sponsor_people, bills, term_rosters, legs, former)
+
+    # (term, bill) -> the year its page is under, so a vote can link to the
+    # right one of two bills sharing a number.
+    bill_year = {(t, b): str(r.get("lsr_year") or "")
+                 for t, byb in bills.items() for b, r in byb.items()}
+    # Who held the chair's offices, for the vote cards' presiding ballots
+    # and the officers' own pages (build_officers).
+    offices = build_officers(out, votes_by_member, legs)
+    # What the session days need of the floor that only the ballots and the
+    # bills' Votes tabs say: who presided over each roll call, and where each
+    # roll call's card is (write_floor_record, FLOOR_RECORD).
+    # The cards of the roll calls on no bill first (nobill/<term>.json),
+    # since the session days draw those from them too.
+    nobill = write_nobill_cards(out, rollcalls, votes_by_bill, legs, unnamed)
+    write_floor_record(D, votes_by_member, rc_cards, floor_moments, nobill,
+                       worked=(floor_seats, floor_ballots))
+    # The members' Votes tabs' shared file, once build_bills has said where
+    # each roll call's card is (write_rollcall_index).
+    write_rollcall_index(out, rollcalls, rc_cards, nobill)
+    # The terms of 1989-1998 each member's Manual for the General Court seats them in with no
+    # bill that term (manual_seats), and what was left out, said.
+    manual, manual_left = manual_seats({**legs, **former}, links, sponsored, votes_by_member)
+    for _said in manual_said(manual, manual_left):
+        print(_said)
+    switched = seats_as_elected(a, legs, former, links, bills, term_rosters, votes_by_member,
+                                district_lines)
+    lg = build_legislators(out, legs, votes_by_member, towns, unnamed,
+                           sponsored, bill_year, links, former, offices,
+                           index_rows={(r.get("term"), r.get("id")): r for r in index},
+                           manual=manual, moved=turned, switched=switched)
+
+    write_home(index, narratives, procs, prows, rollcalls, floor, a, legs, out, lg, votes_by_member)
+
+    write_meta(D, index, years, tagging, out)
+
+    say_site_data(out, newest_, size, bills)
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@
 preflight's checks of members-elect and election results.
 
 Moved out of preflight.py as they stood, with the comments above each (the
-refactor's stage 1, step 5); a run takes them in ORDER.json's order. This module
+refactor's stage 1, step 5); a run takes them by area, module by module. This module
 uses pf_core, pf_fixture, pf_harness, pf_runner, pf_shared and itself, and
 another area's module only for a check of it that one of these reads.
 """
@@ -5942,13 +5942,21 @@ def _offices_read_by_town_tab_only(PSO):
     import ast
     own = {Path(PSO.__file__).resolve(),
            (_paths.ROOT / "src" / "parse" / "parse_sos_primary_offices.py").resolve()}
+    # The model's step 7 (21 November 2026): the office holders' person's run reads the
+    # Governor's, the Council's and the delegation's winners from the files, and no page reads
+    # what it writes (_office_holders_file holds its rows to them).
+    own.add((_paths.ROOT / "src" / "parse" / "build_office_holders.py").resolve())
     tab = (_paths.ROOT / "src" / "pages" / "town_elections.py").resolve()
     hits, tab_reads = [], False
     for f in _paths.code_files("*.py"):
-        if _in_suite(f) or f.resolve() in own:
+        # Resolved once a file: resolving it again for every node of its tree
+        # was 1.4 million calls to Windows and nearly all of a four-minute check.
+        where = f.resolve()
+        if _in_suite(f) or where in own:
             continue
+        is_tab = where == tab
         for n in ast.walk(_parsed(f)):
-            if f.resolve() == tab and isinstance(n, ast.Constant) and isinstance(n.value, str):
+            if is_tab and isinstance(n, ast.Constant) and isinstance(n.value, str):
                 # The tab's own words and its file name, OFFICES; the name is how it reads them.
                 tab_reads = tab_reads or n.value.startswith("election_offices_")
                 continue

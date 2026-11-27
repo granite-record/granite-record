@@ -158,7 +158,18 @@ night itself does is here, and what differs on that machine is behind --runner:
                       something new, and what stood in; the study meetings,
                       the calendars and journals, the recordings and the
                       term's data warn past the record's longest stillness
-                      for the season (ONE LINE PER SOURCE)
+                      for the season (ONE LINE PER SOURCE). The lines are
+                      the state's declaration's, src/sources/nh.json: its
+                      order, names and limits, and in the verdict its
+                      pieces, owner and cadence, with tonight's outcome,
+                      rows and whether each changed (THE DECLARATION'S).
+                      And what the night does not ask -- the weekly's
+                      pieces, the laptop's and a person's -- a line each
+                      in the verdict ("sources_not_asked") and the log, the
+                      page giving those with a limit: when each last
+                      changed, and the weekly's since it was taken and the
+                      laptop's share behind the docket, warning past their
+                      limits (WHAT THE NIGHT DOES NOT ASK)
   the gates           against archive/census.json, the last good build's
                       counts, which cloud.py carries in R2's state/, because
                       site/ starts empty. No census is no baseline, and that
@@ -6547,9 +6558,25 @@ def expiries_warned(rec, private=False):
 # the statutes change on the days new laws take effect; next session's bill
 # requests come in a season this disk keeps no dates of; and production is
 # read for the gate, which says when it could not be.
-SOURCE_STILL = {"study": {"session": 113, "interim": 27},
-                "documents": {"session": 8, "interim": 14},
-                "recordings": {"session": 17, "interim": 51}}
+#
+# THE DECLARATION'S (the refactor's stage 3, step 2, 16 November 2026). The
+# limits above, what each line calls its source and the order the lines come
+# in are the state's declaration's (src/sources/nh.json, read by
+# src/lib/sources.py), which preflight holds to these figures and to what the
+# night takes (_night_sources, _sources_declared). Read once, here: a
+# declaration that will not read leaves both empty, and sources_record says
+# why in the night's log, as for any line about the sources, and stops
+# nothing else.
+def _sources():
+    import sources
+    return sources
+
+
+try:
+    SOURCE_STILL = _sources().still_own()
+    SOURCE_NAMES = _sources().names()
+except Exception:                                               # noqa: BLE001
+    SOURCE_STILL, SOURCE_NAMES = {}, ()
 KIND_SOURCE_STILL = KIND_HEALTH + "a source standing still: "
 STUDY_TABLE = Path("db/StatStudMeetings.psv")
 STUDY_ENTERED = re.compile(r"\|(\d{2})/(\d{2})/(\d{4}) \d{2}:\d{2}:\d{2}[ \t]*$", re.M)
@@ -6557,20 +6584,6 @@ RECORDINGS = ("collected/videos/videos_*.csv", "videos_*_livestreams.csv")
 STATUTE_FILE = "db/NH_RSA.psv"
 DOCUMENT_TEXT = ("calendars/", "calendars_senate/", "journals/", "journals_senate/")
 LIST_GREW = re.compile(r"installed, ([\d,]+) documents \(was ([\d,]+)\)")
-# What each line calls its source: the General Court's, then the rest.
-SOURCE_NAMES = (
-    ("export", "the General Court's daily export"),
-    ("db_day", "its database, for the day's files when the export fails"),
-    ("study", "its database: the study committees' meetings"),
-    ("term", "its database: the current term's bills, texts, reports, sign-ins and status fields"),
-    ("statutes", "its database: the statutes"),
-    ("lsrs", "its web pages: next session's bill requests"),
-    ("documents", "its web pages: the list of calendars and journals"),
-    ("document_files", "its web pages: the calendars and journals themselves"),
-    ("recordings", "YouTube: the recordings' index"),
-    ("inbox", "the captions inbox, from the laptop through the bucket"),
-    ("laptop", "the laptop's share of the record, in the kit"),
-    ("production", "graniterecord.org, read for the gate"))
 
 
 def _sha256_of(path):
@@ -6675,26 +6688,217 @@ def _pieces_said(pieces):
     return (f"all {n} installed" if not kept else f"{n - len(kept)} of {n} installed"), kept
 
 
-def sources_record(v, today, fetched=True, prev=None, kit=KIT_DOWN):
+# WHAT BECAME OF A PIECE TONIGHT, AS A PROGRAM READS IT (the refactor's stage
+# 3, step 2, 16 November 2026: each line's "outcome", one of the declaration's
+# words -- installed, kept, refused, held, deferred, not_asked, failed,
+# by_hand, read). Read off the sentence each take already says, as the line
+# itself is: the takes are not changed before the New term run. A sentence
+# that does not say it installed is a hold, a night that chose not to ask,
+# a refusal, a failure where the night's own words say the fetch or a step of
+# it did not finish (or the database's own error is passed on), and
+# otherwise a fetch that came back and was judged and kept out ("kept"), as
+# every other "not taken" sentence of take_views, take_json, take_lsrs and
+# take_documents is: rows against rows, columns changed, a set of another
+# term, the list's own judge. preflight holds each sentence the takes say to
+# its outcome (_night_sources_declared).
+OUTCOME_FAILED = ("did not complete", "exited", "nothing came back", "could not", "failed",
+                  "stopped", "wrote no", "timed out", "rror", "ODBC")
+OUTCOME_DB_DAY = {"held": "held", "guard": "kept", "shrink": "kept"}
+INSTALLED_COUNTS = re.compile(r"installed, (no rows|[\d,]+)[^(]*(?:\(was ([\d,]+)\))?")
+
+
+def source_outcome(said):
+    """The outcome a take's sentence says (WHAT BECAME OF A PIECE TONIGHT)."""
+    s = str(said or "")
+    if s.startswith("installed"):
+        return "installed"
+    if s == STUDY_HELD:
+        return "held"
+    if s == STUDY_NOT_AGAIN or s.startswith("not asked"):
+        return "not_asked"
+    if s.startswith("deferred"):
+        return "deferred"
+    if s == "refused" or "refused a request" in s:
+        return "refused"
+    if s.startswith("not taken") and not any(w in s for w in OUTCOME_FAILED):
+        return "kept"
+    return "failed"
+
+
+def _parts_outcome(parts):
+    """A line of several parts: installed where every part was, else the
+    first part's outcome that was not; not_asked where it has none."""
+    got = [source_outcome(r) for r in (parts or {}).values()]
+    return next((o for o in got if o != "installed"), "installed") if got else "not_asked"
+
+
+def _installed_counts(said):
+    """(rows, rows before) an "installed, N ... (was M)" sentence states --
+    "installed, no rows (was M)" is none -- else (None, None)."""
+    m = INSTALLED_COUNTS.match(str(said or ""))
+    if not m:
+        return None, None
+    rows = 0 if m.group(1) == "no rows" else int(m.group(1).replace(",", ""))
+    return rows, (int(m.group(2).replace(",", "")) if m.group(2) else None)
+
+
+def sources_record(v, today, fetched=True, prev=None, kit=KIT_DOWN, decl=None):
     """ONE LINE PER SOURCE: [{"source", "name", "asked", "brought", "new",
     "fallback", "line"}], each with "still" ({"days", "limit", "season"}, and
     for the term's data "docket") where it should change (WHEN ONE THAT SHOULD
     CHANGE HAS NOT). `v` is tonight's verdict as finish() has it, `today` a
     date, `prev` the last night's list, whose "new" stands in where a source
     has no date of its own tonight. A night that did not fetch is not told
-    that anything stood still, as WHEN THE RECORD STOPS MOVING is not."""
+    that anything stood still, as WHEN THE RECORD STOPS MOVING is not.
+
+    THE DECLARATION'S OUTPUT (the refactor's stage 3, step 2, 16 November
+    2026). The lines come in the order the state's declaration gives them
+    (`decl`, src/sources/nh.json by default), under its names and with its
+    limits, and each carries, besides its words, what a program reads:
+    "pieces", "owner" and "cadence", the declaration's; "outcome" (WHAT
+    BECAME OF A PIECE TONIGHT); "rows" and "rows_before" where the line
+    counts what it installed; and "changed", whether it brought something
+    new tonight ("last new tonight"). What each line says is worked out
+    here as it was: a line the declaration gives and this does not say, or
+    one this says and the declaration does not give, is a ValueError, which
+    finish() puts in the log as it does any line about the sources."""
     import snapshot_gencourt as SG
+    SRC = _sources()
+    decl = decl if decl is not None else SRC.declared()
     was = {r.get("source"): r for r in prev or [] if isinstance(r, dict)}
     season = still_season(today)
-    out = []
+    lines = {}
 
-    def add(key, asked, brought, new=None, fallback="", still=None):
+    def add(key, asked, brought, new=None, fallback="", still=None, outcome="", counts=(None, None)):
+        lines[key] = (asked, brought, new, fallback, still, outcome, counts)
+
+    def limit(key, season):
+        return SRC.still_of(key, decl)[season]
+
+    def still_of(key, newest):
+        if newest is None or not fetched:
+            return None
+        return {"days": (today - newest).days, "limit": limit(key, season),
+                "season": season, "newest": newest.isoformat()}
+
+    # The export, and the database standing in for it.
+    day_files = list(SG.FILES) + [n for _u, n in SG.EXTRA]
+    new, _ = kit_changed(day_files, today, kit)
+    asked = bool(v.get("tried"))
+    fetch = str(v.get("fetch") or "not asked")
+    add("export", asked,
+        f"the {len(day_files)} files, whole" if fetch == "installed" else
+        fetch[:140] if asked or fetch.startswith("deferred") else "not asked tonight", new,
+        "the General Court's database stood in" if from_db(v) else
+        "nothing installed: the files already here stood in" if asked and fetch != "installed" else "",
+        outcome="installed" if fetch == "installed" else "refused" if fetch == "refused" else
+        "deferred" if fetch.startswith("deferred") else "not_asked" if not asked else
+        "kept" if fetch.startswith(("smaller", "turned", "roster")) else "failed")
+    df = v.get("day_files") if isinstance(v.get("day_files"), dict) else None
+    if from_db(v):
+        add("db_day", True, f"stood in for the export, night {int(v.get('db_nights') or 1)} in a row",
+            today, outcome="installed")
+    elif df is not None:
+        add("db_day", True, f"asked, and installed nothing: {str(df.get('why') or 'no reason given')[:120]}",
+            outcome=OUTCOME_DB_DAY.get(str(df.get("why_code") or ""), "failed"))
+    else:
+        add("db_day", False, "not needed tonight" if fetch == "installed" else "not asked tonight",
+            outcome="not_asked")
+    # The database's pieces.
+    sm = v.get("study_meetings") if isinstance(v.get("study_meetings"), dict) else {}
+    said, kept = _pieces_said(sm)
+    rows = [f"{_installed_rows(sm.get(k)):,} {what}" for k, what in
+            (("StatStudMeetings", "meetings"), ("StatStudDetails", "committees' details"))
+            if _installed_rows(sm.get(k)) is not None]
+    newest = study_newest()
+    add("study", bool(sm), (", ".join(rows) or said) if sm else "not asked tonight", newest,
+        f"the installed copy stood in for {_and(kept)}" if kept else "", still_of("study", newest),
+        _parts_outcome(sm), _installed_counts(sm.get("StatStudMeetings")))
+    td = v.get("term_data") if isinstance(v.get("term_data"), dict) else {}
+    said, kept = _pieces_said(td)
+    files = [f"db/{x}.psv" for x in TERM_VIEWS] + [f for _l, _s, f in TERM_FILES]
+    new, _ = kit_changed(files, today, kit)
+    docket = docket_newest(DOCKET, today)
+    term_still = None
+    if fetched and new is not None and docket is not None:
+        term_still = {"days": (docket - new).days, "limit": limit("term", still_season(docket)),
+                      "season": still_season(docket), "docket": docket.isoformat()}
+    bills = _installed_rows(td.get("Legislation"))
+    add("term", bool(td), (said + (f", {bills:,} bills" if bills is not None else "")) if td else
+        "not asked tonight", new,
+        f"the installed copy stood in for {_and(kept)}" if kept else "", term_still,
+        _parts_outcome(td), _installed_counts(td.get("Legislation")))
+    st = v.get("statutes") if isinstance(v.get("statutes"), dict) else None
+    new, _ = kit_changed([STATUTE_FILE], today, kit)
+    add("statutes", bool(st), "; ".join(f"{k} {r}" for k, r in st.items())[:140] if st else
+        "not asked tonight: taken on 1 to 3 January and 1 to 3 July, and by the weekly job", new,
+        outcome=_parts_outcome(st), counts=_installed_counts((st or {}).get(STATUTE_VIEWS[0])))
+    # The web pages.
+    lsrs = v.get("lsrs")
+    new, _ = kit_changed([LSRS.as_posix()], today, kit)
+    add("lsrs", bool(lsrs), str(lsrs)[:140] if lsrs else "not asked tonight", new,
+        "yesterday's list stood in" if lsrs and not str(lsrs).startswith("installed") else "",
+        outcome=source_outcome(lsrs) if lsrs else "not_asked", counts=_installed_counts(lsrs))
+    docs = v.get("documents")
+    taken = str(docs or "").startswith("installed")
+    newest = today if list_grew(docs) else day_of((was.get("documents") or {}).get("new"))
+    add("documents", bool(docs), str(docs)[:140] if docs else "not asked tonight", newest,
+        "the list already here stood in" if docs and not taken else "",
+        still_of("documents", newest) if taken else None,
+        source_outcome(docs) if docs else "not_asked", _installed_counts(docs))
+    dfs = v.get("document_files") if isinstance(v.get("document_files"), dict) else None
+    got = int((dfs or {}).get("fetched") or 0)
+    warn, said = str((dfs or {}).get("warn") or ""), str((dfs or {}).get("said") or "")
+    add("document_files", dfs is not None,
+        (f"{got} of the {int(dfs.get('wanted') or 0)} not on this disk fetched"
+         + (f", {int(dfs.get('remain') or 0)} left for later nights" if dfs.get("remain") else ""))
+        if dfs is not None else "not asked tonight",
+        today if got else kit_newest_under(DOCUMENT_TEXT, kit),
+        outcome="not_asked" if dfs is None or said.startswith("not asked") and not warn else
+        "refused" if "refused a request" in warn else "installed" if got else
+        "failed" if warn else "not_asked")
+    # YouTube, and what the laptop sends through the bucket.
+    caps = v.get("captions") if isinstance(v.get("captions"), dict) else {}
+    ran = str(caps.get("step") or "").startswith("tonight")
+    asked_yt = {k: n for k, n in (caps.get("asked") or {}).items() if k != "from the inbox"}
+    newest = recordings_newest()
+    add("recordings", ran, (", ".join(f"{n} {k}" for k, n in asked_yt.items()) or "nothing new")
+        if ran else "not asked tonight", newest,
+        "", still_of("recordings", newest), "installed" if ran else "not_asked")
+    live = load_json(LIVE_STATE)
+    arrived = (live or {}).get("inbox_arrived") if isinstance(live, dict) else None
+    came = _utc_of((arrived or {}).get("at")) if isinstance(arrived, dict) else None
+    inbox = int((caps.get("asked") or {}).get("from the inbox") or 0)
+    add("inbox", ran, (f"{inbox} recording's captions" if inbox == 1 else
+                       f"{inbox} recordings' captions") if inbox else
+        "nothing tonight" if ran else "not asked tonight",
+        today if inbox else (came.astimezone().date() if came else None),
+        outcome="installed" if ran else "not_asked")
+    moved, path = laptop_share_moved(kit)
+    add("laptop", True, "came down in the kit as the laptop last sent it"
+        + (f" ({path})" if path else ""), moved, outcome="by_hand")
+    # Production, read for the gate.
+    served = v.get(KINDS_SERVED) if isinstance(v.get(KINDS_SERVED), dict) else {}
+    if v.get("live_fingerprint"):
+        commit = str(v.get("live_commit") or "")
+        add("production", True, "read" + (f": it serves commit {commit[:8]}" if commit else ""),
+            served.get("day"), outcome="read")
+    else:
+        add("production", bool(v.get("built")), "could not be read" if v.get("built") else
+            "not read tonight: nothing was built", outcome="failed" if v.get("built") else "not_asked")
+    # In the declaration's order, under its names, with its pieces.
+    out = []
+    for ln in SRC.lines(decl):
+        key = ln["key"]
+        if key not in lines:
+            raise ValueError(f"the sources' declaration gives a line {key!r} the night does not say")
+        asked, brought, new, fallback, still, outcome, (rows, before) = lines.pop(key)
         new = new.isoformat() if isinstance(new, date) else new
         if not new and isinstance(was.get(key), dict):
             new = was[key].get("new")
         if not (isinstance(new, str) and day_of(new)):
             new = None
-        name = dict(SOURCE_NAMES)[key]
+        name = ln["name"]
         if new == today.isoformat():
             when = "tonight"
         elif new:
@@ -6707,104 +6911,13 @@ def sources_record(v, today, fetched=True, prev=None, kit=KIT_DOWN):
                "line": f"{name}: {brought}; last new {when}" + (f"; {fallback}" if fallback else "")}
         if still:
             rec["still"] = still
+        pieces = SRC.line_pieces(key, decl)
+        rec.update(pieces=[p["id"] for p in pieces], owner=pieces[0]["owner"],
+                   cadence=pieces[0]["cadence"], outcome=outcome, rows=rows, rows_before=before,
+                   changed=new == today.isoformat())
         out.append(rec)
-
-    def still_of(key, newest):
-        if newest is None or not fetched:
-            return None
-        return {"days": (today - newest).days, "limit": SOURCE_STILL[key][season],
-                "season": season, "newest": newest.isoformat()}
-
-    # The export, and the database standing in for it.
-    day_files = list(SG.FILES) + [n for _u, n in SG.EXTRA]
-    new, _ = kit_changed(day_files, today, kit)
-    asked = bool(v.get("tried"))
-    fetch = str(v.get("fetch") or "not asked")
-    add("export", asked,
-        f"the {len(day_files)} files, whole" if fetch == "installed" else
-        fetch[:140] if asked or fetch.startswith("deferred") else "not asked tonight", new,
-        "the General Court's database stood in" if from_db(v) else
-        "nothing installed: the files already here stood in" if asked and fetch != "installed" else "")
-    df = v.get("day_files") if isinstance(v.get("day_files"), dict) else None
-    if from_db(v):
-        add("db_day", True, f"stood in for the export, night {int(v.get('db_nights') or 1)} in a row",
-            today)
-    elif df is not None:
-        add("db_day", True, f"asked, and installed nothing: {str(df.get('why') or 'no reason given')[:120]}")
-    else:
-        add("db_day", False, "not needed tonight" if fetch == "installed" else "not asked tonight")
-    # The database's pieces.
-    sm = v.get("study_meetings") if isinstance(v.get("study_meetings"), dict) else {}
-    said, kept = _pieces_said(sm)
-    rows = [f"{_installed_rows(sm.get(k)):,} {what}" for k, what in
-            (("StatStudMeetings", "meetings"), ("StatStudDetails", "committees' details"))
-            if _installed_rows(sm.get(k)) is not None]
-    newest = study_newest()
-    add("study", bool(sm), (", ".join(rows) or said) if sm else "not asked tonight", newest,
-        f"the installed copy stood in for {_and(kept)}" if kept else "", still_of("study", newest))
-    td = v.get("term_data") if isinstance(v.get("term_data"), dict) else {}
-    said, kept = _pieces_said(td)
-    files = [f"db/{x}.psv" for x in TERM_VIEWS] + [f for _l, _s, f in TERM_FILES]
-    new, _ = kit_changed(files, today, kit)
-    docket = docket_newest(DOCKET, today)
-    term_still = None
-    if fetched and new is not None and docket is not None:
-        term_still = {"days": (docket - new).days, "limit": STILL_DAYS[still_season(docket)],
-                      "season": still_season(docket), "docket": docket.isoformat()}
-    bills = _installed_rows(td.get("Legislation"))
-    add("term", bool(td), (said + (f", {bills:,} bills" if bills is not None else "")) if td else
-        "not asked tonight", new,
-        f"the installed copy stood in for {_and(kept)}" if kept else "", term_still)
-    st = v.get("statutes") if isinstance(v.get("statutes"), dict) else None
-    new, _ = kit_changed([STATUTE_FILE], today, kit)
-    add("statutes", bool(st), "; ".join(f"{k} {r}" for k, r in st.items())[:140] if st else
-        "not asked tonight: taken on 1 to 3 January and 1 to 3 July, and by the weekly job", new)
-    # The web pages.
-    lsrs = v.get("lsrs")
-    new, _ = kit_changed([LSRS.as_posix()], today, kit)
-    add("lsrs", bool(lsrs), str(lsrs)[:140] if lsrs else "not asked tonight", new,
-        "yesterday's list stood in" if lsrs and not str(lsrs).startswith("installed") else "")
-    docs = v.get("documents")
-    taken = str(docs or "").startswith("installed")
-    newest = today if list_grew(docs) else day_of((was.get("documents") or {}).get("new"))
-    add("documents", bool(docs), str(docs)[:140] if docs else "not asked tonight", newest,
-        "the list already here stood in" if docs and not taken else "",
-        still_of("documents", newest) if taken else None)
-    dfs = v.get("document_files") if isinstance(v.get("document_files"), dict) else None
-    got = int((dfs or {}).get("fetched") or 0)
-    add("document_files", dfs is not None,
-        (f"{got} of the {int(dfs.get('wanted') or 0)} not on this disk fetched"
-         + (f", {int(dfs.get('remain') or 0)} left for later nights" if dfs.get("remain") else ""))
-        if dfs is not None else "not asked tonight",
-        today if got else kit_newest_under(DOCUMENT_TEXT, kit))
-    # YouTube, and what the laptop sends through the bucket.
-    caps = v.get("captions") if isinstance(v.get("captions"), dict) else {}
-    ran = str(caps.get("step") or "").startswith("tonight")
-    asked_yt = {k: n for k, n in (caps.get("asked") or {}).items() if k != "from the inbox"}
-    newest = recordings_newest()
-    add("recordings", ran, (", ".join(f"{n} {k}" for k, n in asked_yt.items()) or "nothing new")
-        if ran else "not asked tonight", newest,
-        "", still_of("recordings", newest))
-    live = load_json(LIVE_STATE)
-    arrived = (live or {}).get("inbox_arrived") if isinstance(live, dict) else None
-    came = _utc_of((arrived or {}).get("at")) if isinstance(arrived, dict) else None
-    inbox = int((caps.get("asked") or {}).get("from the inbox") or 0)
-    add("inbox", ran, (f"{inbox} recording's captions" if inbox == 1 else
-                       f"{inbox} recordings' captions") if inbox else
-        "nothing tonight" if ran else "not asked tonight",
-        today if inbox else (came.astimezone().date() if came else None))
-    moved, path = laptop_share_moved(kit)
-    add("laptop", True, "came down in the kit as the laptop last sent it"
-        + (f" ({path})" if path else ""), moved)
-    # Production, read for the gate.
-    served = v.get(KINDS_SERVED) if isinstance(v.get(KINDS_SERVED), dict) else {}
-    if v.get("live_fingerprint"):
-        commit = str(v.get("live_commit") or "")
-        add("production", True, "read" + (f": it serves commit {commit[:8]}" if commit else ""),
-            served.get("day"))
-    else:
-        add("production", bool(v.get("built")), "could not be read" if v.get("built") else
-            "not read tonight: nothing was built")
+    if lines:
+        raise ValueError("the night says lines its sources' declaration does not give: " + ", ".join(lines))
     return out
 
 
@@ -6846,6 +6959,201 @@ def sources_warned(recs):
                     "which is the General Court's IT office's to start again.")
         out.append((KIND_SOURCE_STILL + str(key), text))
     return out
+
+
+# WHAT THE NIGHT DOES NOT ASK (the refactor's stage 3, step 3, 16 November
+# 2026). The lines above speak of what the night asks. What it reads as others
+# left it -- the weekly job's pieces, the laptop's and a person's -- had no
+# line, and stood still unseen: the weekly of 16 November stopped at its
+# preflight and took nothing, and no night said so. Each such piece of the
+# state's declaration (sources.not_asked: but those whose files stay on the
+# laptop, which no night can see) has a line in the verdict
+# ("sources_not_asked") and the night's log: how it comes, and when it last
+# changed, by the declaration's reader of it (the kit's day, the file's own
+# date, or its last commit where the checkout's history is whole); and where
+# the declaration gives it a limit, its age against it:
+#
+#   the weekly's pieces   days since the weekly last took each whole -- the
+#                         day of the weekly's verdict (WEEKLY_VERDICT) that
+#                         installed it, else last night's line's -- against
+#                         twice the weekly cadence; and where no take is on
+#                         record yet, the weeklies that did not take it,
+#                         carried night to night, two of them running being
+#                         that much. Not the kit's day: the kit records a
+#                         change, and an unchanged roster taken every Sunday
+#                         keeps the day it last changed, weeks ago
+#   the laptop's share    how far each file's last change is behind the
+#                         docket's newest line, against STILL_DAYS for the
+#                         season of that line: laptop_share_behind's measure,
+#                         file by file; on a night that warning stands for
+#                         the share, it speaks for them all
+#   the rest              no limit yet: a source kept by hand gets one with
+#                         its refresh date (the sources design's step 6)
+#
+# The run's page gives the lines with a limit, and counts the rest. Past its
+# limit a piece warns, of a kind the gate never holds a night for
+# (KIND_SOURCE_STILL), and never on a night that did not fetch.
+NOT_ASKED_WHO = {"weekly": "the weekly job", "laptop": "the laptop", "person": "by hand"}
+NOT_ASKED_MISSED_KEPT = 8       # the weeklies that did not take a piece, carried at most
+_SHALLOW = {}
+
+
+def commit_day(paths):
+    """The day of the last commit that changed any of `paths` (paths, and
+    globs git reads as pathspecs), or None: where git will not say, or the
+    checkout's history is not whole -- a shallow clone dates every file by
+    its one commit."""
+    try:
+        if "shallow" not in _SHALLOW:
+            r = child.run(["git", "rev-parse", "--is-shallow-repository"], capture_output=True)
+            _SHALLOW["shallow"] = r.returncode != 0 or (r.stdout or "").strip() != "false"
+        if _SHALLOW["shallow"]:
+            return None
+        r = child.run(["git", "log", "-1", "--format=%cs", "--"] + [str(p) for p in paths],
+                      capture_output=True)
+    except OSError:
+        return None
+    return day_of((r.stdout or "").strip()) if r.returncode == 0 else None
+
+
+def _when_said(d, today):
+    """"tonight", "4 January 2027 (12 days ago)", or "not known"."""
+    if d is None:
+        return "not known"
+    if d == today:
+        return "tonight"
+    return f"{day_said(d)} ({_days((today - d).days)} ago)"
+
+
+def sources_not_asked(v, today, fetched=True, prev=None, kit=KIT_DOWN, weekly=WEEKLY_VERDICT,
+                      decl=None, changed=None, docket=DOCKET):
+    """WHAT THE NIGHT DOES NOT ASK: [{"source", "name", "owner", "cadence",
+    "asked", "outcome", "new", "line", "warns", "limited", "file",
+    "fetch"}], one a piece of the declaration (`decl`, the state's by
+    default) that the night does not ask, each a weekly's with "taken" and
+    "missed", and with "still" ({"days", "limit", "season", "on"}, and
+    "taken" or "docket") where its limit was measured tonight. `prev` is the
+    last night's list, whose "taken" and "missed" stand where the weekly's
+    verdict did not take a piece; `changed` dates a piece by its last
+    commit (commit_day by default). `v` is tonight's verdict, of which
+    nothing is read: these are what the night does not ask."""
+    SRC = _sources()
+    decl = decl if decl is not None else SRC.declared()
+    changed = changed if changed is not None else commit_day
+    was = {r.get("source"): r for r in prev or [] if isinstance(r, dict)}
+    rec = load_json(kit)
+    files = rec.get("files") if isinstance(rec, dict) else None
+    wk = load_json(weekly)
+    wk = wk if isinstance(wk, dict) and wk.get("kind") == "weekly" else None
+    wday = day_of((wk or {}).get("day"))
+    results = (wk or {}).get("results") if isinstance((wk or {}).get("results"), dict) else {}
+    newest = docket_newest(docket, today)
+    share = set(SRC.line("laptop", decl)["pieces"]) if "laptop" in dict(SRC.names(decl)) else set()
+    share_stands = bool(laptop_share_behind(today, kit, docket)) if share else False
+    out = []
+    for p in SRC.not_asked(decl):
+        paths, globs = SRC.files(p)
+        new = SRC.last_changed(p, files, changed)
+        by_kit = SRC.dated_by(p)["by"] == "kit"
+        said = [results[k] for k in p.get("result") or [] if k in results]
+        took = wday if wk and said and len(said) == len(p["result"]) and \
+            all(str(s).startswith("installed") for s in said) else None
+        name, still, warns = p["name"], None, False
+        r = {"source": p["id"], "name": name, "owner": p["owner"], "cadence": p["cadence"], "asked": False,
+             "outcome": "by_hand", "new": new.isoformat() if new else None}
+        if p["owner"] == "weekly":
+            mine = was.get(p["id"]) if isinstance(was.get(p["id"]), dict) else {}
+            taken = took or day_of(mine.get("taken"))
+            missed = [] if took else sorted(
+                {x for x in mine.get("missed") or [] if day_of(x)}
+                | ({wday.isoformat()} if wk and wday and (taken is None or wday > taken) else set()))
+            missed = missed[-NOT_ASKED_MISSED_KEPT:]
+            r.update(taken=taken.isoformat() if taken else None, missed=missed)
+            r["outcome"] = _parts_outcome({k: results[k] for k in p["result"] if k in results}) \
+                if wk else "not_asked"
+            how = f"taken {_when_said(taken, today)}" if taken else "not taken on record"
+            if fetched and taken and p["still"]:
+                season = still_season(today)
+                still = {"days": (today - taken).days, "limit": p["still"][season], "season": season,
+                         "on": "taken", "taken": taken.isoformat()}
+                warns = still["days"] > still["limit"]
+                how += f", {'past' if warns else 'within'} its {still['limit']} days"
+            elif fetched and len(missed) >= 2:
+                warns = True
+            if missed:
+                how += (f"; not by the weekl{'y' if len(missed) == 1 else 'ies'} of "
+                        + _and([day_said(day_of(x)) for x in missed]))
+        else:
+            how = "in the kit as the laptop last sent it" if by_kit else "in the repository"
+            if fetched and new and newest and p["still"] and p["still"]["on"] == "docket":
+                season = still_season(newest)
+                still = {"days": (newest - new).days, "limit": p["still"][season], "season": season,
+                         "on": "docket", "docket": newest.isoformat()}
+                warns = still["days"] > still["limit"] and not (p["id"] in share and share_stands)
+        shown = f" ({paths[0]})" if len(paths) == 1 and not globs else ""
+        r["line"] = (f"{NOT_ASKED_WHO[p['owner']]}: {name}{shown}: {how}; last new {_when_said(new, today)}"
+                     + (f"; {still['days']} days behind the docket's newest line, "
+                        f"{'past' if still['days'] > still['limit'] else 'within'} its {still['limit']}"
+                        if still and still["on"] == "docket" else ""))
+        if still:
+            r["still"] = still
+        r.update(warns=warns, limited=bool(p["still"]), file=(paths + globs)[0] if paths + globs else "",
+                 fetch=(p["fetch"] + p["parse"])[0] if p["fetch"] + p["parse"] else "")
+        out.append(r)
+    return out
+
+
+def not_asked_warned(recs):
+    """[(kind, sentence)]: each piece the night does not ask that has stood
+    still past its limit (WHAT THE NIGHT DOES NOT ASK), read off its record
+    alone; [] for none."""
+    out = []
+    for r in recs if isinstance(recs, list) else []:
+        if not (isinstance(r, dict) and r.get("warns")):
+            continue
+        s = r.get("still")
+        name = str(r.get("name") or r.get("source"))
+        name = name[:1].upper() + name[1:]
+        missed = [day_of(x) for x in r.get("missed") or [] if day_of(x)]
+        if not (isinstance(s, dict) and isinstance(s.get("days"), int)):
+            if r.get("owner") != "weekly" or len(missed) < 2:
+                continue
+            text = (f"{name} ({r.get('file')}) was not taken by the weekly job on its last "
+                    f"{len(missed)} runs ({_and([day_said(d) for d in missed])}), and no take of it is "
+                    f"on record since. The weekly's verdict ({WEEKLY_VERDICT.as_posix()}) says why; once "
+                    "that has cleared, a run of the weekly on main takes it again.")
+        elif s.get("on") == "taken":
+            at = day_of(s.get("taken"))
+            text = (f"{name} ({r.get('file')}) has not been taken by the weekly job since "
+                    f"{day_said(at) if at else 'a day not known'}: {s['days']} days, more than its "
+                    f"{s['limit']}, twice the weekly's cadence. The weekly's verdict "
+                    f"({WEEKLY_VERDICT.as_posix()}) says why; once that has cleared, a run of the weekly "
+                    "on main takes it again.")
+        else:
+            at, upto = day_of(r.get("new")), day_of(s.get("docket"))
+            text = (f"{name} ({r.get('file')}) last changed on {day_said(at) if at else 'a day not known'}, "
+                    f"and the General Court's record has moved on since, to "
+                    f"{day_said(upto) if upto else 'a later day'}: {s['days']} days, longer than the record "
+                    f"itself ever stands still {STILL_SAID.get(s.get('season'), '')} ({s['limit']} days). "
+                    f"{r.get('fetch') or 'Its fetch'} on the laptop refreshes it and seed-kit sends it, "
+                    "both a person's to start.")
+        out.append((KIND_SOURCE_STILL + str(r.get("source")), text))
+    return out
+
+
+def not_asked_page(recs):
+    """The run's page's lines of what the night does not ask: those the
+    declaration gives a limit, one each, and a count of the rest, whose lines
+    are in the verdict and the night's log (WHAT THE NIGHT DOES NOT ASK).
+    [] for none."""
+    recs = [r for r in recs or [] if isinstance(r, dict) and r.get("line")]
+    if not recs:
+        return []
+    timed = [r for r in recs if r.get("limited")]
+    rest = len(recs) - len(timed)
+    return (["- what the night does not ask, one line each:"] + [f"  - {r['line']}" for r in timed]
+            + ([f"  - and {rest} more, with no limit yet: each a line in the verdict and the night's "
+                "log"] if rest else []))
 
 
 # THE FUNCTIONS AFTER A DEPLOY (the refactor's stage 0, ops section 1.3:
@@ -7131,6 +7439,7 @@ def health_warned(v, private=False):
     return (started_by_warned(v.get("started_by"))
             + expiries_warned(v.get("expiries"), private=private)
             + sources_warned(v.get("sources"))
+            + not_asked_warned(v.get("sources_not_asked"))
             + backup_warned()
             + functions_warned((v.get("preview") if isinstance(v.get("preview"), dict) else {})
                                .get("functions"))
@@ -7174,6 +7483,9 @@ class Night:
         # Last night's lines of its sources (ONE LINE PER SOURCE), whose day
         # stands in where a source has no date of its own tonight.
         self.prev_sources = prev.get("sources") if isinstance(prev, dict) else None
+        # ... and of what it does not ask (WHAT THE NIGHT DOES NOT ASK), whose
+        # "taken" stands in where the weekly's verdict did not take a piece.
+        self.prev_not_asked = prev.get("sources_not_asked") if isinstance(prev, dict) else None
         # What the gate's fourth reason compares with (WARNING KINDS): the
         # kinds of the build production served when last read, and of the
         # newest build a night sent for production, and the kinds of the
@@ -7687,6 +7999,16 @@ class Night:
         except Exception as e:                                  # noqa: BLE001
             v["sources"] = []
             say(f"\n  the sources' lines could not be worked out: {type(e).__name__}: {e}")
+        # WHAT THE NIGHT DOES NOT ASK: a line for each piece others take,
+        # and which has stood still past its limit; stopping nothing either.
+        try:
+            v["sources_not_asked"] = sources_not_asked(v, date.fromisoformat(self.day),
+                                                       fetched=not self.a.no_fetch,
+                                                       prev=getattr(self, "prev_not_asked", None))
+        except Exception as e:                                  # noqa: BLE001
+            v["sources_not_asked"] = []
+            say(f"\n  the lines of what the night does not ask could not be worked out: "
+                f"{type(e).__name__}: {e}")
         why = self.problems()
         alarms = self.alarms()
         warned = self.warned()
@@ -7750,6 +8072,10 @@ class Night:
             say("\nthe sources, one line each:")
             for r in v["sources"]:
                 say(f"  {r['line']}")
+        if v.get("sources_not_asked"):
+            say("\nwhat the night does not ask, one line each:")
+            for r in v["sources_not_asked"]:
+                say(f"  {r['line']}")
         # "review" is true wherever the gate did not clear the night, a night
         # that did not build included: the safe side for anything that reads it.
         # "publishable" is false for a dry run whatever its build was (the
@@ -7795,7 +8121,8 @@ class Night:
                    + [f"- {w}" for w in why[:8]]
                    + [f"- warning: {w}" for w in v["warnings"]]
                    + ((["- the sources, one line each:"] + [f"  - {r['line']}" for r in v["sources"]])
-                      if v.get("sources") else []))
+                      if v.get("sources") else [])
+                   + not_asked_page(v.get("sources_not_asked")))
 
 
 def fit_record(v):

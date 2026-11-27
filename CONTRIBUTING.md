@@ -309,6 +309,11 @@ Five tools for the time between those proofs, none of which replaces one.
   `--no-map` leaves it out. `python3 src/checks/map_replay.py --map
   logs/check-map-all.json.gz` reads it against the commits since a day and
   says what choosing by it would have run, beside what `--changed` runs.
+- **That no check leans on another.** `python3 preflight.py --shuffle SEED`
+  runs every check in an order the seed shuffles them into, those marked
+  `last` still last. Two seeds that answer as the ordered run does, check for
+  check, show that no check's answer depends on a fixture, folder or switch
+  an earlier check left behind.
 - **A baseline once per commit.** `src/checks/site_manifest.py` keeps the
   sha256 manifest of a build, keyed by its commit, its stated day, its
   options and the data under it, so the "build before" of step 2 is made
@@ -366,7 +371,8 @@ short one:
   session's first commands (`inventory`, `handoff`).
 - **`src/fetch/<whose server>/`** for anything that asks another server:
   `gc_web/` for gc.nh.gov (it calls `refusal.check()` straight after its
-  arguments, and `refusal.note()` on a refusal it meets), `gc_db/` for the
+  arguments and `GC.begin()` after that, `src/lib/hosts.py`'s Host,
+  and `refusal.note()` on a refusal it meets), `gc_db/` for the
   General Court's SQL host, `youtube/`, and `other/` for everyone else. The
   folder is decided by whose server it asks.
 - **`src/parse/`** if it decides a fact from what is on disk, **`src/towns/`**
@@ -457,7 +463,9 @@ that nothing is found missing a session later. Every one ends the same way:
 2. An input git does not track and no step produces is named in preflight's
    `ic_SOURCES`, with what writes it -- and in `cloud_kit.json`, so the
    nightly's empty machine is given it. A file the step reads and then
-   rewrites goes in `build_all.CARRIED` and the kit.
+   rewrites goes in `build_all.CARRIED` and the kit. Every kit entry is a
+   piece of `src/sources/nh.json` or one of its things made, and so is a
+   new fetcher's file: `_sources_declared` fails until it is.
 3. A step that can finish having made nothing gets a guard that says so.
 4. `python3 build_all.py --dry-run` shows the plan with it in place.
 

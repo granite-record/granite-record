@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-07.12
+# GRANITE_VERSION: 2026-09-07.13
 """
 The docket of every bill of an archived term, in Docket.txt's own format.
 
@@ -52,12 +52,16 @@ import argparse
 import html
 import json
 import re
+import hosts
 import refusal
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from collections import Counter
+
+# The General Court's web server: its guards (src/lib/hosts.py, the declaration's).
+GC = hosts.host("gc_web")
 
 BASE = "https://gc.nh.gov/bill_status/legacy/bs2016/bill_docket.aspx"
 UA = {"User-Agent": "granite-record/1.0 (civic transparency project; "
@@ -98,6 +102,7 @@ def rows_of(page):
 
 
 def get(url, timeout):
+    GC.before(url)
     req = urllib.request.Request(url, headers=UA)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -134,6 +139,7 @@ def main():
     ap.add_argument("--refetch-empty", action="store_true",
                     help="ask again for any cached page that has no docket "
                          "row on it")
+    hosts.add_flag(ap)
     a = ap.parse_args()
     if a.refetch_empty and a.reparse:
         sys.exit("--refetch-empty asks the server; --reparse asks nothing. "
@@ -144,6 +150,7 @@ def main():
     lock = None
     if not a.reparse:
         refusal.check("The docket fetch")
+        GC.begin(BASE, "The docket fetch", a.on_a_session_day)
         # One worker: this run takes archive/.lock, or runs under the lane
         # that holds it, or does not run. Released on any exit but a kill.
         import atexit
@@ -233,6 +240,12 @@ def main():
                       flush=True)
                 sys.exit(2 if refusal.MARK.exists() else
                          refusal.STOOD_DOWN if lock.window else 3)
+            # And the Host's guards: bill_status/legacy/bs2016/ is not asked on a
+            # session day. What was read is written first, as at the stops above.
+            shut = GC.closed(f"{BASE}?{q}")
+            if shut:
+                out_path.write_text(NL.join(lines) + NL, encoding="utf-8")
+                GC.stop(shut, "The docket fetch")
             page, err = get(f"{BASE}?{q}", a.timeout)
             fetched += 1
             # A REFUSAL IS NOT A FAILURE AMONG OTHERS. A server that accepts

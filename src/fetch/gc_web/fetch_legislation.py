@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-10.24
+# GRANITE_VERSION: 2026-09-10.25
 """
 The bill itself, from an address that can simply be constructed.
 
@@ -82,12 +82,16 @@ import urllib.error
 import urllib.request
 from collections import Counter, defaultdict
 
+import hosts
 import refusal
 # What a saved page says is src/parse/legislation_text.py's, so that the parsers that read
 # these pages import no fetcher; named here as they were, for --parse and the report.
 from legislation_text import (ANALYSIS_RE, BEGIN, COMMITTEE_RE, PAD, PAGE_LSR, SPONSOR_RE,
                               STOP, TITLE_RE, clean, decode, flatten, lsr_of, page_lsr, parse,
                               same_bill)
+
+# The General Court's web server: its guards (src/lib/hosts.py, the declaration's).
+GC = hosts.host("gc_web")
 
 OUT = Path("legislation")
 URL = "https://gc.nh.gov/legislation/{year}/{bill}.{ext}"
@@ -434,6 +438,11 @@ def fetch(year, bid, delay, rec=None):
         return "halted", "archive/refused.json is on file"
     if HOLD is not None and not HOLD.still():
         return "halted", "the lane holding archive/.lock is gone"
+    # And the Host's guards: 2016's texts are asked of bill_status/legacy/bs2016/,
+    # which is not asked on a session day.
+    shut = GC.closed(url)
+    if shut:
+        return "closed", shut
     try:
         req = urllib.request.Request(url, headers=UA)
         with urlopen(req, timeout=30) as r:
@@ -632,6 +641,7 @@ def main():
                          "earliest")
     ap.add_argument("--parse", action="store_true",
                     help="read the saved pages and report; no network")
+    hosts.add_flag(ap)
     a = ap.parse_args()
 
     if a.parse:
@@ -706,6 +716,7 @@ def main():
         return 3
 
     refusal.check("The legislation fetch")
+    GC.begin("https://gc.nh.gov/legislation/", "The legislation fetch", a.on_a_session_day)
     global HOLD
     with refusal.hold("fetch_legislation") as held:
         HOLD = held
@@ -742,6 +753,10 @@ def run(a, picked, by_bill, to_ask):
                 print(f"\nHALTED before asking: {why}. Nothing more is asked; "
                       "the record on file is left as it is.", flush=True)
                 return 2 if "refused" in why else 3
+            if what == "closed":
+                summary()
+                print(f"\nSTOPPED before asking: {why}", flush=True)
+                return hosts.CLOSED
             if what not in ASKED:
                 continue
             asked += 1

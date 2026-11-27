@@ -33,6 +33,7 @@ import difflib
 import json
 import proceedings as P
 import re
+import hosts
 import refusal
 import shutil
 import subprocess
@@ -47,6 +48,9 @@ from collections import defaultdict
 # read without importing this fetcher; named here as they were.
 from committee_report_text import (AUTHOR, PAGE_FURNITURE, PRINTOUT, VOTE_TAIL, VOTE_TAIL_SLACK,
                                    _DATE, _DATE_ANY, _MON, clean_pdf_text, extract_text)
+
+# The General Court's web server: its guards (src/lib/hosts.py, the declaration's).
+GC = hosts.host("gc_web")
 
 INDEX = "https://gc.nh.gov/house/calendars_journals/"
 UA = {"User-Agent": "granite-record/1.0 (civic transparency project; "
@@ -619,6 +623,7 @@ def main():
     # until 27 September, when the offline re-read of every calendar met it.
     if not (a.offline or (a.pdf and Path(a.pdf).exists())):
         refusal.check("The committee reports fetch")
+        GC.begin(INDEX, "The committee reports fetch")
 
     cache = Path(a.cache) / a.year
     cache.mkdir(parents=True, exist_ok=True)

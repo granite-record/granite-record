@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-10.7
+# GRANITE_VERSION: 2026-09-10.8
 """Who sponsored what, asked one legislator at a time instead of one bill at a time.
 
     python3 src/fetch/gc_web/fetch_sponsors_by_member.py --plan        # no network at all
@@ -118,7 +118,11 @@ import urllib.request
 from collections import Counter, defaultdict
 
 import child  # noqa: F401  (kept so the module list stays uniform)
+import hosts
 import refusal
+
+# The General Court's web server: its guards (src/lib/hosts.py, the declaration's).
+GC = hosts.host("gc_web")
 
 URL = "https://gc.nh.gov/bill_Status/byAnyMember.aspx"
 OUT = Path("sponsors_pages")
@@ -581,6 +585,7 @@ def main():
         return report()
 
     refusal.check("The sponsor fetch")
+    GC.begin(URL, "The sponsor fetch")
     with refusal.hold("fetch_sponsors_by_member") as held:
         HOLD = held
         people = roster(fetch=a.members)

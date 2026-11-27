@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.7
+# GRANITE_VERSION: 2026-11-16.8
 """
 preflight's checks of livestreams, markers, dockets and proceedings.
 
 Moved out of preflight.py as they stood, with the comments above each (the
-refactor's stage 1, step 5); a run takes them in ORDER.json's order. This module
+refactor's stage 1, step 5); a run takes them by area, module by module. This module
 uses pf_core, pf_fixture, pf_harness, pf_runner, pf_shared and itself, and
 another area's module only for a check of it that one of these reads.
 """
@@ -7253,7 +7253,10 @@ def _calendar_meetings_kept(CM):
     the working folder: a second process parses nothing and gets the first's
     rows and unpaired lines; a calendar that changes is parsed again and its
     old answer is not kept; a load without cache=True parses and keeps
-    nothing; and rows handed out are the caller's to change."""
+    nothing; and rows handed out are the caller's to change. Two runs at
+    once keep both their answers; a run's first read is made under the lock
+    the saves take; and a save that meets the file held open by another
+    process (a scanner, on Windows) is tried again and keeps its answer."""
     root = Path(tempfile.mkdtemp(prefix="gr-calendar-kept-"))
     try:
         for name in ("calendars/2026/HC001.txt", "calendars/2025/HC044.txt"):
@@ -7318,12 +7321,62 @@ def _calendar_meetings_kept(CM):
         held = BC.load(CM.KEPT, CM._signature(), folder=root / ".build_cache")
         assert len(held) == 2, (f"two runs at once left {len(held)} answers of 2: the last to "
                                 "finish saved over the other's")
+        # A RUN'S FIRST READ TAKES THE LOCK THE SAVES TAKE (21 November 2026):
+        # on Windows a file one process has open cannot be replaced by another,
+        # so a first read beside another run's save made that save fail.
+        spy = "\n".join([
+            "import sys",
+            "sys.path.insert(0, sys.argv[1])",
+            "import _paths",
+            "import build_cache as BC",
+            "import calendar_meetings as CM",
+            "lock = BC.path_of(CM.KEPT).with_name(BC.path_of(CM.KEPT).name + '.lock')",
+            "seen, load = [], BC.load",
+            "def watched(*a, **k):",
+            "    seen.append(lock.exists())",
+            "    return load(*a, **k)",
+            "BC.load = watched",
+            "CM.load('H', cache=True, years=[2026])",
+            "print(seen)"])
+        first = _run([sys.executable, "-c", spy, str(_paths.ROOT)], cwd=root,
+                     capture_output=True, text=True, timeout=120)
+        assert first.returncode == 0 and first.stdout.strip() == "[True]", (
+            "a run's first read of the kept answers is not made under the lock: "
+            + (first.stdout or first.stderr)[-300:])
+        # AND A SAVE THAT MEETS THE FILE HELD OPEN (a scanner, on Windows) IS
+        # TRIED AGAIN: held for a second and a half while a run with a changed
+        # calendar saves, the changed calendar's answer is still kept.
+        # Two lines, not one: the 2026 calendar is the fixture and a line, and
+        # the same text is the same answer.
+        c = root / "calendars/2025/HC044.txt"
+        c.write_text(c.read_text(encoding="utf-8") + "\n\n", encoding="utf-8")
+        assert CM._key(c.read_text(encoding="utf-8"), "H") not in held, \
+            "the changed calendar's answer was kept before it was parsed"
+        import subprocess
+        import child
+        holder = child.popen([sys.executable, "-c",
+                              "import sys, time\nfh = open(sys.argv[1], 'rb')\n"
+                              "print('held', flush=True)\ntime.sleep(1.5)\nfh.close()", str(cache)],
+                             stdout=subprocess.PIPE)
+        try:
+            assert holder.stdout.readline().strip() == "held", "the holder did not open the file"
+            later = run("read", "2025")
+        finally:
+            holder.wait(timeout=60)
+        assert later.returncode == 0, (later.stderr or "")[-300:]
+        held = BC.load(CM.KEPT, CM._signature(), folder=root / ".build_cache")
+        assert CM._key(c.read_text(encoding="utf-8"), "H") in held and len(held) == 2, (
+            "a save made while another process held the kept file open kept nothing: "
+            f"{len(held)} answers, the changed calendar's "
+            f"{'among them' if CM._key(c.read_text(encoding='utf-8'), 'H') in held else 'not'}")
     finally:
         shutil.rmtree(root, ignore_errors=True)
     src = _source(_paths.locate("narrative.py"))
     assert "cache=True" in src, "narrative.py no longer asks for the calendars' cache"
     return "ok", ("a second process parses no calendar and gets the first one's rows; a changed "
-                  "calendar is parsed again and its old answer dropped; no cache unless asked")
+                  "calendar is parsed again and its old answer dropped; no cache unless asked; "
+                  "two runs at once keep both answers, a first read takes the lock, and a save "
+                  "that meets the file held open for 1.5 s still keeps its answer")
 
 
 @check("calendar", "a reversed meridiem is corrected, and the evening is left alone")

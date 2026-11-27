@@ -6,7 +6,7 @@ works, and about.
 
     python3 src/pages/build_pages.py --out site
 
-Reads site/legislators.json and site/towns.json, already written by
+Reads site/legislators.json and site/home.json, already written by
 build_site_v2.py. Kept separate from that script so a change here cannot break
 the bill search, which is the part that works.
 
@@ -3372,9 +3372,6 @@ def main():
 
     legs = json.loads((out / "legislators.json").read_text(encoding="utf-8")) \
         if (out / "legislators.json").exists() else []
-    towns = json.loads((out / "towns.json").read_text(encoding="utf-8")) \
-        if (out / "towns.json").exists() else {}
-
 
     # The "Your town" page was here. The finder it held is the top of the
     # legislators page, built from the same towns.json by the same finder,
@@ -3389,8 +3386,6 @@ def main():
         if (out / "home.json").exists() else {}
     S = H.get("status", {})
     C = H.get("composition", {})
-    c = H.get("counts", {})
-    k = c.get("by_kind", {})
 
     officials_pages(out, legs, C)
 

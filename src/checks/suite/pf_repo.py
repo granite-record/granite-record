@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.40
+# GRANITE_VERSION: 2026-11-16.44
 """
 preflight's checks of the repository's guards: stamps, addresses, secrets, the scripts as scripts, the suite itself.
 
 Moved out of preflight.py as they stood, with the comments above each (the
-refactor's stage 1, step 5); a run takes them in ORDER.json's order. This module
+refactor's stage 1, step 5); a run takes them by area, module by module. This module
 uses pf_core, pf_fixture, pf_harness, pf_runner, pf_shared and itself, and
 another area's module only for a check of it that one of these reads.
 """
@@ -26,8 +26,8 @@ from pf_core import (CHECKS, _ManifestPrints, _SOURCES, _SWITCHED, _THIS_RUN, _a
                      _map_read, _parse_in_pieces,
                      _parse_whole, _parsed, _parsed_warned, _piece_cuts, _reaching, _run,
                      _sealed_run, _settle, _source, _suite_files, _suite_namespaces, check, imp)
-from pf_fixture import (_EARLY, _EARLY_TAKEN_BY, _early_wanted, _once_a_run,
-                        _start_early_builds)
+from pf_fixture import (_EARLY, _EARLY_TAKEN_BY, _built_site_run, _early_wanted, _once_a_run,
+                        _run_as_now, _start_early_builds)
 from pf_runner import (_MAP_ON, _MapRecorder, _changed_choice, _early_for_run, main)
 from pf_shared import (_RUNNERS, _json_rows, _plant, _published_harnesses, _runner_names)
 
@@ -696,6 +696,56 @@ def _suite_speaks_of_itself():
         + ". Use _suite_files(), _in_suite(), _suite_namespaces() or _SWITCHED")
     return "ok", (f"no definition of the suite's {len(files)} file(s) walks globals(), rebinds a "
                   "switch, names __file__ or exempts preflight.py by name, but the suite's own words")
+
+
+# The Path methods that ask the disk: each call is a call to the system.
+_DISK_ASKS = frozenset({"resolve", "stat", "lstat", "exists", "is_file", "is_dir", "samefile",
+                        "absolute", "read_text", "read_bytes", "realpath", "getmtime"})
+
+
+def _disk_in_walk_loops(tree):
+    """[(line, method)] of every call of a _DISK_ASKS method in the body of a
+    `for` over ast.walk(...): a call made once for every node of a tree."""
+    found = []
+    for n in ast.walk(tree):
+        if not (isinstance(n, ast.For) and isinstance(n.iter, ast.Call)
+                and getattr(n.iter.func, "attr", getattr(n.iter.func, "id", None)) == "walk"):
+            continue
+        for m in (x for s in n.body for x in ast.walk(s)):
+            if isinstance(m, ast.Call) and isinstance(m.func, ast.Attribute) \
+                    and m.func.attr in _DISK_ASKS:
+                found.append((m.lineno, m.func.attr))
+    return sorted(set(found))
+
+
+@check("files", "no loop of the suite over a tree's nodes (ast.walk) asks the disk for each node")
+def _no_disk_asks_per_node():
+    """_offices_read_by_town_tab_only resolved its file's path again for
+    every node of the file's tree: 1.4 million calls to Windows, 187 of its
+    220 seconds, a fifth of a full run (21 November 2026). Asked once a file
+    it takes about five. Held: the reader (_disk_in_walk_loops) finds that
+    form on a sample and passes over a call made once a file, outside the
+    loop; and in the suite's files no loop over ast.walk(...) calls resolve,
+    stat, exists or another method that asks the disk in its body."""
+    sample = ("def a(files, tab):\n"
+              "    for f in files:\n"
+              "        where = f.resolve()\n"
+              "        for n in ast.walk(tree(f)):\n"
+              "            if f.resolve() == tab and n:\n"
+              "                pass\n"
+              "    for n in walk(x):\n"
+              "        os.path.exists(n)\n")
+    got = _disk_in_walk_loops(ast.parse(sample))
+    assert got == [(5, "resolve"), (8, "exists")], (
+        f"the reader of per-node disk calls found {got} in the sample, not lines 5 and 8")
+    files = _suite_files()
+    found = [f"{f.name}:{line} .{what}()" for f in files
+             for line, what in _disk_in_walk_loops(_parsed(f))]
+    assert not found, (
+        "a loop over a tree's nodes asks the disk for each node; ask once, before the loop: "
+        + "; ".join(found[:8]))
+    return "ok", (f"no loop over ast.walk in the suite's {len(files)} file(s) asks the disk in its "
+                  "body")
 
 
 @check("files", "the registry, the runner and the helpers the checks share are modules of "
@@ -4049,6 +4099,57 @@ def _changed_selects():
                   f"and runs {len(theirs)} of {len(found)} harnesses again on the published copy")
 
 
+@check("files", "the fixture sites built beside the checks are out of a check's reach: their "
+       "builders are found before the threads start, and started through the Popen and the "
+       "environment main() began them with, whatever stand-in a check puts on _paths or "
+       "subprocess or variable it sets meanwhile")
+def _early_builds_past_stand_ins():
+    """NOR A STAND-IN ON A SHARED MODULE (pf_fixture, above _EARLY): the second
+    shuffled full run of 21 November 2026 failed 116 checks because a check
+    stood `lambda name: name` in for _paths.script while the early builds
+    were looking their builders up through it. Here a builder of a folder of
+    its own, which writes what it finds in GR_EARLY_PROBE, is run the way an
+    early build runs one (_built_site_run with the builders found and a
+    _run_as_now taken first) while _paths.script and _paths.locate answer a
+    bare name, subprocess.run and subprocess.Popen raise, and the variable is
+    set: it runs, from the file it was found at, and the variable does not
+    reach it. And _start_early_builds hands its threads those two."""
+    import inspect
+    import subprocess
+    tmp = Path(tempfile.mkdtemp(prefix="gr-early-stand-ins-"))
+    script = tmp / "early_probe_builder.py"
+    script.write_text("import os\nopen('made.txt', 'w').write(os.environ.get('GR_EARLY_PROBE', ''))\n",
+                      encoding="utf-8")
+    os.environ.pop("GR_EARLY_PROBE", None)
+    run = _run_as_now()
+
+    def refuse(*a, **k):
+        raise AssertionError("a stand-in a check put on subprocess was reached")
+    saved = (_paths.script, _paths.locate, subprocess.run, subprocess.Popen)
+    try:
+        _paths.script = lambda name, root=None: name
+        _paths.locate = lambda name, root=None: Path(name)
+        subprocess.run = subprocess.Popen = refuse
+        os.environ["GR_EARLY_PROBE"] = "set by a check"
+        ran = _built_site_run(tmp, [("early_probe_builder.py", [], "made.txt")], None, run,
+                              {"early_probe_builder.py": str(script)})
+    finally:
+        _paths.script, _paths.locate, subprocess.run, subprocess.Popen = saved
+        os.environ.pop("GR_EARLY_PROBE", None)
+    try:
+        made = (tmp / "made.txt").read_text(encoding="utf-8")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    assert ran == 1 and made == "", (
+        f"the builder ran {ran} time(s) and found {made!r} in the variable a check set as it started")
+    src = inspect.getsource(_start_early_builds)
+    assert "real_run = _run_as_now()" in src and "real_run, where)" in src, (
+        "_start_early_builds no longer hands its threads the builders found and a _run_as_now "
+        "taken before they start")
+    return "ok", ("a builder ran from where it was found, with _paths and subprocess stood in for and "
+                  "a variable set as it started, and saw none of them")
+
+
 @check("files", "--manifest lists every registered check in the order a run takes them, with "
                 "fingerprints that two runs agree on, and runs none")
 def _manifest_lists_the_registry():
@@ -4092,7 +4193,7 @@ def _manifest_lists_the_registry():
             f"{(own, reach, n)}")
     made = _manifest_text()
     m = json.loads(made)
-    order = _in_order(CHECKS)
+    order = _in_order(CHECKS, shuffled=False)
     assert [e["fn"] for e in m["checks"]] == [c["fn"].__name__ for c in order], (
         "the manifest's checks are not the registry's, in the order main() runs them")
     wrong = [e["fn"] for e, c in zip(m["checks"], order)
