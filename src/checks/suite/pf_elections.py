@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.47
+# GRANITE_VERSION: 2026-11-16.55
 """
 preflight's checks of members-elect and election results.
 
@@ -1320,10 +1320,12 @@ def _elections_page(BE, BME):
                 got = {}
                 for row in rows:
                     name = re.sub(r"<[^>]+>", "", row.split('<span class="er-n">')[0])
-                    name = re.sub(r"\s*\([A-Z/]*\)\s*|\s*Incumbent\s*|\s*write-in\s*|\s*Elected\s*|\s*Tied for the last seat\s*",
+                    name = re.sub(r"\s*\([A-Z/]*\)\s*|\s*\*\s*|\s*Incumbent\s*|\s*write-in\s*|\s*Elected\s*|\s*Tied for the last seat\s*",
                                   " ", name).strip()
                     n = int(re.search(r'<span class="er-n">([\d,]+)', row).group(1).replace(",", ""))
-                    got[name] = (n, "Elected</span>" in row, re.search(r'href="legislator/([^"]+?)(?:\.html)?"', row))
+                    # Elected is the check mark in the row's first cell (25 November 2026).
+                    got[name] = (n, '<span class="er-ckc"><span class="er-ck" title="Elected">' in row,
+                                 re.search(r'href="legislator/([^"]+?)(?:\.html)?"', row))
                 held = set((hand["2026-11-03"].get("held") or {}).get(key) or {})
                 assert {k: v[0] for k, v in got.items()} == {c["name"]: c["votes"] for c in race["candidates"]
                                                              if c["name"] not in held}, (
@@ -1338,7 +1340,7 @@ def _elections_page(BE, BME):
                     assert (v[2].group(1) if v[2] else None) == should, (
                         f"{day}, {key}: {k} links to {v[2] and v[2].group(1)}; the rule says {should}")
             if day == "2026-11-10":
-                assert "Elected</span>" not in html, (
+                assert 'class="er-ck"' not in html and "marks each candidate elected" not in html, (
                     "before the recount deadline a race reads Elected though none was recounted")
             else:
                 dan = re.search(r'id="' + BE.race_id("H|Rockingham|8") + r'".*?</article>', html, re.S).group(0)
@@ -1350,7 +1352,7 @@ def _elections_page(BE, BME):
                         f"the held winner is named on {p.name}")
                 # The tie: both marked so, no seat to either, and Closest Races says tied.
                 tie = re.search(r'id="' + BE.race_id("S|23") + r'".*?</article>', html, re.S).group(0)
-                assert tie.count("Tied for the last seat") == 2 and "Elected</span>" not in tie, (
+                assert tie.count("Tied for the last seat") == 2 and 'class="er-ck"' not in tie, (
                     "Senate 23's tie is not drawn as a tie")
                 assert "tied for the last seat" in html, "Closest Races does not say Senate 23 is tied"
                 # A cross-nominated winner fills the map with both parties, never one.
@@ -1744,9 +1746,9 @@ def _elections_margins_page(BE, EM):
     - each card's chip says election_margin's words (R+1.3, R+0.7 over R, Unopposed, Tied), in
       the party chip's family where the party has one, at the top right (.er-hd beside the
       name), and carries data-band, data-points and data-gap; a held winner's race has none;
-    - the figures under the rows: "Won by 39 votes, 1.3 points. 20 voters ..." for one seat,
-      "The last seat by 33 votes, 0.7 points. 17 votes moved ..." for more, and before the
-      result is final the gap alone;
+    - the figures under the rows: "Ed Eaton won by 39 votes. 20 voters ..." for one seat,
+      "Hal Hart won the last seat by 33 votes. 17 votes moved ..." for more, and before the
+      result is final the gap alone, the points the label's alone (25 November 2026);
     - each pane's buttons count its races by band, as the data's own bands come to (the
       results' races less the held one), Any all of them;
     - in node, the page's own script (MARGIN_JS) on the page's own markup: each button shows
@@ -1774,7 +1776,7 @@ def _elections_margins_page(BE, EM):
         assert chip, f"{k}: no head with the name and the label at its right: {card[:300]}"
         if m is None:
             assert not chip.group(2) and attrs == {"data-band": "", "data-points": "", "data-gap": ""} \
-                and "Won by" not in card and "votes moved" not in card, (
+                and " won by " not in card and "votes moved" not in card, (
                     f"{k}, its winner held: the margin says who won: {card[:400]}")
             continue
         p = m["label"].split("+")[0] if m["status"] == "contested" else ""
@@ -1785,15 +1787,16 @@ def _elections_margins_page(BE, EM):
                          ("0" if m["status"] == "tie" else "")}, f"{k}: the card's data {attrs}, the margin {m}"
     one = re.search(r'id="r-h-belknap-1".*?</article>', body, re.S).group(0)
     two = re.search(r'id="r-h-belknap-2".*?</article>', body, re.S).group(0)
-    assert ('<p class="er-out">Won by <b>39 votes</b>, 1.3 points. 20 voters choosing the other way would '
+    assert ('<p class="er-out">Ed Eaton won by <b>39 votes</b>. 20 voters choosing the other way would '
             "have changed the result.</p>") in one, f"Belknap 1's figures: {one[-400:]}"
-    assert ('<p class="er-out">The last seat by <b>33 votes</b>, 0.7 points. 17 votes moved from the last '
+    assert ('<p class="er-out">Hal Hart won the last seat by <b>33 votes</b>. 17 votes moved from the last '
             "winner to the first out would have changed the result.</p>") in two and "R+0.7 over R" in two, (
         f"Belknap 2's figures: {two[-400:]}")
     early = BE.race_card("H|Belknap|1", races["H|Belknap|1"], {"seats": 1, "elected": [], "not_final": 1},
                          res, {}, res["election"])
-    assert "The gap between the first two is <b>39 votes</b>, 1.3 points.</p>" in early \
-        and "would have changed" not in early, f"a race not final says what would have changed it: {early}"
+    assert "The gap between the first two is <b>39 votes</b>.</p>" in early \
+        and "would have changed" not in early and "Ed Eaton won" not in early, (
+            f"a race not final says what would have changed it, or who won: {early}")
     tab = BE.race_card("H|Belknap|1", races["H|Belknap|1"], me["H|Belknap|1"], res, {}, res["election"],
                        mine=BE.same_name("Ed Eaton"), anchor=False)
     assert tab.startswith('<article class="er-race"><div class="er-hd"><h3>Belknap District 1</h3>'
@@ -1857,6 +1860,122 @@ def _elections_margins_page(BE, EM):
                   "two and before the result is final, the held winner's race without them, each "
                   "button's count the data's band and the races it shows in node, smallest and largest "
                   "first, back by district, the town box, the overview's eight and its link")
+
+
+@check("build", "a race card's sentence under the rows names the winner and gives no points -- \"Marc Tremblay "
+       "won by 5 votes. 3 voters choosing the other way would have changed the result.\" -- on the elections "
+       "pages and a member's tab, in one vote and in more, for the last seat of several, a race not final "
+       "and a primary naming nobody, a tie and a held winner with none, and in Spanish on the tab",
+       needs=("build_elections", "election_margin"))
+def _election_margin_sentence(BE, EM):
+    """The owner on the bench, 25 November 2026: "This phrasing can also be modified: 'Won by 5
+    votes, 0.3 points. 3 voters choosing the other way would have changed the result.' to 'Marc
+    Tremblay won by 5 votes. 3 voters choosing the other way would have changed the result.'"
+    build_elections.margin_line names the last winner, election_margin.ordered at the seat count
+    -- the candidate the margin is of -- and leaves the points to the label at the card's top right.
+    On made-up races drawn by race_card, as the elections pages and the tab both draw them: her
+    own figures (1,001 to 996: 5 votes, 0.3 points, 3 voters); one vote (1 voter) and two (2
+    voters); two seats, the second named and not the first, in 33 votes and in one ("1 vote
+    moved"); a name with an apostrophe as the chip prints it; a race not final, which names
+    nobody and says the gap alone; a primary of one place and of three, the most votes by how
+    many; a tie and a held winner, which have no sentence. No sentence under the rows says
+    "points" while the label still does. The elections page carries the same sentence, and in
+    node a member's tab says it in Spanish (lang/es.json, as the build ships it) and in English
+    as it came."""
+    def race(seats, *cands, **kw):
+        return {"seats": seats, "floterial": False, "towns": ["Alpha"], "scatter": 0, "candidates": [
+            {"name": n, "party": p, "votes": v, "write_in": False, "elected": e} for n, p, v, e in cands], **kw}
+
+    def card(key, r, primary="", final=True, hand=None):
+        won = [c["name"] for c in r["candidates"] if c["elected"]]
+        me = {"seats": r["seats"], "elected": [] if not final else [{"n": BE.same_name(n)} for n in won],
+              "not_final": 0 if final else 1}
+        return BE.race_card(key, r, me, {}, {}, "2026-11-03", hand, anchor=False, primary=primary)
+
+    def out(c):
+        return re.findall(r'<p class="er-out">(.*?)</p>', c)
+    marc = race(1, ("Marc Tremblay", "r", 1001, True), ("Ann Ober", "d", 996, False))
+    cards = {
+        "marc": card("H|Belknap|5", marc),
+        "one": card("S|7", race(1, ("Al Ash", "d", 500, True), ("Bo Bly", "r", 499, False))),
+        "two": card("S|8", race(1, ("Cy Cole", "d", 502, True), ("Di Dunn", "r", 500, False))),
+        "last": card("H|Belknap|2", race(2, ("Gus Gale", "d", 2250, True), ("Hal Hart", "r", 2220, True),
+                                         ("Ike Ives", "r", 2187, False), ("Jo Jay", "d", 1921, False))),
+        "last1": card("H|Belknap|3", race(2, ("Kit Kaye", "d", 900, True), ("Lu Lane", "r", 801, True),
+                                          ("Mo Moss", "d", 800, False))),
+        "apos": card("S|20", race(1, ("Lou D'Allesandro", "d", 1000, True), ("Ray Roe", "r", 900, False))),
+        "early": card("H|Belknap|5", marc, final=False),
+        "tie": card("S|9", race(1, ("Ned Nye", "d", 700, None), ("Oz Orr", "r", 700, None))),
+        "held": card("H|Belknap|5", marc, hand={"held": {"H|Belknap|5": {"Marc Tremblay": "x"}}}),
+        "p1": card("H|Belknap|6", race(1, ("Pam Park", "r", 400, False), ("Quin Quay", "r", 300, False)),
+                   primary="R"),
+        "p3": card("H|Belknap|7", race(3, ("Ru Ray", "d", 900, False), ("Sy Sims", "d", 800, False),
+                                       ("Ty Tate", "d", 700, False), ("Una Urn", "d", 650, False)), primary="D"),
+    }
+    m = EM.margin(marc, EM.results_contest("2026-11-03", "H|Belknap|5"))
+    assert (m["gap"], m["points"], EM.flip(m)) == (5, 0.3, 3), f"her figures are not the rule's: {m}"
+    want = {
+        "marc": ["Marc Tremblay won by <b>5 votes</b>. 3 voters choosing the other way would have changed the result."],
+        "one": ["Al Ash won by <b>1 vote</b>. 1 voter choosing the other way would have changed the result."],
+        "two": ["Cy Cole won by <b>2 votes</b>. 2 voters choosing the other way would have changed the result."],
+        "last": ["Hal Hart won the last seat by <b>33 votes</b>. 17 votes moved from the last winner to the first "
+                 "out would have changed the result."],
+        "last1": ["Lu Lane won the last seat by <b>1 vote</b>. 1 vote moved from the last winner to the first out "
+                  "would have changed the result."],
+        "apos": [BE.E("Lou D'Allesandro") + " won by <b>100 votes</b>. 51 voters choosing the other way would have "
+                 "changed the result."],
+        "early": ["The gap between the first two is <b>5 votes</b>."],
+        "tie": [], "held": [],
+        "p1": ["Most votes by <b>100 votes</b>."],
+        "p3": ["The last of the 3 places with the most votes by <b>50 votes</b>."]}
+    for k, w in want.items():
+        assert out(cards[k]) == w, f"{k}: the sentence under the rows says {out(cards[k])}, not {w}"
+    chip = re.search(r'translate="no">([^<]+?) <span class="mtag">', cards["apos"]).group(1)
+    assert out(cards["apos"])[0].startswith(chip + " won by "), (
+        f"the sentence does not name the winner as the chip prints them: {chip!r}, {out(cards['apos'])}")
+    for k, c in cards.items():
+        assert not any("point" in s for s in out(c)), f"{k}: a sentence under the rows still gives points: {out(c)}"
+    assert '<span class="chip er-mg pt-R">R+0.3</span>' in cards["marc"] and '<span class="chip er-mg">+3.7</span>' in \
+        cards["p3"] and '<span class="chip er-mg">Tied</span>' in cards["tie"], "a label no longer carries the points"
+    # The elections page draws the same sentence: its card is race_card's own.
+    res = {"election": "2026-11-03", "term": "2027-2028", "races": {"H|Belknap|5": marc},
+           "_source": [{"file": "made-up.xlsx", "saved": "2026-11-05"}], "_notes": []}
+    body = BE.page_body("2026-11-03", res, {"H|Belknap|5": {"seats": 1, "elected": [{"n": "Marc Tremblay"}],
+                                                           "not_final": 0}}, {}, {}, "site", [], settled=True)
+    assert want["marc"][0] in body and "Won by" not in body, "the elections page does not say who won"
+    # The tab, in node: the same card in English as it came, and in Spanish.
+    import i18n
+    es = i18n.catalog("es")["strings"]
+    keys = ("race.out_won", "race.out_won_one", "race.out_last", "race.out_last_one", "race.gap", "race.gap_one",
+            "race.out_gap_first", "race.out_most", "race.out_most_n")
+    words = {k: es[k]["es"] for k in keys}
+    rows = [{"d": "2026-11-03", "k": "H|Belknap|5", "a": "r", "r": "won", "v": 1, "s": 1, "c": cards[k]}
+            for k in ("marc", "one", "last", "last1", "apos", "early", "p3")]
+    got = _app_js("(()=>{const cs=" + json.dumps(rows) + ";const en=cs.map(x=>scope.electionCard(x));"
+                  "window.GR_WORDS=" + json.dumps(words, ensure_ascii=False) + ";window.GR_LANG='es';"
+                  "const es=cs.map(x=>scope.electionCard(x));delete window.GR_WORDS;delete window.GR_LANG;"
+                  "return [en,es];})()", names=("electionCard",))
+    if got is None:
+        return "ok", "the sentences held in Python; node, app.js or the stub is not here for the tab"
+    en, sp = got
+    for r, e in zip(rows, en):
+        assert out(e) == out(r["c"]), f"the English tab changed the sentence: {out(e)}"
+    said = [out(s) for s in sp]
+    assert said[:5] == [
+        ["Marc Tremblay ganó por <b>5 votos</b>. 3 votantes que hubieran elegido lo contrario habrían cambiado el "
+         "resultado."],
+        ["Al Ash ganó por <b>1 voto</b>. 1 votante que hubiera elegido lo contrario habría cambiado el resultado."],
+        ["Hal Hart ganó el último escaño por <b>33 votos</b>. 17 votos pasados del último ganador al primero que "
+         "quedó fuera habrían cambiado el resultado."],
+        ["Lu Lane ganó el último escaño por <b>1 voto</b>. 1 voto pasado del último ganador al primero que quedó "
+         "fuera habría cambiado el resultado."],
+        [out(cards["apos"])[0].split(" won by ")[0] + " ganó por <b>100 votos</b>. 51 votantes que hubieran "
+         "elegido lo contrario habrían cambiado el resultado."]], f"the Spanish tab's sentences: {said[:5]}"
+    assert said[5] == ["La diferencia entre los dos primeros es de <b>5 votos</b>."] and said[6] == [
+        "El último de los 3 puestos con más votos, por <b>50 votos</b>."], f"the Spanish tab's others: {said[5:]}"
+    return "ok", ("her figures read \"Marc Tremblay won by 5 votes. 3 voters ...\"; one vote, two, the last of two "
+                  "seats named in 33 and in one, an apostrophe, not final, a primary of one and three, a tie and a "
+                  "held winner right, no points under the rows, the elections page the same, the tab in Spanish")
 
 
 @check("data", "on the built elections pages every card's margin is election_margin's of the results "
@@ -2191,7 +2310,8 @@ def _member_elections_cards(BMEL, BME, BE):
                    names=("renderMemberElections",))
     if html is None:
         return "skip", "node, app.js or the stub is not here (the cards were proven in Python)"
-    heads = re.findall(r'<article class="er-race"><p class="er-when"><a href="([^"]+)">', html)
+    heads = re.findall(r'<article class="er-race"><p class="er-when"><span class="er-kind er-kind-g">General election'
+                       r'</span> <a href="([^"]+)">', html)
     assert heads == ["/elections/2026-11-03-general#r-s-5",
                      "/elections/2024-11-05-general#r-h-rockingham-3"], f"the cards' heads: {heads}"
     assert '<div class="er-cards er-stack">' in html and "<table" not in html and len(re.findall(r"\ber-me(?![\w-])", html)) == 2 \
@@ -2238,10 +2358,11 @@ def _member_elections_primaries(BMEL, BE):
     assert (ford["r"], ford["v"]) == ("not", 300), f"Ford's row: {ford}"
     card = moss["c"]
     assert '<span class="chip er-mg">+14.3</span>' in card and 'Dee Moss <span class="mtag">(R)</span>' in card \
-        and card.count('<span class="chip">Nominated</span>') == 1 and "Elected" not in card, f"Moss's card: {card}"
+        and card.count('<span class="er-ck" title="Nominated in this primary">') == 1 and "Elected" not in card \
+        and ">Nominated</span>" not in card.replace('class="sr">Nominated</span>', ""), f"Moss's card: {card}"
     assert "Dan Dunn" not in card and "1 candidate of another party, with 5 votes, is not shown." in card, (
         f"the Democrat written in on the Republican ballot: {card[-300:]}")
-    assert "Most votes by <b>100 votes</b>, 14.3 points." in card and "would have changed" not in card, (
+    assert "Most votes by <b>100 votes</b>.</p>" in card and "would have changed" not in card, (
         f"the figures of a primary: {card}")
     low = re.sub(r"<[^>]+>", " ", " ".join(r["c"] for rs in rows.values() for r in rs)).lower()
     assert low.count("nominat") == low.count(" nominated ") == 2 and "won by" not in low \
@@ -2256,9 +2377,10 @@ def _member_elections_primaries(BMEL, BE):
                    names=("renderMemberElections",))
     if html is None:
         return "ok", "the rows and cards held in Python; node, app.js or the stub is not here for the tab"
-    assert '<p class="er-when">Republican primary, ' in html and "/elections/2026-09-08" not in html, (
+    assert '<p class="er-when"><span class="er-kind er-kind-p">Republican primary</span> ' in html \
+        and "/elections/2026-09-08" not in html and "<a " not in re.search(r'<p class="er-when">.*?</p>', html).group(0), (
         f"the primary's head: {html[:600]}")
-    assert "a candidate it nominated is marked Nominated" in html and "State Primary results files: 2026" in html \
+    assert "marks a candidate elected, or, in a primary, nominated." in html and "State Primary results files: 2026" in html \
         and "shown on the elections pages" not in html, f"the tab's notes for a primary: {html[-700:]}"
     return "ok", ("Moss and Ford on the Republican ballot, Moss Nominated at +14.3, the written-in Democrat "
                   "left off and said, Hart on the other ballot and Ives with no party not shown, a "
@@ -2283,27 +2405,156 @@ def _primary_nominees_say_nominated(BE, TE):
                            cand("Mo Jay", 700, True), cand("Ty Last", 100, False)]}
     doc = {"election": "2026-09-08", "general": "2026-11-03", "races": {"D|H|Rockingham|9": race}}
     card = BE.race_card("H|Rockingham|9", race, {}, doc, {}, "2026-09-08", {}, anchor=False, primary="D")
-    chips = re.findall(r'<li class="er-row[^"]*"><span class="er-who">.*?</li>', card, re.S)
-    marked = [re.search(r'translate="no">([^<]+)', r).group(1).strip() for r in chips
-              if '<span class="chip">Nominated</span>' in r]
-    assert marked == ["Ana Hill", "Kit Lane", "Mo Jay"], f"the primary's Nominated chips: {marked}"
-    assert '<span class="chip">Most votes</span>' not in card and "Elected" not in card, (
+    # Since 25 November 2026 the word is the check mark's (build_elections.mark), its own
+    # column's, hidden in it and in its title: _election_check_marks holds the mark itself.
+    chips = re.findall(r'<li class="er-row[^"]*">.*?</li>', card, re.S)
+    marked = [re.search(r'translate="no">(?:<a [^>]*>)?([^<]+)', r).group(1).strip() for r in chips
+              if '<span class="er-ck" title="Nominated in this primary">' in r and 'class="sr">Nominated<' in r]
+    assert marked == ["Ana Hill", "Kit Lane", "Mo Jay"], f"the primary's Nominated marks: {marked}"
+    assert "Most votes</span>" not in card and "Elected" not in card, (
         f"a primary's card still says Most votes, or Elected: {card}")
     general = dict(race, candidates=[dict(c, elected=c["nominated"]) for c in race["candidates"]])
     me = {"seats": 3, "elected": [{"n": c["name"]} for c in general["candidates"] if c["elected"]]}
     gcard = BE.race_card("H|Rockingham|9", general, me, {"election": "2026-11-03", "races": {}}, {},
                          "2026-11-03", anchor=False)
-    assert gcard.count('<span class="chip">Elected</span>') == 3 and "Nominated" not in gcard, (
+    assert gcard.count('<span class="er-ck" title="Elected">') == 3 and "Nominated" not in gcard, (
         f"a general's card: {gcard}")
     town = TE.race_card({"key": "H|Rockingham|9", "name": "State House, Rockingham 9", "seats": 1, "href": "",
                          "scatter": 0, "unopposed": False,
                          "cands": [{"name": "Ana Hill", "party": "d", "votes": 9, "most": True, "slug": ""},
                                    {"name": "Ty Last", "party": "d", "votes": 1, "most": False, "slug": ""}]},
                         primary=True)
-    assert town.count('<span class="chip">Nominated</span>') == 1 and "Most votes" not in town, (
-        f"a town tab's special primary: {town}")
+    # A town tab's card takes the same mark since 25 November 2026 (_town_election_cards).
+    assert (town.count('<span class="er-ck" title="Nominated in this primary">') == 1
+            and town.count('<span class="sr">Nominated</span>') == 1 and "Most votes" not in town
+            and '<span class="chip">Nominated</span>' not in town), f"a town tab's special primary: {town}"
     return "ok", ("a three-seat primary's three nominees Nominated and nobody Most votes; the same race as a "
                   "general, Elected three times; a town tab's special primary, its leader Nominated")
+
+
+@check("build", "a race card marks its winners, or a primary's nominees, with one check mark in a column of its "
+       "own at the start of each row -- Elected or Nominated hidden in it and in its title, in Spanish on a "
+       "Spanish tab -- in place of the chips; the opening sentence of the elections page and the tab says "
+       "what it means, where a card draws one", needs=("build_elections",))
+def _election_check_marks(BE):
+    """The owner on the bench, 25 November 2026: "Check marks in place of the Elected and
+    Nominated chips: Yes, check marks"; "one mark for both Elected and Nominated: One mark";
+    "in their own column, or after the name: Own column (E)" -- draft E of the mock, which
+    says what the mark means in the opening sentence and in no note under the cards. On
+    made-up races drawn by build_elections.race_card:
+
+    - a general of two seats and three candidates, unopposed write-ins on a race of one: each
+      row opens with a cell of its own (.er-ckc, before the name's), the two winners' holding
+      the one mark, titled Elected with Elected hidden in it, every other row's cell empty,
+      the write-ins' row too; no chip says Elected or Nominated; the list is .er-ckcol;
+    - a primary of three seats: its three nominees marked, titled "Nominated in this
+      primary", Nominated hidden; nothing marked Elected;
+    - a race not final and a tie: no mark, the tie's chip kept;
+    - app.css: the row's three columns, the first a fixed width, the bar under the second
+      and third; the mark in the ink, its drawing in the text's own colour (currentColor),
+      which forced colours keep;
+    - the elections page's lead says "A check ... marks each candidate elected." where a
+      card carries a mark, with the card's own drawing, and not where none does;
+    - the tab in node: the intro says a check marks a candidate elected, or, in a primary,
+      nominated -- elected alone where no primary is on the tab, nothing where no card has
+      a mark -- with the cards' own drawing; on a Spanish page the mark's word and title
+      and the sentence are the catalog's Spanish, and an English page's cards are as they
+      came."""
+    def race(seats, *cands, scatter=0):
+        rows = [dict({"name": c[0], "party": c[1], "votes": c[2], "write_in": False, "elected": c[3]},
+                     **(c[4] if len(c) > 4 else {})) for c in cands]
+        return {"seats": seats, "floterial": False, "towns": ["Alpha"], "scatter": scatter, "candidates": rows}
+
+    def card(key, r, elected=(), primary="", not_final=0):
+        me = {"seats": r["seats"], "elected": [{"n": BE.same_name(n)} for n in elected], "not_final": not_final}
+        return BE.race_card(key, r, me, {}, {}, "2026-11-03", anchor=False, primary=primary)
+
+    def cells(c):
+        """[(the row's first cell, the name in its chip, or Write-ins)] in order."""
+        out = []
+        for li in re.findall(r'<li class="er-row[^"]*">(.*?)</li>', c, re.S):
+            m = re.match(r'<span class="er-ckc">(.*?)</span><span class="er-who">', li, re.S)
+            assert m, f"a row does not open with its mark's own cell: {li[:160]}"
+            who = re.search(r'translate="no">(?:<a [^>]*>)?([^<]+?) <span class="mtag">', li)
+            out.append((m.group(1), who.group(1) if who else "Write-ins"))
+        return out
+    elected = ('<span class="er-ck" title="Elected">' + BE.CHECK_SVG + '<span class="sr">Elected</span></span>')
+    nominated = ('<span class="er-ck" title="Nominated in this primary">' + BE.CHECK_SVG
+                 + '<span class="sr">Nominated</span></span>')
+    gen = card("H|Belknap|2", race(2, ("Gus Gale", "d", 2250, True), ("Hal Hart", "r", 2220, True),
+                                   ("Ike Ives", "r", 2187, False)), elected=("Gus Gale", "Hal Hart"))
+    assert cells(gen) == [(elected, "Gus Gale"), (elected, "Hal Hart"), ("", "Ike Ives")], f"the general: {cells(gen)}"
+    assert '<ul class="er-rows er-ckcol">' in gen and "chip\">Elected" not in gen and "Nominated" not in gen, gen
+    alone = card("H|Belknap|3", race(1, ("Kit Kaye", "d", 1639, True), scatter=12), elected=("Kit Kaye",))
+    assert cells(alone) == [(elected, "Kit Kaye"), ("", "Write-ins")], f"an unopposed race and its write-ins: {cells(alone)}"
+    prim = card("H|Belknap|4", race(3, ("Ana Hill", "d", 900, False, {"nominated": True}),
+                                    ("Kit Lane", "d", 800, False, {"nominated": True}),
+                                    ("Mo Jay", "d", 700, False, {"nominated": True}),
+                                    ("Ty Last", "d", 100, False, {"nominated": False})), primary="D")
+    assert cells(prim) == [(nominated, "Ana Hill"), (nominated, "Kit Lane"), (nominated, "Mo Jay"), ("", "Ty Last")], (
+        f"the primary: {cells(prim)}")
+    assert "Elected" not in prim and "chip\">Nominated" not in prim, prim
+    early = card("H|Belknap|2", race(1, ("Lu Lane", "r", 400, True), ("Mo Moss", "d", 380, False)), not_final=1)
+    tie = card("S|9", race(1, ("Ned Nye", "d", 700, None), ("Oz Orr", "r", 700, None)))
+    assert 'class="er-ck"' not in early + tie and tie.count('<span class="chip">Tied for the last seat</span>') == 2, (
+        f"a race not final or a tie is marked: {early} {tie}")
+    for c in (gen, alone, prim, early, tie):
+        assert not re.search(r'<span class="chip">(Elected|Nominated)</span>', c), f"a chip is left: {c}"
+    # The stylesheet: the column, the bar under it, the mark in the ink.
+    css = _source(Path("src/pages/app.css")).replace(" ", "")
+    col = re.search(r"\.er-rows\.er-ckcol\.er-row\{([^}]*)\}", css)
+    assert col and re.search(r"grid-template-columns:\d+(?:\.\d+)?rem\S*minmax\(0,1fr\)auto", col.group(1)), (
+        f"app.css draws no column for the mark: {col and col.group(1)}")
+    assert re.search(r"\.er-rows\.er-ckcol\.er-b\{grid-column:2/-1\}", css), "the bar does not run under the name and count"
+    mk = re.search(r"\.er-ck\{([^}]*)\}", css)
+    svg = re.search(r"\.er-cksvg\{([^}]*)\}", css)
+    assert mk and "color:var(--ink)" in mk.group(1) and svg and "stroke:currentColor" in svg.group(1) \
+        and "fill:none" in svg.group(1), f"the mark is not drawn in the ink: {mk and mk.group(1)} {svg and svg.group(1)}"
+    # The elections page says what the mark means where it draws one.
+    res = {"election": "2026-11-03", "term": "2027-2028",
+           "races": {"H|Belknap|2": race(1, ("Lu Lane", "r", 400, True), ("Mo Moss", "d", 380, False))},
+           "_source": [{"file": "made-up.xlsx", "saved": "2026-11-05"}], "_notes": []}
+    final = BE.page_body("2026-11-03", res, {"H|Belknap|2": {"seats": 1, "elected": [{"n": "Lu Lane"}],
+                                                            "not_final": 0}}, {}, {}, "site", [], settled=True)
+    lead = re.search(r'<p class="lead">(.*?)</p>', final, re.S).group(1)
+    assert lead.endswith(" A check " + BE.CHECK_SVG + " marks each candidate elected."), f"the page's lead: {lead}"
+    open_ = BE.page_body("2026-11-03", res, {"H|Belknap|2": {"seats": 1, "elected": [], "not_final": 1}}, {}, {},
+                         "site", [], settled=False)
+    assert "marks each candidate elected" not in open_ and 'class="er-ck"' not in open_, "a page with no mark explains one"
+    # The tab, in node.
+    import i18n
+    es = i18n.catalog("es")["strings"]
+    keys = ("race.won", "race.nominated", "race.nominated_t", "race.intro_check", "race.intro_check_p")
+    words = {k: es[k]["es"] for k in keys}
+    g = {"d": "2026-11-03", "k": "H|Belknap|2", "a": "r", "r": "won", "v": 1, "s": 2, "c": gen}
+    p = {"d": "2026-09-08", "k": "H|Belknap|4", "a": "r", "r": "most", "v": 1, "s": 3, "c": prim, "st": "primary",
+         "pp": "D"}
+    e = {"d": "2026-11-03", "k": "H|Belknap|2", "a": "r", "r": "open", "v": 1, "s": 1, "c": early}
+    got = _app_js("(()=>{const t=x=>scope.renderMemberElections({elections:x});"
+                  "const en=[t(" + json.dumps([g, p]) + "),t(" + json.dumps([g]) + "),t(" + json.dumps([e]) + ")];"
+                  "window.GR_WORDS=" + json.dumps(words, ensure_ascii=False) + ";window.GR_LANG='es';"
+                  "const es=t(" + json.dumps([g, p]) + ");delete window.GR_WORDS;delete window.GR_LANG;"
+                  "return [en,es];})()", names=("renderMemberElections",))
+    if got is None:
+        return "ok", "the marks, the stylesheet and the page held in Python; node, app.js or the stub is not here"
+    (both, only, none), sp = got
+    intro = lambda h: re.search(r'<p class="src">(.*?)</p>', h, re.S).group(1)
+    assert intro(both).endswith(" A check " + BE.CHECK_SVG + " marks a candidate elected, or, in a primary, "
+                                "nominated.") and intro(only).endswith(" A check " + BE.CHECK_SVG
+                                                                      + " marks a candidate elected."), (
+        f"the tab's opening sentence: {intro(both)[-200:]} / {intro(only)[-120:]}")
+    assert "A check" not in intro(none), f"a tab with no mark explains one: {intro(none)}"
+    assert gen[gen.index(">") + 1:] in both and prim[prim.index(">") + 1:] in both, "the English tab changed a card"
+    want_g = f'<span class="er-ck" title="{words["race.won"]}">{BE.CHECK_SVG}<span class="sr">{words["race.won"]}</span>'
+    want_p = (f'<span class="er-ck" title="{words["race.nominated_t"]}">{BE.CHECK_SVG}<span class="sr">'
+              f'{words["race.nominated"]}</span>')
+    assert sp.count(want_g) == 2 and sp.count(want_p) == 3 and 'title="Elected"' not in sp \
+        and "Nominated" not in sp, f"the Spanish tab's marks: {sp[:1500]}"
+    assert words["race.intro_check_p"].replace("{mark}", BE.CHECK_SVG) in sp, "the Spanish tab's opening sentence"
+    return "ok", ("a general's two winners and a primary's three nominees marked in their own first cell, titled and "
+                  "hidden Elected or Nominated, every other cell empty, no chip left, a race not final and a tie "
+                  "unmarked; the column, the bar and the ink in app.css; the page's lead and the tab's intro say "
+                  "what it means only where it is drawn; the tab's marks and sentence in Spanish")
 
 
 @check("build", "a primary's card links each nominee who is a member to their page, by the certain rule, as a "
@@ -2342,7 +2593,9 @@ def _primary_nominees_link(BMEL, BE):
         assert linked(card) == ["wayne-burton", "loren-selig"], f"{mid}'s card links {linked(card)}"
         assert '<span class="mchip p-D" translate="no"><a href="legislator/wayne-burton">Wayne M. Burton' in card, (
             "a nominee's chip is not the general's chip with its link")
-        assert 'translate="no">Cy Out <span class="mtag">(D)</span></span>' in card, "the member who lost is linked"
+        # Unlinked: the name straight inside the chip, no link round it (an incumbent's asterisk
+        # follows the party inside the chip since 25 November 2026).
+        assert 'translate="no">Cy Out <span class="mtag">(D)</span>' in card, "the member who lost is linked"
     general = dict(race, candidates=[dict(c, elected=c["nominated"]) for c in race["candidates"]])
     me = {"seats": 2, "elected": [{"n": "Wayne M. Burton", "id": "3001", "s": "wayne-burton"},
                                   {"n": "Loren Selig", "id": "3002", "s": "loren-selig"}]}
@@ -2467,10 +2720,82 @@ def _member_elections_pairs(BMEL):
                   "unpaired; two columns, one on a phone with the empty cells hidden; no primary, one column")
 
 
+@check("build", "each card on a member's Elections tab is headed by its kind in a label of its own -- General "
+       "election, the party's primary, Special election, Special primary -- a primary's in another colour than "
+       "a general's, then its day, linked to the election's page where one is on hand: a general's to its race on "
+       "the elections page, a special's and its primary's both to the Secretary of State's page of the special, "
+       "a State Primary's nowhere", needs=("build_member_elections",))
+def _election_card_heads(BMEL):
+    """The owner on the bench, 25 November 2026: "it would be good to make the primary and general
+    labels more obvious. Also sometimes the general election has a link but the primary doesn't."
+    Why the primary had none: a general's card linked its day to its race on the elections page,
+    and nothing else did -- no page of the State Primaries is on this site, and the primary files
+    on hand (collected/primary_<year>.json, each _source's "url" null) carry no address of the
+    Secretary of State's results page; a special and its primary had the Secretary of State's page
+    of the special ("u", the page that gives both) and linked it only in the source line. Now, on
+    made-up rows drawn by app.js renderMemberElections in node: each card's head opens with its
+    kind (electionKind), General election and Special election in the general's colour
+    (er-kind-g), the Democratic and the Republican primary and a special primary in the
+    primary's (er-kind-p); the general's day links to /elections/<day>-general#<race>, a
+    special's and its special primary's to "u", a special with no "u" and a State Primary
+    nowhere; app.css draws the kind in the label role (the label size, capitals, spaced), with
+    a bar, in two colours that differ; and on a Spanish page each kind is the catalog's
+    Spanish."""
+    def row(d, k, st=None, **more):
+        r = {"d": d, "k": k, "a": "r-" + k.replace("|", "-").lower(), "r": "won", "v": 1, "s": 1,
+             "c": f'<article class="er-race"><div class="er-hd"><h3>{d}</h3></div></article>'}
+        if st:
+            r["st"] = st
+        r.update(more)
+        return r
+    rows = BMEL.sort_rows([
+        row("2026-11-03", "H|Coos|7"), row("2026-09-08", "H|Coos|7", "primary", pp="D"),
+        row("2026-03-10", "H|Carroll|7", "special", cy="2024", u="https://example.org/sp/a"),
+        row("2026-01-20", "H|Carroll|7", "special-primary", pp="D", cy="2024", u="https://example.org/sp/a"),
+        row("2024-11-05", "H|Coos|5"), row("2024-09-10", "H|Coos|5", "primary", pp="R"),
+        row("2023-05-16", "H|Hillsborough|3", "special", cy="2022")])
+    import i18n
+    es = i18n.catalog("es")["strings"]
+    keys = ("cal.kd.general_election", "race.primary_d", "race.primary_r", "race.special", "race.special_primary_d")
+    words = {k: es[k]["es"] for k in keys}
+    got = _app_js("(()=>{const m={elections:" + json.dumps(rows) + "};const en=scope.renderMemberElections(m);"
+                  "window.GR_WORDS=" + json.dumps(words, ensure_ascii=False) + ";window.GR_LANG='es';"
+                  "const es=scope.renderMemberElections(m);delete window.GR_WORDS;delete window.GR_LANG;"
+                  "return [en,es];})()", names=("renderMemberElections",))
+    css = _source(Path("src/pages/app.css")).replace(" ", "")
+    kind = re.search(r"(?<![\w-])\.er-kind\{([^}]*)\}", css)
+    g, p = re.search(r"\.er-kind-g\{color:([^;}]+)", css), re.search(r"\.er-kind-p\{color:([^;}]+)", css)
+    assert kind and "var(--t-label)" in kind.group(1) and "text-transform:uppercase" in kind.group(1) \
+        and "letter-spacing" in kind.group(1) and "border-left:3pxsolidcurrentColor" in kind.group(1), (
+            f"app.css does not draw the kind in the label role, with a bar: {kind and kind.group(1)}")
+    assert g and p and g.group(1) != p.group(1), f"a primary's label is a general's colour: {g and g.group(1)}"
+    if got is None:
+        return "ok", "app.css's label held; node, app.js or the stub is not here for the tab"
+    en, sp = got
+    heads = re.findall(r'<p class="er-when"><span class="er-kind (er-kind-[gp])">([^<]+)</span> (.*?)</p>', en)
+    found = [(c, w) for c, w, _day in heads]
+    links = [re.findall(r'<a href="([^"]+)">', day) for _c, _w, day in heads]
+    assert found == [
+        ("er-kind-p", "Democratic primary"), ("er-kind-g", "General election"),
+        ("er-kind-p", "Special primary (Democratic)"), ("er-kind-g", "Special election"),
+        ("er-kind-p", "Republican primary"), ("er-kind-g", "General election"),
+        ("er-kind-g", "Special election")], f"the cards' kinds, primary then general cycle by cycle: {found}"
+    assert links == [[], ["/elections/2026-11-03-general#r-h-coos-7"], ["https://example.org/sp/a"],
+                     ["https://example.org/sp/a"], [], ["/elections/2024-11-05-general#r-h-coos-5"], []], (
+        f"the days' links: {links}")
+    sheads = re.findall(r'<span class="er-kind er-kind-[gp]">([^<]+)</span>', sp)
+    assert sheads == [words["race.primary_d"], words["cal.kd.general_election"], words["race.special_primary_d"],
+                      words["race.special"], words["race.primary_r"], words["cal.kd.general_election"],
+                      words["race.special"]], f"the Spanish tab's kinds: {sheads}"
+    return "ok", ("each card headed by its kind, a primary's label in its own colour, the label role in app.css; a "
+                  "general's day linked to its race, a special's and its primary's to the Secretary of State's page, "
+                  "a State Primary's and a special with no page linked nowhere; the kinds in Spanish")
+
+
 @check("build", "a member's Elections tab shows a special election and its primary under the cycle of the "
        "term whose seat it filled, by date, strictly newest first -- the March 2026 special under 2024, "
        "above that cycle's general -- headed Special election and Special primary, by the same cards, "
-       "margin and certain rule, and links nowhere on the site",
+       "margin and certain rule, and links to no elections page of the site",
        needs=("build_member_elections",))
 def _member_elections_specials(BMEL):
     """The owner, 19 November 2026 ("Yes to all 9" of reports/money-specials-design/
@@ -2486,8 +2811,9 @@ def _member_elections_specials(BMEL):
     primary (st special-primary, Nominated, Unopposed); sorted with her 2026 general, 2024
     general and 2024 primary, the order is 2026's general, then under 2024 the special, its
     primary, the 2024 general and its primary. app.js draws headings 2026 and 2024 in that order,
-    heads the cards "Special election, " and "Special primary (Democratic), " with no link to an
-    elections page, says a tie's re-run, and names the Secretary of State's page in its sources.
+    heads the cards "Special election" and "Special primary (Democratic)", each day linked to the
+    Secretary of State's page of the special and to no elections page of this site, says a tie's
+    re-run, and names the Secretary of State's page in its sources.
     Nothing on a card says whom the winner replaced."""
     sitting = [_mel_member("5001", "Zane", "Bea", "H", "Carroll", "7")]
     former = [_mel_member("5002", "Teller", "Max", "H", "Coos", "5", "former", ["2025-2026"]),
@@ -2534,8 +2860,9 @@ def _member_elections_specials(BMEL):
     assert '<span class="chip er-mg pt-D">D+3.9</span>' in s["c"] and "Elected" in s["c"] and "1 seat" in s["c"] \
         and "Lambda, Mu" in s["c"] and 'class="er-row er-me"' in s["c"], f"the special's card: {s['c']}"
     assert (p["cy"], p["pp"], p["r"], p["v"]) == ("2024", "D", "most", 615) and "Unopposed" in p["c"] \
-        and '<span class="chip">Nominated</span>' in p["c"] and "Most votes" not in p["c"] \
+        and '<span class="er-ck" title="Nominated in this primary">' in p["c"] and "Most votes" not in p["c"] \
         and "Elected" not in p["c"], f"the special primary's row: {p}"
+    assert '<span class="er-ck" title="Elected">' in s["c"], f"the special's winner is not marked Elected: {s['c']}"
     # Her chip links on the special's card (the winner) and, since 20 November 2026, on its
     # primary's (the nominee, nominee_links), as a general's card links its winners.
     assert 'href="legislator/bea-zane"' in s["c"] and 'href="legislator/bea-zane"' in p["c"], (
@@ -2560,14 +2887,17 @@ def _member_elections_specials(BMEL):
     heads = re.findall(r'<h3 class="er-cycle">([^<]+)</h3>', html)
     assert heads == ["2026", "2024"], f"the tab's headings: {heads}"
     under = html.split('<h3 class="er-cycle">2024</h3>', 1)
-    assert "Special election, " in under[1] and "Special election, " not in under[0], (
+    assert ">Special election</span>" in under[1] and ">Special election</span>" not in under[0], (
         "the March 2026 special is not under the 2024 heading")
     # In the page's order: the special primary in the left column beside its special
-    # (the owner, 21 November 2026; _member_elections_pairs).
+    # (the owner, 21 November 2026; _member_elections_pairs). Since 25 November 2026 each is
+    # headed by its kind's label, and both days link to the Secretary of State's page of the
+    # special, the one page that gives the two (_election_card_heads).
     when = re.findall(r'<p class="er-when">(.*?)</p>', html)
-    assert when[2].startswith("Special election, ") and "held after the 2024 tie (House Resolution 6)" in when[2] \
-        and when[1].startswith("Special primary (Democratic), ") and "<a " not in when[1] + when[2], (
-        f"the specials' heads: {when}")
+    said = [re.sub(r"<[^>]+>", "", w) for w in when]
+    assert said[2].startswith("Special election ") and "held after the 2024 tie (House Resolution 6)" in said[2] \
+        and said[1].startswith("Special primary (Democratic) ") \
+        and all('<a href="https://example.org/sp/a">' in when[i] for i in (1, 2)), f"the specials' heads: {when}"
     assert "/elections/2026-03-10" not in html and "/elections/2026-01-20" not in html, "a special links an elections page"
     assert '<a href="https://example.org/sp/a">special election of ' in html and "A special election is shown" in html, (
         f"the tab's notes for a special: {html[-900:]}")
@@ -2577,6 +2907,266 @@ def _member_elections_specials(BMEL):
                   "cycle's general, 2026's general first; Max D. Teller listed for the owner, not linked; headed "
                   "Special election and Special primary, the tie's re-run said, no elections-page link, the "
                   "Secretary of State's page cited, nothing of whom a winner replaced")
+
+
+def _reader_holds(ref, ballot, key):
+    """The State Primary reader's own reading of a refusal (a primary file's "_refused"
+    entry): the race it names, or the races of the file it names by the reader's
+    HOUSE_FILE, SENATE_FILE and FILE_TYPOS -- the second hand build_member_elections
+    .refused_holds is held to (it may not import the reader: _primaries_read_by_nothing)."""
+    import parse_sos_primary_results as PSP
+    if ref.get("race"):
+        return ref["race"] == f"{ballot}|{key}"
+    name = str(ref.get("file") or "")
+    county, party = PSP.FILE_TYPOS.get(name, (None, None))
+    m = PSP.HOUSE_FILE.match(name)
+    if m and not county:
+        county, party = m.group("a") or m.group("b"), m.group("party")
+    if county:
+        return key.startswith("H|") and key.split("|")[1].lower() == county and PSP.PARTIES[party].upper() == ballot
+    m = PSP.SENATE_FILE.match(name)
+    if m:
+        a, b = int(m.group("a")), int(m.group("b") or m.group("a"))
+        return key.startswith("S|") and a <= int(key.split("|")[1]) <= b \
+            and PSP.PARTIES[m.group("party")].upper() == ballot
+    return False
+
+
+def _np_world():
+    """(rows, prims): a made-up member's tab rows, each with the private ballot ("_pa") and a
+    special's listed primaries ("_sp") build_member_elections writes, and a made-up 2026 State
+    Primary file with the races and refusals the rows' boxes are worked out from."""
+    def g(d, k, pa, **more):
+        return dict({"d": d, "k": k, "a": "r", "r": "won", "v": 1, "s": 1, "c": "<article></article>", "_pa": pa},
+                    **more)
+    doc = {"election": "2026-09-08", "races": {"D|H|Coos|7": {"candidates": []}, "R|H|Merrimack|1": {"candidates": []}},
+           "_refused": [{"file": "2026-sp-house-belknap-republican.xlsx", "why": "made up"},
+                        {"file": "2026-sp-house-strafford-democratic.xlsx", "race": "D|H|Strafford|3", "why": "made up"},
+                        {"file": "2026-sp-state-senate-1-12-democratic.xlsx", "why": "made up"}]}
+    rows = [g("2026-11-03", "H|Coos|7", "d"),                        # on file, nobody certainly her: unmatched
+            g("2026-11-03", "H|Belknap|1", "r"),                     # the county's Republican file refused: unread
+            g("2026-11-03", "H|Belknap|2", "d"),                     # that refusal is the Republicans': none
+            g("2026-11-03", "H|Strafford|3", "d"),                   # the race refused: unread
+            g("2026-11-03", "S|5", "d"),                             # the Senate file for 1 to 12 refused: unread
+            g("2026-11-03", "S|20", "d"),                            # outside it: none
+            g("2026-11-03", "H|Merrimack|1", "r"),                   # its primary beside it: no box
+            g("2026-09-08", "H|Merrimack|1", "", st="primary", pp="R"),
+            g("2026-11-03", "H|Grafton|1", "r/d"),                   # two ballots, neither on file: none, no pp
+            g("2026-11-03", "H|Grafton|2", ""),                      # no party printed: no box
+            g("2024-11-05", "H|Coos|5", "d"),                        # no 2024 primary file: nofile
+            g("2025-11-04", "H|Coos|5", "d", st="special", cy="2024", _sp=[]),        # none listed: special
+            g("2026-03-10", "H|Carroll|7", "d", st="special", cy="2024", _sp=["R"]),  # another's only: special, other
+            g("2026-06-02", "H|Carroll|8", "d", st="special", cy="2024", _sp=["D"]),  # hers listed: unmatched
+            g("2023-05-16", "H|Grafton|9", "d", st="special", cy="2022", _sp=[]),
+            g("2023-03-01", "H|Grafton|9", "", st="primary", pp="D", cy="2022")]   # a State Primary is no mate
+    return rows, {"2026": ("2026-09-08", doc)}
+
+
+@check("build", "where a member's Elections tab has a general or a special with no primary beside it, the "
+       "primary's cell holds a box saying what the record shows of that primary -- a special's page listing "
+       "none, on file with nobody certainly the member, its file refused, no such race, no file of the year -- "
+       "and never a reason the record does not give; the two columns kept; in Spanish too",
+       needs=("build_member_elections",))
+def _election_no_primary(BMEL):
+    """The owner on the bench, 25 November 2026: "I'd rather say that we should have a box on the
+    left side where the primary box would usually go that specifically explains that there was no
+    primary since otherwise it's a bit confusing." build_member_elections.with_no_primary gives a
+    general's or a special's row with no primary of its own beside it -- of its kind, race and
+    cycle, as app.js pairs them -- an "np" from the record alone (NO_PRIMARY), and takes the rows'
+    private ballot off; app.js electionNoPrimary draws it. On _np_world's rows and file:
+
+    - "unmatched" where the member's ballot's race is on file (Coos 7, the Cascadden case of 25
+      November: her 2026 Democratic write-in is printed "Corrine Cascadden"); "unread" where the
+      reader refused the race, the county's file of that party, or the Senate file whose districts
+      take it in; "none" where neither, the other party's refusal not counting; "nofile" for a
+      year with no file; a special "special" where its page lists no primary, with "other" where
+      it lists another party's only, and "unmatched" where it lists the member's; the primary's
+      day and the ballot carried, a cross-nomination's both ballots asked and no single one
+      named; no box beside a general with its primary, nor for a ballot printed as no party; a
+      State Primary is no special's mate; no row keeps "_pa" or "_sp";
+    - the tab in node: two columns, each box in the primary's cell headed by its ballot and day
+      with the sentence its kind says, the other cells as before; a tab whose only left cells
+      are boxes is two columns too; and on a Spanish page every box's words are the catalog's;
+    - app.css draws the box (.er-nop) with a dashed edge and no race card's ground."""
+    rows, prims = _np_world()
+    BMEL.with_no_primary({"m": rows}, prims)
+    got = {(r["d"], r["k"], r.get("st") or "general"): r.get("np") for r in rows}
+    want = {
+        ("2026-11-03", "H|Coos|7", "general"): {"pp": "D", "pd": "2026-09-08", "w": "unmatched"},
+        ("2026-11-03", "H|Belknap|1", "general"): {"pp": "R", "pd": "2026-09-08", "w": "unread"},
+        ("2026-11-03", "H|Belknap|2", "general"): {"pp": "D", "pd": "2026-09-08", "w": "none"},
+        ("2026-11-03", "H|Strafford|3", "general"): {"pp": "D", "pd": "2026-09-08", "w": "unread"},
+        ("2026-11-03", "S|5", "general"): {"pp": "D", "pd": "2026-09-08", "w": "unread"},
+        ("2026-11-03", "S|20", "general"): {"pp": "D", "pd": "2026-09-08", "w": "none"},
+        ("2026-11-03", "H|Merrimack|1", "general"): None,
+        ("2026-09-08", "H|Merrimack|1", "primary"): None,
+        ("2026-11-03", "H|Grafton|1", "general"): {"pd": "2026-09-08", "w": "none"},
+        ("2026-11-03", "H|Grafton|2", "general"): None,
+        ("2024-11-05", "H|Coos|5", "general"): {"pp": "D", "w": "nofile"},
+        ("2025-11-04", "H|Coos|5", "special"): {"pp": "D", "w": "special"},
+        ("2026-03-10", "H|Carroll|7", "special"): {"pp": "D", "w": "special", "other": 1},
+        ("2026-06-02", "H|Carroll|8", "special"): {"pp": "D", "w": "unmatched"},
+        ("2023-05-16", "H|Grafton|9", "special"): {"pp": "D", "w": "special"},
+        ("2023-03-01", "H|Grafton|9", "primary"): None}
+    assert got == want, "the boxes: " + "; ".join(f"{k}: {got.get(k)} not {v}" for k, v in want.items() if got.get(k) != v)
+    assert not any("_pa" in r or "_sp" in r for r in rows), "a row keeps the private ballot"
+    assert set(BMEL.NO_PRIMARY) == {v["w"] for v in want.values() if v}, "a kind of box is not held here"
+    # A refused file's name, read by its words in the page step, is the reader's own reading
+    # of it (_reader_holds) on both House layouts, Senate files of a range and of one district,
+    # and files of other offices; a name only the reader's typo table reads names no race.
+    import parse_sos_primary_results as PSP
+    names = ["2016-sp-belknap-house-democratic.xls", "2018-sp-house-merrimack-republican_0.xls",
+             "2026-sp-house-strafford-democratic.xlsx", "2018-sp-state-senate-1-24-libertarian_0.xls",
+             "2026-sp-state-senate-13-24-republican.xlsx", "2026-sp-state-senate-5-democratic.xlsx",
+             "2020-sp-united-states-senate-democratic.xls", "2016-sp-belknap-county-republican.xls",
+             "2022-sp-executive-council-1-5-republican-_0.xls", "2026-sp-us-senator-belknap-republican.xlsx",
+             "2016-sp-governor-republican.xls"]
+    keys = ["H|Belknap|1", "H|Merrimack|30", "H|Strafford|3", "H|Sullivan|1", "S|1", "S|5", "S|12", "S|13", "S|24"]
+    differ = [(n, b, k) for n in names for b in "DRL" for k in keys
+              if BMEL.refused_holds({"file": n}, b, k) != _reader_holds({"file": n}, b, k)]
+    # Eleven races in all: a House file's one, Senate 1-24's five, 13-24's two and 5's one.
+    held = sum(_reader_holds({"file": n}, b, k) for n in names for b in "DRL" for k in keys)
+    assert not differ and held == 11, (
+        f"the page step reads a refused file's name otherwise than the reader: {differ[:6]}; {held} races held")
+    assert not any(BMEL.refused_holds({"file": n}, b, k) for n in PSP.FILE_TYPOS for b in "DRL" for k in keys), (
+        "a name only the reader's typo table reads was read as a race")
+    # The tab, in node.
+    import i18n
+    es = i18n.catalog("es")["strings"]
+    keys = ("race.np_special", "race.np_special_p", "race.np_unmatched", "race.np_unread", "race.np_none",
+            "race.np_nofile", "race.primary_d", "race.primary_r", "race.special_primary_d", "cal.kd.state_primary")
+    words = {k: es[k]["es"] for k in keys}
+    card = lambda r: dict(r, c=f'<article class="er-race"><div class="er-hd"><h3>{r["d"]} {r["k"]}</h3></div></article>')
+    tab = [card(r) for r in BMEL.sort_rows(rows)]
+    only = [card(r) for r in rows if r["k"] == "H|Coos|7"]
+    got = _app_js("(()=>{const t=x=>scope.renderMemberElections({elections:x});const en=[t(" + json.dumps(tab) + "),t("
+                  + json.dumps(only) + ")];window.GR_WORDS=" + json.dumps(words, ensure_ascii=False)
+                  + ";window.GR_LANG='es';const es=t(" + json.dumps(tab) + ");delete window.GR_WORDS;"
+                  "delete window.GR_LANG;return [en,es];})()", names=("renderMemberElections",))
+    css = _source(Path("src/pages/app.css")).replace(" ", "")
+    box = re.search(r"(?<![\w-])\.er-nop\{([^}]*)\}", css)
+    assert box and "border:1pxdashed" in box.group(1) and "background" not in box.group(1), (
+        f"app.css does not draw the box as no race card: {box and box.group(1)}")
+    if got is None:
+        return "ok", "the boxes and app.css held in Python; node, app.js or the stub is not here for the tab"
+    (en, one), sp = got
+
+    def cells(html):
+        out = []
+        for m in re.finditer(r'<article class="er-race">(?:<p class="er-when">.*?</p>)?<div class="er-hd"><h3>([^<]+)'
+                             r'</h3>|<div class="er-gap" aria-hidden="true"></div>|<div class="er-nop"><p class="er-when">'
+                             r'(.*?)</p><p class="er-nopw">(.*?)</p></div>', html):
+            out.append(m.group(1) if m.group(1) else "-" if m.group(0).startswith('<div class="er-gap"')
+                       else ("box", re.sub(r"<[^>]+>", "", m.group(2)), m.group(3)))
+        return out
+    S = "The Secretary of State&rsquo;s page of this special election lists no primary"
+    unread = "Not shown: the Secretary of State&rsquo;s results file for it could not be read."
+    none = "No result for this district is on file."
+    # 2026's cells in the tab's order (sort_rows: the Senate first within a day), primary then general.
+    want_cells = [
+        ("box", "Democratic primary Sep 8, 2026", unread), "2026-11-03 S|5",
+        ("box", "Democratic primary Sep 8, 2026", none), "2026-11-03 S|20",
+        ("box", "Democratic primary Sep 8, 2026", "Not shown: the results are on file, but no candidate in them is "
+                "certainly this member."), "2026-11-03 H|Coos|7",
+        ("box", "Republican primary Sep 8, 2026", unread), "2026-11-03 H|Belknap|1",
+        ("box", "Democratic primary Sep 8, 2026", none), "2026-11-03 H|Belknap|2",
+        ("box", "Democratic primary Sep 8, 2026", unread), "2026-11-03 H|Strafford|3",
+        "2026-09-08 H|Merrimack|1", "2026-11-03 H|Merrimack|1",
+        ("box", "State primary Sep 8, 2026", none), "2026-11-03 H|Grafton|1",
+        "-", "2026-11-03 H|Grafton|2"]
+    got_cells = cells(en)
+    # Every cell of 2026, then 2024's (the specials and the 2024 general) and 2022's.
+    assert got_cells[:len(want_cells)] == want_cells, f"2026's cells: {got_cells[:len(want_cells)]}"
+    rest = got_cells[len(want_cells):]
+    assert rest == [
+        ("box", "Special primary (Democratic)", "Not shown: the results are on file, but no candidate in them is "
+                "certainly this member."), "2026-06-02 H|Carroll|8",
+        ("box", "Special primary (Democratic)", S + " of this party."), "2026-03-10 H|Carroll|7",
+        ("box", "Special primary (Democratic)", S + "."), "2025-11-04 H|Coos|5",
+        ("box", "Democratic primary", "No State Primary results for this year are on file."), "2024-11-05 H|Coos|5",
+        ("box", "Special primary (Democratic)", S + "."), "2023-05-16 H|Grafton|9",
+        "2023-03-01 H|Grafton|9", "-"], f"the specials' and 2024's cells: {rest}"
+    assert '<div class="er-cards er-pairs">' in one and "er-stack" not in one and cells(one)[0][0] == "box", (
+        f"a tab whose only left cell is a box is not two columns: {one[:500]}")
+    for k in keys[:6]:
+        assert words[k] in sp, f"the Spanish tab does not say {k}: {words[k]!r}"
+    boxes = re.findall(r'<div class="er-nop"><p class="er-when">(.*?)</p><p class="er-nopw">(.*?)</p>', sp)
+    assert len(boxes) == 12 and not any(re.search(r"Not shown|on file|could not be read|lists no|primary\b", h + w)
+                                        for h, w in boxes), f"English is left in a Spanish box: {boxes}"
+    return "ok", ("each kind of box worked out from the record alone and drawn in the primary's cell -- a special's "
+                  "page listing none or another party's, on file with nobody certain, refused by race, county file "
+                  "or Senate file, no such race, no file of the year -- none beside a primary, a ballot of no party "
+                  "or a State Primary for a special; two columns kept; the boxes in Spanish; app.css's dashed box")
+
+
+@check("data", "on today's roster and results, every box where no primary is shown says what the files say of "
+       "that primary, worked out again by a second hand, counted by kind",
+       needs=("build_member_elections", "build_members_elect"))
+def _election_no_primary_on_file(BMEL, BME):
+    """The owner's box of 25 November 2026 (_election_no_primary), on a built site's roster and
+    collected/: build_member_elections.build's rows, and for each "np" the files read again here
+    -- "unmatched" only where collected/primary_<year>.json holds the race on the member's ballot,
+    "unread" only where it does not and its "_refused" names the race or a file of that party
+    and place, "none" where neither, "nofile" only for a year with no file, a special's only
+    where collected/specials.json lists no primary of the member's party for it (or lists it,
+    for "unmatched") -- and every general or special without a primary beside it has a box but
+    one whose ballot is printed as no party. Corinne Cascadden's 2026 general (Coos 7) is named
+    in the answer where it is on the tab, the case that asked for the box: her Democratic
+    write-in is printed "Corrine Cascadden"."""
+    site = Path("site")
+    need = [site / n for n in ("legislators.json", "former.json", "districts.json", "meta.json")]
+    if not all(p.is_file() for p in need):
+        return "skip", "not here: " + ", ".join(p.as_posix() for p in need if not p.is_file())
+    import build_date
+    by_member, _report, _e = BMEL.build(site, "collected", BME.HAND_DEFAULT, build_date.today().isoformat())
+    prims = {d[:4]: doc for d, doc in BMEL.primaries_on_file("collected")}
+    sp = {(s["election"], (s.get("keys") or {}).get("results")): {str(q.get("party") or "").upper() for q, _c in ps}
+          for s, _c, ps, _u in BMEL.specials_on_file("collected")}
+    kinds, bare, said = {}, 0, ""
+    for mid, rows in by_member.items():
+        for r in rows:
+            assert "_pa" not in r and "_sp" not in r, f"{mid} {r['d']}: a row keeps the private ballot"
+            np = r.get("np")
+            if r.get("st") in ("primary", "special-primary"):
+                assert not np, f"{mid} {r['d']}: a primary has a box"
+                continue
+            want = "special-primary" if r.get("st") == "special" else "primary"
+            mate = any(x.get("st") == want and x["k"] == r["k"] and BMEL.cycle_of(x) == BMEL.cycle_of(r) for x in rows)
+            assert not (mate and np), f"{mid} {r['d']} {r['k']}: a box beside its own primary"
+            if mate:
+                continue
+            if not np:
+                bare += 1
+                continue
+            w, pp = np["w"], np.get("pp")
+            kinds[w] = kinds.get(w, 0) + 1
+            if not pp:
+                # A cross-nomination: each of its ballots asked (_election_no_primary holds it).
+                continue
+            if r.get("st") == "special":
+                listed = sp.get((r["d"], r["k"]), set())
+                assert (w == "unmatched") == (pp in listed) and w in ("special", "unmatched") \
+                    and bool(np.get("other")) == (w == "special" and bool(listed)), f"{mid} {r['d']}: {np}, listed {listed}"
+                continue
+            doc = prims.get(r["d"][:4])
+            if doc is None:
+                assert w == "nofile", f"{mid} {r['d']}: no file and {np}"
+                continue
+            assert np.get("pd") == doc["election"], f"{mid} {r['d']}: the primary's day {np.get('pd')}"
+            on = pp and f"{pp}|{r['k']}" in doc["races"]
+            if w == "unmatched":
+                assert on, f"{mid} {r['d']} {r['k']}: unmatched, and no {pp} race on file"
+            elif w in ("unread", "none"):
+                assert not on and pp, f"{mid} {r['d']} {r['k']}: {w}, and the race is on file"
+                # The reader's own reading of its refusals is the second hand (_reader_holds).
+                held = any(_reader_holds(x, pp, r["k"]) for x in doc.get("_refused") or [])
+                assert held == (w == "unread"), f"{mid} {r['d']} {r['k']}: {w}, the refusals say {held}"
+            else:
+                raise AssertionError(f"{mid} {r['d']} {r['k']}: {np}")
+            if mid == "9754" and r["d"] == "2026-11-03":
+                said = f"; Cascadden's 2026 Coos 7: {w}"
+    return "ok", ("boxes by kind: " + ", ".join(f"{k} {n:,}" for k, n in sorted(kinds.items()))
+                  + f"; {bare} with no box (a ballot of no party){said}")
 
 
 @check("build", "a member's Elections tab shows upcoming elections only for a member with a filing on record "
@@ -2788,8 +3378,9 @@ def _member_primaries_on_file(BMEL, BME):
     return "ok", f"Wade's one primary of 2024 and 2026 as the owner described it; {n} primary rows in those two years"
 
 
-@check("build", "a race card marks Incumbent each candidate who held a seat in the race's chamber on election "
-       "day, on a certain match only, the chip's title saying what it means; no line under the cards",
+@check("build", "a race card marks with an asterisk in the name's chip each candidate who held a seat in the "
+       "race's chamber on election day, on a certain match only, its title saying what it means, and the "
+       "list it is in says \"* Incumbent\" at its foot",
        needs=("build_member_elections", "build_elections", "build_members_elect"))
 def _election_incumbents(BMEL, BE, BME):
     """The owner, 19 November 2026, on the made-up court of _mel_world. 2026's Senate 5: Ida Beck,
@@ -2798,9 +3389,11 @@ def _election_incumbents(BMEL, BE, BME):
     Olly Old (2001-2002). A former member whose last recorded day is in the first year of the
     term had left before the election, and is not marked; a sitting Representative running for
     the Senate is not marked there (the House is not the race's chamber); a namesake of a member
-    in another district is no match. The card draws the Incumbent chip with its words in its
-    title (the owner, 21 November 2026, in place of the asterisk); neither the page's House tab
-    nor the member's tab says it again under the cards."""
+    in another district is no match. The card draws the asterisk in the name's chip with its
+    words in its title (the owner, 25 November 2026, in place of the Incumbent chip of 21
+    November); the page's House tab says "* Incumbent" under Rockingham's list once, and the
+    member's tab under each cycle's list that shows one (_election_incumbent_asterisk holds the
+    mark itself)."""
     sitting, former, districts, r24, r26 = _mel_world()
     former = former + [_mel_member("2005", "Gone", "Gil", "H", "Rockingham", "2", "former")]
     former[-1]["served"]["last"] = "6/1/2023"
@@ -2824,100 +3417,182 @@ def _election_incumbents(BMEL, BE, BME):
     assert got == {"S|5 2026": {"Ida Beck"}, "H1 2024": {"Bob Lowe"}, "H2 2024": set(), "S|6 2026": {"Joe Kay"},
                    "H4 2026": {"Nan Pike"}}, f"the incumbents: {got}"
     card = BE.race_card("S|5", r26["races"]["S|5"], {}, r26, {}, "2026-11-03", inc=got["S|5 2026"])
-    assert ('Ida Beck <span class="mtag">(R)</span></span> <span class="chip er-incb" title="Held a seat in the '
-            'Senate on election day.">Incumbent</span>') in card and card.count("er-incb") == 1, f"the Senate card: {card}"
+    star = ('<span class="er-inc" translate="yes" title="Held a seat in the {} on election day."><span '
+            'aria-hidden="true">*</span><span class="sr">Incumbent</span></span>')
+    assert ('Ida Beck <span class="mtag">(R)</span>' + star.format("Senate") + "</span>") in card \
+        and card.count('class="er-inc"') == 1 and "er-incb" not in card, f"the Senate card: {card}"
     body = BE.page_body(r24["election"], r24, {k: {"seats": r["seats"], "elected": [], "not_final": 0}
                                                for k, r in r24["races"].items()}, {}, {}, "site", [], True,
                         {"H|Rockingham|1": got["H1 2024"]})
     house = body.split('id="house"', 1)[1]
-    assert house.count('class="chip er-incb" title="Held a seat in the House on election day."') == 1 \
-        and "on election day." not in re.sub(r'title="[^"]*"', "", house) and "er-incl" not in body, (
-        "the House tab does not mark Bob Lowe once, or says what the mark is again under the cards")
+    assert house.count(star.format("House")) == 1 and house.count('<p class="er-key">* Incumbent</p>') == 1 \
+        and house.count('<p class="er-key" hidden>* Incumbent</p>') == 1, (
+        "the House tab does not mark Bob Lowe once, or does not say what the mark is under its list")
     plain = BE.page_body(r24["election"], r24, {k: {"seats": r["seats"], "elected": [], "not_final": 0}
                                                 for k, r in r24["races"].items()}, {}, {}, "site", [], True)
-    assert "er-incb" not in plain and "Incumbent" not in plain, "a page with nobody marked marks somebody"
+    plain = re.sub(r"<script.*?</script>", "", plain, flags=re.S)
+    assert "er-inc" not in plain and "Incumbent" not in plain, "a page with nobody marked marks somebody"
     html = _app_js("scope.renderMemberElections(" + json.dumps({"elections": [
         {"d": "2026-11-03", "k": "S|5", "a": "r-s-5", "r": "won", "v": 9000, "s": 1, "c": card, "inc": "S"},
         {"d": "2024-11-05", "k": "H|Rockingham|1", "a": "r-h-rockingham-1", "r": "lost", "v": 1500, "s": 1,
          "c": card, "inc": "H"}]}) + ")", names=("renderMemberElections",))
     if html is None:
         return "ok", "the marks held in Python; node, app.js or the stub is not here for the tab"
-    assert html.count('<span class="chip er-incb" title="Held a seat in the Senate on election day.">Incumbent'
-                      '</span>') == 1 and html.count('<span class="chip er-incb" title="Held a seat in the House on '
-                                                     'election day.">Incumbent</span>') == 1 \
-        and "er-incl" not in html and "on election day." not in re.sub(r'title="[^"]*"', "", html), (
-        f"the tab's Incumbent chips, each its race's chamber's, and no line under the cards: {html[-600:]}")
+    assert html.count(star.format("Senate")) == 1 and html.count(star.format("House")) == 1 \
+        and html.count('<p class="er-tabkey">* Incumbent</p>') == 2, (
+        f"the tab's asterisks, each its race's chamber's, and a note under each cycle: {html[-900:]}")
     return "ok", ("Beck and Lowe marked, Hart (a newcomer), Old, a member gone before the election, a "
-                  "namesake and a Representative in a Senate race not; the card's Incumbent chip with its "
-                  "title, the page and the tab saying it nowhere else, the tab's chip by its race's chamber")
+                  "namesake and a Representative in a Senate race not; the asterisk in the name's chip with "
+                  "its title, the page's note under Rockingham's list, the tab's by its race's chamber")
 
 
-@check("build", "an incumbent is marked by an Incumbent chip beside the name, shaped and placed as the Elected "
-       "chip and coloured as no result, on the candidates `inc` names and nobody else; no asterisk and no "
-       "line under the cards is left anywhere; the member's tab says the chip in Spanish",
+@check("build", "an incumbent is marked by an asterisk inside the name's chip, after the party, on the candidates "
+       "`inc` names and nobody else, and every list of cards that shows one -- each county's and the Senate's "
+       "on the elections page, kept in step by its script, and each cycle's on a member's tab -- says "
+       "\"* Incumbent\" at its foot, \"* Titular\" in Spanish; no Incumbent chip is left",
        needs=("build_elections",))
-def _election_incumbent_chip(BE):
-    """The owner, 21 November 2026: "The asterisks could be better placed ... an incumbent chip like
-    the elected chip." On a made-up Senate race of three, Ida Beck (elected) and Rob Cole marked
-    incumbents and Al New not: each marked row has the chip straight after the name's chip and
-    before Elected, the chip is the site's one chip (class "chip") with a title of one sentence;
-    the same race with nobody marked has none. app.css gives .er-incb a colour and no shape or
-    size of its own, and no result's or party's family; the asterisk's code, class and words
-    are gone from the card, the tab, the stylesheet and the catalog. On a member's tab in node
-    the chip is the card's in English and "En el cargo", its title in Spanish, on a Spanish page
-    (window.GR_WORDS from es.json); the catalog's English is the card's own."""
+def _election_incumbent_asterisk(BE):
+    """The owner on the bench, 25 November 2026: "the asterisk can just have a disclaimer at the
+    bottom that says * = incumbent since that's a pretty standard format and just move the asterisk
+    within the name chip so it reads more cleanly like 'Loren Selig (D) *' or 'Loren Selig (D)*'"
+    -- in place of the Incumbent chip of 21 November. Held:
+
+    - a made-up Senate race of three, Ida Beck (elected, her chip a link) and Rob Cole marked and
+      Al New not: each marked chip ends with the asterisk, inside the chip after the party (after
+      the link's end where the name links), its title one sentence, "Incumbent" hidden in it for
+      a screen reader, the chip reading "Ida Beck (R)*"; no Incumbent chip; the same race with
+      nobody marked has no asterisk;
+    - the elections page: on a made-up House of three counties, two with a marked card, each of
+      those two lists has "* Incumbent" under it and the third none; the Senate's list has it;
+      the Order's list (.er-flat) has its note, hidden until the list is shown; a page with
+      nobody marked has no note;
+    - the page's script in node (_MG_NODE's DOM): in district order the marked counties' notes
+      shown and the flat list's hidden; a margin button that leaves no marked card in a county
+      hides its note; ordered by margin, every county's note hidden and the flat list's shown;
+    - app.css: the asterisk no chip of its own, the note styled, the Incumbent chip's rule gone;
+    - a member's tab in node: "* Incumbent" under each cycle's list that shows one and under no
+      other, and on a Spanish page the asterisk's title, its hidden word and the note in the
+      catalog's Spanish ("* Titular"), an English page's card as it came."""
     def cand(name, votes, elected):
         return {"name": name, "party": "r", "votes": votes, "write_in": False, "elected": elected}
     race = {"seats": 1, "floterial": False, "towns": ["Alpha"], "scatter": 0,
             "candidates": [cand("Ida Beck", 900, True), cand("Rob Cole", 800, False), cand("Al New", 10, False)]}
-    me = {"seats": 1, "elected": [{"n": "Ida Beck"}]}
+    me = {"seats": 1, "elected": [{"n": "Ida Beck", "id": "1004", "s": "ida-beck"}]}
     doc = {"election": "2026-11-03", "races": {"S|5": race}}
     card = BE.race_card("S|5", race, me, doc, {}, "2026-11-03", anchor=False, inc=frozenset({"Ida Beck", "Rob Cole"}))
-    rows = re.findall(r'<li class="er-row[^"]*"><span class="er-who">(.*?)</span><span class="er-n">', card, re.S)
-    chip = ' <span class="chip er-incb" title="Held a seat in the Senate on election day.">Incumbent</span>'
-    marked = [re.search(r'translate="no">([^<]+)', r).group(1).strip() for r in rows if "er-incb" in r]
-    assert marked == ["Ida Beck", "Rob Cole"] and card.count("er-incb") == 2, f"the marked rows: {marked}"
-    assert ('<span class="mtag">(R)</span></span>' + chip + ' <span class="chip">Elected</span>') in rows[0] \
-        and rows[1].endswith('<span class="mtag">(R)</span></span>' + chip), (
-        f"the chip is not straight after the name and before Elected: {rows[:2]}")
+    star = ('<span class="er-inc" translate="yes" title="Held a seat in the Senate on election day."><span '
+            'aria-hidden="true">*</span><span class="sr">Incumbent</span></span>')
+    chips = re.findall(r'<span class="mchip [^"]*" translate="no">.*?</span>(?=</span><span class="er-n">| <span )',
+                       card)
+    assert chips == [
+        '<span class="mchip p-R" translate="no"><a href="legislator/ida-beck">Ida Beck <span class="mtag">(R)</span></a>'
+        + star + "</span>",
+        '<span class="mchip p-R" translate="no">Rob Cole <span class="mtag">(R)</span>' + star + "</span>",
+        '<span class="mchip p-R" translate="no">Al New <span class="mtag">(R)</span></span>'], (
+        f"the asterisk is not inside the chip after the party, for Beck and Cole alone: {chips}")
+    seen = [re.sub(r'<span class="sr">[^<]*</span>|<[^>]+>', "", c) for c in chips]
+    assert seen == ["Ida Beck (R)*", "Rob Cole (R)*", "Al New (R)"], f"the chips read {seen}"
+    assert "er-incb" not in card and "Incumbent</span>" not in card.replace('class="sr">Incumbent</span>', ""), (
+        f"an Incumbent chip is left: {card}")
     bare = BE.race_card("S|5", race, me, doc, {}, "2026-11-03", anchor=False)
-    assert "er-incb" not in bare and "Incumbent" not in bare, "a card with nobody marked marks somebody"
-    for c in (card, bare):
-        text = re.sub(r"<[^>]+>", "", c)
-        assert "*" not in text and "<abbr" not in c and "er-inc\"" not in c, f"an asterisk is left: {text}"
+    assert 'class="er-inc"' not in bare and "*" not in re.sub(r"<[^>]+>", "", bare), "a card with nobody marked marks somebody"
+    # The elections page: a note under each list that shows one, and none under another.
+    def r1(town, a, b):
+        return {"seats": 1, "floterial": False, "towns": [town], "scatter": 0, "candidates": [
+            {"name": n, "party": p, "votes": v, "write_in": False, "elected": i == 0}
+            for i, (n, p, v) in enumerate((a, b))]}
+    res = {"election": "2026-11-03", "term": "2027-2028", "_notes": [],
+           "_source": [{"file": "made-up.xlsx", "saved": "2026-11-05"}], "races": {
+               "S|1": r1("Alton", ("Ann Ames", "r", 600), ("Bo Bell", "d", 400)),
+               "H|Belknap|1": r1("Alton", ("Cy Cole", "d", 500), ("Di Dunn", "r", 480)),
+               "H|Belknap|2": r1("Barnstead", ("Ed Eaton", "r", 900), ("Fay Fox", "d", 100)),
+               "H|Carroll|1": r1("Albany", ("Gus Gale", "r", 520), ("Hal Hart", "d", 500)),
+               "H|Cheshire|1": r1("Keene", ("Ike Ives", "d", 700), ("Jo Jay", "r", 300))}}
+    inc = {"S|1": frozenset({"Ann Ames"}), "H|Belknap|1": frozenset({"Cy Cole"}), "H|Carroll|1": frozenset({"Hal Hart"})}
+    decided = {k: {"seats": 1, "elected": [], "not_final": 0} for k in res["races"]}
+    body = BE.page_body("2026-11-03", res, decided, {}, {}, "site", [], True, inc)
+    note, hid = '<p class="er-key">* Incumbent</p>', '<p class="er-key" hidden>* Incumbent</p>'
+    house, senate = body.split('id="house"', 1)[1], body.split('id="senate"', 1)[1].split('id="house"', 1)[0]
+    after = {c: house.split(f'id="er-{c}"', 1)[1].split('<h3 class="er-county"', 1)[0]
+             for c in ("belknap", "carroll", "cheshire")}
+    assert [note in after[c] for c in ("belknap", "carroll", "cheshire")] == [True, True, False] \
+        and house.count(note) == 2 and house.count(hid) == 1, (
+        f"the House's notes: {[(c, note in t) for c, t in after.items()]}, {house.count(note)} shown, "
+        f"{house.count(hid)} hidden")
+    assert senate.count(note) == 1 and senate.count(hid) == 1, f"the Senate's notes: {senate[-600:]}"
+    plain = re.sub(r"<script.*?</script>", "", BE.page_body("2026-11-03", res, decided, {}, {}, "site", [], True),
+                   flags=re.S)
+    assert "er-key" not in plain and "er-inc" not in plain, "a page with nobody marked has a note"
+    # The stylesheet.
     css = _source(Path("src/pages/app.css"))
-    rules = re.findall(r"([^{}]*\ber-incb\b[^{}]*)\{([^}]*)\}", css)
-    assert rules, "app.css draws no Incumbent chip"
-    for sel, body in rules:
-        assert not re.search(r"(?<![-\w])(padding|font-size|font|border-radius|border-width|height|display)\s*:", body), (
-            f"the Incumbent chip has a shape or size of its own, not the Elected chip's: {sel}{{{body}}}")
-        assert not re.search(r"\.(pass|fail|s-[a-z]+|pt-[A-Z]|er-mg)\b", sel), f"the chip takes a result's colour: {sel}"
-    assert "background:" in rules[0][1] and "color:" in rules[0][1], f"the chip has no colour of its own: {rules}"
-    tab = _source(Path("src/pages/app/160-elections-tab.js"))
-    be = _source(Path("src/pages/build_elections.py"))
-    es = json.loads(_source(Path("src/pages/lang/es.json")))["strings"]
-    for where, txt in (("app.css", css), ("160-elections-tab.js", tab), ("build_elections.py", be)):
-        for gone in ("er-incl", "er-inc\"", ".er-inc{", "inc_mark", "inc_legend", "race.inc_h", "race.inc_s",
-                     "* held a seat"):
-            assert gone not in txt, f"{where} still has the asterisk's {gone!r}"
-    assert not {"race.inc_h", "race.inc_s"} & set(es), "the catalog keeps the asterisk's words"
-    assert (es["race.incumbent"]["en"], es["race.incumbent_h"]["en"], es["race.incumbent_s"]["en"]) == (
-        BE.INC_WORD, BE.INC_WORDS["H"], BE.INC_WORDS["S"]), "the catalog's English is not the card's"
+    assert not re.search(r"\ber-incb\b", css), "app.css still draws the Incumbent chip"
+    inc_rule = re.search(r"(?<![\w-])\.er-inc\{([^}]*)\}", css)
+    assert inc_rule and not re.search(r"(?<![-\w])(border|background|padding|border-radius)\s*:", inc_rule.group(1)), (
+        f"the asterisk has a chip's shape of its own: {inc_rule and inc_rule.group(1)}")
+    assert re.search(r"\.er-key,\.er-tabkey\{[^}]*font-size", css) and re.search(r"\.er-key\[hidden\]\{display:none\}", css), (
+        "app.css does not style the note, or shows it hidden")
+    tab, be = _source(Path("src/pages/app/160-elections-tab.js")), _source(Path("src/pages/build_elections.py"))
+    for where, txt in (("160-elections-tab.js", tab), ("build_elections.py", be)):
+        assert "er-incb" not in txt and "inc_chip" not in txt, f"{where} still draws the Incumbent chip"
+    node = shutil.which("node") or shutil.which("node.exe")
+    if node:
+        from pf_harness import _node_file
+        script = BE.MARGIN_JS.split(">", 1)[1].rsplit("</script>", 1)[0]
+        drive = r"""
+const notes = p => root.querySelectorAll("#" + p + " .er-key").map(k => [k.previousElementSibling ?
+  (k.previousElementSibling.attrs.class || "") : "", !k.hidden]);
+const pick = (p, band) => { const f = ids["er-mf-" + p]; f.querySelectorAll("button[data-band]")
+  .find(b => b.attrs["data-band"] === band).fire("click"); };
+const order = (p, v) => { const s = ids["er-mo-" + p]; s.value = v; s.fire("change"); };
+const out = {};
+pick("house", ""); order("house", "district"); out.district = notes("house");
+pick("house", "20"); out.band = notes("house");
+pick("house", ""); order("house", "small"); out.flat = notes("house");
+order("senate", "small"); out.senate_flat = notes("senate");
+console.log(JSON.stringify(out));
+"""
+        stub = _MG_NODE.split("const out = {panes: {}};", 1)[0].replace(
+            "get nextElementSibling() {",
+            "get previousElementSibling() { const k = this.parentNode ? this.parentNode.children.filter(c => c.tag) : [];"
+            " return k[k.indexOf(this) - 1] || null; },\n    get nextElementSibling() {", 1)
+        prog = f"const SCRIPT = {json.dumps(script)};\nconst TREE = {json.dumps(_mg_tree(body))};\n" + stub + drive
+        r = _node_file(node, prog, capture_output=True, text=True, timeout=60)
+        assert r.returncode == 0, "the page's script stopped: " + (r.stderr or "").strip()[-400:]
+        out = json.loads(r.stdout.strip().splitlines()[-1])
+        assert out["district"] == [["er-cards", True], ["er-cards", True], ["er-cards er-flat", False]], (
+            f"by district, the notes shown: {out['district']}")
+        # 20 or more shows Belknap 2 (80 points) and Cheshire 1 (40), neither marked: no note is left shown.
+        assert out["band"] == [["er-cards", False], ["er-cards", False], ["er-cards er-flat", False]], (
+            f"a band with no marked card shown keeps a note: {out['band']}")
+        assert out["flat"] == [["er-cards", False], ["er-cards", False], ["er-cards er-flat", True]] \
+            and out["senate_flat"] == [["er-cards", False], ["er-cards er-flat", True]], (
+                f"ordered by margin, the notes: {out['flat']} {out['senate_flat']}")
+    # The tab, in node: a note under each cycle's list that shows one, in the page's language.
+    import i18n
+    es = i18n.catalog("es")["strings"]
     words = {k: es[k]["es"] for k in ("race.incumbent", "race.incumbent_h", "race.incumbent_s")}
-    row = {"d": "2026-11-03", "k": "S|5", "a": "r-s-5", "r": "won", "v": 900, "s": 1, "c": card, "inc": "S"}
-    got = _app_js("(()=>{const m={elections:[" + json.dumps(row) + "]};"
-                  "const en=scope.renderMemberElections(m);window.GR_WORDS=" + json.dumps(words) + ";"
-                  "const es=scope.renderMemberElections(m);delete window.GR_WORDS;return [en,es];})()",
+    assert words["race.incumbent"] == "Titular", f"Incumbent is {words['race.incumbent']!r} in Spanish, not Titular"
+    rows = [{"d": "2026-11-03", "k": "S|5", "a": "r-s-5", "r": "won", "v": 900, "s": 1, "c": card, "inc": "S"},
+            {"d": "2024-11-05", "k": "S|5", "a": "r-s-5", "r": "won", "v": 900, "s": 1, "c": bare}]
+    got = _app_js("(()=>{const m={elections:" + json.dumps(rows) + "};"
+                  "const en=scope.renderMemberElections(m);window.GR_WORDS=" + json.dumps(words, ensure_ascii=False)
+                  + ";const es=scope.renderMemberElections(m);delete window.GR_WORDS;return [en,es];})()",
                   names=("renderMemberElections",))
     if got is None:
-        return "ok", "the card, the stylesheet and the catalog held; node, app.js or the stub is not here for the tab"
+        return "ok", "the card, the page and app.css held; node, app.js or the stub is not here for the tab"
     en, sp = got
-    assert en.count(chip.strip()) == 2 and "er-incl" not in en, f"the English tab's chips: {en[:900]}"
-    want = (f'<span class="chip er-incb" title="{words["race.incumbent_s"]}">{words["race.incumbent"]}</span>')
-    assert sp.count(want) == 2 and "Incumbent<" not in sp, f"the Spanish tab's chips: {sp[:900]}"
-    return "ok", ("Beck and Cole marked straight after the name and before Elected, Al New and a card with "
-                  "nobody marked not; the chip the site's one chip in a colour of its own; no asterisk in the "
-                  f"card, the tab, app.css or the catalog; the tab's chip in English and as {words['race.incumbent']!r}")
+    cycles = lambda h: [(y, "er-tabkey" in t) for y, t in re.findall(
+        r'<h3 class="er-cycle">(\d{4})</h3>(.*?)(?=<h3 class="er-cycle">|<p class="src">)', h, re.S)]
+    assert cycles(en) == [("2026", True), ("2024", False)] and en.count('<p class="er-tabkey">* Incumbent</p>') == 1 \
+        and card[card.index(">") + 1:] in en, f"the English tab's notes: {cycles(en)}"
+    sstar = (f'<span class="er-inc" translate="yes" title="{words["race.incumbent_s"]}"><span aria-hidden="true">*'
+             f'</span><span class="sr">{words["race.incumbent"]}</span></span>')
+    assert sp.count(sstar) == 2 and f'<p class="er-tabkey">* {words["race.incumbent"]}</p>' in sp \
+        and "Incumbent" not in sp and "Held a seat" not in sp, f"the Spanish tab: {sp[:1200]}"
+    return "ok", ("Beck (linked) and Cole marked \"(R)*\" inside the chip, New and a card with nobody not; the page's "
+                  "note under Belknap's, Carroll's and the Senate's lists and not Cheshire's, the Order's hidden till "
+                  "it is shown, kept in step by the script in node; app.css's asterisk and note; the tab's note under "
+                  f"the one cycle that shows one, and \"* {words['race.incumbent']}\" in Spanish")
 
 
 def _race_cards_every_word(BE):
@@ -2984,7 +3659,7 @@ def _race_cards_every_word(BE):
 # English that must not be left on a card a Spanish page draws: each chip's, footnote's
 # and line's words (names and towns of _race_cards_every_word are chosen to hold none).
 _CARD_ENGLISH = re.compile(r"\b(Elected|Nominated|Unopposed|Tied|Recounted|Result not final|recount|"
-                           r"write-ins?|Write-ins|seats?|votes?|voters?|points|Won by|Most votes|gap|"
+                           r"write-ins?|Write-ins|seats?|votes?|voters?|points|[Ww]on by|won the|Most votes|gap|"
                            r"Each voter|scattered|candidates?|another party|not shown|Senate|District|"
                            r"floterial|No member-elect|Secretary of State|over|places|winner)\b")
 
@@ -3039,9 +3714,18 @@ def _election_card_spanish(BE):
             left[key] = (bad, text[:300])
     assert not left, f"English left on a Spanish card: {left}"
     joined = "".join(sp)
-    for k in ("race.won", "race.nominated", "race.unopposed", "race.mg_tied", "race.incumbent"):
+    for k in ("race.unopposed", "race.mg_tied"):
         assert re.search(r'<span class="chip[^"]*"[^>]*>' + re.escape(es[k]["es"]) + "</span>", joined), (
             f"no chip says {k} as {es[k]['es']!r}")
+    # An incumbent's asterisk since 25 November 2026: its hidden word and its title (electionIncumbent).
+    assert re.search(r'<span class="er-inc" translate="yes" title="' + re.escape(es["race.incumbent_s"]["es"])
+                     + r'"><span aria-hidden="true">\*</span><span class="sr">' + re.escape(es["race.incumbent"]["es"])
+                     + "</span>", joined), "no asterisk says Incumbent and its title in Spanish"
+    # Elected and Nominated are the check mark's words since 25 November 2026 (electionMarks).
+    for word, title in (("race.won", "race.won"), ("race.nominated", "race.nominated_t")):
+        assert re.search(r'<span class="er-ck" title="' + re.escape(es[title]["es"]) + r'"><svg[^>]*>.*?</svg>'
+                         r'<span class="sr">' + re.escape(es[word]["es"]) + "</span>", joined), (
+            f"no check mark says {word} as {es[word]['es']!r}, titled {es[title]['es']!r}")
     assert es["race.incumbent"]["es"] == "Titular", "Incumbent is no longer Titular"
     return "ok", (f"{len(cards)} cards writing every word a card can: the English tab draws each as it came; "
                   f"the Spanish leaves no English chip, heading, line or footnote, and {len(asked)} words "
@@ -3082,7 +3766,7 @@ def _election_middle_initial(BMEL, BL):
     doc = {"election": "2026-09-08", "general": "2026-11-03", "races": {"D|H|Rockingham|9": race}}
     rows, _rep = BMEL.primary_rows("2026-09-08", doc, roster)
     assert sorted(rows) == ["3001", "3002"] and rows["3001"][0]["v"] == 900, f"the primary's rows: {dict(rows)}"
-    assert rows["3001"][0]["c"].count('class="chip er-incb"') == 2, "Burton's card does not mark both incumbents"
+    assert rows["3001"][0]["c"].count('class="er-inc"') == 2, "Burton's card does not mark both incumbents"
 
     def who(name, key="H|Rockingham|9", party="d", others=()):
         r = primary(cand(name, 900, party), *[cand(o, 5) for o in others])
@@ -5421,6 +6105,69 @@ def _primary_reader_reads(P):
                   "unnamed write-ins could take; the general's towns, seats and floterial; a later "
                   "upload, a refused file listed, a race refused alone; a 2018 Senate sheet's note of "
                   "places and its mistyped title")
+
+
+@check("build", "State Primary results: every race of 2016-2022, the Senate's as the House's, is marked as "
+                "printing surnames, as its files do, and a member's Elections tab places a senator's primary "
+                "of those years by the surname rule; no race of 2024 on is so marked",
+       needs=("parse_sos_primary_results", "build_member_elections"))
+def _primary_senate_surnames(P, BMEL):
+    """Found on 25 November 2026: the Senate's primary files of 2016-2022 print a surname for each
+    candidate ("Watters, d"), as the House's do, but the reader marked only House races "surnames"
+    -- the general's Senate files of those years print whole names -- so the tab's certain rule
+    asked a whole name of "Watters" and placed nobody: 78 of the tab's boxes said a senator's
+    primary was on file and not certainly them. race_record now marks every race of a year to
+    2022. Held: a 2018 Senate sheet as the files print it, read by the reader's read_senate, its
+    race marked by race_record for 2016-2022 and not for 2024 or 2026; on a made-up court, a
+    senator who held Senate 4 is placed on a 2018 Senate primary
+    printing "Watters" once it is marked, and on nobody's tab without the mark; and, where the
+    committed files are here, every race of collected/primary_2016 to 2022.json is marked and none
+    of 2024 or 2026 (re-read from the saved files on 25 November 2026: 168 Senate races newly
+    marked and nothing else moved; on the tabs 88 Senate primaries placed, 74 of them in the
+    place of the 78 boxes, and no other row changed)."""
+    # A 2018 Senate sheet as the files print it, read by the reader's own Senate reader, and
+    # its race written by race_record: marked; the same race of 2024 is not.
+    root = Path(tempfile.mkdtemp(prefix="gr-sen-surnames-"))
+    try:
+        _legacy_book(root / "senate.xlsx", [
+            ["New Hampshire Primary Election - September 11, 2018"], ["State Senate District No. 4 - Democratic"],
+            [None, "Watters, d", "Casey, r", "Scatter"], ["Alpha", 5466, 8, 3], ["Totals", 5466, 8, 3]])
+        got = P.read_senate(root / "senate.xlsx", P.Primary(2018, "democratic"), True, (4, 4), [])
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    rec = got[4]
+    assert [c["name"] for c in rec["candidates"]] == ["Watters", "Casey"], f"the sheet's names: {rec['candidates']}"
+    marks = {y: P.race_record("democratic", rec, 1, False, ["Alpha"], y <= P.PSR.LEGACY_UNTIL).get("surnames")
+             for y in (2016, 2018, 2022, 2024, 2026)}
+    assert marks == {2016: True, 2018: True, 2022: True, 2024: None, 2026: None}, (
+        f"a Senate race's surname mark by year: {marks}")
+    # A senator's 2018 primary on the tab, marked and not.
+    sitting = [dict(_mel_member("4301", "Watters", "David", "S", "Strafford", "4"), party="D")]
+    roster = BMEL.Roster(sitting, [], ["2019-2020", "2017-2018"])
+    race = {"party": "d", "seats": 1, "floterial": False, "towns": ["Alpha"], "scatter": 0, "surnames": True,
+            "candidates": [{"name": "Watters", "party": "d", "votes": 5466, "write_in": False, "nominated": True},
+                           {"name": "Casey", "party": "r", "votes": 8, "write_in": False, "nominated": False}]}
+    doc = {"election": "2018-09-11", "general": "2018-11-06", "races": {"D|S|4": race}}
+    rows, _rep = BMEL.primary_rows("2018-09-11", doc, roster)
+    bare = {"election": "2018-09-11", "general": "2018-11-06",
+            "races": {"D|S|4": {k: v for k, v in race.items() if k != "surnames"}}}
+    rows0, _rep0 = BMEL.primary_rows("2018-09-11", bare, roster)
+    assert [(r["k"], r["r"], r["v"]) for r in rows.get("4301", [])] == [("S|4", "most", 5466)] and not rows0, (
+        f"the senator's marked primary: {dict(rows)}; unmarked: {dict(rows0)}")
+    files = {y: Path(f"collected/primary_{y}.json") for y in (2016, 2018, 2020, 2022, 2024, 2026)}
+    if not all(p.is_file() for p in files.values()):
+        return "ok", "the mark and the tab held on made-up races; the committed primary files are not here"
+    counts = {}
+    for y, p in files.items():
+        races = json.loads(p.read_text(encoding="utf-8"))["races"]
+        sl = [k for k in races if k.split("|")[1] in ("S", "H")]
+        marked = [k for k in sl if races[k].get("surnames")]
+        assert (marked == sl) if y <= 2022 else not marked, (
+            f"{y}: {len(marked)} of {len(sl)} House and Senate races marked surnames")
+        counts[y] = sum(1 for k in marked if "|S|" in k)
+    return "ok", ("race_record marks every race to 2022 and none after; a senator's 2018 primary placed by the "
+                  "surname rule once marked and on nobody's tab without; Senate races marked on file: "
+                  + ", ".join(f"{y} {n}" for y, n in counts.items() if y <= 2022))
 
 
 @check("build", "State Primary results: a primary's day is the one RSA 653:8 in force on it gives -- the "

@@ -26049,13 +26049,13 @@
    "state": "draft"
   },
   "race.gap": {
-   "en": "<b>{n} votes</b>, {points} points",
-   "es": "<b>{n} votos</b>, {points} puntos",
+   "en": "<b>{n} votes</b>",
+   "es": "<b>{n} votos</b>",
    "state": "draft"
   },
   "race.gap_one": {
-   "en": "<b>{n} vote</b>, {points} points",
-   "es": "<b>{n} voto</b>, {points} puntos",
+   "en": "<b>{n} vote</b>",
+   "es": "<b>{n} voto</b>",
    "state": "draft"
   },
   "race.house": {
@@ -26083,9 +26083,19 @@
    "es": "Las elecciones generales registradas en las que figura este miembro, de la más reciente a la más antigua, según el recuento de la Secretaría de Estado. En una contienda por un escaño, el porcentaje es sobre todos los votos emitidos, incluidos los de candidatos escritos a mano; en una por más de uno, en la que cada votante podía elegir varios, es sobre todos los votos emitidos por los candidatos de la lista.",
    "state": "draft"
   },
+  "race.intro_check": {
+   "en": "A check {mark} marks a candidate elected.",
+   "es": "Una marca de verificación {mark} señala a un candidato elegido.",
+   "state": "draft"
+  },
+  "race.intro_check_p": {
+   "en": "A check {mark} marks a candidate elected, or, in a primary, nominated.",
+   "es": "Una marca de verificación {mark} señala a un candidato elegido o, en una primaria, nominado.",
+   "state": "draft"
+  },
   "race.intro_primary": {
-   "en": "A primary is shown on the member&rsquo;s own party&rsquo;s ballot, first, with that year&rsquo;s general election beside it; a candidate it nominated is marked Nominated.",
-   "es": "Una primaria se muestra en la papeleta del propio partido del miembro, primero, con las elecciones generales de ese año a su lado; quien resultó nominado/a se marca con Nominado/a.",
+   "en": "A primary is shown on the member&rsquo;s own party&rsquo;s ballot, first, with that year&rsquo;s general election beside it.",
+   "es": "Una primaria se muestra en la papeleta del propio partido del miembro, primero, con las elecciones generales de ese año a su lado.",
    "state": "draft"
   },
   "race.intro_special": {
@@ -26113,9 +26123,44 @@
    "es": "Nominado/a",
    "state": "draft"
   },
+  "race.nominated_t": {
+   "en": "Nominated in this primary",
+   "es": "Nominado/a en esta primaria",
+   "state": "draft"
+  },
   "race.note_total": {
    "en": "The Secretary of State&rsquo;s file prints {printed} as {name}&rsquo;s total, but its own town counts add up to {sum}, the count shown here: the file&rsquo;s total leaves out {diff}.",
    "es": "El archivo de la Secretaría de Estado da {printed} como total de {name}, pero sus propios recuentos por municipio suman {sum}, la cifra que se muestra aquí: al total del archivo le faltan {diff}.",
+   "state": "draft"
+  },
+  "race.np_nofile": {
+   "en": "No State Primary results for this year are on file.",
+   "es": "No hay resultados de las primarias estatales registrados para este año.",
+   "state": "draft"
+  },
+  "race.np_none": {
+   "en": "No result for this district is on file.",
+   "es": "No hay ningún resultado registrado para este distrito.",
+   "state": "draft"
+  },
+  "race.np_special": {
+   "en": "The Secretary of State&rsquo;s page of this special election lists no primary.",
+   "es": "La página de la Secretaría de Estado sobre esta elección especial no indica ninguna primaria.",
+   "state": "draft"
+  },
+  "race.np_special_p": {
+   "en": "The Secretary of State&rsquo;s page of this special election lists no primary of this party.",
+   "es": "La página de la Secretaría de Estado sobre esta elección especial no indica ninguna primaria de este partido.",
+   "state": "draft"
+  },
+  "race.np_unmatched": {
+   "en": "Not shown: the results are on file, but no candidate in them is certainly this member.",
+   "es": "No se muestra: los resultados están registrados, pero ningún candidato en ellos es con certeza este miembro.",
+   "state": "draft"
+  },
+  "race.np_unread": {
+   "en": "Not shown: the Secretary of State&rsquo;s results file for it could not be read.",
+   "es": "No se muestra: no se pudo leer el archivo de resultados de la Secretaría de Estado.",
    "state": "draft"
   },
   "race.omitted": {
@@ -26134,13 +26179,13 @@
    "state": "draft"
   },
   "race.out_last": {
-   "en": "The last seat by {gap}. {n} votes moved from the last winner to the first out would have changed the result.",
-   "es": "El último escaño, por {gap}. {n} votos pasados del último ganador al primero que quedó fuera habrían cambiado el resultado.",
+   "en": "{name} won the last seat by {gap}. {n} votes moved from the last winner to the first out would have changed the result.",
+   "es": "{name} ganó el último escaño por {gap}. {n} votos pasados del último ganador al primero que quedó fuera habrían cambiado el resultado.",
    "state": "draft"
   },
   "race.out_last_one": {
-   "en": "The last seat by {gap}. {n} vote moved from the last winner to the first out would have changed the result.",
-   "es": "El último escaño, por {gap}. {n} voto pasado del último ganador al primero que quedó fuera habría cambiado el resultado.",
+   "en": "{name} won the last seat by {gap}. {n} vote moved from the last winner to the first out would have changed the result.",
+   "es": "{name} ganó el último escaño por {gap}. {n} voto pasado del último ganador al primero que quedó fuera habría cambiado el resultado.",
    "state": "draft"
   },
   "race.out_most": {
@@ -26154,13 +26199,13 @@
    "state": "draft"
   },
   "race.out_won": {
-   "en": "Won by {gap}. {n} voters choosing the other way would have changed the result.",
-   "es": "Ganó por {gap}. {n} votantes que hubieran elegido lo contrario habrían cambiado el resultado.",
+   "en": "{name} won by {gap}. {n} voters choosing the other way would have changed the result.",
+   "es": "{name} ganó por {gap}. {n} votantes que hubieran elegido lo contrario habrían cambiado el resultado.",
    "state": "draft"
   },
   "race.out_won_one": {
-   "en": "Won by {gap}. {n} voter choosing the other way would have changed the result.",
-   "es": "Ganó por {gap}. {n} votante que hubiera elegido lo contrario habría cambiado el resultado.",
+   "en": "{name} won by {gap}. {n} voter choosing the other way would have changed the result.",
+   "es": "{name} ganó por {gap}. {n} votante que hubiera elegido lo contrario habría cambiado el resultado.",
    "state": "draft"
   },
   "race.place": {

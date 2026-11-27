@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-07.23
+# GRANITE_VERSION: 2026-11-07.27
 """
 The official results of each general election on file, one page each, under
 Officials (docs/design/elections/DESIGN.md and BUILD_PLAN.md; the owner's
@@ -63,7 +63,9 @@ spreadsheet data that readers don't need to know".
 THE MARGIN IS election_margin.py's, the one rule (the elections display
 design of 19 November 2026, approved that day): each card's label at its top
 right in the party chip's shape ("R+1.3", "R+0.7 over R", Unopposed, Tied),
-the gap in votes and the votes that would have changed it under the rows; on
+the winner, the gap in votes and the votes that would have changed it under
+the rows ("Marc Tremblay won by 5 votes. 3 voters ...", the owner, 25 November
+2026: the points are the label's alone); on
 the House and Senate tabs, margin buttons with their counts and an order,
 smallest margin first, which the overview's Smallest Margins lists the first
 eight of. A race whose winner the owner holds back has no margin shown: it
@@ -314,14 +316,54 @@ INC_WORDS = {"H": "Held a seat in the House on election day.",
              "S": "Held a seat in the Senate on election day."}
 
 
-def inc_chip(chamber):
-    """The Incumbent chip after an incumbent's name (the owner, 21 November 2026, in place
-    of the asterisk and its line under the cards of 19 November): the Elected chip's
-    shape, size and place, in a colour of its own that reads as no result (.er-incb),
-    what it means in its title. A member's Elections tab says both in the page's
-    language (app.js electionIncumbent: race.incumbent, race.incumbent_h and _s).
-    The chip is the one chip (components.chip); only its title is put in after."""
-    return " " + C.chip(INC_WORD, "er-incb").replace('">', f'" title="{E(INC_WORDS[chamber])}">', 1)
+def inc_mark(chamber):
+    """The asterisk an incumbent's name chip ends with, after the party: "Loren Selig (D)*"
+    (the owner on the bench, 25 November 2026: "the asterisk can just have a disclaimer at
+    the bottom that says * = incumbent since that's a pretty standard format and just move
+    the asterisk within the name chip", in place of the Incumbent chip of 21 November). Its
+    word is in it for a screen reader, what it means in its title, and every list of cards
+    that shows one has the note "* Incumbent" at its foot (inc_key). A member's Elections tab
+    says the title, the word and its own note in the page's language (app.js
+    electionIncumbent: race.incumbent, race.incumbent_h and _s)."""
+    return (f'<span class="er-inc" translate="yes" title="{E(INC_WORDS[chamber])}">'
+            f'<span aria-hidden="true">*</span><span class="sr">{E(INC_WORD)}</span></span>')
+
+
+def with_mark(chip, mark):
+    """The person chip (components.pchip) with `mark` inside it, last, after the name and
+    the party: the chip is the one chip, its frame round the mark too."""
+    assert chip.endswith("</span>"), chip
+    return chip[:-len("</span>")] + mark + "</span>"
+
+
+def inc_key(cards, hidden=False):
+    """The note at the foot of a list of cards, "* Incumbent", where a card in `cards` (the
+    list's markup) marks one, else "". `hidden`: a list the page's script shows (.er-flat),
+    whose note it shows with it (MARGIN_JS)."""
+    if 'class="er-inc"' not in cards:
+        return ""
+    return f'<p class="er-key"{" hidden" if hidden else ""}>* {E(INC_WORD)}</p>'
+
+
+# THE CHECK MARK (the owner on the bench, 25 November 2026: "Check marks in place of the
+# Elected and Nominated chips: Yes, check marks"; "one mark for both Elected and Nominated:
+# One mark"; "in their own column, or after the name: Own column (E)", draft E of the
+# check-mark mock). One drawing in the ink, in a column of its own at the start of each
+# row (.er-ckc), so a race's winners line up down its left edge; a row it does not mark
+# keeps the cell, empty. The word it stands for is in it as hidden text (.sr) and in its
+# title: Elected on a general's card, Nominated on a primary's. A member's Elections tab
+# says both in the page's language (app.js electionMarks: race.won, race.nominated and
+# race.nominated_t).
+CHECK_SVG = ('<svg class="er-cksvg" viewBox="0 0 16 16" aria-hidden="true" focusable="false">'
+             '<path d="M2.6 8.7 6.3 12.3 13.4 4.3"/></svg>')
+MARK_WORDS = {"won": ("Elected", "Elected"), "most": ("Nominated", "Nominated in this primary")}
+
+
+def mark(kind):
+    """The check mark a row's result is drawn with: "won" (a general's winner, Elected) or
+    "most" (a primary's nominee, Nominated), its word hidden in it and in its title."""
+    word, title = MARK_WORDS[kind]
+    return f'<span class="er-ck" title="{E(title)}">{CHECK_SVG}<span class="sr">{E(word)}</span></span>'
 
 
 def candidate_rows(race, elected_names, held=frozenset(), mine=None, primary=False, inc=frozenset(),
@@ -336,14 +378,17 @@ def candidate_rows(race, elected_names, held=frozenset(), mine=None, primary=Fal
     of 2026, Alice Wade's 8,807 of 29,275, 30.1%. None where a winner is held
     back: the shares would say what the hidden row holds.
 
-    A PRIMARY (`primary`, a member's Elections tab): the reader's leaders,
-    "nominated": true -- as many as the race has seats -- are marked
-    Nominated (the owner's word, 20 November 2026; until then "Most votes",
-    which a three-seat primary showed three times), and nothing is Elected.
+    THE RESULT IS A CHECK MARK in the row's first cell (mark; the owner, 25
+    November 2026, in place of the Elected and Nominated chips): a general's
+    winner members_elect draws is marked Elected; on a primary (`primary`, a
+    member's Elections tab) the reader's leaders, "nominated": true -- as many
+    as the race has seats -- are marked Nominated (the owner's word, 20
+    November 2026; until then "Most votes"), and nothing is Elected. A tie for
+    the last seat keeps its chip after the name.
 
     AN INCUMBENT (`inc`, same_name of each, build_member_elections.incumbents:
     a certain match who held a seat of the race's chamber on election day) has
-    the Incumbent chip after the name (inc_chip).
+    an asterisk inside the name's chip, after the party (inc_mark, with_mark).
 
     A CHIP LINKS as a general's winner's does (chip_slug: the member
     members_elect linked), or, on a primary's card, by `links` ({same_name:
@@ -374,20 +419,20 @@ def candidate_rows(race, elected_names, held=frozenset(), mine=None, primary=Fal
                  "slug": chip_slug(won) or (links or {}).get(same_name(c["name"]), "")}
         share = f' <span>&middot; {100 * c["votes"] / counted:.1f}%</span>' if one and counted else ""
         bar_cls = p[:1] if p[:1] in ("R", "D") else "X"
+        kind = "won" if won else "most" if most else ""
         out.append(
             '<li class="er-row' + (" er-me" if mine and same_name(c["name"]) == mine else "")
-            + '"><span class="er-who">' + C.pchip(chipm)
-            + (inc_chip(chamber) if same_name(c["name"]) in inc else "")
+            + '"><span class="er-ckc">' + (mark(kind) if kind else "") + '</span>'
+            + '<span class="er-who">'
+            + (with_mark(C.pchip(chipm), inc_mark(chamber)) if same_name(c["name"]) in inc else C.pchip(chipm))
             + (' <span class="er-wi">write-in</span>' if c.get("write_in") else "")
-            + (" " + C.chip("Elected") if won else "")
-            + (" " + C.chip("Nominated") if most else "")
             + (" " + C.chip("Tied for the last seat") if tied and not won else "")
             + f'</span><span class="er-n">{c["votes"]:,}{share}</span>'
             + f'<span class="er-b" aria-hidden="true"><i class="er-{bar_cls}" '
               f'style="width:{100 * c["votes"] / top:.1f}%"></i></span></li>')
     if unopposed and scatter and not held:
         share = f' <span>&middot; {100 * scatter / counted:.1f}%</span>' if counted else ""
-        out.append('<li class="er-row er-wirow"><span class="er-who">Write-ins</span>'
+        out.append('<li class="er-row er-wirow"><span class="er-ckc"></span><span class="er-who">Write-ins</span>'
                    f'<span class="er-n">{scatter:,}{share}</span>'
                    f'<span class="er-b" aria-hidden="true"><i class="er-X" '
                    f'style="width:{100 * scatter / top:.1f}%"></i></span></li>')
@@ -433,29 +478,45 @@ def margin_chip(m):
     return C.chip(EM.words(m), "er-mg" + (f" pt-{p}" if p in ("R", "D", "I") else ""))
 
 
-def margin_line(m, seats, final, primary=False):
+def margin_line(m, seats, final, primary=False, winner="", lead=""):
     """The figures beside the label (the owner's of 11 November 2026): the gap
-    in votes and the points and, once the result is final, the votes that
+    in votes and, once the result is final, who won by it and the votes that
     would have changed it, floor(gap/2)+1 (election_margin.flip). Figures only.
-    A primary's says the most votes by how many, and no more: what the files
-    count, never who was nominated."""
+
+    THE WINNER NAMED, THE POINTS LEFT TO THE LABEL (the owner, 25 November 2026:
+    "Marc Tremblay won by 5 votes. 3 voters choosing the other way would have
+    changed the result.", for "Won by 5 votes, 0.3 points. ..."). `winner` is
+    the last winner's name as the card prints it -- election_margin.ordered at
+    the seat count, the candidate the margin is of -- and no sentence gives the
+    points, which the label at the card's top right says. A race not final names
+    nobody; a primary's says the most votes by how many, and no more. `lead`
+    opens the sentence: a town page's card, whose rows are the town's own
+    counts, says the sentence is the whole race's (town_elections.race_card)."""
     if not m or m["status"] != "contested":
         return ""
     g = m["gap"]
-    gap = f'<b>{g:,} vote{"s" if g != 1 else ""}</b>, {m["points"]:.1f} points'
+    gap = f'<b>{g:,} vote{"s" if g != 1 else ""}</b>'
     if primary:
-        return ('<p class="er-out">' + ("Most votes" if seats == 1 else
-                                        f"The last of the {seats} places with the most votes")
-                + f" by {gap}.</p>")
-    if not final:
-        return (f'<p class="er-out">The gap {"between the first two" if seats == 1 else "at the last seat"} '
-                f"is {gap}.</p>")
-    n = EM.flip(m)
-    if seats == 1:
-        return (f'<p class="er-out">Won by {gap}. {n:,} voter{"s" if n != 1 else ""} choosing the '
-                "other way would have changed the result.</p>")
-    return (f'<p class="er-out">The last seat by {gap}. {n:,} vote{"s" if n != 1 else ""} moved from '
-            "the last winner to the first out would have changed the result.</p>")
+        text = ("Most votes" if seats == 1 else f"The last of the {seats} places with the most votes") + f" by {gap}."
+    elif not final:
+        text = f'The gap {"between the first two" if seats == 1 else "at the last seat"} is {gap}.'
+    else:
+        n = EM.flip(m)
+        if seats == 1:
+            text = (f'{E(winner)} won by {gap}. {n:,} voter{"s" if n != 1 else ""} choosing '
+                    "the other way would have changed the result.")
+        else:
+            text = (f'{E(winner)} won the last seat by {gap}. {n:,} vote{"s" if n != 1 else ""} '
+                    "moved from the last winner to the first out would have changed the result.")
+    return f'<p class="er-out">{lead}{text}</p>'
+
+
+def last_winner(race, m):
+    """The name of the candidate the margin `m` is of -- the last winner, at the seat
+    count of election_margin.ordered -- or "" where the race has no margin."""
+    if not m or m["status"] != "contested":
+        return ""
+    return EM.ordered(race)[race["seats"] - 1]["name"]
 
 
 def margin_data(m):
@@ -535,8 +596,8 @@ def race_card(key, race, me, results, tnotes, election, hand=None, h="h3", mine=
     return (f'<article class="er-race"{at}>'
             f'<div class="er-hd"><{h}>{E(race_name(key, race))}</{h}>{margin_chip(m)}</div>'
             f'<p class="er-meta">{" &middot; ".join(E(x) if not x.startswith("<b>") else x for x in meta)}</p>'
-            f'<ul class="er-rows">{candidate_rows(race, elected_names, held, mine, bool(primary), inc, key[0], unopp, links)}</ul>'
-            + margin_line(m, seats, not me.get("not_final"), bool(primary))
+            f'<ul class="er-rows er-ckcol">{candidate_rows(race, elected_names, held, mine, bool(primary), inc, key[0], unopp, links)}</ul>'
+            + margin_line(m, seats, not me.get("not_final"), bool(primary), last_winner(race, m))
             + status_lines(me)
             + "".join(f'<p class="er-note">{n}</p>' for n in notes)
             + (f'<p class="er-foot">{" ".join(foot)}</p>' if foot else "")
@@ -878,12 +939,13 @@ def county_groups(keys, races, decided_races, results, tnotes, election, hand, i
         by.setdefault(BME.KEY_RE.match(k).group(1), []).append(k)
     out = []
     for county, ks in by.items():
+        cards = "".join(race_card(k, races[k], decided_races.get(k) or {}, results, tnotes,
+                                  election, hand, h="h4", inc=(inc or {}).get(k, frozenset()))
+                        for k in ks)
+        # Each county's list its own note, where a card in it marks an incumbent.
         out.append(f'<h3 class="er-county" id="er-{county.lower()}">{E(county)} County '
                    f'<span>{len(ks)} district{"s" if len(ks) != 1 else ""}</span></h3>'
-                   '<div class="er-cards">'
-                   + "".join(race_card(k, races[k], decided_races.get(k) or {}, results, tnotes,
-                                       election, hand, h="h4", inc=(inc or {}).get(k, frozenset()))
-                             for k in ks) + "</div>")
+                   '<div class="er-cards">' + cards + "</div>" + inc_key(cards))
     return "".join(out)
 
 
@@ -899,8 +961,11 @@ def not_on_file_words(results):
 
 def page_body(election, results, decided_races, report, hand, site, ballots, settled=False, inc=None):
     """The page. `inc` is {race key: the incumbents' same_name}
-    (build_member_elections.incumbents), each with the Incumbent chip on its
-    card (inc_chip), whose title says what it means."""
+    (build_member_elections.incumbents), each with an asterisk in their name's
+    chip on its card (inc_mark), whose title says what it means, and every list
+    of cards that shows one the note "* Incumbent" at its foot (inc_key): the
+    Senate's, each county's on the House tab, and the list the Order draws
+    (.er-flat), whose note the page's script shows with it (MARGIN_JS)."""
     races = results["races"]
     inc = {k: v - held_names(hand, k) for k, v in (inc or {}).items()}
     path = page_path(election)
@@ -941,21 +1006,26 @@ def page_body(election, results, decided_races, report, hand, site, ballots, set
     flat = '<div class="er-cards er-flat" hidden></div>'
     panels = [("overview", "Overview", overview)]
     if senate:
+        cards = "".join(race_card(k, races[k], decided_races.get(k) or {}, results, tnotes,
+                                  election, hand, inc=inc.get(k, frozenset()))
+                        for k in sorted(senate, key=BME.race_order))
         panels.append(("senate", f'State Senate <span class="ofn">({len(senate)})</span>',
                        margin_filter("senate", senate, races, election, hand)
-                       + '<div class="er-cards">' + "".join(
-                           race_card(k, races[k], decided_races.get(k) or {}, results, tnotes,
-                                     election, hand, inc=inc.get(k, frozenset()))
-                           for k in sorted(senate, key=BME.race_order)) + "</div>" + flat))
+                       + '<div class="er-cards">' + cards + "</div>" + inc_key(cards)
+                       + flat + inc_key(cards, hidden=True)))
+    groups = county_groups(house, races, decided_races, results, tnotes, election, hand, inc)
     panels.append(("house", f'State House <span class="ofn">({len(house)})</span>',
                    margin_filter("house", house, races, election, hand) + find
-                   + county_groups(house, races, decided_races, results, tnotes, election, hand, inc)
-                   + flat))
+                   + groups + flat + inc_key(groups, hidden=True)))
     if ballots:
         panels.append(("questions", f'Ballot Questions <span class="ofn">({len(ballots)})</span>',
                        ballot_block(ballots, site, results)))
     lead = (f"{E(C.date_words(election, 'full'))}. Every State Senate and State House race, as the "
             "Secretary of State&rsquo;s results files count it, with the votes for every candidate.")
+    if any('class="er-ck"' in body for _pid, _name, body in panels):
+        # What the mark means, where the page draws one (draft E: the opening sentence says it,
+        # for a printed page and a phone, which have no title to show).
+        lead += f" A check {CHECK_SVG} marks each candidate elected."
     if gone_words:
         # Said, and filled from nowhere: what the Secretary of State's site no
         # longer serves is not on this page, and nothing stands in for it.

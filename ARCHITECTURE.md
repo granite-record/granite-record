@@ -2549,7 +2549,10 @@ Each race is held to the same year's general election, its seats and towns
 listed in `_refused` with where, the rest of the year written; a district
 the reader cannot settle -- a column that does not add up to its Totals, a
 candidate twice -- is refused alone, as the general's is, its file's other
-races read.
+races read. Every race of 2016-2022 is marked `"surnames"`, the Senate's as
+the House's: the primary's files of those years print a surname for each
+candidate, where the general's Senate files print the whole name, and the tab
+places such a race by the surname rule (`Roster.surname_match`).
 The primaries for Governor, United States Senator, Congress, the Council and
 the county offices are read by `src/parse/parse_sos_primary_offices.py` into
 the same file (keys `R|governor`, `D|us-house|1`, `R|sheriff|Belknap`), which
@@ -2671,7 +2674,10 @@ winner over the first out, in points to one decimal, labelled with the last
 winner's printed letters ("R+1.3", "R+0.7 over R" where both share a party,
 Unopposed, Tied, none with no seat count; a primary's with no letter). The
 elections page draws it at the top right of each race's card in the one chip,
-with the gap in votes and the votes that would have changed it under the rows,
+with the winner, the gap in votes and the votes that would have changed it under
+the rows ("Marc Tremblay won by 5 votes. 3 voters choosing the other way would
+have changed the result."; the points are the label's alone, the owner, 25
+November 2026; the last winner is `election_margin.ordered`'s at the seat count),
 and so does a member's Elections tab, whose cards are the page's own; each card
 on the page carries `data-band`, `data-points` and `data-gap`, which the House
 and Senate tabs' margin buttons, with their counts, and Order read
@@ -2701,11 +2707,25 @@ then its primary (`sort_rows`, `cycle_of`). Under it `app.js` draws two columns
 (`electionPairs`; the owner, 21 November 2026): each primary on the left beside its
 general of the same race on the right, a special primary beside its special, and a
 card with no partner in its own column, the other cell empty; one column on a phone,
-the primary first. A tab with no primary is one column of cards. A special election
+the primary first. A general or a special with no primary beside it keeps the two
+columns (the owner, 25 November 2026): its row carries `np`, what the record shows
+of that primary (`build_member_elections.with_no_primary`, `NO_PRIMARY`: the
+special's page lists none, it is on file and nobody in it is certainly the member,
+the State Primary reader refused its file or race, the file holds no such race, or
+no file of the year is on disk), and `app.js` draws a box saying so in the
+primary's cell (`electionNoPrimary`). A tab with neither a primary nor a box is one
+column of cards. Each card opens
+with its kind in a label of its own (`electionKind`; the owner, 25 November 2026),
+General election, the party's primary, Special election or Special primary, a
+primary's in another colour than a general's, then its day: a general's linked to
+its race on the elections page, a State Primary's to nothing (no page of the
+primaries is on this site, and the primary files carry no address of the
+Secretary of State's). A special election
 and its party primaries (`special_rows`, from `collected/specials.json`) carry
 in `cy` the cycle of the general that elected the term whose seat they fill, so
 the March 2026 special sits under 2024 above that cycle's general; each is
-headed "Special election" or "Special primary" and links no elections page, and a
+headed "Special election" or "Special primary", its day linked to the Secretary of
+State's page of the special, and a
 candidate is linked by the certain rule around that term (`special_window`: the
 term, or the one before or after on the same lines). An uncontested race is a card too,
 labelled Unopposed (19 November 2026). On an Unopposed card, here and on the
@@ -2713,18 +2733,27 @@ elections pages, the scattered write-ins are a row of their own ("Write-ins")
 and every share is of all the votes cast with them; a contested card keeps them
 in its note.
 
-Every race card, on the elections pages and the tab, marks with an Incumbent chip
-beside the name (`build_elections.inc_chip`, the owner, 21 November 2026, in place
-of an asterisk) a candidate who held a seat in the race's chamber on election day
+Every race card, on the elections pages and the tab, marks with an asterisk
+inside the name's chip, after the party ("Loren Selig (D)*",
+`build_elections.inc_mark`; the owner, 25 November 2026, in place of the Incumbent
+chip of 21 November), and "* Incumbent" at the foot of every list of cards that
+shows one (`inc_key`, and the tab's own note in the page's language), a candidate
+who held a seat in the race's chamber on election day
 (`build_member_elections.incumbents`):
 the member is found as the tab finds one (the page's own link for a winner, the
 owner's hand-file match, else `Roster.certain`), and held a seat of that chamber
 in the term sitting that day by the roster's seat or the seats their bills print
 (`entities.printed_tenures`); a former member whose last recorded day is before
 the election's year had left. A candidate the rule cannot place is not marked.
-The chip's title says what it means; on a member's tab `app.js` says its word
-and title in the page's language (`electionIncumbent`), and every other word the
-card writes -- its chips (Elected, Nominated, the margin's Unopposed, Tied and
+A race's winners, or a primary's nominees, are marked by one check mark in a
+column of its own at the start of each row (`build_elections.mark`; the owner,
+25 November 2026, in place of the Elected and Nominated chips: draft E of the
+mock), Elected or Nominated hidden in it and in its title; the elections page's
+lead and the tab's opening sentence say what it means where a card draws one.
+The asterisk's title says what it means; on a member's tab `app.js` says its word
+and title in the page's language (`electionIncumbent`), the mark's
+(`electionMarks`), and every other word the
+card writes -- its chips (Tied for the last seat, the margin's Unopposed, Tied and
 "over"), its heading and seats, a write-in, the line under the rows and its notes
 -- through `electionWords` (the owner, 21 November 2026: "Spanish pages can have
 those terms translated"), which finds each by its English, the catalog's, where
@@ -2741,10 +2770,18 @@ of every race on its ballot -- the House and Senate from
 Governor, US Senate, Congress, the Council and the county offices from the place
 rows of `collected/election_offices_<year>.json` (a recount's column where one is
 printed) -- in the ballot's order, a floterial after the town's own district.
-"Won the race" is the race's outcome: `members_elect`'s for the House and Senate,
-as the elections page decides it, the offices file's most votes for the rest,
-shown only once the election's results are final; no margin is drawn, because
-the race's would read as the town's. A special carries no town's count on file,
+The card is the elections page's, in the owner's decisions of 25 November 2026,
+which are the site's: the elections page's check mark, in a column of its own,
+marks the race's outcome -- `members_elect`'s for the House and Senate, as the
+elections page decides it, the offices file's most votes for the rest, shown
+only once the election's results are final -- and a special primary's nominee;
+a House or Senate incumbent (`build_member_elections.incumbents`, as the
+elections page marks them) has the asterisk inside the name's chip, with
+"* Incumbent" under each list that shows one; and the margin's sentence names
+the winner. The sentence is the whole race's: on a general's card, whose rows are
+the town's own count, it opens "The whole race:", and the margin's label, which
+beside the town's rows would read as the town's lead, is not drawn; only the House
+and Senate have one, as on the elections page. A special carries no town's count on file,
 so it shows the district's, says so, and is folded under its heading. The State
 Primary is left off (the owner, 19 November 2026: a town shows only its own
 counts): `collected/primary_<year>.json` holds no town's count, and the primaries
@@ -2756,8 +2793,9 @@ member's page only where that member's own Elections tab carries the same race a
 the same count (`member_links`), a winner's where the elections page links it.
 The tab adds no file: it is part of each town page. preflight holds the counts
 against the files (`_town_elections_counts`), the reading of every printed place
-(`_town_elections_places`), and the order, the marks and the links
-(`_town_elections_order_and_marks`). Municipal contests would be one more kind of
+(`_town_elections_places`), the order, the marks and the links
+(`_town_elections_order_and_marks`), and the card's mark, asterisk and sentence
+(`_town_election_cards`). Municipal contests would be one more kind of
 election entry when a source is found; none is drawn until then.
 
 The next state general election's dates -- its primary's filing period, the

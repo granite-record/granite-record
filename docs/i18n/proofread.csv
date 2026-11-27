@@ -3956,6 +3956,22 @@ A Learn page: veto,learn.veto.overridden,"overridden, and the bill became law","
 A Learn page: veto,learn.veto.pending,{n} are still awaiting their override votes.,{n} todavía están en espera de sus votaciones para anular el veto.,dev
 A Learn page: veto,learn.veto.pending_one,One is still awaiting its override vote.,Uno todavía está en espera de su votación para anular el veto.,dev
 A Learn page: veto,learn.veto.stood,the veto stood,se mantuvo el veto,dev
+A member's page: the Elections tab,race.gap,<b>{n} votes</b>,<b>{n} votos</b>,elections-feedback
+A member's page: the Elections tab,race.gap_one,<b>{n} vote</b>,<b>{n} voto</b>,elections-feedback
+A member's page: the Elections tab,race.intro_check,A check {mark} marks a candidate elected.,Una marca de verificación {mark} señala a un candidato elegido.,elections-feedback
+A member's page: the Elections tab,race.intro_check_p,"A check {mark} marks a candidate elected, or, in a primary, nominated.","Una marca de verificación {mark} señala a un candidato elegido o, en una primaria, nominado.",elections-feedback
+A member's page: the Elections tab,race.intro_primary,"A primary is shown on the member&rsquo;s own party&rsquo;s ballot, first, with that year&rsquo;s general election beside it.","Una primaria se muestra en la papeleta del propio partido del miembro, primero, con las elecciones generales de ese año a su lado.",elections-feedback
+A member's page: the Elections tab,race.nominated_t,Nominated in this primary,Nominado/a en esta primaria,elections-feedback
+A member's page: the Elections tab,race.np_nofile,No State Primary results for this year are on file.,No hay resultados de las primarias estatales registrados para este año.,elections-feedback
+A member's page: the Elections tab,race.np_none,No result for this district is on file.,No hay ningún resultado registrado para este distrito.,elections-feedback
+A member's page: the Elections tab,race.np_special,The Secretary of State&rsquo;s page of this special election lists no primary.,La página de la Secretaría de Estado sobre esta elección especial no indica ninguna primaria.,elections-feedback
+A member's page: the Elections tab,race.np_special_p,The Secretary of State&rsquo;s page of this special election lists no primary of this party.,La página de la Secretaría de Estado sobre esta elección especial no indica ninguna primaria de este partido.,elections-feedback
+A member's page: the Elections tab,race.np_unmatched,"Not shown: the results are on file, but no candidate in them is certainly this member.","No se muestra: los resultados están registrados, pero ningún candidato en ellos es con certeza este miembro.",elections-feedback
+A member's page: the Elections tab,race.np_unread,Not shown: the Secretary of State&rsquo;s results file for it could not be read.,No se muestra: no se pudo leer el archivo de resultados de la Secretaría de Estado.,elections-feedback
+A member's page: the Elections tab,race.out_last,{name} won the last seat by {gap}. {n} votes moved from the last winner to the first out would have changed the result.,{name} ganó el último escaño por {gap}. {n} votos pasados del último ganador al primero que quedó fuera habrían cambiado el resultado.,elections-feedback
+A member's page: the Elections tab,race.out_last_one,{name} won the last seat by {gap}. {n} vote moved from the last winner to the first out would have changed the result.,{name} ganó el último escaño por {gap}. {n} voto pasado del último ganador al primero que quedó fuera habría cambiado el resultado.,elections-feedback
+A member's page: the Elections tab,race.out_won,{name} won by {gap}. {n} voters choosing the other way would have changed the result.,{name} ganó por {gap}. {n} votantes que hubieran elegido lo contrario habrían cambiado el resultado.,elections-feedback
+A member's page: the Elections tab,race.out_won_one,{name} won by {gap}. {n} voter choosing the other way would have changed the result.,{name} ganó por {gap}. {n} votante que hubiera elegido lo contrario habría cambiado el resultado.,elections-feedback
 "An English page, to a reader who chose Spanish",notice.close,Close,Cerrar,dev
 "An English page, to a reader who chose Spanish",notice.home,Go to the home page in Spanish,Ir a la página principal en español,dev
 "An English page, to a reader who chose Spanish",notice.text,This page is not yet in Spanish.,Esta página todavía no está en español.,dev

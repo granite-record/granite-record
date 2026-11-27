@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-18.7
+# GRANITE_VERSION: 2026-11-18.8
 """
 The Secretary of State's count of the State Primary's State Representative
 and State Senate races, 2016 to 2026, each party's primary its own contest,
@@ -33,6 +33,13 @@ THE LAYOUT IS THE GENERAL ELECTION'S (read on 18 November 2026, file by
 file, before a line of this was written), and the general reader's rules
 read it (parse_sos_results: read_house, Block, district; the 2016-2022
 layout of surnames and "Scatter" there is the same here). What differs:
+
+  The Senate's files of 2016-2022 print a surname for each candidate too
+  ("Watters, d"), where the general's Senate files of those years print the
+  whole name: every race of a year to 2022, the Senate's as the House's, is
+  marked "surnames", so a member's Elections tab places it by the surname rule
+  (build_member_elections Roster.surname_match; 25 November 2026, when 78 of
+  the tab's boxes were senators whose primaries were on file and unplaced).
 
   The titles say the primary and the party: "State of New Hampshire - 2024
   Primary Election", "State Representatives - BELKNAP County - Democratic",
@@ -455,7 +462,7 @@ def held(key, rec, seats, general, notes, where):
     return g["seats"], g["floterial"], sorted(towns)
 
 
-def race_record(party, rec, seats, floterial, towns, legacy, house):
+def race_record(party, rec, seats, floterial, towns, legacy):
     """A race as primary_<year>.json writes it."""
     nominated = sum(c["nominated"] is True for c in rec["candidates"])
     out = {"party": PARTIES[party], "seats": seats, "floterial": floterial, "towns": towns,
@@ -469,7 +476,9 @@ def race_record(party, rec, seats, floterial, towns, legacy, house):
         out["open"] = seats - nominated
     if rec["recounted"]:
         out["recounted"] = True
-    if legacy and house:
+    # A surname alone in every race of 2016-2022, the Senate's as the House's (the module's
+    # note: the general's Senate files print whole names, the primary's do not).
+    if legacy:
         out["surnames"] = True
     return out
 
@@ -516,7 +525,7 @@ def read_year(root, year):
         else:
             s, flo, towns = held(gkey, rec, seats, general, notes, where)
         notes.extend(rec.get("notes") or [])
-        race = race_record(party, rec, s, flo, towns, legacy, house)
+        race = race_record(party, rec, s, flo, towns, legacy)
         k = f"{PARTIES[party].upper()}|{key}"
         notes.extend(race_notes(k, race, where))
         races[k] = race
