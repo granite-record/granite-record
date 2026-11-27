@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-11.27
+# GRANITE_VERSION: 2026-10-11.28
 """
 The official pages the how-to guides cite, onto this disk, to check them by.
 
@@ -319,6 +319,14 @@ OTHER = {
     # extension, and to report a violation.
     "protective_orders": [
         "https://www.603legalaid.org/self-help-articles/domestic-violence/protective-orders/",
+    ],
+    # Medicare.gov's pages on the Part B late enrollment penalty and on when
+    # to buy a Medigap policy, for the Medicare guide's Common Questions.
+    # (Its Costs page, read again the same day, is listed with the guide's
+    # other pages below.)
+    "medicare_answers": [
+        "https://www.medicare.gov/basics/costs/medicare-costs/avoid-penalties",
+        "https://www.medicare.gov/health-drug-plans/medigap/ready-to-buy/when",
     ],
     # THE FEDERAL REAL ID PAGE AND ONE CITY'S FILING PAGE, which the person named
     # as sources for the guides of 17 October 2026 and which were read that day:

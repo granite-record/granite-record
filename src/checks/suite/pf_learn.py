@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.30
+# GRANITE_VERSION: 2026-11-16.31
 """
 preflight's checks of Learn, the guides, civics and the numbers pages.
 
@@ -5729,6 +5729,58 @@ _GUIDE_ADDITIONS = (
                        "the age of 21, 0.02 or more")),
       ("RSA 265-A:1", ("every type of watercraft", "to drive, paddle, row, or exercise control"))),
      (("0.08", "RSA 265-A:2"), ("0.02", "RSA 265-A:2"), ("under 21", "RSA 265-A:2"))),
+    ("medicare-and-social-security", "what Part A and Part B cost, each amount with its year",
+     ("What do Part A and Part B cost?",
+      "Medicare&rsquo;s Costs page gives these amounts for 2026, and beside them the amounts for "
+      "2027:",
+      "$0 for most people in 2026, because they or a spouse paid Medicare taxes long enough while "
+      "working",
+      "$1,736 in 2026, and $1,776 in 2027, for each inpatient hospital benefit period",
+      "$202.90 each month in 2026, and $209.40 in 2027, or higher depending on your income",
+      "$283 in 2026, and $292 in 2027, before Original Medicare starts to pay"),
+     (("https://www.medicare.gov/basics/costs/medicare-costs",
+       ("What you pay in 2026:", "$0 for most people",
+        "$1,736 ($1,776 in 2027) for each inpatient hospital benefit period",
+        "$202.90 each month ($209.40 in 2027) (or higher depending on your income).",
+        "$283 ($292 in 2027) before Original Medicare starts to pay.")),),
+     (("$0", "https://www.medicare.gov/basics/costs/medicare-costs"),
+      ("$1,736", "https://www.medicare.gov/basics/costs/medicare-costs"),
+      ("$1,776", "https://www.medicare.gov/basics/costs/medicare-costs"),
+      ("$202.90", "https://www.medicare.gov/basics/costs/medicare-costs"),
+      ("$209.40", "https://www.medicare.gov/basics/costs/medicare-costs"),
+      ("$283", "https://www.medicare.gov/basics/costs/medicare-costs"),
+      ("$292", "https://www.medicare.gov/basics/costs/medicare-costs"))),
+    ("medicare-and-social-security", "how large the Part B late enrollment penalty is",
+     ("How much is the Part B late enrollment penalty?",
+      "Medicare says you pay an extra 10 percent for each year you could have signed up for Part B "
+      "and did not, counting each full 12-month period.",
+      "you pay it for as long as you have Part B",
+      "Generally you will not have to pay it if you qualify for a Special Enrollment Period or "
+      "enroll in a Medicare Savings Program."),
+     (("https://www.medicare.gov/basics/costs/medicare-costs/avoid-penalties",
+       ("You'll pay an extra 10% for each year you could have signed up for Part B, but didn't.",
+        "10% for each full 12-month period that you could have signed up",
+        "Are added to your monthly premium.",
+        "Generally, you won't have to pay a Part B penalty")),
+      ("https://www.medicare.gov/basics/costs/medicare-costs",
+       ("You'll pay the penalty for as long as you have Part B.",))),
+     (("10 percent", "https://www.medicare.gov/basics/costs/medicare-costs/avoid-penalties"),
+      ("12-month", "https://www.medicare.gov/basics/costs/medicare-costs/avoid-penalties"))),
+    ("medicare-and-social-security", "when to buy a Medigap policy",
+     ("When is the best time to buy a Medigap policy?",
+      "the 6-month period that starts the first day of the month you are 65 or older and signed up "
+      "for Part B",
+      "Outside it there is no federal guarantee that an insurance company will sell you a Medigap "
+      "policy",
+      "These are your rights under federal law. Medicare says to check with your state&rsquo;s "
+      "insurance department about what rights you might have under state law."),
+     (("https://www.medicare.gov/health-drug-plans/medigap/ready-to-buy/when",
+       ("This is the 6-month period that starts the first day of the month you're 65 or older "
+        "and signed up for Part B.",
+        "there's no federal guarantee that an insurance company will sell you a Medigap policy",
+        "These answers only apply to your federal rights.",
+        "Check with your State Insurance Department")),),
+     (("6-month", "https://www.medicare.gov/health-drug-plans/medigap/ready-to-buy/when"),)),
 )
 
 

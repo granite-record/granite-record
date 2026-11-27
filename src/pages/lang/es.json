@@ -9176,6 +9176,11 @@
    "es": "Presente su solicitud al Departamento de Salud y Servicios Humanos a través de NH Easy, en la asistencia para beneficiarios de Medicare; su Centro de Servicio al Cliente atiende en el 1-844-ASK-DHHS (1-844-275-3447), de lunes a viernes, de 8:00&nbsp;a.&nbsp;m. a 4:00&nbsp;p.&nbsp;m. Medicare aconseja presentar la solicitud aunque crea que no reúne los requisitos.",
    "state": "draft"
   },
+  "guide.medicare-and-social-security.avoid-late-enrollment-penalties-medicare": {
+   "en": "Avoid Late Enrollment Penalties (Medicare)",
+   "es": "Evite las multas por inscripción tardía (Medicare)",
+   "state": "draft"
+  },
   "guide.medicare-and-social-security.can-i-get-medicare-before-i": {
    "en": "Can I get Medicare before I turn 65?",
    "es": "¿Puedo recibir Medicare antes de cumplir 65 años?",
@@ -9289,6 +9294,11 @@
   "guide.medicare-and-social-security.how-do-i-sign-up-for": {
    "en": "How Do I Sign Up for Medicare? (Medicare)",
    "es": "¿Cómo me inscribo en Medicare? (Medicare)",
+   "state": "draft"
+  },
+  "guide.medicare-and-social-security.how-much-is-the-part-b": {
+   "en": "How much is the Part B late enrollment penalty?",
+   "es": "¿De cuánto es la multa por inscripción tardía de la Parte B?",
    "state": "draft"
   },
   "guide.medicare-and-social-security.how-to-apply-for-food-or": {
@@ -9406,6 +9416,21 @@
    "es": "Programas de Ahorros de Medicare (Departamento de Salud y Servicios Humanos de NH)",
    "state": "draft"
   },
+  "guide.medicare-and-social-security.medicare-says-the-best-time-is": {
+   "en": "Medicare says the best time is during your Medigap Open Enrollment Period: the 6-month period that starts the first day of the month you are 65 or older and signed up for Part B. After that period, your options to buy a Medigap policy may be limited and the policy may cost more. Outside it there is no federal guarantee that an insurance company will sell you a Medigap policy, and if you are able to buy one, it may cost more because of past or present health problems.",
+   "es": "Medicare dice que el mejor momento es durante su Período de Inscripción Abierta de Medigap (Medigap Open Enrollment Period): el período de 6 meses que empieza el primer día del mes en que usted tiene 65 años o más y está inscrito en la Parte B. Después de ese período, sus opciones para comprar una póliza Medigap pueden ser limitadas y la póliza puede costar más. Fuera de él no hay garantía federal de que una compañía de seguros le venda una póliza Medigap, y si puede comprar una, puede costar más por problemas de salud pasados o presentes.",
+   "state": "draft"
+  },
+  "guide.medicare-and-social-security.medicare-says-you-pay-an-extra": {
+   "en": "Medicare says you pay an extra 10 percent for each year you could have signed up for Part B and did not, counting each full 12-month period. The penalty is added to your monthly premium, and you pay it for as long as you have Part B. Generally you will not have to pay it if you qualify for a Special Enrollment Period or enroll in a Medicare Savings Program.",
+   "es": "Medicare dice que usted paga un 10 por ciento adicional por cada año en que pudo haberse inscrito en la Parte B y no lo hizo, contando cada período completo de 12 meses. La multa se suma a su prima mensual, y usted la paga mientras tenga la Parte B. Por lo general no tendrá que pagarla si reúne los requisitos para un Período de Inscripción Especial o se inscribe en un Programa de Ahorros de Medicare.",
+   "state": "draft"
+  },
+  "guide.medicare-and-social-security.medicares-costs-page-gives-these-amounts": {
+   "en": "Medicare&rsquo;s Costs page gives these amounts for 2026, and beside them the amounts for 2027:",
+   "es": "La página de costos de Medicare da estas cantidades para 2026 y, junto a ellas, las de 2027:",
+   "state": "draft"
+  },
   "guide.medicare-and-social-security.my-social-security": {
    "en": "my Social Security",
    "es": "my Social Security",
@@ -9461,14 +9486,34 @@
    "es": "Las primas de la Parte A y la Parte B, las multas por inscribirse tarde, los deducibles y el coseguro. Los proveedores de Medicare no pueden cobrarle por la atención cubierta.",
    "state": "draft"
   },
+  "guide.medicare-and-social-security.part-a-deductible-1-736-in": {
+   "en": "<b>Part A deductible:</b> $1,736 in 2026, and $1,776 in 2027, for each inpatient hospital benefit period, before Original Medicare starts to pay. You pay it each time you start a new benefit period.",
+   "es": "<b>Deducible de la Parte A:</b> $1,736 en 2026, y $1,776 en 2027, por cada período de beneficios de hospitalización, antes de que Medicare Original empiece a pagar. Usted lo paga cada vez que empieza un nuevo período de beneficios.",
+   "state": "draft"
+  },
   "guide.medicare-and-social-security.part-a-hospital-insurance": {
    "en": "Part A (Hospital Insurance)",
    "es": "Parte A (seguro de hospital)",
    "state": "draft"
   },
+  "guide.medicare-and-social-security.part-a-premium-0-for-most": {
+   "en": "<b>Part A premium:</b> $0 for most people in 2026, because they or a spouse paid Medicare taxes long enough while working.",
+   "es": "<b>Prima de la Parte A:</b> $0 para la mayoría de las personas en 2026, porque ellas o su cónyuge pagaron impuestos de Medicare durante suficiente tiempo mientras trabajaban.",
+   "state": "draft"
+  },
+  "guide.medicare-and-social-security.part-b-deductible-283-in-2026": {
+   "en": "<b>Part B deductible:</b> $283 in 2026, and $292 in 2027, before Original Medicare starts to pay. You pay it once each year.",
+   "es": "<b>Deducible de la Parte B:</b> $283 en 2026, y $292 en 2027, antes de que Medicare Original empiece a pagar. Usted lo paga una vez al año.",
+   "state": "draft"
+  },
   "guide.medicare-and-social-security.part-b-medical-insurance": {
    "en": "Part B (Medical Insurance)",
    "es": "Parte B (seguro médico)",
+   "state": "draft"
+  },
+  "guide.medicare-and-social-security.part-b-premium-202-90-each": {
+   "en": "<b>Part B premium:</b> $202.90 each month in 2026, and $209.40 in 2027, or higher depending on your income. The amount can change each year.",
+   "es": "<b>Prima de la Parte B:</b> $202.90 cada mes en 2026, y $209.40 en 2027, o más según sus ingresos. La cantidad puede cambiar cada año.",
    "state": "draft"
   },
   "guide.medicare-and-social-security.part-c-medicare-advantage": {
@@ -9601,6 +9646,11 @@
    "es": "Las partes de Medicare",
    "state": "draft"
   },
+  "guide.medicare-and-social-security.these-are-your-rights-under-federal": {
+   "en": "These are your rights under federal law. Medicare says to check with your state&rsquo;s insurance department about what rights you might have under state law.",
+   "es": "Estos son sus derechos según la ley federal. Medicare dice que consulte con el departamento de seguros de su estado sobre los derechos que usted pueda tener según la ley estatal.",
+   "state": "draft"
+  },
   "guide.medicare-and-social-security.through-social-security-many-people-are": {
    "en": "Through Social Security. Many people are enrolled automatically (Medicare, step 1).",
    "es": "A través del Seguro Social. Muchas personas quedan inscritas automáticamente (Medicare, paso 1).",
@@ -9619,6 +9669,11 @@
   "guide.medicare-and-social-security.under-65-you-may-get-medicare": {
    "en": "Under 65, you may get Medicare if you receive Social Security disability benefits or have permanent kidney failure. SSI alone does not qualify you.",
    "es": "Si tiene menos de 65 años, puede recibir Medicare si recibe beneficios por discapacidad del Seguro Social o tiene insuficiencia renal permanente. El SSI por sí solo no le permite reunir los requisitos.",
+   "state": "draft"
+  },
+  "guide.medicare-and-social-security.what-do-part-a-and-part": {
+   "en": "What do Part A and Part B cost?",
+   "es": "¿Cuánto cuestan la Parte A y la Parte B?",
    "state": "draft"
   },
   "guide.medicare-and-social-security.what-each-medicare-savings-program-pays": {
@@ -9661,6 +9716,11 @@
    "es": "¿Cuándo tengo derecho a los beneficios por vejez?, 20 CFR 404.310 (federal)",
    "state": "draft"
   },
+  "guide.medicare-and-social-security.when-can-i-buy-a-medigap": {
+   "en": "When Can I Buy a Medigap Policy? (Medicare)",
+   "es": "¿Cuándo puedo comprar una póliza Medigap? (Medicare)",
+   "state": "draft"
+  },
   "guide.medicare-and-social-security.when-coverage-starts-medicare": {
    "en": "When coverage starts (Medicare)",
    "es": "Cuándo empieza la cobertura (Medicare)",
@@ -9669,6 +9729,11 @@
   "guide.medicare-and-social-security.when-does-medicare-coverage-start": {
    "en": "When Does Medicare Coverage Start? (Medicare)",
    "es": "¿Cuándo comienza la cobertura de Medicare? (Medicare)",
+   "state": "draft"
+  },
+  "guide.medicare-and-social-security.when-is-the-best-time-to": {
+   "en": "When is the best time to buy a Medigap policy?",
+   "es": "¿Cuál es el mejor momento para comprar una póliza Medigap?",
    "state": "draft"
   },
   "guide.medicare-and-social-security.with-part-a-and-part-b": {

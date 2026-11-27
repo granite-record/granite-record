@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-11.88
+# GRANITE_VERSION: 2026-10-11.89
 """
 The how-to guides: their words, their sources, and what each was checked
 against. Read by build_civics.py, which draws them on the Resources hub's
@@ -8600,8 +8600,23 @@ GUIDES += [PASSPORT]
 # 2026 (medicare5): the kinds of cost each part carries -- premium,
 # deductible, coinsurance, copayment, the yearly out-of-pocket limits -- in
 # its words. Its dollar amounts and percentages are federal, set each year,
-# and not a statute's (guides.FIGURE), so none is printed: the guide links
-# the page, which lists the current year's.
+# and not a statute's (guides.FIGURE), so until 27 November 2026 none was
+# printed: the guide linked the page, which lists the current year's.
+#
+# THE AMOUNTS, DATED (GAPS_READ). The owner's yes to the gap pass's answers
+# took in three for this guide. What Part A and Part B cost: the Costs page
+# as the manager session read it that day, which heads each table "What you
+# pay in 2026:" and prints 2027's figure in brackets beside 2026's, so the
+# answer gives both, each with its year, as dated figures (fig's when). The
+# pass's own quotations of 9 November, without 2027's figures, are no longer
+# the page's words and are not used. How large the Part B late penalty is:
+# Medicare's Avoid late enrollment penalties page, with the Costs page's own
+# sentence that it lasts as long as you have Part B; the pass's "for most
+# people" was that page's word of penalties in general and is not said of
+# Part B. And when to buy a Medigap policy: Medicare's page of questions and
+# answers, in its answers' own sentences; "one-time", which the pass wrote,
+# is in none of them, and nothing says an insurer cannot refuse, because the
+# page does not. What New Hampshire adds under state law was not read.
 # ---------------------------------------------------------------------------
 MC_READ = "2026-10-25"
 SSA_PAGES_READ = "2026-10-25"        # the person's printouts of ssa.gov
@@ -8622,6 +8637,8 @@ MEDICARE_PARTS = ("https://www.medicare.gov/basics/get-started-with-medicare/med
 MC_PARTS_READ = "2026-10-26"         # the person's printout (medicare4)
 MEDICARE_COSTS = "https://www.medicare.gov/basics/costs/medicare-costs"
 MC_COSTS_READ = "2026-10-26"         # the person's printout (medicare5)
+MEDICARE_PENALTIES = "https://www.medicare.gov/basics/costs/medicare-costs/avoid-penalties"
+MEDIGAP_WHEN = "https://www.medicare.gov/health-drug-plans/medigap/ready-to-buy/when"
 USA_SSA = "https://www.usa.gov/agencies/social-security-administration"
 SSA_APPLY = "https://www.ssa.gov/apply"
 SSA_MEDICARE = "https://www.ssa.gov/medicare/sign-up"
@@ -8794,6 +8811,8 @@ MEDICARE = guide(
      ("Contact Medicare (Medicare)", MEDICARE_CONTACT),
      ("Parts of Medicare (Medicare)", MEDICARE_PARTS),
      ("Costs (Medicare)", MEDICARE_COSTS),
+     ("Avoid Late Enrollment Penalties (Medicare)", MEDICARE_PENALTIES),
+     ("When Can I Buy a Medigap Policy? (Medicare)", MEDIGAP_WHEN),
      ("Social Security Administration (USA.gov)", USA_SSA),
      ("Apply for Social Security Benefits (Social Security Administration)", SSA_APPLY),
      ("Sign Up for Medicare (Social Security Administration)", SSA_MEDICARE),
@@ -8895,6 +8914,42 @@ MEDICARE = guide(
            "paying your Part B premium to keep your Medigap policy; Medigap usually helps pay "
            "your portion of the costs (like deductibles and coinsurance) for services that "
            "Part A and Part B cover in Original Medicare.", MEDICARE_COSTS, MC_COSTS_READ),
+     # The three pages again, in the sentences found on each word for word (GAPS_READ).
+     claim("Costs, as the page read on November 27, 2026: it heads each table \"What you pay in "
+           "2026:\" and prints 2027's figure in brackets beside 2026's. Part A costs, the row "
+           "Premium, Monthly: \"$0 for most people (because they or a spouse paid Medicare taxes "
+           "long enough while working\". The row Deductible, Each benefit period: \"$1,736 "
+           "($1,776 in 2027) for each inpatient hospital benefit period, before Original Medicare "
+           "starts to pay.\" \"You pay the Part A deductible each time you start a new benefit "
+           "period.\" Part B costs, the row Premium, Monthly: \"$202.90 each month ($209.40 in "
+           "2027) (or higher depending on your income).\" \"The amount can change each year.\" "
+           "The row Deductible, Yearly: \"$283 ($292 in 2027) before Original Medicare starts to "
+           "pay.\" \"You pay this deductible once each year.\" Of the Part B late enrollment "
+           "penalty: \"You'll pay the penalty for as long as you have Part B.\"",
+           MEDICARE_COSTS, GAPS_READ),
+     claim("Avoid late enrollment penalties. Of the penalties in general, under \"Late "
+           "enrollment penalties:\": \"Are added to your monthly premium.\"; \"Are not a "
+           "one-time late fee.\"; \"Are usually charged for as long as you have that type of "
+           "coverage (for most people, that's a lifetime penalty).\" Under \"Part B late "
+           "enrollment penalty\": \"Generally, you won't have to pay a Part B penalty if you "
+           "qualify for a Special Enrollment Period, or you enroll in a Medicare Savings "
+           "Program.\"; \"You'll pay an extra 10% for each year you could have signed up for Part "
+           "B, but didn't.\"; and, in its examples for 2026 and for 2027, \"10% for each full "
+           "12-month period that you could have signed up\".", MEDICARE_PENALTIES, GAPS_READ),
+     claim("When can I buy a Medigap policy? The page asks the reader questions and shows an "
+           "answer for each path. In sight on arriving: \"Important: These answers only apply to "
+           "your federal rights. Contact your state to find out if your state offers more "
+           "opportunities for you to buy a Medigap policy under state law.\" In one answer: "
+           "\"The best time to buy a Medigap policy is during your Medigap Open Enrollment "
+           "Period.\" \"This is the 6-month period that starts the first day of the month you're "
+           "65 or older and signed up for Part B.\" \"After this period, your options to buy a "
+           "Medigap policy may be limited and the policy may cost more.\" In another: \"You're "
+           "outside of your Medigap Open Enrollment Period, so there's no federal guarantee that "
+           "an insurance company will sell you a Medigap policy.\" \"If you're able to buy one, "
+           "it may cost more due to past or present health problems.\" \"Check with your State "
+           "Insurance Department about what rights you might have under state law.\" The page "
+           "does not say that an insurer cannot refuse during the period.",
+           MEDIGAP_WHEN, GAPS_READ),
      claim("Entitled to old-age benefits if at least 62 years old, fully insured, and you "
            "apply.", CFR_OLD_AGE, MC_READ),
      claim("The department shall administer the Medicare savings program as described in 42 "
@@ -8958,6 +9013,24 @@ MEDICARE = guide(
          "that provides health coverage for certain people with low incomes, families and "
          "children, pregnant women, older people and people with disabilities. If you qualify, "
          "you can have both.</p>"),
+        ("What do Part A and Part B cost?",
+         "<p>Medicare&rsquo;s Costs page gives these amounts for 2026, and beside them the "
+         "amounts for 2027:</p>"
+         "<ul><li><b>Part A premium:</b> $0 for most people in 2026, because they or a spouse "
+         "paid Medicare taxes long enough while working.</li>"
+         "<li><b>Part A deductible:</b> $1,736 in 2026, and $1,776 in 2027, for each inpatient "
+         "hospital benefit period, before Original Medicare starts to pay. You pay it each time "
+         "you start a new benefit period.</li>"
+         "<li><b>Part B premium:</b> $202.90 each month in 2026, and $209.40 in 2027, or higher "
+         "depending on your income. The amount can change each year.</li>"
+         "<li><b>Part B deductible:</b> $283 in 2026, and $292 in 2027, before Original Medicare "
+         "starts to pay. You pay it once each year.</li></ul>"),
+        ("How much is the Part B late enrollment penalty?",
+         "<p>Medicare says you pay an extra 10 percent for each year you could have signed up "
+         "for Part B and did not, counting each full 12-month period. The penalty is added to "
+         "your monthly premium, and you pay it for as long as you have Part B. Generally you "
+         "will not have to pay it if you qualify for a Special Enrollment Period or enroll in a "
+         "Medicare Savings Program.</p>"),
         ("Is there a limit on what I pay out of pocket?",
          "<p>Not in Original Medicare: there is no yearly limit on what you pay for Part A and "
          "Part B services, unless you have a Medigap policy or join a Medicare Advantage Plan. "
@@ -8978,6 +9051,16 @@ MEDICARE = guide(
         ("Do I still pay the Part B premium with a Medicare Advantage Plan or Medigap?",
          "<p>Yes. You must have Part B and keep paying its premium to stay in a Medicare "
          "Advantage Plan, or to keep a Medigap policy.</p>"),
+        ("When is the best time to buy a Medigap policy?",
+         "<p>Medicare says the best time is during your Medigap Open Enrollment Period: the "
+         "6-month period that starts the first day of the month you are 65 or older and signed "
+         "up for Part B. After that period, your options to buy a Medigap policy may be limited "
+         "and the policy may cost more. Outside it there is no federal guarantee that an "
+         "insurance company will sell you a Medigap policy, and if you are able to buy one, it "
+         "may cost more because of past or present health problems.</p>"
+         "<p>These are your rights under federal law. Medicare says to check with your "
+         "state&rsquo;s insurance department about what rights you might have under state "
+         "law.</p>"),
         ("Can I manage Medicare online too?",
          "<p>Once you have your Medicare card, you can make a Medicare account on Medicare.gov "
          "with your Medicare Number.</p>"))
@@ -8995,7 +9078,28 @@ MEDICARE = guide(
              fig("age 62", CFR_OLD_AGE, "at least 62 years old"),
              fig("10 years", SSA_APPLY, "for at least 10 years"),
              fig("24 hours", MEDICARE_CONTACT, "24 hours a day"),
-             fig("63 days", MEDICARE_COSTS, "63 days or more without creditable drug coverage")])
+             fig("63 days", MEDICARE_COSTS, "63 days or more without creditable drug coverage"),
+             # What Part A and Part B cost, each amount with the year the Costs page
+             # gives it for: dated figures, on the claim of GAPS_READ.
+             fig("$0", MEDICARE_COSTS, "$0 for most people (because they or a spouse paid "
+                 "Medicare taxes long enough while working", when="2026"),
+             fig("$1,736", MEDICARE_COSTS,
+                 "$1,736 ($1,776 in 2027) for each inpatient hospital benefit period", when="2026"),
+             fig("$1,776", MEDICARE_COSTS,
+                 "$1,736 ($1,776 in 2027) for each inpatient hospital benefit period", when="2027"),
+             fig("$202.90", MEDICARE_COSTS, "$202.90 each month ($209.40 in 2027)", when="2026"),
+             fig("$209.40", MEDICARE_COSTS, "$202.90 each month ($209.40 in 2027)", when="2027"),
+             fig("$283", MEDICARE_COSTS,
+                 "$283 ($292 in 2027) before Original Medicare starts to pay", when="2026"),
+             fig("$292", MEDICARE_COSTS,
+                 "$283 ($292 in 2027) before Original Medicare starts to pay", when="2027"),
+             # The Part B penalty's rate and the Medigap period, as the pages' standing words.
+             fig("10 percent", MEDICARE_PENALTIES,
+                 "You'll pay an extra 10% for each year you could have signed up for Part B"),
+             fig("12-month", MEDICARE_PENALTIES,
+                 "10% for each full 12-month period that you could have signed up"),
+             fig("6-month", MEDIGAP_WHEN,
+                 "This is the 6-month period that starts the first day of the month")])
 
 GUIDES += [MEDICARE]
 
