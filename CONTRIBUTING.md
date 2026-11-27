@@ -372,7 +372,11 @@ short one:
 - **`src/fetch/<whose server>/`** for anything that asks another server:
   `gc_web/` for gc.nh.gov (it calls `refusal.check()` straight after its
   arguments and `GC.begin()` after that, `src/lib/hosts.py`'s Host,
-  and `refusal.note()` on a refusal it meets), `gc_db/` for the
+  and `refusal.note()` on a refusal it meets; and it waits at least 10
+  seconds between two requests, sleeping only seconds the Host has floored
+  -- `time.sleep(GC.pause(a.delay))`, with `--delay` read by
+  `type=GC.seconds()` -- which `src/fetch/gc_web/README.md` sets out and
+  preflight holds), `gc_db/` for the
   General Court's SQL host, `youtube/`, and `other/` for everyone else. The
   folder is decided by whose server it asks.
 - **`src/parse/`** if it decides a fact from what is on disk, **`src/towns/`**
