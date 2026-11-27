@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-23.19
+# GRANITE_VERSION: 2026-10-23.20
 """
 The site's translations: what is translated, what has gone stale, and the
 proofreader's sheet out and back. src/pages/i18n.py says how a translation
@@ -83,10 +83,11 @@ AREAS = {"constitution": "the Laws page's Constitution tab, under each article",
          "hub": "the Resources page's Learn and Official Sources tabs",
          "year": "the Learn page on the legislative year",
          "of": "the Officials page: its title, its tabs' names and their headings",
-         "lf": "the Officials page: what Find Your Town finds, and the roster by county",
-         "map": "the district map, on the Officials page's My Town tab",
+         "lf": "the Officials page's Legislators tab: what its search finds, and the roster by county",
+         "map": "the district map, on the Officials page's overview",
          "off": "the Officials page's tabs: each office and who holds it",
-         "elect": "the members-elect: the Officials page's Members-Elect tab, and Your Town",
+         "elect": ("the members-elect: the Officials page's Members-Elect tab and overview, and a "
+                   "member-elect's title in the search"),
          "comp": "the Officials page's Legislators tab: who holds the seats",
          "roster": "the Officials page's Legislators tab: the roster",
          "party": "the Officials page's Legislators tab: a party's name",

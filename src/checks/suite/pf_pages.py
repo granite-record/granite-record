@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.48
+# GRANITE_VERSION: 2026-11-16.49
 """
 preflight's checks of the pages the builders write, the shell, exports, feeds and the built site read back.
 
@@ -14864,6 +14864,46 @@ def _town_leads_to_its_page():
                   "overview's own Change never opens it; a town with no page opens the picker; Spanish "
                   "leads to the same address in the catalog's words; and "
                   "the open panel names no official in any of 6 cases, find.js and app.css without the list")
+
+
+@check("frontend", "the guides' evidence says where a town's representatives are shown now: on the "
+       "town's own page, which the Officials page's \"Find your town\" box leads to, and not in My Town",
+       needs=("guides",))
+def _guides_say_where_a_town_is_shown(G):
+    """Two guides send a reader to their town for the people who represent it
+    (How to Contact Your Legislators, Who to Contact About an Issue), and each
+    rests that on a claim about this site, on the Officials page
+    (guides.ours). Until 27 November 2026 both claims said "My Town shows"
+    them. My Town was a tab of that page (25 October), then the header's
+    panel (21 November), and since choosing a town came to lead to the town's
+    own page (the owner, 25 November 2026) it is the town picker alone and
+    shows nobody (_town_leads_to_its_page). The claims say what the site
+    shows now, and carry the day it was looked at (guides.TOWN_PAGE_READ).
+    Fails if a guide's claim about this site says again that My Town shows,
+    names or lists anybody; if either guide loses its claim that the
+    Officials page's box leads to the town's own page, or stops linking that
+    page; or if the claim is dated before the page came to work so."""
+    stale = [(g["slug"], c["says"][:70]) for g in G.GUIDES for c in g["claims"]
+             if str(c["source"]).startswith("/") and re.search(r"\bMy Town (shows|names|lists)\b", c["says"])]
+    assert not stale, ("a guide's claim about this site says My Town shows a town's representatives, and "
+                       f"My Town is the town picker alone: {stale}")
+    by = {g["slug"]: g for g in G.GUIDES}
+    for slug in ("contact-your-legislators", "who-to-contact"):
+        g = by.get(slug)
+        assert g, f"no guide {slug}"
+        on = [c for c in g["claims"] if c["source"] == "/officials.html"
+              and "Find your town box leads to a town's own page" in c["says"]]
+        assert len(on) == 1, (f"{slug} has {len(on)} claims that the Officials page's Find your town box "
+                              "leads to a town's own page, which its step \"Find who represents you\" rests on")
+        assert str(on[0]["checked"] or "") >= "2026-11-27", (
+            f"{slug}'s claim of where a town's representatives are shown is dated {on[0]['checked']}, "
+            "before choosing a town led to the town's own page: look at the page, then date the claim")
+        linked = [u for s in g["steps"] for _l, u in s["actions"]] + [u for _l, u in g["sources"]]
+        assert any(u.split("#")[0] == "/officials.html" for u in linked), (
+            f"{slug} no longer links the Officials page, which its claim rests on")
+    return "ok", ("2 guides rest where a town's representatives are shown on the Officials page's box and "
+                  "the town's own page, as looked at on or after 27 November 2026; no claim says My Town "
+                  "shows them")
 
 
 _TOWN_PANEL_TITLE_JS = r"""

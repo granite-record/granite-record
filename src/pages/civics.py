@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-08.81
+# GRANITE_VERSION: 2026-09-08.82
 """
 The topics of the civics section: their order, their names, and their prose.
 
@@ -3481,8 +3481,11 @@ SRC_RSA = ("New Hampshire Revised Statutes Annotated", RSA)
 # and its member of Congress, and the directory lists every town. A link
 # to our own pages cannot rot without us noticing, because preflight
 # resolves every internal link the builders write.
-# My Town since the audit before the November webinar (25 October 2026):
-# the finder and the map, and everyone who represents the town, on one tab.
+# My Town from the audit before the November webinar (25 October 2026): the
+# finder and the map, and everyone who represents the town, on one tab. That
+# tab is gone since 21 November 2026; its address opens the Officials
+# overview, whose "Find your town" box leads to the town's own page (the
+# owner, 25 November 2026), which names them all.
 SRC_FIND_MEMBER = ("Find your legislators, by town",
                    "/officials.html#my-town")
 # THIS SITE's own Laws page and bill record, which the state symbols page
