@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-19.70
+# GRANITE_VERSION: 2026-09-19.71
 """
 A page for every day the House sat.
 
@@ -170,10 +170,13 @@ def _careers():
 
 def _chamber_terms(careers, ids):
     """{chamber: {terms}} a member sat in, from careers.json's records
-    (_careers) under each of `ids`, the numbers one page stands for: a member
-    who moved between the chambers has a record under each, which careers.json
-    does not join where the roster names neither (the deep walk of 6 November
-    2026). A record reached by two numbers counts once."""
+    (_careers) under each of `ids`, the numbers one page stands for. A member
+    who moved between the chambers is one record there where the register of
+    person numbers joins their numbers, and a record under each where it does
+    not yet (build_careers.py, since 27 November 2026; until then the file
+    joined on a name, and left most movers as two records: the deep walk of
+    6 November 2026). So every number is asked, and a record reached by two
+    numbers counts once."""
     out, seen = collections.defaultdict(set), set()
     for i in ids:
         rec = careers.get(str(i))
