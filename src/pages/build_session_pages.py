@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-19.71
+# GRANITE_VERSION: 2026-09-19.72
 """
 A page for every day the House sat.
 
@@ -74,6 +74,7 @@ import narrative as NR
 import session_days
 import spellings
 import state_settings as ST
+import terms as TM
 import journal_days
 import officers
 import proceedings
@@ -190,6 +191,47 @@ def _chamber_terms(careers, ids):
     return dict(out)
 
 
+def _switch(site):
+    """The seats as the newest general election left them, members.read_switch's
+    answer for `site`: {"term", "leaving", "moved", "returning", ...}, each of
+    the three {member id: row}; its "term" None, and the three empty, where the
+    site does not switch by date -- before the day after Organization Day, and
+    once the roster has turned. Read through that one reader (members.py,
+    SEAT_SWITCH), and imported here where it is asked: no other part of this
+    module needs members.py."""
+    import members as MEM
+    return MEM.read_switch(site)
+
+
+# A word of a name: its letters, so "J.R." is j and r, "Anne-Marie" anne and marie.
+_WORD = re.compile(r"[^\W\d_]+")
+
+
+def _seat_lists():
+    """(terms, {(term, chamber): {surname's last word: [name, ...]}}): the terms
+    before the roll calls begin, 1989 to 1998 (past_roster.PRE_TERMS), and
+    who the Manual for the General Court seats in each chamber at the start
+    of each (generated/manual_seats.json, through past_roster's own reader),
+    each name as its words, lower-cased, a Jr. or Sr. dropped. Those lists
+    are the only record on this disk of everyone who sat in those years; a
+    seat that changed hands in mid-term is not in them. No lists where the
+    file is not here, which is said. Imported where it is asked, as _switch
+    is."""
+    import past_roster as PR
+    table = PR.seat_table()
+    out = {}
+    if table is None:
+        print(f"  WARNING: {PR.SEAT_TABLE.as_posix()} is not here: on a session day before 1999 a "
+              "surname is given to the one member on file without knowing who else sat")
+    for term in PR.PRE_TERMS:
+        for ch, r in PR._manual_rows(table, term):
+            words = [w for w in _WORD.findall(str(r.get("name") or "").lower())
+                     if w not in PR.TS.SUFFIXES]
+            if len(words) > 1:
+                out.setdefault((term, ch), {}).setdefault(words[-1], []).append(words)
+    return frozenset(PR.PRE_TERMS), out
+
+
 def seat_of(held, numbers, body):
     """The seat `held` ({member number: label}, one term's) gives the first of
     `numbers` that has one in the day's chamber -- a House day names the
@@ -218,10 +260,55 @@ class Members:
     Kimberly Rice and Len Turcotte were left unlinked because a former member
     who left years ago shares each surname -- Eric Daniels, J. Timothy Dunn,
     three former Rices, Alan and Alisson Turcotte -- and nobody who had left
-    could have been excused that day. A former member counts only for the
-    terms their record gives (`served.terms`); a sitting member always counts.
-    Two members serving the same term with one surname still leave the name
-    unlinked, as before. `term` is set for each day before it is drawn.
+    could have been excused that day. A member counts in a chamber only in
+    the terms the record has them in it (sat). Two members serving the same
+    term with one surname still leave the name unlinked, as before. `term` is
+    set for each day before it is drawn.
+
+    A SITTING MEMBER DOES NOT COUNT IN EVERY TERM (27 November 2026). Until
+    then anyone on today's roster counted in their chamber on every day there
+    is. Rep. Patrick Long of Hillsborough 26, whose first vote is of 8
+    January 2025, was the one "Patrick Long" the House pages knew, and took
+    that name on nine session days from 6 February 2013 to 30 June 2020,
+    where it is the Rep. Patrick Long who sat in the House from 2007 to 2024,
+    now Sen. Pat Long, who led the Pledge of Allegiance on the first of them.
+    And any first-term member took a bare surname in the years before they
+    sat, wherever no one else of the name was on file: "Rep. Rice" of 1998
+    went to Rep. Kimberly Rice, who has no ballot before the term of
+    2015-2016. A member is serving in a chamber in a term (sat) where:
+
+      the record has them there   a ballot of the term cast in that chamber
+          under one of the numbers their page stands for (the floor record's
+          ballots, written by the same build from every roll call);
+          careers.json's terms by chamber; a former member's own served
+          terms; and, for a sitting member, the terms before the roll calls
+          begin in 1999 that the sponsor record or the Manual for the General
+          Court seats them in (the row's past_terms);
+      or the roster seats them    a sitting member in their own chamber, in
+          the roster's own term and in no other (roster_term): a member
+          seated with no ballot yet, by a special election or on Organization
+          Day, is there by the roster alone;
+      or the election did         from the day after Organization Day until
+          the roster turns (members.read_switch) the roster is still the
+          House the election ended, so it speaks for that term; in the term
+          the election elected a member counts as the election left them
+          (elected): not one who is not returning, a member elected to the
+          other chamber there and not where they sat, a former member elected
+          again where they won. A new member has no page until the General
+          Court numbers them, and no name is theirs. One the election moved
+          or sent back is named there by the seat they won (label, won).
+
+    A member who moved chamber within a term counts in both that term, each by
+    the ballots under its own number; a former member who came back after a
+    gap counts in the terms they sat and not in the gap.
+
+    AND ONE PAGE OF A SURNAME IS NOT ALWAYS ITS ONLY MEMBER. From 1999 the
+    term's ballots hold everyone who voted, and two who share a surname are
+    two pages: the name links neither, unless it is one's name in full, on
+    their row or on their ballots of the term (by_ballot). Before 1999 most
+    members have no page, and the surname is given to the one page there is
+    only where the Manual's seat list of the term and the first name printed
+    leave nobody else it could mean (theirs).
     """
 
     def __init__(self, site):
@@ -236,11 +323,16 @@ class Members:
         # THE SEAT HELD AT THE TIME (labels-use-the-seat-held-at-the-time):
         # {term: {member id: label}}, the seat the term's bills print, else
         # the ballots' in the member's last term (floor_record's seats,
-        # build_site_v2.term_seats), and the term the roster describes. Set by
-        # main(); label() reads them. And who voted in each term as their
-        # ballots label them (floor_record's ballots), which by_ballot links
-        # a name among.
+        # build_site_v2.term_seats), and the term of the build's day
+        # (current). Set by main(); label() reads them. And who voted in each
+        # term as their ballots label them (floor_record's ballots), which
+        # sat() reads for who was there and by_ballot links a name among.
         self.seats, self.current, self.ballots = {}, "", {}
+        # THE SEATS AS THE ELECTION LEFT THEM, while the site switches by date
+        # (_switch): the term the election elected, {page: chamber} for each
+        # member it seats in that term, and {page: label} at the seat won for
+        # each it moved or sent back. "" and {} at any other time.
+        self.switch_term, self.elected, self.won = "", {}, {}
         # The names left as words, (chamber, name) -> times, said at the end
         # of the run so a name that should have linked can be found.
         self.unmatched = collections.Counter()
@@ -257,6 +349,15 @@ class Members:
         # page is kept under the later chamber's number, and the ballots of
         # the earlier terms are filed under the earlier one.
         self.by_number = {}
+        # Which (page, chamber) are on file, so that none is filed twice.
+        self._filed = set()
+        # Each page's member's given names as their row holds them, in words
+        # ("Wallner, Mary Jane": mary, jane; "Hoell, J.R.": j, r), for a name
+        # printed with a first name or an initial (fits).
+        self.given = {}
+        # The terms before the roll calls begin and the Manual's seat list of
+        # each (_seat_lists), read when a day of those years first asks.
+        self._early = None
         served = []
         careers = _careers()
         for f, in (("legislators.json",), ("former.json",)):
@@ -274,7 +375,7 @@ class Members:
                     info = {"id": str(r.get("id") or ""), "slug": slug,
                             "label": r.get("display_full") or r.get("label") or "",
                             "party": party_letter(r.get("party") or r.get("party_code")),
-                            "sitting": f == "legislators.json"}
+                            "sitting": f == "legislators.json", "chamber": ch}
                     info["ids"] = ([str(x) for x in r.get("member_ids") or [] if x]
                                    or [info["id"]])
                     self.by_slug.setdefault(slug, info)
@@ -286,8 +387,6 @@ class Members:
                 if not slug or "," not in name:
                     continue
                 last, first = (x.strip() for x in name.split(",", 1))
-                terms = (set((r.get("served") or {}).get("terms") or [])
-                         if f == "former.json" else None)
                 # EVERY NUMBER THE PAGE STANDS FOR (the deep walk of 6
                 # November 2026). A former member who sat in both chambers has
                 # one page, under one chamber, and its served.terms are both
@@ -300,15 +399,35 @@ class Members:
                 # under each of its numbers (_chamber_terms, below).
                 ids = list(dict.fromkeys([str(r.get("id") or ""),
                                           *[str(x) for x in r.get("member_ids") or [] if x]]))
-                if terms is not None and len(ids) > 1:
-                    terms = _chamber_terms(careers, ids).get(ch) or terms
-                self.by_last[(ch, last.lower())].append((slug, terms))
-                self.by_full[(ch, f"{first} {last}".lower())].append((slug, terms))
+                past = {}
+                if f == "former.json":
+                    terms = set((r.get("served") or {}).get("terms") or [])
+                    if len(ids) > 1:
+                        terms = _chamber_terms(careers, ids).get(ch) or terms
+                else:
+                    # A SITTING MEMBER'S OWN CHAMBER, BY THE RECORD (27 November
+                    # 2026): the terms careers.json gives them in it, where
+                    # this was every term there is. The roster's own term and
+                    # the term's ballots are sat()'s to add, asked on the day.
+                    terms = _chamber_terms(careers, ids).get(ch) or set()
+                    # AND BEFORE THE ROLL CALLS BEGIN, the 1989-1998 terms the
+                    # sponsor record or the Manual seats them in, by chamber,
+                    # as their own page's On Record line gives them (the row's
+                    # past_terms): a sitting member was matched on every day
+                    # of those years, and is now only in these. A FORMER
+                    # MEMBER IS MATCHED ON NO DAY BEFORE 1999, as before: most
+                    # of each House of those years has no page at all (three
+                    # of the four Smiths of 1993-1994), so to look a name up
+                    # among the few who have one would be to guess.
+                    if isinstance(r.get("past_terms"), dict):
+                        past = {c: set(ts or ()) for c, ts in r["past_terms"].items()
+                                if c in CHAMBER}
+                terms = set(terms) | past.get(ch, set())
                 # "Peter Schmidt" where the record holds "Schmidt, Peter E."
                 bare = first.split()[0] if first.split() else ""
-                if bare and bare != first:
-                    self.by_full[(ch, f"{bare} {last}".lower())].append((slug, terms))
-                served.append((ids, slug, ch, last, first, bare))
+                self.given.setdefault(slug, _WORD.findall(first.lower()))
+                self._file(ch, slug, last, first, bare, terms)
+                served.append((ids, slug, ch, last, first, bare, past))
         # THE OTHER CHAMBER, IN THE TERMS THEY SAT IN IT (the dry run of
         # e82bd06: "H Rosenwald (177)", "H Abbas (149)" and "H McConkey (58)"
         # among the House speakers left as words). A member is filed under the
@@ -317,13 +436,146 @@ class Members:
         # each member sat in, term by term; a member is filed under each other
         # chamber for those terms only, so the term rule above still decides.
         # Under every number the page stands for, not its own alone.
-        for ids, slug, ch, last, first, bare in served:
-            other = {c: t for c, t in _chamber_terms(careers, ids).items() if c != ch}
+        for ids, slug, ch, last, first, bare, past in served:
+            other = {c: set(t) for c, t in _chamber_terms(careers, ids).items() if c != ch}
+            for c, ts in past.items():
+                if c != ch:
+                    other.setdefault(c, set()).update(ts)
             for c, terms in other.items():
-                self.by_last[(c, last.lower())].append((slug, terms))
-                self.by_full[(c, f"{first} {last}".lower())].append((slug, terms))
-                if bare and bare != first:
-                    self.by_full[(c, f"{bare} {last}".lower())].append((slug, terms))
+                self._file(c, slug, last, first, bare, terms)
+        # AND THE ELECTION'S WINNERS, IN THE TERM IT ELECTED, while the site
+        # switches by date (the class's words): {page: chamber}, each on file
+        # under that chamber too, with no term of the record's -- a
+        # representative elected senator is no senator of any term before.
+        sw = _switch(site)
+        if TM.is_key(sw.get("term")):
+            self.switch_term = sw["term"]
+            gone = sw.get("leaving") or {}
+            for slug, info in self.by_slug.items():
+                if info["sitting"] and info["id"] not in gone:
+                    self.elected[slug] = info["chamber"]
+            # One it moved, or a former member it sent back: at the seat they
+            # won, by the switch's own row (members.seat_switched), which is
+            # theirs as the roster will have it.
+            for mid, row in [*(sw.get("moved") or {}).items(),
+                             *(sw.get("returning") or {}).items()]:
+                page = self.by_id.get(str(mid))
+                c = str(row.get("chamber") or "").strip().upper()
+                if not page or c not in CHAMBER or page["id"] in gone:
+                    continue
+                self.elected[page["slug"]] = c
+                self.won[page["slug"]] = row.get("display_full") or row.get("label") or ""
+            names = {slug: (last, first, bare) for _i, slug, _c, last, first, bare, _p in served}
+            for slug, c in self.elected.items():
+                if c in CHAMBER and slug in names and (slug, c) not in self._filed:
+                    self._file(c, slug, *names[slug], set())
+
+    def _file(self, chamber, slug, last, first, bare, terms):
+        """File a page under a chamber by its member's surname and full name,
+        with the terms the record has them in that chamber."""
+        self._filed.add((slug, chamber))
+        self.by_last[(chamber, last.lower())].append((slug, terms))
+        self.by_full[(chamber, f"{first} {last}".lower())].append((slug, terms))
+        if bare and bare != first:
+            self.by_full[(chamber, f"{bare} {last}".lower())].append((slug, terms))
+
+    @property
+    def roster_term(self):
+        """The term the roster describes: the build's day's (current), but
+        while the site switches by date, when the roster is still the House
+        the election ended, the term before the one it elected."""
+        return TM.previous_key(self.switch_term) if self.switch_term else self.current
+
+    def voted(self):
+        """{member number: label}: everyone whose ballots the floor record
+        holds for the day's term, as their ballots label them (its ballots;
+        its seats where a run has none). {} for a term it has no roll call
+        of: every term before 1999."""
+        return (self.ballots or self.seats).get(self.term) or {}
+
+    @property
+    def early(self):
+        """_seat_lists' answer, read once."""
+        if self._early is None:
+            self._early = _seat_lists()
+        return self._early
+
+    def theirs(self, slug, body, surname, first=""):
+        """Whether a name printed as `surname`, after `first` where it has a
+        first name or an initial, can be given to `slug`, the one page of
+        that surname on file whose member sat in the day's term.
+
+        FROM 1999 ON, ALWAYS: the term's ballots hold everyone who voted in
+        the chamber, so one page of a surname is its only member, and a first
+        name that is not their row's is a short form or a second name
+        ("Andrew Christie" for Rick, the one Christie of 2015-2016).
+
+        BEFORE THE ROLL CALLS BEGIN (27 November 2026) the pages on file say
+        no such thing: most of each House of those years has no page, and the
+        clerk printed a first name or an initial because two members shared
+        the surname. There:
+          a first name or initial must be able to be the member's own (fits):
+            "B. Packard" of 1991 is Bonnie Packard and not Sherman, "George
+            Katsakiores" not Phyllis, "Edwin Smith" not Marjorie;
+          and the Manual's seat list of the term (early) must hold nobody
+            else of the surname the words could mean: anybody else at all for
+            a bare surname -- three Smiths sat in the House of 1997-1998, and
+            "Smith" is none of them -- and for a name with a first name,
+            anybody else it fits. A line of the list is the member's own
+            where its first name begins as theirs does."""
+        if not self.term or self.voted():
+            return True
+        terms, lists = self.early
+        if self.term not in terms:
+            return True
+        if first and not self.fits(slug, first):
+            return False
+        tail = _WORD.findall((surname or "").lower())
+        own = (self.given.get(slug) or [""])[0]
+        f = (_WORD.findall(first.lower()) or [""])[0]
+        for words in (lists.get((self.term, body)) or {}).get(tail[-1] if tail else "") or ():
+            given = words[:-len(tail)]
+            if words[-len(tail):] != tail or not given:
+                continue
+            if own and (given[0].startswith(own) or own.startswith(given[0])):
+                continue
+            if not f or any(g.startswith(f) or f.startswith(g) for g in given):
+                return False
+        return True
+
+    def fits(self, slug, first):
+        """Whether `first`, the first name or the initial a name was printed
+        with, can be the page's member's own: one of their given names
+        begins as it does, or it begins as one of them does -- "J." and
+        "John" for John Sytek, "Pat" for Patrick; not "D." for John, nor
+        "Edwin" for Marjorie."""
+        f = (_WORD.findall((first or "").lower()) or [""])[0]
+        return bool(f) and any(g.startswith(f) or f.startswith(g)
+                               for g in self.given.get(slug) or ())
+
+    def sat(self, slug, body, terms=()):
+        """Whether the member of page `slug` was serving in `body` in the
+        day's term (the class's words say on what): `terms` is what the page
+        is filed with under that chamber, the record's terms that do not
+        change with the day."""
+        if self.term in terms:
+            return True
+        info = self.by_slug.get(slug) or {}
+        # A BALLOT OF THE TERM, CAST IN THIS CHAMBER, under any number the page
+        # stands for (floor_record's ballots; its seats where a run has none,
+        # as by_ballot reads them): careers.json is rebuilt by a person's run
+        # and the floor record every night, so a term since the last rebuild
+        # is here and not there.
+        hon = ("Sen." if body == "S" else "Rep.") + " "
+        voted = self.voted()
+        if any(str(voted.get(i) or "").startswith(hon) for i in info.get("ids") or ()):
+            return True
+        # THE ROSTER, IN ITS OWN TERM AND NO OTHER; and the election, in the
+        # term it elected, while the roster is still the one before.
+        if info.get("sitting") and info.get("chamber") == body and self.term == self.roster_term:
+            return True
+        return bool(self.switch_term) and self.term == self.switch_term \
+            and self.elected.get(slug) == body
 
     def label(self, slug, body):
         """The member as the day's term names them (the person, 16 September
@@ -331,7 +583,10 @@ class Members:
         (seats, build_site_v2.term_seats); in the term the roster describes, a
         sitting member's roster label; anywhere else the name alone, with the
         day's chamber's honorific -- no seat rather than a seat they may not
-        have held. A member renumbered or moved between terms is named on an
+        have held. While the site switches by date, a member the election
+        moved or sent back is named in the term it elected by the seat they
+        won (won, the switch's own row): the roster's label is the seat they
+        left, and on a Senate day a representative's. A member renumbered or moved between terms is named on an
         old day by the old seat. A member who moved between chambers has a
         number for each (Sen. Shannon Chandley's page is 9404, her House
         ballots 568): the seat is looked up under every number the page
@@ -342,11 +597,15 @@ class Members:
                       [info.get("id") or "", *(info.get("ids") or [])], body)
         if got:
             return got
-        if info.get("sitting") and self.term and self.term == self.current:
+        hon = "Sen." if body == "S" else "Rep."
+        if self.switch_term and self.term == self.switch_term and slug in self.won:
+            if self.won[slug].startswith(hon + " "):
+                return self.won[slug]
+        elif info.get("sitting") and self.term and self.term == self.current:
             return info.get("label") or ""
         bare = re.sub(r"\s*\([^()]*\)\s*$", "", info.get("label") or "")
         bare = re.sub(r"^(?:Former\s+)?(?:Rep|Sen)\.\s+", "", bare).strip()
-        return f"{'Sen.' if body == 'S' else 'Rep.'} {bare}" if bare else ""
+        return f"{hon} {bare}" if bare else ""
 
     def slug(self, body, name):
         said = re.sub(r"\s+", " ", (name or "").strip()).strip(".")
@@ -355,7 +614,7 @@ class Members:
         n = spellings.respell(body, said, self.spellings)
         if n != said:
             self.respelled[(body, said, n)] += 1
-        full = self.serving(self.by_full.get((body, n.lower()), []))
+        full = self.serving(self.by_full.get((body, n.lower()), []), body)
         if len(full) == 1:
             return full[0]
         if full:
@@ -363,13 +622,16 @@ class Members:
         # A surname of two words is the whole name: the Senate Journal's
         # "Senator Fuller Clark" and "Senator Perkins Kwoka", whose last word
         # alone is someone else's surname or no one's.
-        cand = self.serving(self.by_last.get((body, n.lower()), []))
-        if len(cand) == 1:
+        # The one page of the surname whose member sat -- and, before the
+        # roll calls begin, only where the name can be theirs and nobody
+        # else's the Manual seats (theirs).
+        cand = self.serving(self.by_last.get((body, n.lower()), []), body)
+        if len(cand) == 1 and self.theirs(cand[0], body, n):
             return cand[0]
         parts = n.split()
-        if parts:
-            cand = self.serving(self.by_last.get((body, parts[-1].lower()), []))
-            if len(cand) == 1:
+        if len(parts) > 1:
+            cand = self.serving(self.by_last.get((body, parts[-1].lower()), []), body)
+            if len(cand) == 1 and self.theirs(cand[0], body, parts[-1], parts[0]):
                 return cand[0]
         # THE TERM'S OWN BALLOTS, LAST: a name the rosters leave unmatched is
         # matched among the members whose own ballots of the term give them a
@@ -379,34 +641,52 @@ class Members:
         # person on the ballots. (Written for "Rep. Poloszaj" on HB 1689,
         # which turned out to be the record's misspelling of Ploszaj: that is
         # the spellings above, not this.)
-        got = self.by_ballot(body, parts[-1] if parts else n)
+        got = self.by_ballot(body, n)
         if got:
             return got
         self.unmatched[(body, said)] += 1
         return None
 
-    def by_ballot(self, body, last):
+    def by_ballot(self, body, said):
+        """The page of the one member of the chamber whose own ballots of the
+        day's term name them as `said`, a surname or a name in full, or None.
+
+        BY THE SURNAME, where one who voted that term bears it. AND BY THE
+        FIRST NAME TOO WHERE TWO DO (27 November 2026): the Journal prints a
+        first name when two members share a surname, and the term's ballots
+        hold each voter's name in full. Patrick Long and Douglas Long both
+        voted in the House of 2015-2016 and of 2017-2018; the roster names the
+        first of them "Pat", so "Patrick Long" is no name of his page's, and
+        it is the name his ballots of those terms carry. Only where exactly
+        one voter of the surname has that first name; never a guess between
+        two."""
         hon = "sen." if body == "S" else "rep."
-        want = (last or "").strip().lower()
-        hits = []
+        parts = (said or "").split()
+        want = parts[-1].strip().lower() if parts else ""
+        first = parts[0].strip(".").lower() if len(parts) > 1 else ""
+        hits, named = [], []
         # who voted in the term as their ballots label them (floor_record's
         # ballots), not the seats shown: a member whose seat of the term no
         # source gives still voted in it. The seats where a run has no ballots.
-        for mid, lab in ((self.ballots or self.seats).get(self.term) or {}).items():
+        for mid, lab in self.voted().items():
             words = re.sub(r"\s*\([^()]*\)\s*$", "", lab or "").split()
             page = self.by_id.get(str(mid)) or self.by_number.get(str(mid)) or {}
             if (len(words) >= 2 and words[0].lower() == hon and words[-1].lower() == want
                     and page.get("slug")):
                 hits.append(page["slug"])
-        hits = list(dict.fromkeys(hits))
-        return hits[0] if len(hits) == 1 else None
+                if first and len(words) >= 3 and words[1].strip(".").lower() == first:
+                    named.append(page["slug"])
+        hits, named = list(dict.fromkeys(hits)), list(dict.fromkeys(named))
+        if len(hits) == 1:
+            return hits[0]
+        return named[0] if len(named) == 1 else None
 
-    def serving(self, cands):
-        """The slugs of `cands` who served `self.term`: every sitting member,
-        and a former member only where their record names that term. With no
-        term set, everyone, as before."""
+    def serving(self, cands, body):
+        """The slugs of `cands`, a name's pages on file under `body`, whose
+        member was serving in it in the day's term (sat). With no term set,
+        everyone, as before."""
         return list(dict.fromkeys(s for s, terms in cands
-                                  if terms is None or not self.term or self.term in terms))
+                                  if not self.term or self.sat(s, body, terms)))
 
 
 def base_bill(bid):
@@ -3640,7 +3920,8 @@ def chamber(a, site, base, body, days):
     members.current = proceedings.vote_term(_today[:4], _today)
     if not members.seats:
         print("  WARNING: the floor record names no member's seat by term: every chip "
-              "outside the current term is drawn without a seat")
+              "outside the current term is drawn without a seat, and a sitting member is "
+              "matched outside the roster's term only where careers.json has them")
     elif not members.ballots:
         # NOT SILENT: a floor record from before 5 November 2026 carries no
         # ballots, and by_ballot then links among the seats shown, which no
