@@ -438,7 +438,7 @@
     {"id": "person.corrections", "host": "person", "name": "the corrections a person makes to the record",
      "owner": "person", "cadence": "by_hand", "dated": {"by": "commit"},
      "paths": ["corrections/ballot_results.json", "corrections/bill_notes.json", "corrections/docket_corrections.json",
-               "corrections/member_corrections.json", "corrections/name_forms.json", "corrections/place_corrections.json",
+               "corrections/member_corrections.json", "corrections/name_forms.json", "corrections/officials_links.json", "corrections/place_corrections.json",
                "corrections/rollcall_corrections.json", "corrections/tags.json", "corrections/town_websites.json",
                "corrections/vote_lines.json",
                "corrections/status/status.txt"],
