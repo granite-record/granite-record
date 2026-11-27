@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-11.26
+# GRANITE_VERSION: 2026-10-11.27
 """
 The official pages the how-to guides cite, onto this disk, to check them by.
 
@@ -313,6 +313,12 @@ OTHER = {
     # guide:
     "unemployment_tax": [
         "https://www.irs.gov/taxtopics/tc418",
+    ],
+    # 603 Legal Aid's self-help article on protective orders, for the guide
+    # to help after domestic violence: its advice on when to ask for an
+    # extension, and to report a violation.
+    "protective_orders": [
+        "https://www.603legalaid.org/self-help-articles/domestic-violence/protective-orders/",
     ],
     # THE FEDERAL REAL ID PAGE AND ONE CITY'S FILING PAGE, which the person named
     # as sources for the guides of 17 October 2026 and which were read that day:

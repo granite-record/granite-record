@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-11.82
+# GRANITE_VERSION: 2026-10-11.83
 """
 The how-to guides: their words, their sources, and what each was checked
 against. Read by build_civics.py, which draws them on the Resources hub's
@@ -5469,6 +5469,15 @@ NHCADSV_SERVICES = "https://www.nhcadsv.org/support-services--programs.html"
 # The court's and the Attorney General's own pages, read in the PDFs the person
 # printed and sent on 24 October 2026.
 COURTS_PROTECT = "https://www.courts.nh.gov/self-help/restraining-orders"
+# 603 Legal Aid's self-help article on protective orders (GAPS_READ), for the
+# two things a reader of the order step was not told: how long an order lasts
+# and what happens when it is broken. The length and the extensions are RSA
+# 173-B:5's and the crime RSA 173-B:9's, each read in the statute copy that
+# day; the article's own are the advice on when to ask for an extension, which
+# the statute does not set and the guide gives as the article's, and to report
+# a violation. The courts' own page on extensions refuses this machine.
+LEGAL_AID_ORDERS = ("https://www.603legalaid.org/self-help-articles/domestic-violence/"
+                    "protective-orders/")
 DOJ_ACP = "https://www.doj.nh.gov/bureaus/office-victimwitness-assistance/address-confidentiality-program"
 
 VIOLENCE = guide(
@@ -5523,11 +5532,19 @@ VIOLENCE = guide(
           "business day ends, so go to a circuit court before then to ask for an order that "
           "lasts longer.</li>"
           "<li>The court holds a hearing within 30 days of the petition, or 10 days after the "
-          "other person is served, whichever is later.</li></ul>",
+          "other person is served, whichever is later.</li>"
+          "<li>An order the court makes after that hearing is for a fixed time, no longer than "
+          "one year. You can ask the court to extend it, showing good cause, and the other "
+          "person is told: the first extension is for one year, and each one after that may be "
+          "for up to 5 years. 603 Legal Aid advises asking at least fourteen days before the "
+          "order expires.</li>"
+          "<li>A willful violation of a protective order is a crime. The police must arrest a "
+          "person who violates one, and knowingly violating one is a class A misdemeanor. "
+          "Report any violation to the police.</li></ul>",
           actions=[("Orders of protection (Judicial Branch)", COURTS_PROTECT),
                    ("Legal help, from the Coalition", NHCADSV_LEGAL)],
-          law=["RSA 173-B:1", "RSA 173-B:2", "RSA 173-B:3", "RSA 173-B:4", "RSA 173-B:10",
-               "RSA 633:3-a"]),
+          law=["RSA 173-B:1", "RSA 173-B:2", "RSA 173-B:3", "RSA 173-B:4", "RSA 173-B:5",
+               "RSA 173-B:9", "RSA 173-B:10", "RSA 633:3-a"]),
      step("After a sexual assault: medical care",
           "<p>Going to a hospital is about your health and safety: you may have injuries you "
           "cannot see, or have been exposed to an infection or to pregnancy. Emergency "
@@ -5556,6 +5573,7 @@ VIOLENCE = guide(
      ("Legal and other resources (the Coalition)", NHCADSV_LEGAL),
      ("Services and programs (the Coalition)", NHCADSV_SERVICES),
      ("Orders of Protection and Restraining Orders (Judicial Branch)", COURTS_PROTECT),
+     ("Protective Orders (603 Legal Aid)", LEGAL_AID_ORDERS),
      ("Address Confidentiality Program (Attorney General)", DOJ_ACP),
      ("Protection of Persons from Domestic Violence, RSA 173-B", "/laws/173-b")],
     ["173-B"],
@@ -5617,6 +5635,26 @@ VIOLENCE = guide(
      claim("Officers give notice that a victim may ask for help with safety, an emergency "
            "telephonic order, retrieving toiletries, medication and clothing, being taken to a "
            "safe place, and an ambulance.", "RSA 173-B:10", DV_READ),
+     # How long an order lasts and what a violation is, each section in its own words,
+     # and 603 Legal Aid's article in the sentences found on it (GAPS_READ).
+     claim("\"Any order under this section shall be for a fixed period of time not to exceed one "
+           "year, but may be extended by order of the court upon a motion by the plaintiff, "
+           "showing good cause, with notice to the defendant, for one year after the expiration "
+           "of the first order and thereafter each extension may be for up to 5 years, upon the "
+           "request of the plaintiff and at the discretion of the court.\" Every order bears the "
+           "words \"A willful violation of this order is a crime, as well as contempt of court. "
+           "Violations of the protective provisions shall result in arrest and may result in "
+           "imprisonment.\"", "RSA 173-B:5", GAPS_READ),
+     claim("\"When the defendant violates either a temporary or permanent protective order "
+           "issued or enforced under this chapter, peace officers shall arrest the defendant and "
+           "ensure that the defendant is detained until arraignment\". \"A person shall be "
+           "guilty of a class A misdemeanor if such person knowingly violates a protective order "
+           "issued under this chapter\".", "RSA 173-B:9", GAPS_READ),
+     claim("Protective Orders, a self-help article: \"After eleven months, you may go back to "
+           "court and ask the judge to extend the protective orders if you still fear possible "
+           "abuse.\" \"You should do this at least fourteen days before the orders expire.\" "
+           "\"You should report any violations to the police.\" The fourteen days are the "
+           "article's advice; the statute sets no such day.", LEGAL_AID_ORDERS, GAPS_READ),
      claim("A victim of stalking may file a civil petition, with relief and procedures as under "
            "RSA 173-B.", "RSA 633:3-a", DV_READ),
      claim("Examinations of a victim of an alleged sexual offense are provided without charge; "
@@ -5676,6 +5714,7 @@ VIOLENCE = guide(
              fig("72 hours", NHCADSV_EXAMS, "within 72 hours"),
              fig("30 days", "RSA 173-B:3", "within 30 days of the filing of a petition"),
              fig("10 days", "RSA 173-B:3", "within 10 days of service of process"),
+             fig("5 years", "RSA 173-B:5", "each extension may be for up to 5 years"),
              fig("4 years", "RSA 7:43", "certified for 4 years"),
              fig("2 years", "RSA 21-M:8-h", "within 2 years of the crime")])
 

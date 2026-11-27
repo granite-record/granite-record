@@ -5139,6 +5139,11 @@
    "es": "Un plan de seguridad es un plan práctico para su propia situación: cómo evitar el peligro y qué hacer si está en peligro. Sirve mientras todavía está con alguien que lo maltrata, mientras se prepara para irse y después de haberse ido. Los agresores pueden vigilar llamadas y mensajes de texto o rastrear dónde está usted, así que un plan también cubre su teléfono y otra tecnología. Los consejeros de los centros de crisis ayudan a hacer o revisar un plan a cualquier hora.",
    "state": "draft"
   },
+  "guide.domestic-violence-help.a-willful-violation-of-a-protective": {
+   "en": "A willful violation of a protective order is a crime. The police must arrest a person who violates one, and knowingly violating one is a class A misdemeanor. Report any violation to the police.",
+   "es": "Violar a propósito una orden de protección es un delito. La policía debe arrestar a quien viole una, y violarla a sabiendas es un delito menor de clase A (class A misdemeanor). Denuncie cualquier violación a la policía.",
+   "state": "draft"
+  },
   "guide.domestic-violence-help.address-confidentiality-program-attorney": {
    "en": "Address Confidentiality Program (Attorney General)",
    "es": "Programa de Confidencialidad de Domicilio (Fiscal General)",
@@ -5157,6 +5162,11 @@
   "guide.domestic-violence-help.an-advocate-from-the-crisis-center": {
    "en": "An advocate from the crisis center can be with you, for free.",
    "es": "Un consejero del centro de crisis puede acompañarlo, gratis.",
+   "state": "draft"
+  },
+  "guide.domestic-violence-help.an-order-the-court-makes-after": {
+   "en": "An order the court makes after that hearing is for a fixed time, no longer than one year. You can ask the court to extend it, showing good cause, and the other person is told: the first extension is for one year, and each one after that may be for up to 5 years. 603 Legal Aid advises asking at least fourteen days before the order expires.",
+   "es": "Una orden que el tribunal dicta después de esa audiencia es por un tiempo fijo, de no más de un año. Usted puede pedirle al tribunal que la extienda, mostrando una buena razón, y se le avisa a la otra persona: la primera extensión es por un año, y cada una de las siguientes puede ser de hasta 5 años. 603 Legal Aid aconseja pedirla por lo menos catorce días antes de que la orden venza.",
    "state": "draft"
   },
   "guide.domestic-violence-help.ask-the-circuit-court-for-a": {
@@ -5358,6 +5368,11 @@
   "guide.domestic-violence-help.protection-of-persons-from-domestic": {
    "en": "Protection of Persons from Domestic Violence, RSA 173-B",
    "es": "Protección de las personas contra la violencia doméstica, RSA 173-B",
+   "state": "draft"
+  },
+  "guide.domestic-violence-help.protective-orders-603-legal-aid": {
+   "en": "Protective Orders (603 Legal Aid)",
+   "es": "Órdenes de protección (603 Legal Aid)",
    "state": "draft"
   },
   "guide.domestic-violence-help.reach-someone-now": {

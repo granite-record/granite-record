@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.24
+# GRANITE_VERSION: 2026-11-16.25
 """
 preflight's checks of Learn, the guides, civics and the numbers pages.
 
@@ -5533,6 +5533,21 @@ _GUIDE_ADDITIONS = (
         "Refer to Form W-4V, Voluntary Withholding Request",
         "May be required to make quarterly estimated tax payments")),),
      ()),
+    ("domestic-violence-help", "how long a protective order lasts, and what breaking one is",
+     ("An order the court makes after that hearing is for a fixed time, no longer than one year.",
+      "the first extension is for one year, and each one after that may be for up to 5 years",
+      "603 Legal Aid advises asking at least fourteen days before the order expires.",
+      "A willful violation of a protective order is a crime. The police must arrest a person who "
+      "violates one, and knowingly violating one is a class A misdemeanor."),
+     (("RSA 173-B:5", ("shall be for a fixed period of time not to exceed one year",
+                       "each extension may be for up to 5 years",
+                       "A willful violation of this order is a crime")),
+      ("RSA 173-B:9", ("peace officers shall arrest the defendant",
+                       "guilty of a class A misdemeanor if such person knowingly violates")),
+      ("https://www.603legalaid.org/self-help-articles/domestic-violence/protective-orders/",
+       ("You should do this at least fourteen days before the orders expire.",
+        "You should report any violations to the police."))),
+     (("5 years", "RSA 173-B:5"),)),
 )
 
 
