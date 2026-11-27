@@ -1675,7 +1675,12 @@ pages, and three things draw it: `chrome.row` the second row under the six tabs,
 any page that belongs to a section (its own `<nav>`, named for the section, the page
 a reader is on `aria-current="page"`); `chrome.menu_all` the phone's menu, every
 section with all its pages; and `chrome.site_map` the footer's map on every page,
-which folds by section on a phone (`find.js`, `smapMount`). `chrome.locate` says
+which folds by section on a phone (`find.js`, `smapMount`). The row and the menu
+draw every item; the footer's map leaves out the ones the table marks for it,
+`chrome.FOOTER_LEAVES_OUT` -- Former members, which the owner took out of the
+footer on 25 November 2026 because Officials' column ran so much longer than the
+others -- and that is all the three may differ in (`_footer_map_one_table`).
+`chrome.locate` says
 which section and item a page's address is in, and `shell.page` draws the whole
 header again for each record page from it. An item whose page a build may not write
 -- the bill requests, the members-elect, the elections, the former members, the

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.44
+# GRANITE_VERSION: 2026-11-16.45
 """
 preflight's checks of the pages the builders write, the shell, exports, feeds and the built site read back.
 
@@ -15944,23 +15944,46 @@ def _row_marks_english():
 
 
 @check("frontend", "the footer's map of the site is chrome.ROWS, as the header's row and the phone's menu are: "
-                   "every section, every page of its row, in the row's order and words")
+                   "every section, every page of its row but the ones the table marks as left out of the "
+                   "footer (Former members), in the row's order and words")
 def _footer_map_one_table():
     """The owner, 20 November 2026 (navigation option A, answer 4): a footer
     site map on every page, drawn from the same table as the rows, so the
-    row, the phone's menu and the footer cannot come to disagree. Held, in
-    both languages and with every page that comes and goes drawn and with
-    none: chrome.footer_html's map has the six sections of NAV_TABS in their
-    order, each a heading over exactly the links row_items gives its row --
-    the same addresses, attributes and words, in the same order -- and the
-    phone's menu (chrome.menu_all) has the same; nothing in either is marked
-    as the page a reader is on, so the footer is one on every page; and the
-    map sits above the footer's three columns."""
+    row, the phone's menu and the footer cannot come to disagree. And the
+    owner, 25 November 2026, of that map: "the officials section has way
+    more tabs than any of the other ones so it looks somewhat unbalanced ...
+    maybe we can remove former members from the footer since it's less
+    relevant to most people and still easily accessible on the officials
+    page." So the table itself says which items the footer leaves out
+    (chrome.FOOTER_LEAVES_OUT), and that is all the three may differ in.
+
+    Held, in both languages and with every page that comes and goes drawn
+    and with none: chrome.footer_html's map has the six sections of NAV_TABS
+    in their order, each a heading over exactly the links row_items gives
+    its row less the marked ones -- the same addresses, attributes and
+    words, in the same order; the phone's menu (chrome.menu_all) and the
+    header's row (chrome.row) each list every item row_items gives, the
+    marked ones among them; nothing in the map is marked as the page a
+    reader is on, so the footer is one on every page; and the map sits
+    above the footer's three columns. The mark names only items the table
+    has, so a renamed item cannot quietly come back; and Former members is
+    marked: with its page written, the footer links it in neither language,
+    and the Officials row and the phone's menu link it in both. Fails if
+    Former members comes back to the footer, or leaves the row or the
+    menu, or the footer drops anything the table does not mark."""
     import chrome as CH
     some = {"requests": {"term": "2027-requests", "year": "2027"}, "elect_until": "2099-12-01",
             "elections": True, "former": True, "documents": True, "live": True}
     none = {k: None for k in set(CH.COMES_AND_GOES.values())}
-    n = 0
+    out = CH.FOOTER_LEAVES_OUT
+    named = {(sec, iid) for sec, items in CH.ROWS.items() for iid, _a in items}
+    assert set(out) <= named, (
+        f"chrome.FOOTER_LEAVES_OUT names {sorted(set(out) - named)}, which chrome.ROWS does not have: "
+        "the footer would draw the item it means to leave out")
+    assert ("officials.html", "former") in out, (
+        "chrome.FOOTER_LEAVES_OUT no longer marks Former members, which the owner took out of the "
+        "footer's map on 25 November 2026")
+    n = left = 0
     for lang in ("en", "es"):
         for facts in (some, none):
             foot = CH.footer_html(lang, facts=facts)
@@ -15974,22 +15997,47 @@ def _footer_map_one_table():
             cols = re.findall(r'<div class="smcol">(.*?)</ul></div>', smap.group(0), re.S)
             secs = re.findall(r'<div class="nvsec">(.*?)</div></div>', menu, re.S)
             for (sec, _l, _g), col, msec in zip(CH.NAV_TABS, cols, secs):
-                want = [(h, extra) for _i, _label, h, extra, _en in CH.row_items(sec, lang, facts)]
+                every = CH.row_items(sec, lang, facts)
+                kept = [x for x in every if (sec, x[0]) not in out]
+                want = [(h, extra) for _i, _label, h, extra, _en in kept]
                 # The members-elect's data-elect is the list item's, so that taking
                 # out what carries it leaves no empty item (chrome._elect_part).
                 got = [(h, li + a) for li, h, a in re.findall(
                     r'<li([^>]*)><a href="([^"]*)"((?: [a-z-]+(?:="[^"]*")?)*?)(?: hreflang="en")?>', col)]
-                assert got == want, f"{lang}: the footer's {sec} is {got}, not the row's {want}"
-                labels = [lab for _i, lab, _h, _e, _en in CH.row_items(sec, lang, facts)]
+                assert got == want, (f"{lang}: the footer's {sec} is {got}, not the row's less the items "
+                                     f"the table marks, {want}")
+                labels = [lab for _i, lab, _h, _e, _en in kept]
                 said = [re.sub(r"\s*<span.*", "", x) for x in re.findall(r"<li[^>]*><a [^>]*>(.*?)</a></li>", col)]
                 assert said == labels, f"{lang}: the footer's {sec} says {said}, not {labels}"
+                # THE ROW AND THE PHONE'S MENU LIST THEM ALL, the marked ones too.
+                all_of = [h for _i, _label, h, _extra, _en in every]
                 in_menu = re.findall(r'<div class="nvpages">.*', msec, re.S)[0]
-                assert [h for h, _a in re.findall(r'<a href="([^"]*)"([^>]*)>', in_menu)] == [h for h, _e in want], (
-                    f"{lang}: the phone's menu and the footer differ on {sec}")
+                assert [h for h, _a in re.findall(r'<a href="([^"]*)"([^>]*)>', in_menu)] == all_of, (
+                    f"{lang}: the phone's menu does not list every page of {sec}'s row")
+                _lit, items, _s = _row_read(CH.nav(sec, lang=lang, facts=facts))
+                assert [h for h, _a, _lab, _on in (items or [])] == all_of, (
+                    f"{lang}: the header's row does not list every page of {sec}'s row")
                 n += len(want)
+                left += len(every) - len(kept)
             assert 'aria-current' not in smap.group(0), "the footer's map marks a page as the one a reader is on"
-    return "ok", (f"the footer's map and the phone's menu are chrome.ROWS in both languages, with and "
-                  f"without the pages that come and go: {n} links compared, none marked current")
+    # FORMER MEMBERS, BY ITS ADDRESS, with its page written: not in the
+    # footer, and in the Officials row and the phone's menu, in each language.
+    for lang in ("en", "es"):
+        smap = re.search(r'<nav class="smap"[^>]*>.*?</nav>', CH.footer_html(lang, facts=some), re.S).group(0)
+        assert not [h for h in re.findall(r'<a href="([^"]*)"', smap)
+                    if _row_key(h) == "directory/former-legislators"], (
+            f"the {lang} footer's map still links Former members")
+        head = CH.nav("officials.html", lang=lang, facts=some)
+        _lit, items, _s = _row_read(head)
+        for what, hrefs in (("row", [h for h, _a, _lab, _on in (items or [])]),
+                            ("phone's menu", [h for h, _a, _i in _row_menu(head)])):
+            assert [h for h in hrefs if _row_key(h) == "directory/former-legislators"], (
+                f"the {lang} Officials {what} no longer links Former members: it left the footer only")
+    assert left, "no item was left out of the footer where every page that comes and goes is written"
+    return "ok", (f"the footer's map is chrome.ROWS less the items the table marks, and the row and the "
+                  f"phone's menu all of it, in both languages, with and without the pages that come and "
+                  f"go: {n} footer links compared, none marked current; Former members ({left} times) in "
+                  "the row and the menu and not in the footer")
 
 
 @check("frontend", "Elections and Votes are one click from every page: the footer's map links both "
