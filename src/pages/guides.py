@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-11.88
+# GRANITE_VERSION: 2026-10-11.89
 """
 The how-to guides: their words, their sources, and what each was checked
 against. Read by build_civics.py, which draws them on the Resources hub's
@@ -9194,9 +9194,16 @@ WHO_TO_CONTACT = guide(
            "representatives and senator for a law or a bill."),
           ("A federal agency or a federal law", "Your U.S. senators and U.S. representative.")]),
      box("Not sure? Ask any of them: an office that cannot help usually knows who can.")],
+    # "EACH WITH A PAGE HERE", this step's sentence ended until 27 November
+    # 2026, and that holds for the state representatives and the senator
+    # only: a town's page names the Executive Councilor, the Governor and the
+    # members of Congress with their own official sites, and this site has no
+    # page for any of them. The sentence ends where what it says holds
+    # (preflight's _guides_say_where_a_town_is_shown), and nothing else in it
+    # changed.
     [step("Find who represents you",
           "<p>Choose your town to see everyone who represents it, from your state representatives "
-          "to your members of Congress, each with a page here.</p>"
+          "to your members of Congress.</p>"
           '<div class="yt" data-yt="reps" hidden></div>',
           actions=[("Find your town", "/officials.html#my-town")]),
      step("Your town or city: roads, sidewalks, trash and local rules",

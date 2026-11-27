@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.310
+# GRANITE_VERSION: 2026-09-04.311
 """
 Build the pages the navigation links to: legislators, town lookup, how it
 works, and about.
@@ -3002,8 +3002,9 @@ def officials_pages(out, legs, C):
     # the box it is about.
     # THE OFFICIALS PAGE, FIVE TABS (Polish 3: the person's feedback of 9
     # October 2026, item 4, and decision 127; the approved drawing is
-    # private/design/polish/proto/officials.html): My Town (the town finder
-    # and the district map), Legislators (the roster, as it was), Federal
+    # private/design/polish/proto/officials.html): the Overview (My Town,
+    # the town finder and the district map, until 21 November 2026),
+    # Legislators (the roster, as it was), Federal
     # Delegation, Executive Branch, Judicial Branch and County Officials
     # (officials_tabs, from corrections/officials.json, read and never
     # written). Executive Branch was Statewide Officials until 17 October
@@ -3012,9 +3013,9 @@ def officials_pages(out, legs, C):
     # the script are still the town pages' (build_town_pages.TABS_JS):
     # without JavaScript every panel is on the page under its own heading;
     # with it, a panel's id is its address (/officials#federal), and the old
-    # page's #towns opens My Town, as the old #statewide opens Executive
-    # Branch (OFFICIALS_HASH_JS). Since 21 November 2026 the Overview is
-    # first in My Town's place, and #towns and #my-town open it -- with the
+    # page's #towns opens the Overview, as the old #statewide opens Executive
+    # Branch (OFFICIALS_HASH_JS). The Overview has been first, in My Town's
+    # place, since 21 November 2026, and #towns and #my-town open it -- with the
     # cursor in its "Find your town" box where no town is remembered (find.js
     # ytFindMount; the town picker opened over it until 27 November 2026).
     import officials_tabs as OT
@@ -3057,9 +3058,12 @@ def officials_pages(out, legs, C):
     # Organization Day. With no file the tab and its panel are not drawn and
     # the page is the page it was; with one, the tab, its panel and the
     # panel's content each carry data-elect and retire on the file's "until",
-    # the day after they take office. And the
-    # map's note under My Town says "its sitting members", as the town pages'
-    # copy does, the year round (build_town_pages.map_section says why).
+    # the day after they take office. No
+    # note over a map says "its sitting members" any more, as the one under
+    # My Town did for those weeks: the town pages' copy went with the audit
+    # of 25 October 2026 (build_town_pages.map_section says why), and the map
+    # that was under My Town is on the Overview since 21 November, under
+    # "Choose a district to see who represents it" (officials_overview.map_block).
     from build_members_elect import for_pages as members_elect
     elect = members_elect(out)
     # The towns of each race, for the search on the Members-Elect tab: a reader
