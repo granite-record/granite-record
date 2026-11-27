@@ -4174,6 +4174,11 @@
    "es": "Una llamada o una carta dice que ganó un premio, a cambio de una cuota",
    "state": "draft"
   },
+  "guide.consumer-rights.a-collector-who-breaks-the-law": {
+   "en": "A collector who breaks the law is liable to you in court for $200 for each violation, with costs and reasonable attorney&rsquo;s fees, in a suit you bring for yourself alone, or for all the damages the violation caused, whichever is greater. It is not liable if it shows that the violation was a billing computation error it told you of and corrected within 15 days of learning of it, or was unintentional, a good-faith mistake made in spite of procedures meant to avoid one (<a href=\"/laws/358-c#s4\">RSA 358-C:4</a>).",
+   "es": "Un cobrador que viola la ley es responsable ante usted en un tribunal por $200 por cada violación, con las costas y los honorarios razonables de abogado, en una demanda que usted presente solo por cuenta propia, o por todos los daños que la violación causó, lo que sea mayor. No es responsable si demuestra que la violación fue un error de cálculo en la facturación del que le avisó y que corrigió en un plazo de 15 días desde que lo conoció, o que no fue intencional, sino un error de buena fe cometido a pesar de procedimientos destinados a evitarlo (<a href=\"/laws/358-c#s4\">RSA 358-C:4</a>).",
+   "state": "draft"
+  },
   "guide.consumer-rights.a-complaint-is-made-in-writing": {
    "en": "A complaint is made in writing, on the Bureau&rsquo;s consumer complaint form: online, after you create an account with the State for filing forms, or on the paper form, mailed or emailed. Give as much detail as you can, with every paper that bears on it, such as a car dealer&rsquo;s paperwork. An attorney reviews it and may send it to the business to answer in writing. It is not a formal legal process, it can take time, and it does not guarantee an answer or a resolution; the Bureau cannot represent you or give you legal advice. If you are not satisfied, consider a private lawyer or small claims court.",
    "es": "La queja se presenta por escrito, en el formulario de quejas del consumidor de la Oficina: en línea, después de crear una cuenta con el estado para presentar formularios, o en el formulario en papel, enviado por correo postal o electrónico. Dé todos los detalles que pueda, con cada documento relacionado, como los papeles de un concesionario de autos. Un abogado de la Oficina la revisa y puede enviarla a la empresa para que responda por escrito. No es un proceso legal formal, puede tardar y no garantiza una respuesta ni una solución; la Oficina no puede representarle ni darle asesoría legal. Si no queda satisfecho, considere hablar con un abogado privado o acudir al tribunal de reclamos menores.",
@@ -4212,6 +4217,11 @@
   "guide.consumer-rights.advertising-something-with-no-intent-to": {
    "en": "advertising something with no intent to sell it as advertised;",
    "es": "anunciar algo sin intención de venderlo como se anuncia;",
+   "state": "draft"
+  },
+  "guide.consumer-rights.after-that-you-notify-the-manufacturer": {
+   "en": "After that, you notify the manufacturer in writing, and the lessor too if the vehicle is leased, on the manufacturer&rsquo;s form, which is to be given to you when the vehicle is delivered. In the notice you choose either the manufacturer&rsquo;s own dispute program or the New Hampshire New Motor Vehicle Arbitration Board, which is attached to the Department of Safety. Choosing one rules out the other. Going to the board costs you a filing fee of $50. The arbitration is held within 40 days after your notice is received, unless there is good cause for more time, and in those days the manufacturer has one final chance to repair the defect (<a href=\"/laws/357-d#s4\">RSA 357-D:4</a>, <a href=\"/laws/357-d#s5\">357-D:5</a>).",
+   "es": "Después de eso, usted avisa al fabricante por escrito, y también al arrendador si el vehículo es arrendado, en el formulario del fabricante, que este debe darle cuando se le entrega el vehículo. En el aviso usted elige entre el programa de resolución de disputas del propio fabricante y la Junta de Arbitraje de Vehículos Motorizados Nuevos de New Hampshire (New Hampshire New Motor Vehicle Arbitration Board), que está adscrita al Departamento de Seguridad. Elegir uno descarta el otro. Acudir a la junta le cuesta una cuota de presentación de $50. El arbitraje se celebra en un plazo de 40 días desde que se recibe su aviso, a menos que haya una buena razón para más tiempo, y en esos días el fabricante tiene una última oportunidad de reparar el defecto (<a href=\"/laws/357-d#s4\">RSA 357-D:4</a>, <a href=\"/laws/357-d#s5\">357-D:5</a>).",
    "state": "draft"
   },
   "guide.consumer-rights.cancel-a-sale-made-at-your": {
@@ -4279,6 +4289,11 @@
    "es": "Si un vendedor le dice que ganó algo, con palabras como &ldquo;Felicidades&rdquo; o &ldquo;Usted ganó&rdquo;, la ley exige que el premio sea suyo sin ninguna obligación, entregado sin costo para usted dentro de los 10 días. Un &ldquo;premio&rdquo; que le pide pagar una cuota de manejo, de inscripción, de canje o de envío, o comprar algo primero, no es uno que la ley permita. No pague, y denúncielo (vea &ldquo;Presentar una queja ante el Fiscal General&rdquo;, más abajo).",
    "state": "draft"
   },
+  "guide.consumer-rights.if-the-board-finds-the-manufacturer": {
+   "en": "If the board finds the manufacturer could not fix the defect after a reasonable number of tries, you choose between a comparable new vehicle from the same manufacturer, if one is available, and a refund: of the full purchase price or, if you lease the vehicle, of the deposit and rental payments you have paid, figured with a reasonable allowance for your use of the vehicle before the first repair attempt (<a href=\"/laws/357-d#s3\">RSA 357-D:3</a>). You must start within one year after the warranty ends or the manufacturer&rsquo;s final repair attempt, whichever is later (<a href=\"/laws/357-d#s11\">RSA 357-D:11</a>).",
+   "es": "Si la junta determina que el fabricante no pudo reparar el defecto después de un número razonable de intentos, usted elige entre un vehículo nuevo comparable del mismo fabricante, si hay uno disponible, y un reembolso: del precio total de compra o, si usted arrienda el vehículo, del depósito y los pagos de arrendamiento que haya pagado, calculado con un descuento razonable por el uso que usted le dio al vehículo antes del primer intento de reparación (<a href=\"/laws/357-d#s3\">RSA 357-D:3</a>). Debe empezar en un plazo de un año después de que termine la garantía o del último intento de reparación del fabricante, lo que ocurra más tarde (<a href=\"/laws/357-d#s11\">RSA 357-D:11</a>).",
+   "state": "draft"
+  },
   "guide.consumer-rights.know-what-the-law-forbids": {
    "en": "Know what the law forbids",
    "es": "Sepa lo que la ley prohíbe",
@@ -4294,9 +4309,39 @@
    "es": "Cómo reconocer una estafa, cómo cancelar una venta hecha en su puerta, sus derechos con los certificados de regalo, y cómo presentar una queja ante el Fiscal General o llevar a una empresa a los tribunales en New Hampshire.",
    "state": "draft"
   },
+  "guide.consumer-rights.make-a-material-false-statement-about": {
+   "en": "make a material false statement about the kind or amount of the debt, or about where it stands in a court case.",
+   "es": "hacer una declaración falsa de importancia sobre el tipo o el monto de la deuda, o sobre su situación en un caso judicial.",
+   "state": "draft"
+  },
+  "guide.consumer-rights.new-hampshire-law-forbids-collecting-a": {
+   "en": "New Hampshire law forbids collecting a consumer debt in an unfair, deceptive or unreasonable way (<a href=\"/laws/358-c#s2\">RSA 358-C:2</a>). A consumer debt is one that comes from property, services or credit you got for personal, family or household purposes; a lease of real estate is not covered (<a href=\"/laws/358-c#s1\">RSA 358-C:1</a>). Among the acts the law lists (<a href=\"/laws/358-c#s3\">RSA 358-C:3</a>), a debt collector may not:",
+   "es": "La ley de New Hampshire prohíbe cobrar una deuda de consumo de una manera injusta, engañosa o irrazonable (<a href=\"/laws/358-c#s2\">RSA 358-C:2</a>). Una deuda de consumo es la que viene de bienes, servicios o crédito que usted obtuvo para fines personales, familiares o del hogar; un arrendamiento de bienes raíces no está cubierto (<a href=\"/laws/358-c#s1\">RSA 358-C:1</a>). Entre los actos que la ley enumera (<a href=\"/laws/358-c#s3\">RSA 358-C:3</a>), un cobrador de deudas no puede:",
+   "state": "draft"
+  },
   "guide.consumer-rights.new-hampshires-consumer-protection-act": {
    "en": "New Hampshire&rsquo;s Consumer Protection Act forbids unfair and deceptive business practices, and the Attorney General&rsquo;s Consumer Protection and Antitrust Bureau enforces it. If a seller came to your door, you can usually cancel the sale until midnight of the third business day after it. A prize you are told you have won must cost you nothing. If a business cheated you, you can complain to the Bureau, and you can take the business to court yourself.",
    "es": "La Ley de Protección al Consumidor de New Hampshire prohíbe las prácticas comerciales injustas y engañosas, y la Oficina de Protección al Consumidor y Antimonopolio del Fiscal General la hace cumplir. Si un vendedor vino a su puerta, por lo general puede cancelar la venta hasta la medianoche del tercer día hábil después de hacerla. Un premio que le dicen que ganó no debe costarle nada. Si una empresa lo estafó, puede presentar una queja ante la Oficina, y puede llevar a la empresa a los tribunales usted mismo.",
+   "state": "draft"
+  },
+  "guide.consumer-rights.new-hampshires-new-motor-vehicle": {
+   "en": "New Hampshire&rsquo;s new motor vehicle arbitration law covers a vehicle that is still under the manufacturer&rsquo;s express warranty, bought, or leased for 2 years or more, with a defect that substantially impairs its use, value or safety and that did not come from an accident, abuse, neglect or someone else&rsquo;s alteration (<a href=\"/laws/357-d#s2\">RSA 357-D:2</a>). Report the defect to the manufacturer or its dealer while the warranty runs. They may not refuse you a written repair order, and each time you bring the vehicle in they must give you a written summary of your complaint and an itemized statement of the work.",
+   "es": "La ley de arbitraje de vehículos motorizados nuevos de New Hampshire cubre un vehículo que sigue bajo la garantía expresa del fabricante, comprado, o arrendado por 2 años o más, con un defecto que afecta considerablemente su uso, su valor o su seguridad y que no provino de un accidente, de abuso, de descuido ni de una modificación hecha por otra persona (<a href=\"/laws/357-d#s2\">RSA 357-D:2</a>). Informe del defecto al fabricante o a su concesionario mientras la garantía esté vigente. No pueden negarle una orden de reparación por escrito, y cada vez que usted lleve el vehículo deben darle un resumen escrito de su queja y una cuenta detallada del trabajo hecho.",
+   "state": "draft"
+  },
+  "guide.consumer-rights.new-motor-vehicle-arbitration-rsa-357": {
+   "en": "New Motor Vehicle Arbitration, RSA 357-D",
+   "es": "Arbitraje de vehículos motorizados nuevos, RSA 357-D",
+   "state": "draft"
+  },
+  "guide.consumer-rights.phone-you-at-work-unless-it": {
+   "en": "phone you at work unless it cannot reach you at home, and even then not after you have told it not to, and not more than once a month unless you ask for it in writing;",
+   "es": "llamarle por teléfono al trabajo, a menos que no pueda comunicarse con usted en su casa; y aun entonces, no después de que usted le haya dicho que no lo haga, ni más de una vez al mes, a menos que usted lo pida por escrito;",
+   "state": "draft"
+  },
+  "guide.consumer-rights.phone-you-repeatedly-or-at-unusual": {
+   "en": "phone you repeatedly, or at unusual times or times it knows are inconvenient, with the intent to abuse, oppress or harass;",
+   "es": "llamarle por teléfono repetidamente, o a horas inusuales o que sabe que son inconvenientes, con la intención de abusar, oprimir o acosar;",
    "state": "draft"
   },
   "guide.consumer-rights.prizes-and-gifts-act-rsa-358": {
@@ -4344,6 +4389,11 @@
    "es": "La Ley de Protección al Consumidor prohíbe que una empresa use cualquier práctica injusta o engañosa. Entre los ejemplos que la ley enumera:",
    "state": "draft"
   },
+  "guide.consumer-rights.the-law-presumes-the-manufacturer-has": {
+   "en": "The law presumes the manufacturer has had a reasonable number of tries once the same defect has been repaired at least 3 times under the warranty and is still there, or the vehicle has been out of service for repairs for a total of 30 or more business days during the warranty. The 3 attempts must be on written repair orders from the same dealer, unless you show good cause for going to another (<a href=\"/laws/357-d#s3\">RSA 357-D:3</a>).",
+   "es": "La ley presume que el fabricante ha tenido un número razonable de intentos una vez que el mismo defecto se ha reparado al menos 3 veces bajo la garantía y sigue presente, o que el vehículo ha estado fuera de servicio por reparaciones un total de 30 o más días hábiles durante la garantía. Los 3 intentos deben constar en órdenes de reparación escritas del mismo concesionario, a menos que usted muestre una buena razón para ir a otro (<a href=\"/laws/357-d#s3\">RSA 357-D:3</a>).",
+   "state": "draft"
+  },
   "guide.consumer-rights.title": {
    "en": "Scams and Consumer Complaints: Your Rights as a Buyer",
    "es": "Estafas y quejas de consumidores: sus derechos como comprador",
@@ -4352,6 +4402,21 @@
   "guide.consumer-rights.to-cancel-mail-the-seller-a": {
    "en": "To cancel, mail the seller a written notice, preferably by certified or registered mail, or return the goods in person within that time. The seller must then return, within 15 days, everything you paid, any trade-in, and any note you signed. If the seller had already done work that changed your property, you get all your money back, or, if it can reasonably be done, you may ask instead for the property to be put back as it was. The seller must come for its goods or pay to have them returned, and once it has refunded you, you must let it have them back within the same 15 days. If it makes no effort to get them back within 90 days of the sale, they are yours.",
    "es": "Para cancelar, envíe al vendedor un aviso por escrito, de preferencia por correo certificado o registrado, o devuelva los productos en persona dentro de ese plazo. El vendedor debe devolverle entonces, dentro de los 15 días, todo lo que pagó, cualquier artículo entregado como parte de pago y cualquier pagaré que haya firmado. Si el vendedor ya había hecho un trabajo que modificó su propiedad, usted recupera todo su dinero, o, si se puede hacer razonablemente, puede pedir en su lugar que la propiedad quede como estaba. El vendedor debe ir a buscar sus productos o pagar su devolución, y una vez que le haya reembolsado, usted debe permitir que los recupere dentro de los mismos 15 días. Si no intenta recuperarlos dentro de los 90 días posteriores a la venta, pasan a ser suyos.",
+   "state": "draft"
+  },
+  "guide.consumer-rights.unfair-deceptive-or-unreasonable": {
+   "en": "Unfair, Deceptive or Unreasonable Collection Practices, RSA 358-C",
+   "es": "Prácticas de cobro injustas, engañosas o irrazonables, RSA 358-C",
+   "state": "draft"
+  },
+  "guide.consumer-rights.use-or-threaten-force-or-violence": {
+   "en": "use or threaten force or violence; or",
+   "es": "usar la fuerza o la violencia, o amenazar con usarlas; o",
+   "state": "draft"
+  },
+  "guide.consumer-rights.use-profane-obscene-or-vulgar-language": {
+   "en": "use profane, obscene or vulgar language meant to abuse you;",
+   "es": "usar lenguaje profano, obsceno o vulgar con la intención de abusar de usted;",
    "state": "draft"
   },
   "guide.consumer-rights.what-about-a-bank-an-insurance": {
@@ -4367,6 +4432,16 @@
   "guide.consumer-rights.what-happened": {
    "en": "What happened?",
    "es": "¿Qué pasó?",
+   "state": "draft"
+  },
+  "guide.consumer-rights.what-if-my-new-car-has": {
+   "en": "What if my new car has a defect the dealer cannot fix?",
+   "es": "¿Qué pasa si mi auto nuevo tiene un defecto que el concesionario no puede reparar?",
+   "state": "draft"
+  },
+  "guide.consumer-rights.what-may-a-debt-collector-not": {
+   "en": "What may a debt collector not do?",
+   "es": "¿Qué no puede hacer un cobrador de deudas?",
    "state": "draft"
   },
   "guide.consumer-rights.what-must-a-seller-by-mail": {

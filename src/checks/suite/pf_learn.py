@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.25
+# GRANITE_VERSION: 2026-11-16.26
 """
 preflight's checks of Learn, the guides, civics and the numbers pages.
 
@@ -5548,6 +5548,58 @@ _GUIDE_ADDITIONS = (
        ("You should do this at least fourteen days before the orders expire.",
         "You should report any violations to the police."))),
      (("5 years", "RSA 173-B:5"),)),
+    ("consumer-rights", "what a debt collector may not do",
+     ("What may a debt collector not do?",
+      "phone you at work unless it cannot reach you at home, and even then not after you have "
+      "told it not to, and not more than once a month unless you ask for it in writing",
+      "with the intent to abuse, oppress or harass",
+      "A collector who breaks the law is liable to you in court for $200 for each violation, with "
+      "costs and reasonable attorney&rsquo;s fees, in a suit you bring for yourself alone, or for "
+      "all the damages the violation caused, whichever is greater.",
+      "corrected within 15 days of learning of it"),
+     (("RSA 358-C:1", ("for personal, family or household purposes",
+                       "shall not include leases of real property")),
+      ("RSA 358-C:2", ("in an unfair, deceptive or unreasonable manner",)),
+      ("RSA 358-C:3", ("with the intent to abuse, oppress or harass",
+                       "more than one phone call per month",
+                       "Uses or threatens the use of force or violence",
+                       "material false representation")),
+      ("RSA 358-C:4", ("the sum of $200 plus costs and reasonable attorney's fees for each violation",
+                       "within 15 days of notification or discovery of said error",
+                       "was not intentional and resulted from a bona fide error"))),
+     (("$200", "RSA 358-C:4"), ("15 days", "RSA 358-C:4"))),
+    ("consumer-rights", "a new vehicle with a defect its warranty repairs cannot fix",
+     ("What if my new car has a defect the dealer cannot fix?",
+      "bought, or leased for 2 years or more, with a defect that substantially impairs its use, "
+      "value or safety",
+      "repaired at least 3 times under the warranty and is still there, or the vehicle has been "
+      "out of service for repairs for a total of 30 or more business days during the warranty",
+      "The 3 attempts must be on written repair orders from the same dealer, unless you show good "
+      "cause for going to another",
+      "you notify the manufacturer in writing, and the lessor too if the vehicle is leased",
+      "Choosing one rules out the other. Going to the board costs you a filing fee of $50. The "
+      "arbitration is held within 40 days after your notice is received, unless there is good "
+      "cause for more time",
+      "if you lease the vehicle, of the deposit and rental payments you have paid",
+      "You must start within one year after the warranty ends or the manufacturer&rsquo;s final "
+      "repair attempt, whichever is later"),
+     (("RSA 357-D:2", ("still under the manufacturer's express warranty",
+                       "for a term of 2 or more years",
+                       "substantially impairs the use, value or safety")),
+      ("RSA 357-D:3", ("subject to repair at least 3 times",
+                       "cumulative total of 30 or more business days",
+                       "shall only apply to 3 attempts at repair",
+                       "refund to the consumer the full purchase price",
+                       "aggregate deposit and rental payments previously paid")),
+      ("RSA 357-D:4", ("shall notify the manufacturer and lessor in writing",
+                       "shall pay a filing fee of $50", "shall be held within 40 days of receipt",
+                       "shall preclude his recourse to the method not selected",
+                       "one final opportunity to correct and repair the defect")),
+      ("RSA 357-D:5", ("administratively attached to the department of safety",)),
+      ("RSA 357-D:11", ("within one year following the later of",))),
+     (("2 years", "RSA 357-D:2"), ("3 times", "RSA 357-D:3"),
+      ("30 or more business days", "RSA 357-D:3"), ("3 attempts", "RSA 357-D:3"),
+      ("$50", "RSA 357-D:4"), ("40 days", "RSA 357-D:4"))),
 )
 
 

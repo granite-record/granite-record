@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-11.83
+# GRANITE_VERSION: 2026-10-11.84
 """
 The how-to guides: their words, their sources, and what each was checked
 against. Read by build_civics.py, which draws them on the Resources hub's
@@ -6945,6 +6945,18 @@ GUIDES += [WEATHER]
 # Bureau's pages refuse this machine; their addresses come from a web search
 # and their claims wait for the person's printouts. The FTC's consumer pages
 # answer this machine with an empty page, so the guide does not cite them.
+#
+# TWO MORE QUESTIONS, EACH A CHAPTER OF THE LAW (GAPS_READ): what a debt
+# collector may not do (RSA 358-C, whose section 3 was read whole before the
+# acts to name were chosen: the ones about phone calls, language, the
+# workplace, force and false statements, said with each condition the section
+# puts on them), and a new vehicle whose defect its warranty repairs cannot
+# fix (RSA 357-D). The second chapter is not called the lemon law by its own
+# words, so the guide does not call it that; and its board's address, forms
+# and procedure are on a DMV page that refuses this machine, so the answer
+# says where the board is attached (RSA 357-D:5) and no more. One condition is
+# left out because its words on this disk do not parse: RSA 357-D:4, II, on a
+# consumer who has stopped loan or lease payments.
 # ---------------------------------------------------------------------------
 CP_READ = "2026-10-25"
 CP_AG_READ = "2026-10-26"            # the person's printouts of doj.nh.gov
@@ -7038,7 +7050,9 @@ CONSUMER = guide(
      ("File a Consumer Complaint (Attorney General)", AG_COMPLAINT),
      ("Regulation of Business Practices for Consumer Protection, RSA 358-A", "/laws/358-a"),
      ("Prizes and Gifts Act, RSA 358-O", "/laws/358-o"),
-     ("Retail Selling, RSA 361-B", "/laws/361-b")],
+     ("Retail Selling, RSA 361-B", "/laws/361-b"),
+     ("Unfair, Deceptive or Unreasonable Collection Practices, RSA 358-C", "/laws/358-c"),
+     ("New Motor Vehicle Arbitration, RSA 357-D", "/laws/357-d")],
     ["358-A", "358-O", "361-B"],
     [# The statutes, as the Laws pages print them, read on 25 October 2026.
      claim("Unlawful: any unfair or deceptive act or practice in trade or commerce, including "
@@ -7102,9 +7116,155 @@ CONSUMER = guide(
            "response in writing; not a formal legal process; can take time; does not guarantee "
            "a response or resolution; the Bureau cannot provide legal representation or advice; "
            "consider speaking to a private lawyer or seeking relief in small claims court.",
-           AG_COMPLAINT, CP_AG_READ)]
+           AG_COMPLAINT, CP_AG_READ),
+     # Debt collection, RSA 358-C, each section in its own words (GAPS_READ).
+     claim("A consumer \"means a natural person who seeks or acquires, or is offered property, "
+           "services or credit for personal, family or household purposes\"; a consumer "
+           "transaction: \"The term shall not include leases of real property.\"; a debt \"means "
+           "any obligation or alleged obligation arising out of a consumer transaction\".",
+           "RSA 358-C:1", GAPS_READ),
+     claim("\"No debt collector shall collect or attempt to collect a debt in an unfair, "
+           "deceptive or unreasonable manner as defined in this chapter.\"", "RSA 358-C:2",
+           GAPS_READ),
+     claim("Unfair, deceptive or unreasonable if the debt collector communicates \"By causing a "
+           "telephone to ring or engaging any person in telephone conversation repeatedly or "
+           "continuously or at unusual times or at times known to be inconvenient with the intent "
+           "to abuse, oppress or harass any person at the called number\"; \"By use of profane, "
+           "obscene or vulgar language that is intended to abuse the hearer or reader\"; \"At the "
+           "debtor's place of employment if said place is other than the debtor's residence\", "
+           "save that \"a debt collector may phone the debtor at his place of employment if he "
+           "is unable to contact the debtor at his residence, provided that: A. the debtor does "
+           "not inform the debt collector that he does not wish the debt collector to "
+           "communicate or attempt to communicate with him at his place of employment\" and "
+           "\"in no event shall the debt collector make more than one phone call per month to "
+           "the debtor at his place of employment unless the debtor affirmatively indicates in "
+           "writing that he desires the debt collector to call him at his place of employment\"; "
+           "or \"Uses or threatens the use of force or violence\"; or \"Makes any material false "
+           "representation or implication of the character, extent or amount of the debt, or of "
+           "its status in any legal proceeding\". The section lists more acts than these.",
+           "RSA 358-C:3", GAPS_READ),
+     claim("\"Any debt collector who violates the provisions of this chapter shall be liable in "
+           "any court of competent jurisdiction to the debtor for one of the following, "
+           "whichever is greater: (a) In an action brought by and on behalf of an individual "
+           "debtor only, the sum of $200 plus costs and reasonable attorney's fees for each "
+           "violation, or (b) For all damages proximately caused by the violation.\" Not liable "
+           "if the collector shows \"The violation was a result of a computation error in "
+           "billing and within 15 days of notification or discovery of said error the debt "
+           "collector notified the debtor of such error and corrected such error\" or \"The "
+           "violation was not intentional and resulted from a bona fide error or mistake "
+           "notwithstanding the maintenance of procedures reasonably adapted to avoid any such "
+           "error or mistake\".", "RSA 358-C:4", GAPS_READ),
+     # A new vehicle its warranty repairs cannot fix, RSA 357-D, the same way.
+     claim("\"New motor vehicle\" is one \"which is still under the manufacturer's express "
+           "warranty\"; a consumer is the purchaser or \"the lessee of a new motor vehicle\"; a "
+           "lease is \"for a term of 2 or more years\"; a nonconformity \"means a defect or "
+           "condition that substantially impairs the use, value or safety of a motor vehicle, "
+           "but does not include a defect or condition that results from an accident, abuse, "
+           "neglect, modification, or alteration of the motor vehicle by persons other than the "
+           "manufacturer or its authorized service agent\".", "RSA 357-D:2", GAPS_READ),
+     claim("\"If a new motor vehicle does not conform to all applicable express warranties and "
+           "the consumer reports the nonconformity to the manufacturer, its agent or authorized "
+           "dealer during the term of the warranty, the manufacturer shall cause whatever "
+           "repairs are necessary\"; they \"shall not refuse to provide a consumer with a "
+           "written repair order and shall provide to the consumer, each time the consumer's "
+           "vehicle is brought in for examination or repair of a defect, a written summary of "
+           "the complaint and a fully itemized statement indicating all work performed\". A "
+           "reasonable number of attempts is presumed if \"The same nonconformity as identified "
+           "in any written examination or repair order has been subject to repair at least 3 "
+           "times\" within the warranty \"and the same nonconformity continues to exist\", or "
+           "\"The vehicle is out of service by reason of repair of one or more nonconformities, "
+           "defects, or conditions for a cumulative total of 30 or more business days during "
+           "the term of the express warranty\"; \"The presumptions of this section shall only "
+           "apply to 3 attempts at repair evidenced by written examination or repair orders "
+           "undertaken by the same agent or authorized dealer, unless the consumer shows good "
+           "cause for taking the vehicle to a different agent or authorized dealer.\" Then the "
+           "manufacturer \"shall, at the option of the consumer within 30 days of the effective "
+           "date of the board's order, replace the motor vehicle with a new motor vehicle from "
+           "the same manufacturer, if available, of comparable worth\" or \"shall accept return "
+           "of the vehicle from the consumer and refund to the consumer the full purchase "
+           "price or to the lessee, in the case of leased vehicles, as provided in paragraph "
+           "IX\", under which \"The manufacturer shall provide to the lessee the aggregate "
+           "deposit and rental payments previously paid to the motor vehicle lessor by the "
+           "lessee, and incidental and consequential damages, if applicable, minus a reasonable "
+           "allowance for use.\" \"A reasonable allowance for use shall be that amount directly "
+           "attributable to use by the consumer prior to the first repair attempt\".",
+           "RSA 357-D:3", GAPS_READ),
+     claim("The consumer \"shall notify the manufacturer and lessor in writing, on forms to be "
+           "provided by the manufacturer\" with the notice of rights given \"at the time the new "
+           "motor vehicle is delivered\", and \"shall, in the notice, elect whether to use the "
+           "dispute settlement mechanism or the arbitration provisions established by the "
+           "manufacturer or to proceed under the New Hampshire new motor vehicle arbitration "
+           "board\"; the election \"shall preclude his recourse to the method not selected\". "
+           "\"A consumer who elects to proceed before the board shall pay a filing fee of $50\". "
+           "Arbitration \"shall be held within 40 days of receipt by the manufacturer or the "
+           "board and the manufacturer of the consumer's notice electing the remedy of "
+           "arbitration unless the consumer or the manufacturer has good cause for an extension "
+           "of time\". \"Within the 40-day period set forth in paragraph IV, the manufacturer "
+           "shall have one final opportunity to correct and repair the defect\".",
+           "RSA 357-D:4", GAPS_READ),
+     claim("\"The board shall be administratively attached to the department of safety\".",
+           "RSA 357-D:5", GAPS_READ),
+     claim("\"Any proceeding initiated under the provisions of this chapter shall be commenced "
+           "within one year following the later of: (a) The expiration of the express warranty "
+           "term; or (b) The manufacturer's final repair attempt of the nonconformity\".",
+           "RSA 357-D:11", GAPS_READ)]
     + help_claims("lawyer"),
     more=civics.faq(
+        ("What may a debt collector not do?",
+         "<p>New Hampshire law forbids collecting a consumer debt in an unfair, deceptive or "
+         'unreasonable way (<a href="/laws/358-c#s2">RSA 358-C:2</a>). A consumer debt is one '
+         "that comes from property, services or credit you got for personal, family or household "
+         'purposes; a lease of real estate is not covered (<a href="/laws/358-c#s1">RSA '
+         '358-C:1</a>). Among the acts the law lists (<a href="/laws/358-c#s3">RSA 358-C:3</a>), '
+         "a debt collector may not:</p>"
+         "<ul><li>phone you repeatedly, or at unusual times or times it knows are inconvenient, "
+         "with the intent to abuse, oppress or harass;</li>"
+         "<li>use profane, obscene or vulgar language meant to abuse you;</li>"
+         "<li>phone you at work unless it cannot reach you at home, and even then not after you "
+         "have told it not to, and not more than once a month unless you ask for it in "
+         "writing;</li>"
+         "<li>use or threaten force or violence; or</li>"
+         "<li>make a material false statement about the kind or amount of the debt, or about "
+         "where it stands in a court case.</li></ul>"
+         "<p>A collector who breaks the law is liable to you in court for $200 for each "
+         "violation, with costs and reasonable attorney&rsquo;s fees, in a suit you bring for "
+         "yourself alone, or for all the damages the violation caused, whichever is greater. It "
+         "is not liable if it shows that the violation was a billing computation error it told "
+         "you of and corrected within 15 days of learning of it, or was unintentional, a "
+         "good-faith mistake made in spite of procedures meant to avoid one "
+         '(<a href="/laws/358-c#s4">RSA 358-C:4</a>).</p>'),
+        ("What if my new car has a defect the dealer cannot fix?",
+         "<p>New Hampshire&rsquo;s new motor vehicle arbitration law covers a vehicle that is "
+         "still under the manufacturer&rsquo;s express warranty, bought, or leased for 2 years "
+         "or more, with a defect that substantially impairs its use, value or safety and that "
+         "did not come from an accident, abuse, neglect or someone else&rsquo;s alteration "
+         '(<a href="/laws/357-d#s2">RSA 357-D:2</a>). Report the defect to the manufacturer or '
+         "its dealer while the warranty runs. They may not refuse you a written repair order, "
+         "and each time you bring the vehicle in they must give you a written summary of your "
+         "complaint and an itemized statement of the work.</p>"
+         "<p>The law presumes the manufacturer has had a reasonable number of tries once the "
+         "same defect has been repaired at least 3 times under the warranty and is still there, "
+         "or the vehicle has been out of service for repairs for a total of 30 or more business "
+         "days during the warranty. The 3 attempts must be on written repair orders from the "
+         "same dealer, unless you show good cause for going to another "
+         '(<a href="/laws/357-d#s3">RSA 357-D:3</a>).</p>'
+         "<p>After that, you notify the manufacturer in writing, and the lessor too if the "
+         "vehicle is leased, on the manufacturer&rsquo;s form, which is to be given to you when "
+         "the vehicle is delivered. In the notice you choose either the manufacturer&rsquo;s own "
+         "dispute program or the New Hampshire New Motor Vehicle Arbitration Board, which is "
+         "attached to the Department of Safety. Choosing one rules out the other. Going to the "
+         "board costs you a filing fee of $50. The arbitration is held within 40 days after "
+         "your notice is received, unless there is good cause for more time, and in those days "
+         "the manufacturer has one final chance to repair the defect "
+         '(<a href="/laws/357-d#s4">RSA 357-D:4</a>, <a href="/laws/357-d#s5">357-D:5</a>).</p>'
+         "<p>If the board finds the manufacturer could not fix the defect after a reasonable "
+         "number of tries, you choose between a comparable new vehicle from the same "
+         "manufacturer, if one is available, and a refund: of the full purchase price or, if "
+         "you lease the vehicle, of the deposit and rental payments you have paid, figured with "
+         "a reasonable allowance for your use of the vehicle before the first repair attempt "
+         '(<a href="/laws/357-d#s3">RSA 357-D:3</a>). You must start within one year after the '
+         "warranty ends or the manufacturer&rsquo;s final repair attempt, whichever is later "
+         '(<a href="/laws/357-d#s11">RSA 357-D:11</a>).</p>'),
         ("What must a seller by mail, phone or online tell me?",
          "<p>A business that gives only a post office box, a mail drop or an answering "
          "service in its advertising must also give its legal name, the street address it "
@@ -7134,7 +7294,17 @@ CONSUMER = guide(
              fig("10 days", "RSA 358-O:3", "within 10 days of the representation"),
              fig("$250", "RSA 358-A:2", "a face value of $250 or less"),
              fig("$1,000", "RSA 358-A:10", "$1,000, whichever is greater"),
-             fig("3 years", "RSA 358-A:3", "more than 3 years prior")])
+             fig("3 years", "RSA 358-A:3", "more than 3 years prior"),
+             fig("$200", "RSA 358-C:4",
+                 "the sum of $200 plus costs and reasonable attorney's fees for each violation"),
+             fig("15 days", "RSA 358-C:4", "within 15 days of notification or discovery of said error"),
+             fig("2 years", "RSA 357-D:2", "for a term of 2 or more years"),
+             fig("3 times", "RSA 357-D:3", "subject to repair at least 3 times"),
+             fig("30 or more business days", "RSA 357-D:3",
+                 "cumulative total of 30 or more business days"),
+             fig("3 attempts", "RSA 357-D:3", "shall only apply to 3 attempts at repair"),
+             fig("$50", "RSA 357-D:4", "shall pay a filing fee of $50"),
+             fig("40 days", "RSA 357-D:4", "shall be held within 40 days of receipt")])
 
 GUIDES += [CONSUMER]
 
