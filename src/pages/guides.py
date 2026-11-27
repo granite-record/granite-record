@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-11.80
+# GRANITE_VERSION: 2026-10-11.81
 """
 The how-to guides: their words, their sources, and what each was checked
 against. Read by build_civics.py, which draws them on the Resources hub's
@@ -2853,7 +2853,8 @@ NEW_RESIDENT = guide(
      claim("A licensed driver notifies the director in writing within 30 days of a change of "
            "legal name, permanent residence or mailing address.", "RSA 263:9", READ),
      claim("The supervisors' session for correcting the checklist, at which hearings close, is on "
-           "a day they designate 6 to 13 days before the election.", "RSA 654:27", COUNTED)],
+           "a day they designate 6 to 13 days before the election.", "RSA 654:27", COUNTED),
+     TITLE_EXEMPT_CLAIM],
     more=civics.faq(
         ("What shows that New Hampshire is my home?",
          "<p>Actions such as buying or leasing your main house or apartment, registering a "
@@ -2862,6 +2863,8 @@ NEW_RESIDENT = guide(
         ("Can I keep driving on my out-of-state license until then?",
          "<p>The DMV lists a few kinds of out-of-state license that are not valid for driving in "
          "New Hampshire, on its page about transferring a license.</p>"),
+        # The words the next question uses, said first (TITLE_EXEMPT, above How to Register a Car).
+        TITLE_EXEMPT,
         ("My vehicle is leased, financed or exempt from titling. What do I bring?",
          "<p>If the vehicle is leased, financed, or exempt from titling, bring your registration "
          "from the other state, the lease if there is one, your lender&rsquo;s name and address, "
@@ -2883,7 +2886,8 @@ NEW_RESIDENT = guide(
                                           "in which to register"),
              fig("60-day", DMV_NEW, "a 60-day paper temporary"),
              fig("6 to 13 days", "RSA 654:27", "6 to 13 days prior to the election"),
-             fig("30 days", "RSA 263:9", "notify the director in writing of such change within 30 days")])
+             fig("30 days", "RSA 263:9", "notify the director in writing of such change within 30 days")]
+    + TITLE_EXEMPT_FIGS)
 
 
 # ---------------------------------------------------------------------------
