@@ -2793,11 +2793,6 @@
    "es": "¿Puede ir en persona?",
    "state": "draft"
   },
-  "guide.attend-a-hearing.committees-of-the-house-and-of": {
-   "en": "Committees of the House and of the Senate hold public hearings on bills, and the Senate&rsquo;s rules require one on every bill sent to a committee. You may attend and testify. Find the hearing in the chamber&rsquo;s calendar or on the bill&rsquo;s page here, go to the room the notice names or watch the live stream, and ask to speak when you arrive: on a pink card in the House, on the sign-up sheet in the committee room in the Senate. In practice a hearing never starts before the time in its notice, and often starts later. If you cannot go, you can sign in online or send your position in writing instead.",
-   "es": "Los comités de la Cámara y del Senado celebran audiencias públicas sobre los proyectos de ley, y el reglamento del Senado exige una para cada proyecto enviado a un comité. Usted puede asistir y testificar. Busque la audiencia en el calendario de la cámara o en la página del proyecto de ley en este sitio, vaya a la sala que indica el aviso o vea la transmisión en vivo, y pida la palabra al llegar: con una tarjeta rosada en la Cámara, en la hoja para anotarse de la sala del comité en el Senado. En la práctica, una audiencia nunca empieza antes de la hora del aviso, y a menudo empieza más tarde. Si no puede ir, puede inscribirse en línea o enviar su posición por escrito.",
-   "state": "draft"
-  },
   "guide.attend-a-hearing.common-questions": {
    "en": "Common Questions",
    "es": "Preguntas frecuentes",
@@ -3006,6 +3001,11 @@
   "guide.attend-a-hearing.yes": {
    "en": "Yes",
    "es": "Sí",
+   "state": "draft"
+  },
+  "guide.attend-a-hearing.you-may-attend-a-committees-public": {
+   "en": "You may attend a committee&rsquo;s public hearing on a bill and speak. Find the hearing in the chamber&rsquo;s calendar or on the bill&rsquo;s page here, go to the room the notice names or watch the live stream, and ask to speak when you arrive: on a pink card in the House, on the sign-up sheet in the committee room in the Senate. In practice a hearing never starts before the time in its notice, and often starts later. If you cannot go, you can sign in online or send your position in writing instead. Committees of the House and of the Senate hold these hearings, and the Senate&rsquo;s rules require one on every bill sent to a committee.",
+   "es": "Usted puede asistir a la audiencia pública de un comité sobre un proyecto de ley y hablar en ella. Busque la audiencia en el calendario de la cámara o en la página del proyecto de ley en este sitio, vaya a la sala que indica el aviso o vea la transmisión en vivo, y pida la palabra al llegar: con una tarjeta rosada en la Cámara, en la hoja para anotarse de la sala del comité en el Senado. En la práctica, una audiencia nunca empieza antes de la hora del aviso, y a menudo empieza más tarde. Si no puede ir, puede inscribirse en línea o enviar su posición por escrito. Los comités de la Cámara y del Senado celebran estas audiencias, y el reglamento del Senado exige una para cada proyecto enviado a un comité.",
    "state": "draft"
   },
   "guide.boating.a-boat-with-any-motor-or": {

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-11.73
+# GRANITE_VERSION: 2026-10-11.74
 """
 The how-to guides: their words, their sources, and what each was checked
 against. Read by build_civics.py, which draws them on the Resources hub's
@@ -1705,14 +1705,21 @@ HEARING = guide(
     "attend-a-hearing", "How to Attend and Speak at a Public Hearing",
     "Finding a bill's public hearing, going in person or watching it, and asking to speak, "
     "step by step, with what happens after.",
-    "Committees of the House and of the Senate hold public hearings on bills, and the "
-    "Senate&rsquo;s rules require one on every bill sent to a committee. You may attend and "
-    "testify. Find the hearing in the chamber&rsquo;s "
+    # THE ANSWER FIRST (the language sweep of 9 November 2026, its first
+    # fix-first item; the owner, 25 November: "Yes, fix those."). The glance
+    # opened on two sentences that steps 1 and 2 say. It opens now on what a
+    # reader may do, and keeps what the manager's notes on the sweep said to
+    # keep: "You may attend", the Senate's rule (a claim below), and "In
+    # practice" before the start time, which is observed and no rule.
+    "You may attend a committee&rsquo;s public hearing on a bill and speak. Find the hearing "
+    "in the chamber&rsquo;s "
     "calendar or on the bill&rsquo;s page here, go to the room the notice names or watch the "
     "live stream, and ask to speak when you arrive: on a pink card in the House, on the "
     "sign-up sheet in the committee room in the Senate. In practice a hearing never starts "
     "before the time in its notice, and often starts later. If you cannot go, you can sign "
-    "in online or send your position in writing instead.",
+    "in online or send your position in writing instead. Committees of the House and of the "
+    "Senate hold these hearings, and the Senate&rsquo;s rules require one on every bill sent "
+    "to a committee.",
     [box("Find the hearing: the committee, the room, the day, and the time for your bill."),
      ask("Can you go in person?",
          [("Yes", "Go to the room, and ask to speak: a pink card in the House, the sign-up sheet "

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.13
+# GRANITE_VERSION: 2026-11-16.14
 """
 preflight's checks of Learn, the guides, civics and the numbers pages.
 
@@ -5333,6 +5333,64 @@ def _language_sweep_words(civics, C):
         bad.append("a guide's citation note says to cite the General Court, or a bill's no longer does")
     assert not bad, "; ".join(bad)
     return "ok", "the sweep's plain words in place, its old ones gone, US spelling on Learn"
+
+
+# THE LANGUAGE SWEEP OF 9 NOVEMBER 2026, ITS FIX-FIRST LIST. A row is a page
+# (a guide's slug for its glance, "lead:<slug>" for a page's lead), words that
+# must be gone from it, words that must be there, the words the rewording had
+# to keep -- a claim the page cites, a "may", a date a reader acts on -- and
+# the Spanish of those that its Spanish must keep.
+_SWEEP_FIX_FIRST = (
+    ("attend-a-hearing",
+     "Committees of the House and of the Senate hold public hearings on bills, and the "
+     "Senate&rsquo;s rules require one on every bill sent to a committee. You may attend and testify.",
+     "You may attend a committee&rsquo;s public hearing on a bill and speak. Find the hearing",
+     ("You may attend", "the Senate&rsquo;s rules require one on every bill sent to a committee",
+      "In practice a hearing never starts before the time in its notice, and often starts later"),
+     ("Usted puede asistir", "el reglamento del Senado exige una", "En la práctica")),
+)
+
+
+@check("frontend", "the language sweep's fix-first rewordings of November 2026 hold: each glance "
+       "and lead says its answer first and plainly, keeps the claims and dates it had, and its "
+       "Spanish is a draft of the English it says now", needs=("guides", "civics", "i18n"))
+def _sweep_fix_first(G, civics, i18n):
+    """The language sweep of 9 November 2026, whose fix-first list the owner
+    approved on 25 November ("Yes, fix those."): glances that buried their
+    answer or ran two ideas into one sentence, and two leads that gave an
+    opinion no source states. A rewording may change no number, date,
+    deadline, "may" or "must" and no claim's meaning, so each row of
+    _SWEEP_FIX_FIRST names what its page had to keep as well as what went
+    and what came. Fails if a page's old words come back, its new ones go, a
+    kept claim or date is lost, or the page's Spanish is not a draft of the
+    English it says now or loses what the English kept."""
+    es = json.loads(_source("src/pages/lang/es.json"))["strings"]
+    bad = []
+    for page, gone, there, kept, kept_es in _SWEEP_FIX_FIRST:
+        lead, slug = page.startswith("lead:"), page.split(":")[-1]
+        if lead:
+            words = next((t["blurb"] for t in civics.TOPICS if t["slug"] == slug), None)
+        else:
+            words = next((g["glance"] for g in G.GUIDES if g["slug"] == slug), None)
+        if words is None:
+            bad.append(f"no page {page}")
+            continue
+        flat = i18n.norm(words)
+        if i18n.norm(gone) in flat:
+            bad.append(f"{page} says {gone[:60]!r} again")
+        if i18n.norm(there) not in flat:
+            bad.append(f"{page} no longer says {there[:60]!r}")
+        bad += [f"{page} lost {k!r}, which its rewording had to keep" for k in kept
+                if i18n.norm(k) not in flat]
+        e = es.get(G.page_keys(slug).get(flat) or "") or {}
+        if e.get("en") != flat or not e.get("es"):
+            bad.append(f"{page}'s Spanish is not a draft of the words it says now")
+        else:
+            bad += [f"{page}'s Spanish lost {k!r}" for k in kept_es if k not in e["es"]]
+    assert not bad, "; ".join(bad[:8])
+    return "ok", (f"{len(_SWEEP_FIX_FIRST)} rewordings in place, their old words gone, "
+                  f"{sum(len(r[3]) for r in _SWEEP_FIX_FIRST)} claims and dates kept, each in "
+                  "Spanish too")
 
 
 @check("frontend", "the pages that tell CACR 13's vote read true the day after it: the county "
