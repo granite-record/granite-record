@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-11.77
+# GRANITE_VERSION: 2026-10-11.78
 """
 The how-to guides: their words, their sources, and what each was checked
 against. Read by build_civics.py, which draws them on the Resources hub's
@@ -8687,12 +8687,20 @@ WHO_TO_CONTACT = guide(
     "who-to-contact", "Who to Contact About an Issue: Town, School, State or Federal",
     "Which office to contact about a problem or a law, from potholes and sidewalks to a state "
     "program or a federal agency, and how to find the people who hold it.",
+    # "IS X'S" THREE TIMES RUNNING (the language sweep of 9 November 2026, item
+    # 28, fix-first; the owner, 25 November: "Yes, fix those."): "A state
+    # program is the state agency's that runs it, and a state law or bill is
+    # your state representatives' and senator's ... is what your U.S.
+    # senators' and representative's offices help with". The two sentences
+    # say now where to start. The sweep's other note on this glance, to change
+    # "whoever runs the thing", is not on its fix-first list and waits for the
+    # owner's marks, as do the two sentences on towns and schools.
     "Start with whoever runs the thing. Town roads, sidewalks, trash and local rules are your town or "
     "city&rsquo;s: its departments, then the selectboard or city council. Schools are the school "
-    "board&rsquo;s. A state program is the state agency&rsquo;s that runs it, and a state law or "
-    "bill is your state representatives&rsquo; and senator&rsquo;s. A problem with a federal "
-    "agency, such as Social Security, veterans&rsquo; benefits or a passport, is what your U.S. "
-    "senators&rsquo; and representative&rsquo;s offices help with.",
+    "board&rsquo;s. For a state program, start with the state agency that runs it; for a state "
+    "law or bill, with your state representatives and senator. For a problem with a federal "
+    "agency, such as Social Security, veterans&rsquo; benefits or a passport, your U.S. "
+    "senators&rsquo; and representative&rsquo;s offices can help.",
     [ask("What is it about?",
          [("A road, a sidewalk, trash, a local rule", "Your town or city: the department, then "
            "the selectboard or city council."),

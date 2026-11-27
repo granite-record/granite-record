@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.17
+# GRANITE_VERSION: 2026-11-16.18
 """
 preflight's checks of Learn, the guides, civics and the numbers pages.
 
@@ -5379,6 +5379,19 @@ _SWEEP_FIX_FIRST = (
       "at its market value as of April 1", "at least every fifth year"),
      ("a más tardar el 15 de abril", "a más tardar el 1 de marzo después de la factura final",
       "puede reunir los requisitos")),
+    # "Is X's" three times running: where to start, said as that.
+    ("who-to-contact",
+     "A state program is the state agency&rsquo;s that runs it, and a state law or bill is your "
+     "state representatives&rsquo; and senator&rsquo;s.",
+     "For a state program, start with the state agency that runs it; for a state law or bill, "
+     "with your state representatives and senator. For a problem with a federal agency, such as "
+     "Social Security, veterans&rsquo; benefits or a passport, your U.S. senators&rsquo; and "
+     "representative&rsquo;s offices can help.",
+     ("the state agency that runs it", "your state representatives and senator",
+      "such as Social Security, veterans&rsquo; benefits or a passport",
+      "its departments, then the selectboard or city council"),
+     ("la agencia estatal que lo administra", "sus representantes estatales y su senador estatal",
+      "el Seguro Social, los beneficios para veteranos o un pasaporte")),
 )
 
 
