@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-18.8
+# GRANITE_VERSION: 2026-11-18.10
 """
 The Secretary of State's count of the State Primary's State Representative
 and State Senate races, 2016 to 2026, each party's primary its own contest,
@@ -59,6 +59,53 @@ layout of surnames and "Scatter" there is the same here). What differs:
   prints nothing under a candidate nobody wrote in. Each file's count of
   such cells is said in _notes.
 
+  The House files of 2016, 2018 and 2022 have layouts of their own (27
+  November 2026: eleven county files were refused whole on them, and 225
+  boxes on members' Elections tabs said a primary's file could not be read).
+  The House reader reads each for a State Primary alone
+  (parse_sos_results.read_house, entities, Block and district), and says
+  each in _notes where it meets it:
+
+    - a district's header again, naming nobody, on the row under its later
+      candidates' names (2016 Belknap and Carroll, both parties; 2018
+      Belknap, Libertarian): it titles the names above it. Counts on that
+      row (2016 Belknap 3 and Merrimack 24, Republican; 2018 Merrimack 24,
+      both parties, and Rockingham 4, Democratic) are the district's, for no
+      place the file names (parse_sos_results.UNPLACED): they add to the
+      district's count, never to its towns, and where the block prints a
+      Totals figure for their column it must be the sum with them, or the
+      race is refused;
+    - a star on a candidate ("*Brassard, r", 2018 Merrimack 23; "DiGregorio,
+      r*", 2022 Carroll 1) and the footnote it marks, beside a place's
+      counts or on a row of its own: the candidate is read without the star
+      and the footnote is said. It marks nobody: the two it speaks of are
+      tied by the count and stay "nominated": null, though the footnote
+      says who won the tie-breaker;
+    - a footnote where a place's name belongs, on the one row of counts
+      under a district's later header (2022 Rockingham 25, Republican): the
+      row is the district's one town's, and with more than one town the race
+      is refused;
+    - "(wi)" after a named write-in (2022 Carroll 2, Rockingham 13);
+    - a candidate's name a second time over a column that holds no count in
+      any row or in the Totals (2016 Belknap 4; 2022 Cheshire 11, Merrimack 3
+      and Rockingham 20, each Democratic): read past. With a count in it the
+      race is refused, as it was (2016 Rockingham 5's Hynes).
+
+  None of the general election's files, and none of the other offices', is
+  read by these rules.
+
+  A count in a column no header names is nobody's by the file
+  (parse_sos_results.Block.stray_counts, for a State Primary's block; 27
+  November 2026). It is said in _notes and not read; and where a candidate of
+  the ballot's own party, or of no printed party, has no count in that row,
+  it may be theirs, so the race is refused alone rather than printed with a
+  figure that may be wrong. 2020's Democratic Cheshire 8 is that race: the
+  header names "Fenton, d" in its third column and Keene Ward 5's 729 stands
+  in the second, and read by the columns the document gave Fenton no vote and
+  no nomination. Six other such counts, each after the Scatter column or
+  beside another party's candidates, are said and passed over; a nought is
+  no count.
+
 WINNERS ARE THE NOMINEES, AS MANY AS THE SEATS (the task of 19 November
 2026). The files mark no nominee, so the candidates with the most votes are
 marked "nominated": true, as many as the race has seats and none with no
@@ -83,9 +130,11 @@ cannot read is listed in "_refused" with why, and its races are not written;
 a race it cannot settle is refused alone, and listed. A race whose column of
 places does not add up to the Totals the file prints for it is one of those
 (19 November 2026: one such race in the 2026 Strafford Democratic file had
-taken the county's other twenty with it), and so is a candidate twice or a
-block whose towns are not the district's (20 November 2026: 2016 Rockingham
-D, 2022 Belknap, Cheshire and Merrimack D): listed in "_refused" by race and
+taken the county's other twenty with it; 2024's Republican Coos 1, where
+Sean C. Durkin's four places come to 497 and the Totals print 421), and so
+is a candidate twice with a count under each name or a block whose towns are
+not the district's (20 November 2026: 2016 Rockingham D, 2022 Belknap D):
+listed in "_refused" by race and
 printed as a REFUSED line, which figure is right never guessed. The rest of
 the year is written. Files of the primary that are not these races (presidential
 primaries, ballots cast, names on the checklist, delegates to a party's

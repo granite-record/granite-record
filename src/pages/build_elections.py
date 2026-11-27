@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-07.27
+# GRANITE_VERSION: 2026-11-07.29
 """
 The official results of each general election on file, one page each, under
 Officials (docs/design/elections/DESIGN.md and BUILD_PLAN.md; the owner's
@@ -21,7 +21,9 @@ corrections/members_elect.json, read and never written; the site data's
 site/legislators.json, site/former.json and site/districts.json;
 site/district_map.json, which build_district_map.py writes before this runs;
 site/elect_pages.json, where it is on disk, the new members-elect's
-provisional pages (build_elect_pages.py);
+provisional pages (build_elect_pages.py); the members' own files,
+site/legislators/<id>.json, for the day of each recorded vote, by which an
+incumbent is marked (build_member_elections.roll_calls);
 and, for a ballot question, corrections/ballot_results.json (read, never
 written: the constitutional amendments), collected/ballot_questions.json
 (the other questions, read from the Secretary of State's spreadsheets by
@@ -384,11 +386,14 @@ def candidate_rows(race, elected_names, held=frozenset(), mine=None, primary=Fal
     member's Elections tab) the reader's leaders, "nominated": true -- as many
     as the race has seats -- are marked Nominated (the owner's word, 20
     November 2026; until then "Most votes"), and nothing is Elected. A tie for
-    the last seat keeps its chip after the name.
+    the last seat keeps its chip after the name, where the record shows one:
+    election_margin.tied, the race's seat count and its count at the last seat
+    shared, never a candidate the results merely leave unmarked.
 
     AN INCUMBENT (`inc`, same_name of each, build_member_elections.incumbents:
-    a certain match who held a seat of the race's chamber on election day) has
-    an asterisk inside the name's chip, after the party (inc_mark, with_mark).
+    a certain match whom the roll calls record in the race's chamber on its
+    last roll-call day before the election) has an asterisk inside the name's
+    chip, after the party (inc_mark, with_mark).
 
     A CHIP LINKS as a general's winner's does (chip_slug: the member
     members_elect linked), or, on a primary's card, by `links` ({same_name:
@@ -408,11 +413,12 @@ def candidate_rows(race, elected_names, held=frozenset(), mine=None, primary=Fal
     counted = sum(c["votes"] for c in race["candidates"]) + (
         scatter + int(race.get("other_votes") or 0) if race["seats"] == 1 or unopposed else 0)
     one = not held
+    level = frozenset() if primary else EM.tied(race)
     out = []
     for c in cands:
         p = letters(c["party"])
         won = elected_names.get(same_name(c["name"]))
-        tied = c.get("elected") is None and not primary
+        tied = c["name"] in level
         most = primary and c.get("nominated") is True
         chipm = {"party_code": p if len(p) == 1 else "X",
                  "display_full": f'{c["name"]} ({p})' if p else c["name"],
@@ -1118,7 +1124,10 @@ def build(site, base, collected, hand_path, today, sponsors=BME.SPONSORS_DEFAULT
     import build_member_elections as BMEL
     meta_p = site / "meta.json"
     terms = (json.loads(meta_p.read_text(encoding="utf-8")).get("terms") or []) if meta_p.is_file() else []
-    roster = BMEL.Roster(sitting, former, terms, history, BMEL.BL.name_forms())
+    rolls = BMEL.roll_calls(site)
+    roster = BMEL.Roster(sitting, former, terms, history, BMEL.BL.name_forms(), rolls)
+    if BMEL.rolls_warning(rolls, site):
+        warn.append(BMEL.rolls_warning(rolls, site))
     for election, _p, results in items:
         settled = settled_in(items, election)
         races_me, report, hand = decided(results, sitting, former, districts, hand_path, today,

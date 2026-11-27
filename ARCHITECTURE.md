@@ -2640,8 +2640,28 @@ Each race is held to the same year's general election, its seats and towns
 (`collected/election_<year>.json`), and a file or race it cannot read is
 listed in `_refused` with where, the rest of the year written; a district
 the reader cannot settle -- a column that does not add up to its Totals, a
-candidate twice -- is refused alone, as the general's is, its file's other
-races read. Every race of 2016-2022 is marked `"surnames"`, the Senate's as
+candidate twice with a count under each name -- is refused alone, as the
+general's is, its file's other races read. The House files of 2016, 2018 and
+2022 have layouts of their own, which `read_house` reads for a State Primary
+alone (27 November 2026, when eleven county files were refused whole on
+them): a district's header again, naming nobody, on the row under its later
+candidates' names, whose counts, where it carries any, are the district's
+for no place the file names (`UNPLACED`: added to the district's count,
+never to its towns, and refused where the block's Totals print another
+sum); a star on a candidate and the footnote it marks, which is said and
+marks nobody (a tie the footnote says a tie-breaker settled stays null);
+a footnote where a place's name belongs, read as the district's one town's
+row; "(wi)" for a named write-in; and a name a second time over a column
+with no count, read past. `_primary_house_layouts` holds each on its
+file's own rows, and that a general election's file is read by none of
+them; `_primary_house_files_read` holds the committed figures. A count in a
+column no header of its block names is nobody's by the file
+(`Block.stray_counts`, a State Primary's alone): said in `_notes` and not
+read, and where a candidate of the ballot's own party has no count in that
+row the race is refused alone, since the count may be theirs -- 2020's
+Democratic Cheshire 8, where Fenton's 729 stands one column from his name
+and the document gave him none (`_primary_stray_counts`).
+Every race of 2016-2022 is marked `"surnames"`, the Senate's as
 the House's: the primary's files of those years print a surname for each
 candidate, where the general's Senate files print the whole name, and the tab
 places such a race by the surname rule (`Roster.surname_match`).
@@ -2775,7 +2795,16 @@ on the page carries `data-band`, `data-points` and `data-gap`, which the House
 and Senate tabs' margin buttons, with their counts, and Order read
 (`build_elections.MARGIN_JS`, which also runs the House's town box); the
 overview's Smallest Margins is that order's first eight. A race whose winner the
-owner holds back shows no margin. preflight holds the rule on made-up races
+owner holds back shows no margin. A card says "Tied for the last seat" after a
+name only where the race is a tie by that rule (`election_margin.tied`: a seat
+count, and the count at the last seat shared): the elections page's and the
+tab's rows (`build_elections.candidate_rows`), a town page's
+(`town_elections.cand_rows`) and a tab row's result
+(`build_member_elections.result_of`) all ask it, and none reads a results file's
+`"elected": null`, which the other offices' reader also writes where a file
+prints no number of seats (Strafford's commissioners at large, 2016-2022: their
+cards mark no winner and say no tie; `_tie_only_on_record`,
+`_town_tie_only_on_record`). preflight holds the rule on made-up races
 (`_margin_rule`), every race on file against a second hand and the design's
 measure (`_margins_on_file`), the page and its script in node
 (`_elections_margins_page`) and a built site's pages against the data
@@ -2833,10 +2862,17 @@ shows one (`inc_key`, and the tab's own note in the page's language), a candidat
 who held a seat in the race's chamber on election day
 (`build_member_elections.incumbents`):
 the member is found as the tab finds one (the page's own link for a winner, the
-owner's hand-file match, else `Roster.certain`), and held a seat of that chamber
-in the term sitting that day by the roster's seat or the seats their bills print
-(`entities.printed_tenures`); a former member whose last recorded day is before
-the election's year had left. A candidate the rule cannot place is not marked.
+owner's hand-file match, else `Roster.certain`), and is on a roll call of that
+chamber the last day it took one before the election, in the election's year
+(`RollCalls.sat`; `roll_calls` reads the day of every recorded vote from the
+members' own files, `site/legislators/<id>.json`, once a run; 27 November 2026).
+The House's roll calls list every sitting member, voting or not, so the mark is
+the record of who sat: a member who sponsored no bill that term has it (Thomas
+Southworth and Erik Johnson on 2024's Strafford 11, whom a seat printed on a
+bill, the rule until then, missed), and one who left and stood again has not
+(Ross Berry in 2024, Dylan Germana in 2026, whom it marked). A candidate the
+rule cannot place is not marked, and with no member file on disk nobody is,
+which the three builders say (`rolls_warning`).
 A race's winners, or a primary's nominees, are marked by one check mark in a
 column of its own at the start of each row (`build_elections.mark`; the owner,
 25 November 2026, in place of the Elected and Nominated chips: draft E of the
