@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-23.19
+# GRANITE_VERSION: 2026-10-23.21
 """
 The frame every page shares, written once: the head's fonts, icons, share
 card, theme script and stylesheet; the header and its sections; the footer;
@@ -102,7 +102,9 @@ def tab_words(lang="en"):
 # from anywhere. One table, drawn by row(), menu_all() and site_map(), so the
 # row, the phone menu and the footer cannot come to disagree, and drawn by
 # nav() and footer_html() for both emitters -- shell.page()'s 34,000 record
-# pages and build_pages.shell()'s five.
+# pages and build_pages.shell()'s five. The row and the menu draw every item;
+# the footer's map leaves out the ones the table marks for it
+# (FOOTER_LEAVES_OUT, below) and nothing else.
 #
 # Each entry is (id, address). The address is a page here, as NAV_TABS
 # writes one, or a hub's tab at its existing address ("officials.html
@@ -135,9 +137,9 @@ ROWS = {
     # The tabs Officials has today, in the order of the hub the owner asked
     # for on 7 November (Legislative, Executive, Judicial, Federal, County),
     # the Overview first, the page the section opens on, in My Town's place
-    # (the owner's choice of draft A, 21 November 2026: My Town is the town
-    # panel now, opened from the Overview and the header); and Elections,
-    # whose own trail says Officials (the owner, 20 November).
+    # (the owner's choice of draft A, 21 November 2026; a town chosen on the
+    # Overview or from the header leads to its own page, 25 November); and
+    # Elections, whose own trail says Officials (the owner, 20 November).
     "officials.html": (("overview", "officials.html"),
                        ("legislators", "officials.html#legislators"),
                        ("members-elect", "officials.html#members-elect"),
@@ -146,6 +148,8 @@ ROWS = {
                        ("federal", "officials.html#federal"),
                        ("counties", "officials.html#counties"),
                        ("elections", "elections/index.html"),
+                       # In the row and the phone's menu, and not in the
+                       # footer's map (FOOTER_LEAVES_OUT).
                        ("former", "directory/former-legislators.html")),
     "calendar.html": (("week", "calendar.html"),
                       ("sessions", "session/house.html"),
@@ -176,6 +180,18 @@ COMES_AND_GOES = {("bills.html", "requests"): "requests",
                   ("officials.html", "former"): "former",
                   ("calendar.html", "live"): "live",
                   ("calendar.html", "journals"): "documents"}
+
+# THE ITEMS THE FOOTER'S MAP LEAVES OUT, named as COMES_AND_GOES names one
+# (the owner, 25 November 2026, of the map: "the officials section has way
+# more tabs than any of the other ones so it looks somewhat unbalanced ...
+# maybe we can remove former members from the footer since it's less relevant
+# to most people and still easily accessible on the officials page"). The
+# header's row and the phone's menu still draw each of them, and the page
+# itself is where it was: this is the one thing the three may differ in, and
+# it is said here, in the table they are all drawn from, so that an address,
+# a word or an order still cannot come to differ between them
+# (site_map; preflight's _footer_map_one_table).
+FOOTER_LEAVES_OUT = {("officials.html", "former")}
 
 
 def row_words(lang="en", year=""):
@@ -559,12 +575,13 @@ def _elect_part(extra):
 
 def site_map(lang="en", facts=None):
     """The footer's map of the site: the six sections as headings, each with
-    its row's pages (the owner, 20 November 2026). The same on every page --
-    nothing in it is marked as the page a reader is on -- and drawn from
-    ROWS, as the row and the menu are. On a phone each section folds under
-    its heading (find.js, smapMount); without the script every one is open.
-    Its headings are the serif over the links' sans, so they outrank what
-    they head."""
+    its row's pages (the owner, 20 November 2026) but the ones the table
+    marks as left out of it (FOOTER_LEAVES_OUT: Former members, the owner,
+    25 November 2026). The same on every page -- nothing in it is marked as
+    the page a reader is on -- and drawn from ROWS, as the row and the menu
+    are. On a phone each section folds under its heading (find.js,
+    smapMount); without the script every one is open. Its headings are the
+    serif over the links' sans, so they outrank what they head."""
     words = tab_words(lang)
     to = (lambda h: h) if lang == i18n.DEFAULT else (lambda h: i18n.href(lang, h))
     cols = []
@@ -572,7 +589,8 @@ def site_map(lang="en", facts=None):
         stem = href[:-5]
         items = "".join(f"<li{_elect_part(extra)}>"
                         f"{_link(h, extra[len(_elect_part(extra)):], label + _in_english(lang, en), False, lang, en)}</li>"
-                        for _iid, label, h, extra, en in row_items(href, lang, facts))
+                        for iid, label, h, extra, en in row_items(href, lang, facts)
+                        if (href, iid) not in FOOTER_LEAVES_OUT)
         cols.append(f'<div class="smcol"><h2 class="smh" id="fm-{stem}"><a href="{to(href)}">'
                     f'{words[href]}</a></h2><ul id="fm-{stem}-pages" aria-labelledby="fm-{stem}">'
                     f"{items}</ul></div>")

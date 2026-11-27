@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-10.32
+# GRANITE_VERSION: 2026-10-10.33
 """
 The Officials page's tabs that are not the legislators' (Polish 3, the
 person's feedback of 9 October 2026, item 4, and the decisions of that day):
@@ -334,8 +334,10 @@ def source_link(url):
 
 def find_town(lang="en"):
     """The "Find your town" link, in `lang`: the Officials page's old My Town
-    address, which opens the Overview with the town panel over it (21
-    November 2026; build_pages.OFFICIALS_HASH_JS)."""
+    address, which opens the Overview (21 November 2026;
+    build_pages.OFFICIALS_HASH_JS) -- with the town picker over it where no
+    town is remembered, and with the Overview's box naming the town and
+    leading to its page where one is (find.js ytFindMount, 25 November 2026)."""
     return ('<a href="officials.html#my-town">' + I.say(lang, "off.find_town", "Find your town")
             + "</a>.")
 

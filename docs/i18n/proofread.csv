@@ -4201,7 +4201,6 @@ Settings: Your town,yt.council_d,Executive Council district {d},"Consejo Ejecuti
 Settings: Your town,yt.county,{county} County,Condado de {county},dev
 Settings: Your town,yt.county_conv,"{place} is in {county} County, so its county convention is the State House members elected from {county} County &mdash; yours among them.","{place} está en el condado de {county}, así que su convención del condado son los representantes estatales elegidos en el condado de {county}, entre ellos los suyos.",dev
 Settings: Your town,yt.county_officials,"The county&rsquo;s own officials are under <a href=""{href}"">County Officials</a>.","Los funcionarios propios del condado están en <a href=""{href}"">Funcionarios del condado</a>.",dev
-Settings: Your town,yt.district,District {d},Distrito {d},dev
 Settings: Your town,yt.every_seat,"Every seat, with how to reach each person, is on {link}.","Todos los escaños, con los datos de contacto de cada persona, están en {link}.",dev
 Settings: Your town,yt.find_town,Find Your Town,Busque su municipio,dev
 Settings: Your town,yt.floterial,floterial,flotante,dev
@@ -4221,21 +4220,14 @@ Settings: Your town,yt.matched,Matched: {addr},Dirección encontrada: {addr},dev
 Settings: Your town,yt.more_on,More on {link}.,Más en {link}.,dev
 Settings: Your town,yt.n_places,{n} places,{n} lugares,dev
 Settings: Your town,yt.no_list,The list of towns did not load. Try again in a moment.,La lista de municipios no se cargó. Vuelva a intentarlo en un momento.,dev
-Settings: Your town,yt.no_member,No sitting member on file.,No hay ningún miembro en funciones registrado.,dev
 Settings: Your town,yt.no_place,No town or ward by that name.,No hay ningún municipio ni barrio electoral con ese nombre.,dev
 Settings: Your town,yt.no_poll,The Secretary of State&rsquo;s list has no polling place recorded for {place}. The clerk is who to ask.,La lista de la Secretaría de Estado no tiene un lugar de votación registrado para {place}. El secretario de su municipio o ciudad se lo puede decir.,dev
-Settings: Your town,yt.no_senator,No sitting senator on file.,No hay ningún senador en funciones registrado.,dev
-Settings: Your town,yt.not_on_file,Not on file.,No registrado.,dev
 Settings: Your town,yt.one_place,1 place,1 lugar,dev
 Settings: Your town,yt.page_go,{place}&rsquo;s page &rarr;,La página de {place} &rarr;,dev
 Settings: Your town,yt.page_of,{place}&rsquo;s page,la página de {place},dev
 Settings: Your town,yt.polls_open,Polls open {hours},Horario de votación: {hours},dev
 Settings: Your town,yt.privacy,Saved in this browser only. Nothing about it is sent to Granite Record.,Se guarda solo en este navegador. No se envía nada de esto a Granite Record.,dev
 Settings: Your town,yt.reps_in,{place} is represented in {districts}.,{place} está representado en {districts}.,dev
-Settings: Your town,yt.seat_council,Executive Council,Consejo Ejecutivo,dev
-Settings: Your town,yt.seat_house,State House,Cámara de Representantes estatal,dev
-Settings: Your town,yt.seat_senate,State Senate,Senado estatal,dev
-Settings: Your town,yt.seat_us_house,US House,Cámara de Representantes de EE. UU.,dev
 Settings: Your town,yt.senate_d,State Senate district {d},"Senado estatal, distrito {d}",dev
 Settings: Your town,yt.state_house,State House {d},Cámara de Representantes estatal: {d},dev
 Settings: Your town,yt.sugg,Suggested addresses,Direcciones sugeridas,dev

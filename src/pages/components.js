@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-10-09.39
+// GRANITE_VERSION: 2026-10-09.40
 /* THE SITE'S COMPONENTS, IN THE BROWSER. Published as site/components.js and
    loaded by every page, in its head, before app.js, find.js and any page's
    own script, so each of them draws a person, a committee, a date or a time
@@ -500,7 +500,7 @@ function untilAttrs(until,today){
 
 // MEMBERS-ELECT, DRAWN ONE WAY (the person's decisions of 16 October 2026):
 // components.elect_now, elect_race, elect_block and elect_line, which say
-// why. The My Town card, the district map's panel and a member's own page
+// why. The district map's panel and a member's own page
 // draw them here, the town pages and the Officials tab in Python, and
 // preflight holds the two to one answer. Each element carries data-elect
 // and untilAttrs of `until`, the file's day after Organization Day, which

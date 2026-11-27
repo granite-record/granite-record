@@ -1,4 +1,4 @@
-/* GRANITE_VERSION: 2026-09-07.430 */
+/* GRANITE_VERSION: 2026-09-07.431 */
 /* ONE STYLESHEET FOR EVERY PAGE (23 October 2026). Every page of the site
    links this file, /app.css: the record pages shell.page() makes from
    bills.html, and the five build_pages.py writes -- the home page, Officials,
@@ -1564,7 +1564,7 @@ line-height:1.1}
      ground, and with no ground printed it is white on white. */
   nav.top,.skip,.calskip,.searchrow,.ftoggle,.backto,.pageacts,.findpanel,
   .findscrim,details.report,.pshare,.sharestate,.player iframe,.fbk,
-  .ytgo,.ytpanel .ytaform button[type=submit],.followmail .followsend,.ovtown,.ovgo,
+  .ytpanel .ytaform button[type=submit],.followmail .followsend,.ovtown,.ovgo,
   .followmail .followfreq,.webinar,.testify,.trrep,.trpill,.trbox,nav.subnav,nav.smap{display:none !important}
   /* A STATUTE ON PAPER IS THE STATUTE (the polish of 12 October 2026): a
      chapter page prints its sections in one column, without the sidebar
@@ -1872,24 +1872,35 @@ font:500 .9375rem/1.2 var(--sans);color:var(--ink-2);text-decoration:none;white-
 /* ==== /HUBS, SHARED ======================================================= */
 
 /* ==== YOUR TOWN, SHARED (the person, 12 October 2026) ======================
-   The header's place button, beside the theme control, and its panel, which
-   is the search panel's shape (.findpanel) with its own contents; and the
-   Learn pages' "In your town" boxes. find.js draws all of it. */
+   The header's place button, beside the theme control, and its panel, the
+   picker, which is the search panel's shape (.findpanel) with its own
+   contents; and the Learn pages' "In your town" boxes. find.js draws all of
+   it. (Until the owner's word of 25 November 2026 the panel also listed a
+   remembered town's officials; a town's page has them, and choosing a town
+   leads there.) */
 /* SITE SETTINGS (the person, 12 October 2026): the theme control and Your
    town are one group, .navset, which find.js builds inside the sections
    panel. On a phone its controls are the panel's last rows; from 45em the
    group is the dropdown of the gear beside search, the gear a twin of the
    search button. */
 .setbtn{display:none}
-.navset .themer,.navset .ytbtn{display:flex;align-items:center;justify-content:flex-start;
+.navset .themer,.navset .ytbtn,.navset .ytchg{display:flex;align-items:center;justify-content:flex-start;
 gap:var(--sp-5);width:100%;min-height:44px;margin:0;padding:0 var(--sp-5);border:0;
 border-radius:0;background:none;font:inherit;font-size:var(--t-ui);color:var(--ink);
 text-align:left;cursor:pointer}
-.navset .themer:hover,.navset .ytbtn:hover{background:var(--wash);color:var(--pine)}
+.navset .themer:hover,.navset .ytbtn:hover,.navset .ytchg:hover{background:var(--wash);color:var(--pine)}
 .navset .themer .thword,.navset .ytbtn .ytword{position:static;width:auto;height:auto;
 margin:0;clip:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .navset .themer .thword::after{content:" theme"}
 .navset .ytbtn.is-set{color:var(--pine)}
+/* CHANGE YOUR TOWN (25 November 2026; find.js ytMount), a row under the town
+   once one is remembered, when the town's own row leads to its page. A row
+   as the others are, 44px high; its words start under the town's name, past
+   the pin, in the quieter ink, and no rule parts it from the town, so the
+   two read as one setting. Not drawn while it is hidden: the row's own
+   display would otherwise outrank the attribute. */
+.navset .ytchg{padding-left:calc(var(--sp-5)*2 + 18px);color:var(--ink-2)}
+.navset .ytchg[hidden]{display:none}
 .navset button:focus-visible{outline-offset:-2px}
 .ytbtn svg{width:18px;height:18px;flex:0 0 auto;stroke:currentColor;fill:none;
 stroke-width:1.8;stroke-linejoin:round}
@@ -2013,10 +2024,6 @@ min-width:44px;min-height:44px;font:inherit}
 color:var(--ink-2);margin:0 0 var(--sp-4)}
 .ytpanel .ytclose{display:inline-block;flex:0 0 auto;background:none;border:0;padding:var(--sp-3) 0;
 font:inherit;font-weight:600;font-size:var(--t-ui);color:var(--pine);cursor:pointer;min-height:44px}
-.ytplace{font:600 var(--t-lead)/1.3 var(--serif);margin:0 0 var(--sp-2)}
-.ytplace a{color:var(--pine)}
-.ytdist{font-size:var(--t-sm);color:var(--ink-2);margin:0 0 var(--sp-4)}
-.ytsub{font:600 var(--t-sm)/1.3 var(--sans);color:var(--ink);margin:var(--sp-5) 0 var(--sp-3)}
 .ytppl{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:var(--sp-3)}
 .ytlbl,.ytlbl2{display:block;font:600 var(--t-label)/1.3 var(--sans);letter-spacing:.06em;
 text-transform:uppercase;color:var(--ink-2);margin:0 0 var(--sp-2)}
@@ -2073,43 +2080,13 @@ background:var(--surface);padding:var(--sp-5) var(--sp-6);margin:var(--sp-6) 0}
 color:var(--pine);margin:0 0 var(--sp-3)}
 .yt .ytppl{margin:0 0 var(--sp-4)}
 .yt .ytmeta{margin:var(--sp-3) 0 0;font-size:var(--t-sm)}
-/* THE TOWN'S OFFICIALS IN THE TOWN PANEL (find.js ytSeats; the owner's
-   choice of draft A of the Officials overview, 21 November 2026, and the My
-   Town card's until then): the town and its county, then a row a seat, two
-   to a line where there is room, each under a hairline, its office over who
-   holds it; then the way to the town's page. */
-.ytnow .ytstop{margin:0 0 var(--sp-4)}
-.ytnow .ytname{font:600 var(--t-h2)/1.2 var(--serif);color:var(--ink);margin:0}
-.ytnow .ytsub{font-size:var(--t-sm);font-weight:400;color:var(--ink-2);margin:var(--sp-2) 0 0}
-.ytnow .ytgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(16rem,1fr));column-gap:var(--sp-8)}
-.ytnow .ytseat{border-top:1px solid var(--rule);padding:var(--sp-5) 0}
-.ytnow .ytoff{font:600 var(--t-ui)/1.3 var(--sans);color:var(--ink);margin:0 0 var(--sp-3)}
-.ytnow .ytoff span{font-weight:400;color:var(--ink-2);margin-left:var(--sp-3)}
-.ytnow .ytppl li{max-width:100%}
-/* Who holds an office next (find.js ytHolder): the re-election under the
-   holder's chip, the successor a line of their own under them. */
-.ytnow .ytppl li > .ytk{display:block;margin-top:var(--sp-1);font-size:var(--t-sm);color:var(--ink-2)}
-.ytnow .ytppl .ytnext{flex-basis:100%;padding-left:var(--sp-5)}
-.ytnow .mchip{max-width:100%;white-space:normal;margin:0}
-.ytnow .ytnote{margin:0}
-/* Where the place votes, under its officials (find.js ytVote's panel; the
-   owner, 21 November 2026), under a hairline as a seat is, the clerk left
-   to the town's page. */
-.ytnow .ytvote{border-top:1px solid var(--rule);padding:var(--sp-5) 0 var(--sp-2)}
-.ytnow .ytvote .ytwhen{margin-top:var(--sp-2)}
-.ytfoot{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-4) var(--sp-5);margin-top:var(--sp-4);
-  padding-top:var(--sp-5);border-top:1px solid var(--rule)}
-.ytfoot .ytnote{flex-basis:100%;margin:0}
-.ytgo{display:inline-flex;align-items:center;min-height:44px;padding:0 var(--sp-6);font-weight:600;
-  color:var(--on-pine);background:var(--pine);border-radius:var(--r-in);text-decoration:none}
-.ytgo:hover{filter:brightness(1.12);color:var(--on-pine)}
 @media print{.setbtn,.navset,.ytpanel,.yt{display:none !important}}
 /* ==== /YOUR TOWN, SHARED ================================================== */
 
 /* ==== MEMBERS-ELECT, SHARED (the person's decisions of 16 October 2026) =====
    Who November's election sent, for the weeks before they sit: the block
-   components.elect_block and electBlock draw on a town page, in the My Town
-   card and in the district map's panel, "Serving now" over the sitting
+   components.elect_block and electBlock draw on a town page and in the
+   district map's panel, "Serving now" over the sitting
    members beside it, and a returning member's one line. Here, the part both
    stylesheets take, because a town page reads app.css and the Officials
    page style.css. The block is set apart from the sitting members it

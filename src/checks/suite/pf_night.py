@@ -34,7 +34,7 @@ from pf_shared import (NIGHTLY_REPORTS_FAILED, NIGHTLY_REPORTS_RAN, NIGHTLY_STAR
                        _DOCS_HC35, _DOCS_S, _DOCS_SC29, _HAND, _bill_index_write, _cloud_call,
                        _dbday_bytes, _dbday_expected, _dbday_install, _dbday_views,
                        _docs_fixture, _docs_page, _docs_turn, _docs_write_old, _elect_absent,
-                       _elect_built, _elect_card, _elect_strip, _gh_eval, _gh_render,
+                       _elect_built, _elect_strip, _gh_eval, _gh_render,
                        _gh_unwrap, _json3_cues, _mk, _nightly_log_findings,
                        _nightly_log_selftest, _nightly_night, _one_roll_call_each, _plant,
                        _sittings_on_disk, _turn_day, _turn_files, _turn_member, _wf_block,
@@ -14699,8 +14699,8 @@ def _elect_unexplained(with_, without, raw=None):
 
 @check("build", "members-elect on the pages: never drawn as sitting -- the roster, former.json, "
                 "places.json's members and the census the same with the file and without, and "
-                "every page, places.json, the map's file and the My Town card the same once what "
-                "carries data-elect is taken out")
+                "every page, places.json and the map's file the same once what carries data-elect "
+                "is taken out")
 def _elect_pages_never_sitting():
     """The plan's check 1, for the pages (the person's decisions of 16 October
     2026: members-elect are drawn from site/members_elect.json alone and
@@ -14713,11 +14713,12 @@ def _elect_pages_never_sitting():
     members' as before; every other file is the same byte for byte; and
     every page is the same byte for byte once each element carrying
     data-elect is taken out whole -- so no member-elect's chip, and no
-    "Serving now", stands anywhere outside one. And find.js's My Town card
-    is the same once its data-elect blocks are taken out. Silence is not
+    "Serving now", stands anywhere outside one. Silence is not
     success: the file must also have been drawn, on the Officials page, every
-    town page, the pages of the members it links, places.json, the map's file
-    and the card. No reason the person gave reaches any page."""
+    town page, the pages of the members it links, places.json and the map's
+    file. No reason the person gave reaches any page. (find.js's My Town card,
+    drawn from places.json, was held the same way until the header's panel
+    stopped listing a town's officials, 25 November 2026.)"""
     absent = _elect_absent()
     if absent:
         return "skip", "not here: " + ", ".join(absent)
@@ -14777,20 +14778,10 @@ def _elect_pages_never_sitting():
     unseen = sorted(({"officials.html"} | set(towns) | pages) - set(drawn))
     if unseen:
         bad.append(f"no members-elect drawn on {unseen[:6]}")
-    card = _elect_card(ws / "places.json", os_ / "places.json")
-    if card is not None:
-        for s in keyed:
-            if "data-elect" not in card["with"][s]:
-                bad.append(f"the My Town card for {s} draws no members-elect")
-        for s, html in card["with"].items():
-            if _elect_strip(html) != card["without"][s]:
-                bad.append(f"the My Town card for {s} differs with the file outside data-elect")
     assert not bad, "; ".join(bad)
     return "ok", (f"the roster, former.json and the census the same; {len(drawn)} pages drawing "
                   f"them, every one the same without its data-elect, {len(files) - len(drawn)} "
-                  "other files the same but places.json's and the map's own keys"
-                  + ("; the My Town card the same outside its blocks" if card else
-                     "; node not here for the card"))
+                  "other files the same but places.json's and the map's own keys")
 
 
 # =========================================================== the night's own ==

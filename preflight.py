@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.954
+# GRANITE_VERSION: 2026-09-04.955
 """
 Run every check that needs no network, and report all of them at once.
 
@@ -142,7 +142,7 @@ from pf_shared import (_bill_index_write, _site_bills, _RECORD_WHOLE, _RECORD_KE
                        _ELECT_FORMER, _ELECT_DEADLINE, _ELECT_HAND, _elect_absent,
                        _elect_fixture, _elect_run, _elect_part, _ELECT_BASE, _ELECT_PAGES,
                        _ELECT_TAG, _elect_pages, _elect_blocks, _elect_strip, _elect_built,
-                       _ELECT_CARD_JS, _elect_card, _map_data, _MAP_TOTALS_JS, _map_totals_run,
+                       _map_data, _MAP_TOTALS_JS, _map_totals_run,
                        _map_totals_text, _LEFT_OUT, _CARD_DOCKETS, _card_events,
                        _published_harnesses)
 import pf_pages  # noqa: E402,F401  (its checks register)

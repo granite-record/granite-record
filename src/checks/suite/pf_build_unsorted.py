@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.12
+# GRANITE_VERSION: 2026-11-16.13
 """
 preflight's checks of build checks with no module under test, for a person to sort.
 
@@ -29,7 +29,7 @@ from pf_harness import (_with_components)
 from pf_shared import (AMENDMENT_PAGE, BASE_HREF, CALENDAR_PAGE, INLINE_BODY, OFFSITE,
                        _ASKS_GC_FLOOR, _ELECT_DEADLINE, _ELECT_HAND, _ELECT_IN, _ELECT_SOURCE,
                        _ballot_mixed_rows, _bill_index_write, _cors_rules, _cors_said,
-                       _elect_absent, _elect_blocks, _elect_built, _elect_card, _elect_fixture,
+                       _elect_absent, _elect_blocks, _elect_built, _elect_fixture,
                        _elect_part, _elect_run, _elect_strip, _hand_off_pages, _mk, _site_bills,
                        _strip_js_comments, _tap_failures, _turn_day, _turn_files)
 
@@ -5129,11 +5129,10 @@ def _elect_map_panel():
 
 @check("build", "members-elect: the approved words where the pages draw them -- the map's words in "
                 "both copies, \"Serving now\" over the sitting members on a town page's State House "
-                "and Senate cards and in the My Town card, and the Officials tab's label and "
-                "sentence")
+                "and Senate cards, and the Officials tab's label and sentence")
 def _elect_pages_words():
     """The person's words of 16 October 2026, read where the fixture's pages
-    and find.js draw them rather than from the source that writes them.
+    draw them rather than from the source that writes them.
 
     THE MAP'S WORDS, WITH THE FILE AND WITHOUT: neither a town page's Map tab
     nor the Officials page's map says "the members it elected" -- the old
@@ -5149,9 +5148,9 @@ def _elect_pages_words():
     every town page's Representatives tab, the State House card and the
     State Senate card each draw, for every district, "Serving now", then who
     sits (and any seat vacant), then the block -- as many of each as
-    there are blocks, and at least one; and so does each House and Senate
-    seat of the My Town card (find.js, in node) for a place whose races the
-    file holds.
+    there are blocks, and at least one. (The My Town card, which find.js
+    drew the same way from places.json, was held here too until the header's
+    panel stopped listing a town's officials, 25 November 2026.)
 
     THE OFFICIALS TAB: its label is "Members-Elect (N)", N the winners the
     file names, and its sentence is "Elected November 3, 2026, by the
@@ -5207,28 +5206,6 @@ def _elect_pages_words():
                            f"{len(town_order.findall(body))} in order")
     if not senates:
         bad.append("no town page of the fixture has a State Senate card to read")
-    pw = json.loads((ws / "places.json").read_text(encoding="utf-8"))
-    card = _elect_card(ws / "places.json", os_ / "places.json")
-    yt_order = _elect_order(r'<ul class="ytppl">.*?</ul>|<p class="ytnote">[^<]*</p>')
-    seats = 0
-    if card is not None:
-        for p in pw["places"]:
-            # Each House district a seat of its own since the town panel's
-            # list (21 November 2026), carrying its race, as the Senate's does.
-            for chunk in re.split(r'<div class="ytseat"', card["with"][p["s"]])[1:]:
-                office = re.match(r'(?: data-race="([^"]*)")?><p class="ytoff">([^<]*)', chunk)
-                ch = {"State House": "H", "State Senate": "S"}.get(office.group(2) if office else "")
-                if not ch:
-                    continue
-                want = int((office.group(1) or "") in (p.get("e") or []))
-                got = (chunk.count('<div class="elect" data-elect'),
-                       chunk.count('<p class="elnow" data-elect'), len(yt_order.findall(chunk)))
-                seats += want
-                if got != (want, want, want):
-                    bad.append(f"the My Town card for {p['s']}, {office.group(2)}: blocks, "
-                               f"\"Serving now\" and the two in order {got}, not {want} each")
-        if not seats:
-            bad.append("the My Town card draws no House or Senate seat with members-elect")
     t = (ws / "officials.html").read_text(encoding="utf-8")
     n = sum(len(r["elected"]) for r in doc["races"].values())
     tab = re.search(r'<button[^>]*\bid="tab-members-elect"[^>]*>(.*?)</button>', t, re.S)
@@ -5245,5 +5222,4 @@ def _elect_pages_words():
     return "ok", (f"the map's words, without the old ones, on {len(towns) + 1} pages, with the file and "
                   f"without; \"Serving now\" before who sits and the block on {len(towns)} town "
                   f"pages' House and Senate cards"
-                  + (f" and {seats} seats of the My Town card" if card is not None else "")
                   + f"; \"Members-Elect ({n:,})\" and its sentence")

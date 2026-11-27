@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-09.36
+# GRANITE_VERSION: 2026-10-09.37
 """
 The site's components, in Python: what the builders draw a person, a
 committee, a chip, a date and a time with, and the words they say.
@@ -826,8 +826,8 @@ def until_attrs(until, today):
 # MEMBERS-ELECT, DRAWN ONE WAY (the person's decisions of 16 October 2026,
 # private/MEMBERS_ELECT_PLAN.md). Who November's election sent is drawn on a
 # town page and in the district map's panel, on the Officials page's own
-# tab, in the My Town card and on a returning member's own page -- two of
-# those built here in Python and three drawn in the browser -- so the block,
+# tab and on a returning member's own page -- two of those built here in
+# Python and two drawn in the browser -- so the block,
 # its words and its chip are these helpers in both languages and nowhere
 # else. Every one of them is drawn from site/members_elect.json alone, never
 # from the roster; each element carries data-elect, which says what it is,
@@ -901,8 +901,9 @@ def elect_block(races, election, takes_office, today, lang="en", until=None):
     """The members-elect block: "Elected November 3, 2026" and "Takes office
     December 2, 2026." over each race in `races` -- [[label, race], ...],
     the label "" where the block sits under its district's own heading, as
-    on a town page, and the district's name where one block holds two, as
-    the My Town card's House seat can. The dates are the file's own
+    on a town page and in the map's panel, and the district's name where one
+    block holds two (the My Town card's House seat did, until 20 November
+    2026; nothing draws two in one now). The dates are the file's own
     election and takes_office; it retires on `until`, the file's day after
     Organization Day, and is hidden at once where none is given."""
     import i18n

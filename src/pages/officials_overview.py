@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-20.4
+# GRANITE_VERSION: 2026-11-20.5
 """
 The Officials overview: the page the Officials section opens on (the owner's
 choice of draft A, 21 November 2026; the mock is the helpers' draft-a.html).
@@ -7,8 +7,10 @@ Who holds power in New Hampshire, answered at a glance -- the Legislature as
 seat bars, then a block for each branch (Executive, Federal delegation,
 Judicial, County, State agencies, Elections), each with its people as the
 site's one person chip and a link to its tab -- with the district map beside
-the Legislature and a "Find your town" box at the top, whose list and panel
-are find.js's (the town panel, which My Town became that day).
+the Legislature and a "Find your town" box at the top, whose list is find.js's
+(ytFindMount). Choosing a town in it leads to the town's own page (the owner,
+25 November 2026; until then it opened the town panel, which My Town had
+become, over the box).
 
     import officials_overview as OV
     OV.overview(lang, comp=C, elect=elect, officers=officers, legs=legs,
@@ -102,9 +104,9 @@ def office_facts(rec):
     has one: a nonpartisan office's successor has none); {} where it says neither.
     A re-election with no day, or naming somebody other than the holder, says
     nothing: the page says only what the record says. office_next draws it on the
-    overview, and the town panel (find.js ytSeats) from places.json, where
-    build_town_pages puts it beside each office (the owner, 21 November 2026:
-    "Elect and re-elected is fine")."""
+    overview (the owner, 21 November 2026: "Elect and re-elected is fine"). The
+    header's town panel drew it too, from places.json, until choosing a town came
+    to lead to the town's own page (25 November 2026)."""
     rec = rec or {}
     holder = (rec.get("name") or "").strip()
     out = {}
@@ -494,7 +496,10 @@ def elections(items, lang="en"):
 def town_box(lang="en"):
     """"Find your town": a box find.js makes a combobox whose list is the
     site's own (ytFindMount), written disabled for the script to enable --
-    a page read without it has the list of every town and ward instead."""
+    a page read without it has the list of every town and ward instead.
+    A town chosen in it is remembered and its own page opened; with one
+    remembered the box is its name, Show my officials (its page) and Change
+    (the picker)."""
     return (
         '<div class="ovtown" id="ovtown">'
         '<form class="ovtform" role="search" action="directory/towns.html">'

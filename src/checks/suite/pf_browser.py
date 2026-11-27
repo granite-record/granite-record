@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.35
+# GRANITE_VERSION: 2026-11-16.36
 """
 preflight's checks of the browser's scripts (app.js, find.js, components.js, map.js).
 
@@ -26,7 +26,7 @@ from pf_harness import (_app_js, _node_app, _node_file, _with_components)
 from pf_shared import (_CAL_DOM, _HEARD_PRELUDE, _STATUSCAT_HARNESS, _STATUS_CATEGORY,
                        _STATUS_CATS, _SUMMARY_VOTES, _bill_index_write, _cal_fixture, _cal_node,
                        _css_decls, _css_rules, _elect_absent, _elect_blocks, _elect_built,
-                       _elect_card, _fixture_drawn, _front_sources, _line_of, _map_data,
+                       _fixture_drawn, _front_sources, _line_of, _map_data,
                        _officials_now, _site_bills, _strip_js_comments, page_source)
 
 
@@ -9435,8 +9435,9 @@ def _unprinted_sponsor_note():
 def _elect_pages_link_own():
     """The plan's check 2, for the pages (the person's decisions of 16 October
     2026). On the fixture's election with the person's file: every link
-    inside an element carrying data-elect -- on the town pages, the Officials
-    tab and the My Town card -- goes to the page of the member the file
+    inside an element carrying data-elect -- on the town pages and the
+    Officials tab (and, until find.js stopped drawing it on 25 November 2026,
+    the My Town card) -- goes to the page of the member the file
     names, that page's GR_MEMBER the file's id, and every member the file
     links is linked somewhere; Pat Newell, new and cross-nominated, is drawn
     on the neutral chip with both letters and never as a link -- on the
@@ -9475,9 +9476,6 @@ def _elect_pages_link_own():
         return json.loads(m.group(1)) if m else None
     sources = {f.relative_to(ws).as_posix(): f.read_text(encoding="utf-8")
                for f in ws.rglob("*.html")}
-    card = _elect_card(ws / "places.json", ws / "places.json")
-    if card is not None:
-        sources.update({f"(My Town card) {s}": h for s, h in card["with"].items()})
     for rel, text in sources.items():
         for a, b in _elect_blocks(text):
             for slug in re.findall(r'href="/?legislator/([a-z0-9-]+?)(?:\.html)?"', text[a:b]):

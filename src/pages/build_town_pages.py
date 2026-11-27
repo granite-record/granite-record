@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-09.65
+# GRANITE_VERSION: 2026-09-09.66
 """
 A page per town and ward: everyone who represents the people who live there.
 
@@ -47,8 +47,9 @@ lists. The town clerk comes from the Secretary of State's list.
 Between a general election and Organization Day the State House and Senate
 districts also say who the election sent, from site/members_elect.json alone
 (build_members_elect.for_pages), under the sitting members and with "Serving
-now" over them; places.json carries the same for the My Town card. Outside
-those weeks there is no file, and the pages are what they were.
+now" over them; places.json carries the same races (place_record's "e" says
+who reads them). Outside those weeks there is no file, and the pages are what
+they were.
 
 Each page's Elections tab is the town's or the ward's own count of every race
 on its ballot, by year, from the Secretary of State's results files on disk
@@ -81,7 +82,6 @@ from slugs import town_slug as slug
 # And the one reader of corrections/officials.json, which puts each office's
 # successor in office on the day the file gives (23 October 2026).
 from build_members_elect import for_pages as members_elect, race_order, read_officials
-from officials_overview import office_facts
 # The parser's test for an e-mail address, so that what it accepts from a
 # threaded cell and what a page links are the same test.
 from parse_officials import EMAIL_OK
@@ -1517,44 +1517,27 @@ def build(town, ward, wards, dist, legs, off, base, tmpl, elect=None, elections=
                      + (MAP_JS if 'id="twnmap"' in "".join(body) else "") + "</div>", 1)
 
 
-def panel_offices(off):
-    """places.json's "offices": the offices a town elects that are not
-    legislators, each {seat: [name, party letter, official_url]} as the town
-    pages name them (the officials hand file, read through read_officials).
+def district_offices(off):
+    """places.json's "offices": the two offices a town elects by district
+    that are not the legislature's, the Executive Council ("ec") and the US
+    House ("cd"), each {district: [name, party letter, official_url]} as the
+    town pages name them (the officials hand file, read through
+    read_officials).
 
-    THE TWO A TOWN ELECTS BY DISTRICT, the Executive Council ("ec") and the
-    US House ("cd"): the My Town tab's card said who holds each seat (the
-    person's choice A, 14 October 2026). AND THE TWO EVERY TOWN SHARES, the
-    US Senate's two seats ("us") and the Governor ("gov"), which the town
-    panel lists after them (the owner's choice of draft A of the Officials
-    overview, 21 November 2026), keyed the same way so the panel reads all
-    four alike.
-
-    WHO HOLDS IT NEXT, AS THE OVERVIEW SAYS IT (the owner, 21 November 2026:
-    "Elect and re-elected is fine"): where officials_overview.office_facts
-    finds the record names a re-election of the holder or a successor not yet
-    in office, a fourth item, {"r": the re-election's day} and {"e": [name,
-    party letter, the day they take office]}, which find.js ytSeats draws as
-    the overview does. An office whose record says neither is the three it
-    was."""
-    def row(v):
-        r = [v.get("name") or "", str(v.get("party") or "")[:1].upper(), v.get("official_url") or ""]
-        got = office_facts(v)
-        nxt = {}
-        if got.get("reelected"):
-            nxt["r"] = got["reelected"]
-        if got.get("elect"):
-            e = got["elect"]
-            nxt["e"] = [e["name"], str(e["party"] or "")[:1].upper(), e["takes_office"]]
-        return r + [nxt] if nxt else r
-    offices = {k: {d: row(v) for d, v in (off.get(src, {}).get("districts") or {}).items()
-                   if (v.get("name") or "").strip()}
-               for k, src in (("ec", "council"), ("cd", "us_house"))}
-    offices["us"] = {str(i): row(x) for i, x in enumerate((off.get("us_senate") or {}).get("seats") or [])
-                     if (x.get("name") or "").strip()}
-    gov = off.get("governor") or {}
-    offices["gov"] = {"0": row(gov)} if (gov.get("name") or "").strip() else {}
-    return offices
+    NO PAGE'S SCRIPT READS IT ANY MORE. The My Town tab's card said who holds
+    each seat (the person's choice A, 14 October 2026), and then the header's
+    town panel, for which this also carried the US Senate's two seats, the
+    Governor, and who holds each office next (21 November 2026). Since the
+    owner's word of 25 November 2026 choosing a town leads to the town's own
+    page, which names all of them (representatives_sections), and the panel
+    is the picker alone; so the Senate's seats, the Governor and the note of
+    who is next, which nothing else read, are gone from the file. What is
+    left is the shape it had before the panel, which the entity model reads
+    each district's number from (build_entities, PLACES_JSON)."""
+    return {k: {d: [v.get("name") or "", str(v.get("party") or "")[:1].upper(), v.get("official_url") or ""]
+                for d, v in (off.get(src, {}).get("districts") or {}).items()
+                if (v.get("name") or "").strip()}
+            for k, src in (("ec", "council"), ("cd", "us_house"))}
 
 
 def place_record(town, ward, wards, dist, legs, loc, elect=None):
@@ -1568,10 +1551,14 @@ def place_record(town, ward, wards, dist, legs, loc, elect=None):
 
     "e" IS THE PLACE'S RACES IN THE MEMBERS-ELECT FILE (16 October 2026):
     the keys its State House districts and its Senate district have there,
-    in the page's order, which the My Town card draws from places.json's
-    "elect" -- each race once, as "people" holds each member once. Never in
-    "m", which is who sits now; and absent, with "elect", whenever there is
-    no file, so the row is the row it was."""
+    in the page's order, beside places.json's "elect" -- each race once, as
+    "people" holds each member once. Never in "m", which is who sits now;
+    and absent, with "elect", whenever there is no file, so the row is the
+    row it was. The My Town card, and then the header's panel, drew them;
+    no page's script does since 25 November 2026, when choosing a town came
+    to lead to its own page, which draws the same races itself (elect_parts).
+    They stay in the file as DATA.md publishes them, and the entity model
+    reads each race's district from them (build_entities, PLACES_JSON)."""
     house = dist.get("house") or []
     m = [x.get("slug") for h in house for x in legs
          if x.get("chamber") == "H" and x.get("slug")
@@ -1912,10 +1899,10 @@ def main():
                           str(x.get("party_code") or x.get("party") or "")[:1].upper()]
               for x in legs if x.get("slug")
               and any(x["slug"] in p["m"] for p in places)}
-    doc = {"places": places, "people": people, "offices": panel_offices(off)}
+    doc = {"places": places, "people": people, "offices": district_offices(off)}
     # THE MEMBERS-ELECT OF THE RACES A PLACE NAMES IN "e", each race once,
     # with the file's days -- the election, Organization Day and the day after,
-    # when they retire -- for the My Town card (find.js). Only while
+    # when they retire (place_record says who reads them now). Only while
     # there is a file: without one places.json is what it was.
     if elect:
         keys = sorted({k for p in places for k in p.get("e") or []}, key=race_order)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.6
+# GRANITE_VERSION: 2026-11-16.7
 """
 The definitions preflight's checks share across areas, and those no check reaches
 by name (the _DOCKET_* rows _journey_clauses_kept reads by their prefix among them).
@@ -4011,7 +4011,7 @@ def _elect_part(out, title):
 
 # ---- the pages that draw them (the pages' pass, 16 October 2026) -----------
 #
-# The town pages and places.json (with find.js's My Town card), the Officials
+# The town pages and places.json, the Officials
 # page's sixth tab, a re-elected or returning member's own page (with
 # app.js), and the district map's panel draw who the election sent, from
 # site/members_elect.json alone, through build_members_elect.for_pages and
@@ -4099,48 +4099,6 @@ def _elect_built():
         _elect_pages(b, _ELECT_IN)
         return a, b, doc, said
     return _once_a_run("the members-elect pages, with the file and without", build)
-
-
-_ELECT_CARD_JS = r"""
-require("./stub.js");
-const fs = require("fs"), vm = require("vm");
-vm.runInThisContext(fs.readFileSync("./find.js", "utf8"), { filename: "find.js" });
-const F = vm.runInThisContext("({YT, ytSeats})");
-const out = {};
-for (const name of ["with", "without"]) {
-  const d = JSON.parse(fs.readFileSync("./" + name + ".json", "utf8"));
-  F.YT.data = d; out[name] = {};
-  for (const p of d.places) out[name][p.s] = F.ytSeats(p);
-}
-process.stdout.write("\n@@" + JSON.stringify(out));
-"""
-
-
-def _elect_card(with_places, without_places):
-    """{"with": {slug: html}, "without": {...}}: find.js's My Town card
-    (ytSeats) for every place, drawn in node from each places.json, with
-    components.js loaded first as every page loads it. None without node."""
-    node = shutil.which("node") or shutil.which("node.exe")
-    if not node:
-        assert not os.environ.get("GITHUB_ACTIONS"), "node is not on PATH on the nightly"
-        return None
-    root = Path(tempfile.mkdtemp(prefix="gr-elect-card-"))
-    try:
-        (root / "stub.js").write_text(_source("tests/dom_stub.js"),
-                                      encoding="utf-8")
-        (root / "find.js").write_text(_with_components(
-            _source("src/pages/find.js")), encoding="utf-8")
-        (root / "with.json").write_bytes(with_places.read_bytes())
-        (root / "without.json").write_bytes(without_places.read_bytes())
-        (root / "go.js").write_text(_ELECT_CARD_JS, encoding="utf-8")
-        r = _run([node, "go.js"], cwd=root, capture_output=True, text=True, encoding="utf-8",
-                 timeout=60)
-        said = (r.stderr or r.stdout or "").strip()
-        assert r.returncode == 0 and "@@" in (r.stdout or ""), (
-            "find.js would not draw the My Town card in node: " + said[-300:])
-        return json.loads(r.stdout.rsplit("@@", 1)[1])
-    finally:
-        shutil.rmtree(root, ignore_errors=True)
 
 
 # ========================================================== the district map ==
