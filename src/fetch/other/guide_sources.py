@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-11.25
+# GRANITE_VERSION: 2026-10-11.26
 """
 The official pages the how-to guides cite, onto this disk, to check them by.
 
@@ -301,6 +301,18 @@ OTHER = {
         "https://www.nhla.org",
         "https://www.603legalaid.org/self-help-articles/",
         "https://www.nhbar.org/lawyer-referral-service/",
+    ],
+    # THE ANSWERS TO THE GUIDES' GAPS (27 November 2026). The gap pass of 9
+    # November 2026 answered some of the questions the guides left open from
+    # pages that are no state agency's; the owner approved adding the answers
+    # on 25 November ("Yes, all 17"), and the manager session read each page
+    # again on 27 November, in a browser, keeping the sentences a search of the
+    # page's own text found word for word. A claim of a guide quotes those
+    # sentences (guides.GAPS_READ). The Internal Revenue Service's page on
+    # unemployment compensation and federal income tax, for the unemployment
+    # guide:
+    "unemployment_tax": [
+        "https://www.irs.gov/taxtopics/tc418",
     ],
     # THE FEDERAL REAL ID PAGE AND ONE CITY'S FILING PAGE, which the person named
     # as sources for the guides of 17 October 2026 and which were read that day:

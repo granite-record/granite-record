@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.23
+# GRANITE_VERSION: 2026-11-16.24
 """
 preflight's checks of Learn, the guides, civics and the numbers pages.
 
@@ -5504,6 +5504,35 @@ _GUIDE_ADDITIONS = (
                      "Trailers with gross weight of less than 3,001 pounds",
                      "a person may obtain a voluntary title for such vehicle")),),
      (("2000", "RSA 261:3"), ("18,000 pounds", "RSA 261:3"), ("3,001 pounds", "RSA 261:3"))),
+    ("file-for-unemployment", "how much a claim pays, the earnings it needs and the waiting week",
+     ("You must have earned at least $1,400 in each of 2 calendar quarters.",
+      "The most you can be paid for a week runs from $32, on annual earnings of at least $2,800, "
+      "to $427, on annual earnings of at least $41,500.",
+      "runs from $832 to $11,102 on the same schedule",
+      "you serve a waiting period of one week of unemployment, total or partial",
+      "It does not reduce the most your claim can pay."),
+     (("RSA 282-A:25", ("must have earned not less than $1,400", "$ 2,800 $ 32 $ 832",
+                        "41,500 427 11,102")),
+      ("RSA 282-A:16", ("earned during each base period",)),
+      ("RSA 282-A:4", ("means the one-year period beginning with the first day of the week",)),
+      ("RSA 282-A:31", ("has served a waiting period of one week of total or partial unemployment",
+                        "If benefits have been paid with respect to that week",
+                        "There shall be no corresponding reduction"))),
+     (("$1,400", "RSA 282-A:25"), ("2 calendar quarters", "RSA 282-A:25"), ("$32", "RSA 282-A:25"),
+      ("$2,800", "RSA 282-A:25"), ("$832", "RSA 282-A:25"), ("$427", "RSA 282-A:25"),
+      ("$41,500", "RSA 282-A:25"), ("$11,102", "RSA 282-A:25"))),
+    ("file-for-unemployment", "whether benefits are taxed",
+     ("Are unemployment benefits taxed?",
+      "For federal income tax, generally yes. The IRS says that generally you must include in "
+      "your income all the unemployment compensation you receive.",
+      "for which the IRS points to Form W-4V, Voluntary Withholding Request, or you may be "
+      "required to make quarterly estimated tax payments"),
+     (("https://www.irs.gov/taxtopics/tc418",
+       ("Generally, you must include in income all unemployment compensation you receive.",
+        "Can choose to have federal income tax withheld from your unemployment compensation.",
+        "Refer to Form W-4V, Voluntary Withholding Request",
+        "May be required to make quarterly estimated tax payments")),),
+     ()),
 )
 
 

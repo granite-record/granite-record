@@ -5900,6 +5900,16 @@
    "es": "Apele en un plazo de 14 días calendario, como explica la determinación.",
    "state": "draft"
   },
+  "guide.file-for-unemployment.are-unemployment-benefits-taxed": {
+   "en": "Are unemployment benefits taxed?",
+   "es": "¿Pagan impuestos los beneficios de desempleo?",
+   "state": "draft"
+  },
+  "guide.file-for-unemployment.before-benefits-are-paid-you-serve": {
+   "en": "Before benefits are paid you serve a waiting period of one week of unemployment, total or partial: a week you were otherwise eligible for, and for which no benefits are paid. It does not reduce the most your claim can pay.",
+   "es": "Antes de que se paguen los beneficios, usted cumple un período de espera de una semana de desempleo, total o parcial: una semana por la que usted, por lo demás, reúne los requisitos y por la que no se pagan beneficios. Ese período no reduce lo máximo que puede pagar su solicitud.",
+   "state": "draft"
+  },
   "guide.file-for-unemployment.can-a-school-employee-get-unemployment": {
    "en": "Can a school employee get unemployment between terms?",
    "es": "¿Puede un empleado escolar recibir beneficios de desempleo entre períodos lectivos?",
@@ -5958,6 +5968,11 @@
   "guide.file-for-unemployment.file-your-claim-online-with-new": {
    "en": "File your claim online with New Hampshire Employment Security.",
    "es": "Presente su solicitud en línea ante New Hampshire Employment Security.",
+   "state": "draft"
+  },
+  "guide.file-for-unemployment.for-federal-income-tax-generally-yes": {
+   "en": "For federal income tax, generally yes. The IRS says that generally you must include in your income all the unemployment compensation you receive. You can choose to have federal income tax withheld from your benefits, for which the IRS points to Form W-4V, Voluntary Withholding Request, or you may be required to make quarterly estimated tax payments.",
+   "es": "Para el impuesto federal sobre la renta, por lo general sí. El IRS dice que, por lo general, usted debe incluir en sus ingresos toda la compensación por desempleo que reciba. Puede elegir que se le retenga el impuesto federal sobre la renta de sus beneficios, para lo cual el IRS remite al formulario W-4V, Voluntary Withholding Request (solicitud de retención voluntaria), o puede que tenga que hacer pagos trimestrales de impuestos estimados.",
    "state": "draft"
   },
   "guide.file-for-unemployment.have-these-ready": {
@@ -6035,6 +6050,11 @@
    "es": "A los empleados escolares entre períodos lectivos se les evalúa caso por caso.",
    "state": "draft"
   },
+  "guide.file-for-unemployment.the-laws-schedule-goes-by-your": {
+   "en": "The law&rsquo;s schedule goes by your annual earnings, which are your wages from work in New Hampshire in the base period. You must have earned at least $1,400 in each of 2 calendar quarters. The most you can be paid for a week runs from $32, on annual earnings of at least $2,800, to $427, on annual earnings of at least $41,500. The most a claim can pay over its benefit year, the one-year period that starts the week you file your first claim, runs from $832 to $11,102 on the same schedule.",
+   "es": "La tabla de la ley se rige por sus ingresos anuales (annual earnings), que son sus salarios por trabajo en New Hampshire durante el período base. Debe haber ganado al menos $1,400 en cada uno de 2 trimestres calendario. Lo máximo que se le puede pagar por una semana va de $32, con ingresos anuales de al menos $2,800, a $427, con ingresos anuales de al menos $41,500. Lo máximo que puede pagar una solicitud durante su año de beneficios, el período de un año que empieza la semana en que usted presenta su primera solicitud, va de $832 a $11,102 según la misma tabla.",
+   "state": "draft"
+  },
   "guide.file-for-unemployment.the-name-address-and-phone-number": {
    "en": "the name, address and phone number of every employer you worked for in the last 18 months;",
    "es": "el nombre, la dirección y el número de teléfono de cada empleador para el que trabajó en los últimos 18 meses;",
@@ -6043,6 +6063,11 @@
   "guide.file-for-unemployment.title": {
    "en": "How to File for Unemployment",
    "es": "Cómo solicitar beneficios por desempleo",
+   "state": "draft"
+  },
+  "guide.file-for-unemployment.topic-no-418-unemployment-compensation": {
+   "en": "Topic no. 418, Unemployment compensation (Internal Revenue Service)",
+   "es": "Tema n.º 418, Compensación por desempleo (Servicio de Impuestos Internos, IRS)",
    "state": "draft"
   },
   "guide.file-for-unemployment.unemployment-appeals": {

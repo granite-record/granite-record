@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-11.81
+# GRANITE_VERSION: 2026-10-11.82
 """
 The how-to guides: their words, their sources, and what each was checked
 against. Read by build_civics.py, which draws them on the Resources hub's
@@ -3036,10 +3036,24 @@ BENEFITS = guide(
 
 # ---------------------------------------------------------------------------
 # UNEMPLOYMENT. From New Hampshire Employment Security's File, Eligibility
-# and Appeals pages and RSA 282-A. The earnings a claim needs are on the
-# Eligibility page and are not printed (the plan: no eligibility math); the
-# appeal window is the statute's 14 calendar days, which NHES gives too.
+# and Appeals pages and RSA 282-A. The appeal window is the statute's 14
+# calendar days, which NHES gives too.
+#
+# THE AMOUNTS ARE THE STATUTE'S (GAPS_READ). Until then the earnings a claim
+# needs and what it pays were left to the Eligibility page (the plan: no
+# eligibility math), and a reader was told only that the page "gives the
+# amounts". RSA 282-A:25 sets them, in a schedule, and a figure a statute
+# sets may be printed (the person, 12 October 2026): the two-quarter test,
+# the schedule's first and last rows and the waiting week (RSA 282-A:31,
+# I(h)) are in the first step, each dollar a fig() the build reads in the
+# statute table every night, so a new schedule holds the guide back, naming
+# the figure, rather than leaving an old one printed. "26 weeks" is not said:
+# each row's maximum is 26 times its weekly amount, but that is arithmetic on
+# the table, not words of the law. And whether benefits are taxed is the
+# IRS's to say, for federal tax only: its Topic 418, in the sentences the
+# manager session found on the page that day.
 # ---------------------------------------------------------------------------
+IRS_TOPIC_418 = "https://www.irs.gov/taxtopics/tc418"
 NHES_FILE = "https://www.nhes.nh.gov/individuals/file-unemployment-benefits"
 NHES_ELIG = "https://www.nhes.nh.gov/individuals/unemployment-eligibility"
 NHES_APPEALS = "https://www.nhes.nh.gov/individuals/unemployment-appeals"
@@ -3067,9 +3081,18 @@ UNEMPLOYMENT = guide(
           "claims on time.</p>"
           "<p>You must also have earned enough in a base period, usually the first four of the "
           "last five completed calendar quarters before your claim; New Hampshire Employment "
-          "Security&rsquo;s eligibility page gives the amounts.</p>",
+          "Security&rsquo;s eligibility page gives the amounts.</p>"
+          "<p>The law&rsquo;s schedule goes by your annual earnings, which are your wages from "
+          "work in New Hampshire in the base period. You must have earned at least $1,400 in "
+          "each of 2 calendar quarters. The most you can be paid for a week runs from $32, on "
+          "annual earnings of at least $2,800, to $427, on annual earnings of at least $41,500. "
+          "The most a claim can pay over its benefit year, the one-year period that starts the "
+          "week you file your first claim, runs from $832 to $11,102 on the same schedule.</p>"
+          "<p>Before benefits are paid you serve a waiting period of one week of unemployment, "
+          "total or partial: a week you were otherwise eligible for, and for which no benefits "
+          "are paid. It does not reduce the most your claim can pay.</p>",
           actions=[("Unemployment eligibility", NHES_ELIG)],
-          law=["RSA 282-A:31, I", "RSA 282-A:2"]),
+          law=["RSA 282-A:31, I", "RSA 282-A:2", "RSA 282-A:25", "RSA 282-A:16", "RSA 282-A:4"]),
      step("Have these ready",
           "<ul><li>your Social Security number;</li>"
           "<li>if you are not a U.S. citizen, your alien registration number and its expiration "
@@ -3096,6 +3119,7 @@ UNEMPLOYMENT = guide(
     [("File for Unemployment Benefits (New Hampshire Employment Security)", NHES_FILE),
      ("Unemployment Eligibility (New Hampshire Employment Security)", NHES_ELIG),
      ("Unemployment Appeals (New Hampshire Employment Security)", NHES_APPEALS),
+     ("Topic no. 418, Unemployment compensation (Internal Revenue Service)", IRS_TOPIC_418),
      ("Unemployment Compensation, RSA 282-A", "/laws/282-a")],
     ["282-A"],
     # "What to have ready" names its 18 months since 23 October 2026, so the
@@ -3124,7 +3148,37 @@ UNEMPLOYMENT = guide(
            "completed quarters for one who does not qualify under it.", "RSA 282-A:2",
            "2026-10-26"),
      claim("An appeal received or postmarked within 14 calendar days after the determination was "
-           "mailed, extendable for sufficient grounds.", "RSA 282-A:48", READ)],
+           "mailed, extendable for sufficient grounds.", "RSA 282-A:48", READ),
+     # The amounts and the waiting week, each section in its own words (GAPS_READ).
+     claim("\"The maximum weekly benefit amount and maximum benefits payable to an eligible "
+           "individual ... shall be determined by the individual's annual earnings, of which in "
+           "each of 2 calendar quarters the individual must have earned not less than $1,400\". "
+           "The schedule's columns are annual earnings of not less than, maximum weekly benefit "
+           "amount and maximum benefits; its first row is \"$ 2,800 $ 32 $ 832\" and its last "
+           "\"41,500 427 11,102\".", "RSA 282-A:25", GAPS_READ),
+     claim("Annual earnings \"shall be the wages, to the nearest dollar, earned during each base "
+           "period from an employer by an individual in employment in New Hampshire\".",
+           "RSA 282-A:16", GAPS_READ),
+     claim("A benefit year \"means the one-year period beginning with the first day of the week "
+           "in which an individual files an initial claim for benefits and meets the earnings "
+           "requirements of RSA 282-A:25\".", "RSA 282-A:4", GAPS_READ),
+     claim("Eligible for a week only if \"the individual has served a waiting period of one week "
+           "of total or partial unemployment as defined in RSA 282-A:14\". \"No week may be "
+           "counted as a week of total or partial unemployment for the purpose of this "
+           "subparagraph: (1) If benefits have been paid with respect to that week\", nor "
+           "\"(3) Unless the individual was eligible for benefits with respect to that week\". "
+           "\"There shall be no corresponding reduction in the individual's maximum benefit "
+           "amount under RSA 282-A:25, I as a result of subparagraph (h).\"",
+           "RSA 282-A:31", GAPS_READ),
+     # The IRS's page, in the sentences found on it word for word that day.
+     claim("Topic no. 418, Unemployment compensation (the page's own line: \"Page Last Reviewed "
+           "or Updated: 24-Nov-2026\"): \"Generally, you must include in income all unemployment "
+           "compensation you receive.\" Under \"If you received unemployment compensation, "
+           "you:\", the list's items: \"Can choose to have federal income tax withheld from your "
+           "unemployment compensation.\", \"Refer to Form W-4V, Voluntary Withholding Request "
+           "and Tax withholding; or\" and \"May be required to make quarterly estimated tax "
+           "payments\". The page says nothing of New Hampshire's taxes.",
+           IRS_TOPIC_418, GAPS_READ)],
     more=civics.faq(
         ("Can I get unemployment if I work part-time?",
          "<p>Working part-time does not rule you out; working full-time does.</p>"
@@ -3133,7 +3187,13 @@ UNEMPLOYMENT = guide(
          "<p>School employees between terms are judged case by case.</p>"),
         ("What happens after I appeal?",
          "<p>After you appeal you will get an Appeal Request Notice, and the hearing is held by "
-         "an Appeal Tribunal chairperson.</p>"))
+         "an Appeal Tribunal chairperson.</p>"),
+        ("Are unemployment benefits taxed?",
+         "<p>For federal income tax, generally yes. The IRS says that generally you must include "
+         "in your income all the unemployment compensation you receive. You can choose to have "
+         "federal income tax withheld from your benefits, for which the IRS points to Form W-4V, "
+         "Voluntary Withholding Request, or you may be required to make quarterly estimated tax "
+         "payments.</p>"))
          + "<h2>Who Can Help</h2>"
          "<p>New Hampshire Employment Security&rsquo;s unemployment hotline, (603) 271-7700, "
          "answers questions on weekdays from 8:00&nbsp;AM to 4:30&nbsp;PM. Its NH Works offices help in "
@@ -3144,7 +3204,17 @@ UNEMPLOYMENT = guide(
          ("How to get help paying for child care", "/guides/child-care-scholarship.html")],
     figures=[fig("14 calendar days", "RSA 282-A:48",
                  "within 14 calendar days after the determination was mailed"),
-             fig("18 months", NHES_FILE, "from the last 18 months")])
+             fig("18 months", NHES_FILE, "from the last 18 months"),
+             # RSA 282-A:25's test and the first and last rows of its schedule, as the
+             # statute table prints them: "$ 2,800 $ 32 $ 832" is earnings, week, maximum.
+             fig("$1,400", "RSA 282-A:25", "must have earned not less than $1,400"),
+             fig("2 calendar quarters", "RSA 282-A:25", "in each of 2 calendar quarters"),
+             fig("$32", "RSA 282-A:25", "$ 2,800 $ 32 $ 832"),
+             fig("$2,800", "RSA 282-A:25", "$ 2,800 $ 32 $ 832"),
+             fig("$832", "RSA 282-A:25", "$ 2,800 $ 32 $ 832"),
+             fig("$427", "RSA 282-A:25", "41,500 427 11,102"),
+             fig("$41,500", "RSA 282-A:25", "41,500 427 11,102"),
+             fig("$11,102", "RSA 282-A:25", "41,500 427 11,102")])
 
 
 # ---------------------------------------------------------------------------
