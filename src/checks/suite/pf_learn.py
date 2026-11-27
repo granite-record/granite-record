@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.19
+# GRANITE_VERSION: 2026-11-16.20
 """
 preflight's checks of Learn, the guides, civics and the numbers pages.
 
@@ -5400,9 +5400,15 @@ _SWEEP_FIX_FIRST = (
      "chamber’s calendar.",
      ("A statute says what shall happen; the rules say how, and the agency writes them.",),
      ("las redacta la agencia", "registro semanal de elaboración de reglas")),
+    # The same of How Public Hearings Work: the opinion went, the lead's fact stays.
+    ("lead:testifying",
+     "The most open part of the process and the least known.",
+     "Anyone may speak on any bill, and you do not need to be invited.",
+     ("Anyone may speak on any bill", "you do not need to be invited"),
+     ("Cualquiera puede hablar sobre cualquier proyecto de ley", "no hace falta que lo inviten")),
 )
 # What the leads said that no source of their pages says: gone from every lead.
-_LEAD_OPINIONS = ("most consequential", "least visible")
+_LEAD_OPINIONS = ("most consequential", "least visible", "least known", "most open part")
 
 
 @check("frontend", "the language sweep's fix-first rewordings of November 2026 hold: each glance "

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-08.80
+# GRANITE_VERSION: 2026-09-08.81
 """
 The topics of the civics section: their order, their names, and their prose.
 
@@ -3746,9 +3746,12 @@ TOPICS = [
           [SRC_LAWS_3, SRC_BILL_RECORD],
           BODY_SYMBOLS_HOLDS),
 
+    # NO OPINION IN A LEAD (the language sweep of 9 November 2026, item 32,
+    # fix-first; the owner, 25 November: "Yes, fix those."): "The most open
+    # part of the process and the least known." went, since no source of the
+    # page says it. What stays is what the page's first section says.
     topic("testifying", "How Public Hearings Work", PART,
-          "The most open part of the process and the least known. Anyone may "
-          "speak on any bill, and you do not need to be invited.",
+          "Anyone may speak on any bill, and you do not need to be invited.",
           BODY_TESTIFYING,
           [SRC_TESTIFY, SRC_SENATE_TESTIFY, SRC_SCHEDULE, SRC_SENATE_SCHEDULE, SRC_CALENDARS,
            SRC_SENATE_CALENDARS, SRC_SENATE_GUIDANCE, SRC_OBSERVED]),
