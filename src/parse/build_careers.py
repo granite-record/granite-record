@@ -1,49 +1,106 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-09.6
+# GRANITE_VERSION: 2026-09-09.8
 """
 One record per person, across every term they served.
 
     python3 src/parse/build_careers.py            # writes generated/careers.json
     python3 src/parse/build_careers.py --check    # report only, writes nothing
+    python3 src/parse/build_careers.py --db DIR   # the database dump, where it is not ./db
 
 No network. Reads db/Legislators.psv, db/RollCallHistory.psv and
-db/RollCallSummary.psv (the day each roll call was taken), all on this disk.
+db/RollCallSummary.psv (the day each roll call was taken), all on this disk,
+and generated/person_numbers.json, the register of person numbers, which git
+keeps.
 
 WHY A PERSON IS NOT AN EMPLOYEE NUMBER
 
 The roll call record keys every ballot to an EmployeeNumber, and it is stable
 -- no number in the roster carries two names. But a PERSON can carry two
-numbers: 21 of the 1,079 in the roster do. Reading the pairs shows why, and it
-is not what you would guess:
+numbers: 54 of the people with a recorded vote do. Reading the pairs shows
+why, and it is not what you would guess:
 
     Cindy Rosenwald    376622  2005-2018 (House)   209106  2019-2026 (Senate)
     Daryl Abbas        408908  2019-2022 (House)   218760  2023-2026 (Senate)
 
-Almost every one is a member moving from the House to the Senate. The General
+Every one is a member moving between the House and the Senate. The General
 Court issues a new number and the old one stops. Treated as two people, a
 member's record breaks in half at the moment they were promoted, which is
 exactly the point somebody looking them up cares about.
 
-HOW TWO NUMBERS ARE JUDGED TO BE ONE PERSON
+WHICH NUMBERS ARE ONE PERSON: THE REGISTER SAYS, AND A NAME NEVER DOES
 
-Same first and last name, and service periods that DO NOT OVERLAP. Nobody
-holds two seats at once, so an overlap is proof of two people rather than
-evidence of one. Both of the two overlapping pairs in the roster are exactly
-that, and both are corroborated by a different county:
+Two numbers are one person here only where the register of person numbers
+(generated/person_numbers.json; src/lib/people.py says how it is kept) gives
+both to one person. It is the join the member pages take for a member who has
+left (members.former_movers) and the one the data API publishes
+(/data/people.json), so this file cannot say something else about who is one
+person. A person's run issued every pair in it, and each came one of three
+ways: src/parse/member_links.py's six rules joined a sitting member's earlier
+number in the other chamber (20 pairs); the owner confirmed the pair (30:
+corrections/member_corrections.json, same_person; preflight holds that every
+confirmed pair is one person in the register); or, for four members who had
+left both chambers before the register was first issued on 30 October 2026
+(Shannon Chandley, Harold French, Erin Hennessey and Martha Hennessey), this
+file's own rule of that day had joined them on the name, and the register
+took the pair under people.py's rule that two numbers of one chamber are two
+people. Those four are the register's now, and are read from it like the
+rest; they are the only joins here that began as a name.
 
-    David Pierce   209092 2013-2016 (Grafton)  377256 2015-2018 (Sullivan)
-    John O'Connor  376993 2011-2020 (Rock.)    408726 2017-2018 (Straf.)
+UNTIL 27 NOVEMBER 2026 THIS FILE JOINED ON A NAME, and was wrong both ways.
+Its rule was the same first and last name in the roster and no year in which
+both numbers voted. Set beside the register on that day:
 
-They stay separate. The rule is deliberately narrow: a shared name alone
-merges nothing.
+  two people joined    376696 and 409256, both "Patrick Long", both in the
+                       House. The first is Sen. Pat Long's own House service,
+                       Hillsborough 23, 2007-2024 (the owner, 17 September
+                       2026; member_links.py tells it); the second is a
+                       first-term representative of Hillsborough 26. The
+                       record took the later number's PersonID, so the
+                       senator's eighteen House years stood under the
+                       freshman's and the senator's own page had no House
+                       term here: a House session day of those years that
+                       printed a bare "Long" linked the freshman (30 days on
+                       the site of that day). And 376746 and 408749, both
+                       "Mark Pearson": Rockingham 4, a Democrat, in 2007-2008,
+                       and Rockingham 34, a Republican, from 2017 -- two
+                       numbers in one chamber, where a member who comes back
+                       is given their old number back (member_links.py,
+                       rule 1), and which no record makes one person.
+  one person split     37 the member pages join and the name could not: 35
+                       with a number the roster does not name at all (the
+                       owner's thirty, and the House years of Sens. Avard,
+                       Birdsell, Carson, Reardon and Watters), and two whose
+                       first name the roster writes two ways (Pat and Patrick
+                       Long, Bill and William Gannon).
+
+WHAT IT DOES WHERE THE RECORD CANNOT SAY WHO A NUMBER IS
+
+A number the register does not hold -- a member's new number after a chamber
+change, until `python3 src/ops/person_numbers.py --issue` adds it -- stands
+alone: one record, joined to no one. It is never joined to a number of the
+same name, across a gap or across the chambers; the run says how many such
+numbers there are and names every one that shares a name with another, for a
+person to settle in the register. It also lists each name the roster gives to
+numbers of more than one person, so that what a name would have joined is on
+the page.
+
+A MEMBER WHO MOVED CHAMBER WITHIN A TERM is one record like any other, and the
+term's entry lists both of their numbers beside both chambers: David Boutin,
+375968 in the House until February 2010 and 209079 in the Senate from March.
+The entry does not say which number sat in which chamber; a number's other
+terms do, and the readers that ask a number its chamber take it from the
+terms the number holds alone (src/lib/people.py, src/parse/build_entities.py).
+The run names each such term. The record is led by the number that voted
+last, to the day, since both voted in one year.
 
 WHAT THIS CANNOT DO, AND SAYS SO
 
 The database's Legislators view names nobody whose service ended before 2015.
-Of the 2,211 people who have cast a recorded vote since 1999, 1,075 are named
-there and 1,136 are not -- and an unnamed number cannot be matched to another
-unnamed number, because the rule is a name. Those stay one-number people and
-are marked unnamed rather than merged on a guess.
+Of the 2,211 numbers that have cast a recorded vote since 1999, 1,075 are
+named there and 1,136 are not. A record takes its name, party, chamber and
+PersonID from the roster's row for the number that voted last, and has none
+where the roster does not name that number: it is marked unnamed rather than
+named on a guess, though the register may still join it to another.
 
 AND NO DISTRICT IS CARRIED BACKWARDS. The roster holds one district per
 number: the last one. New Hampshire redistricts every ten years, so a member's
@@ -64,23 +121,71 @@ import argparse
 import collections
 import json
 
+import member_links as ML
+import people as PE
 import proceedings as P
 
 DB = Path("db")
 OUT = Path("generated/careers.json")
+REGISTER = Path("generated/person_numbers.json")
 
 
-def columns():
-    return json.loads((DB / "_columns.json").read_text(encoding="utf-8"))
+def columns(db=None):
+    return json.loads((Path(db or DB) / "_columns.json").read_text(encoding="utf-8"))
 
 
-def rows(name, cols):
+def rows(name, cols, db=None):
     n = len(cols)
-    with (DB / f"{name}.psv").open(encoding="utf-8") as fh:
+    with (Path(db or DB) / f"{name}.psv").open(encoding="utf-8") as fh:
         for line in fh:
             f = line.rstrip("\n").split("|")
             if len(f) >= n:
                 yield f
+
+
+def register_people(path):
+    """({employee number: the person the register gives it to}, how many people it holds), or
+    (None, 0) where there is no register at `path`. Read through the register's own reader
+    (people.load_register), which stops on one that will not read or is not well formed. An
+    entry replaced by another holds no numbers and gives none."""
+    reg = PE.load_register(path)
+    if reg is None:
+        return None, 0
+    holder = {}
+    for e in reg.get("people") or []:
+        if e.get("replaced_by"):
+            continue
+        for n in e.get("numbers") or []:
+            holder[str(n)] = str(e["person"])
+    return holder, sum(1 for e in reg.get("people") or [] if not e.get("replaced_by"))
+
+
+def join(years, holder):
+    """(groups, unregistered): the voting numbers `years` ({number: {year}}) as people. A group
+    is the numbers the register (`holder`, register_people's) gives one person; a number it
+    does not hold is a group of its own, and is listed in `unregistered`. A name is read
+    nowhere here."""
+    by_person, groups, unregistered = collections.defaultdict(list), [], []
+    for emp in sorted(years):
+        person = (holder or {}).get(emp)
+        if person is None:
+            unregistered.append(emp)
+            groups.append([emp])
+        else:
+            by_person[person].append(emp)
+    for person in sorted(by_person, key=PE.person_key):
+        groups.append(sorted(by_person[person], key=lambda e: (min(years[e]), e)))
+    return groups, unregistered
+
+
+def _day(stamp):
+    """(2026, 8, 19) from a roll call's VoteDate, "08/19/2026 14:58:41"; () where it does not
+    read as one."""
+    try:
+        m, d, y = stamp.split()[0].split("/")
+        return (int(y), int(m), int(d))
+    except (ValueError, IndexError):
+        return ()
 
 
 def main():
@@ -88,9 +193,14 @@ def main():
     ap.add_argument("--check", action="store_true",
                     help="report and write nothing")
     ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--db", default=str(DB),
+                    help="the folder of the database dump (default: db)")
+    ap.add_argument("--register", default=REGISTER.as_posix(),
+                    help="the register of person numbers (default: generated/person_numbers.json)")
     a = ap.parse_args()
+    register = Path(a.register).as_posix()
 
-    C = columns()
+    C = columns(a.db)
     lc, rc, sc = C["Legislators"], C["RollCallHistory"], C["RollCallSummary"]
 
     # ---- the day each roll call was taken --------------------------------
@@ -107,7 +217,7 @@ def main():
     taken, clash = {}, {}
     iy_s, ib_s, iv_s, id_s = (sc.index("SessionYear"), sc.index("LegislativeBody"),
                               sc.index("VoteSequenceNumber"), sc.index("VoteDate"))
-    for f in rows("RollCallSummary", sc):
+    for f in rows("RollCallSummary", sc, a.db):
         k = (f[iy_s].strip(), f[ib_s].strip(), f[iv_s].strip())
         d = f[id_s].strip()
         if k in taken and P.vote_term(k[0], taken[k]) != P.vote_term(k[0], d):
@@ -122,7 +232,7 @@ def main():
 
     # ---- who each number is, where the roster knows ----------------------
     who = {}
-    for f in rows("Legislators", lc):
+    for f in rows("Legislators", lc, a.db):
         emp = f[lc.index("Employeeno")].strip()
         if not emp:
             continue
@@ -139,62 +249,39 @@ def main():
     years = collections.defaultdict(set)
     votes = collections.Counter()
     chambers = collections.defaultdict(set)
+    last = {}                    # the day of each number's last vote
     ie, iy, ib, iv = (rc.index("EmployeeNumber"), rc.index("SessionYear"),
                       rc.index("LegislativeBody"), rc.index("VoteSequenceNumber"))
-    for f in rows("RollCallHistory", rc):
+    for f in rows("RollCallHistory", rc, a.db):
         emp = f[ie].strip()
         if not emp:
             continue
         # The year of the term the vote belongs to: its session year, or the
         # next term's first where it was taken on or after Organization Day.
         year = f[iy].strip()
-        t = P.vote_term(year, taken.get((year, f[ib].strip(), f[iv].strip()), ""))
+        day = taken.get((year, f[ib].strip(), f[iv].strip()), "")
+        t = P.vote_term(year, day)
         years[emp].add(int(year) if t == term_of(year) else int(t[:4]))
         votes[emp] += 1
+        if _day(day) > last.get(emp, ()):
+            last[emp] = _day(day)
         b = f[ib].strip()
         if b:
             chambers[emp].add(b)
 
     # ---- group numbers into people ---------------------------------------
-    by_name = collections.defaultdict(list)
-    for emp in years:
-        rec = who.get(emp)
-        if rec and rec["last"]:
-            by_name[(rec["first"].lower(), rec["last"].lower())].append(emp)
-
-    groups, merged, refused = [], 0, []
-    taken = set()
-    for name, emps in sorted(by_name.items()):
-        if len(emps) == 1:
-            groups.append(emps)
-            taken.update(emps)
-            continue
-        # Nobody holds two seats at once, so an overlap is two people.
-        emps = sorted(emps, key=lambda e: min(years[e]))
-        buckets = []
-        for e in emps:
-            for b in buckets:
-                if not any(years[e] & years[x] for x in b):
-                    b.append(e)
-                    break
-            else:
-                buckets.append([e])
-        for b in buckets:
-            groups.append(b)
-            taken.update(b)
-            if len(b) > 1:
-                merged += len(b) - 1
-        if len(buckets) > 1:
-            refused.append((name, [sorted(b) for b in buckets]))
-
-    for emp in years:
-        if emp not in taken:
-            groups.append([emp])
+    # AS THE REGISTER SAYS, AND NEVER ON A NAME (the docstring, 27 November
+    # 2026): the roster's names are read below to name a record and to list
+    # what a name would have joined, and for nothing else.
+    holder, registered = register_people(a.register)
+    groups, unregistered = join(years, holder)
 
     # ---- one record per person -------------------------------------------
-    out = {}
+    out, record_of = {}, {}
     for emps in groups:
-        emps = sorted(emps, key=lambda e: max(years[e]), reverse=True)
+        # The number that voted last leads: its roster row names the record. By the day, for
+        # a member who moved chamber within a year and so voted under both numbers in it.
+        emps = sorted(emps, key=lambda e: (max(years[e]), last.get(e, ()), e), reverse=True)
         lead = who.get(emps[0]) or {}
         allyears = sorted({y for e in emps for y in years[e]})
         terms = sorted({term_of(y) for y in allyears})
@@ -208,6 +295,8 @@ def main():
         gaps = [terms[i] for i in range(len(terms) - 1)
                 if int(terms[i + 1][:4]) - int(terms[i][:4]) > 2]
         key = emps[0]
+        for e in emps:
+            record_of[e] = key
         out[key] = {
             "employee_nos": sorted(emps),
             "named": bool(lead.get("last")),
@@ -229,23 +318,87 @@ def main():
             "district_by_term": {},
         }
 
+    def service(e):
+        """A number as the run names it: "376696 (H 2007-2024)"."""
+        ch = "/".join(sorted(chambers.get(e) or [])) or "no chamber"
+        lo, hi = min(years[e]), max(years[e])
+        return f"{e} ({ch} {lo}-{hi})" if lo != hi else f"{e} ({ch} {lo})"
+
+    def roster_name(e):
+        r = who.get(e) or {}
+        return f'{r.get("first", "")} {r.get("last", "")}'.strip()
+
     named = sum(1 for v in out.values() if v["named"])
     multi = sum(1 for v in out.values() if len(v["employee_nos"]) > 1)
+    merged = sum(len(v["employee_nos"]) - 1 for v in out.values())
     ret = sum(1 for v in out.values() if v["returned_after_a_gap"])
     both = sum(1 for v in out.values()
                if len({c for x in v["by_term"].values() for c in x["chambers"]}) > 1)
     print(f"{len(years):,} employee numbers -> {len(out):,} people "
-          f"({merged:,} numbers merged into an existing person)")
+          f"({merged:,} numbers joined to another of the same person)")
+    print(f"  {multi:,} people hold more than one number, each as the register of person "
+          f"numbers joins them ({register}"
+          + (f", {registered:,} people" if holder is not None else ": not here")
+          + "); none is joined on a name")
     print(f"  {named:,} named by the roster, {len(out) - named:,} not "
           "(their service ended before 2015)")
-    print(f"  {multi:,} people hold more than one number")
     print(f"  {both:,} served in both chambers")
     print(f"  {ret:,} left and came back after a gap")
-    if refused:
-        print(f"  {len(refused)} shared name(s) kept apart because their "
-              "service overlaps:")
-        for nm, bs in refused[:4]:
-            print(f"     {nm[0].title()} {nm[1].title()}: {bs}")
+
+    # ---- what the record could not say, said (silence is not success) ----
+    if holder is None:
+        print(f"  WARNING: {register} is not here, so no number is joined to another: "
+              f"every one of the {len(years):,} stands alone")
+    # A number the register does not hold, and every other number of its name.
+    sharing = []
+    for e in unregistered if holder is not None else []:
+        r = who.get(e) or {}
+        if not r.get("last"):
+            continue
+        like = sorted(x for x, o in who.items()
+                      if x != e and x in years and o.get("last")
+                      and ML.surname(o["last"]) == ML.surname(r["last"])
+                      and ML.same_first(o.get("first", ""), r.get("first", "")))
+        if like:
+            sharing.append((e, like))
+    if holder is not None:
+        print(f"  {len(unregistered):,} number(s) the register does not hold: each stands alone, "
+              "joined to no one")
+        if sharing:
+            print(f"  {len(sharing):,} of those number(s) share a name with another: a name joins "
+                  "nothing, so each waits for a person to settle it in the register "
+                  "(src/ops/person_numbers.py):")
+        for e, like in sharing:
+            print(f"     {roster_name(e)}, {service(e)}: also "
+                  + "; ".join(f"{roster_name(x)}, {service(x)}" for x in like))
+    # A term two numbers of one person voted in: a member who moved chamber within it.
+    moved = [(k, t) for k, v in sorted(out.items()) for t, x in v["by_term"].items()
+             if len(x["employee_nos"]) > 1]
+    if moved:
+        print(f"  {len(moved):,} term(s) in which two numbers of one person voted, a member who "
+              "moved chamber within it; the term lists both numbers and both chambers, and a "
+              "reader takes each number's chamber from the terms it holds alone:")
+        for k, t in moved:
+            print(f"     {roster_name(k) or k}, {t}: " + " | ".join(
+                service(e) for e in sorted(out[k]["by_term"][t]["employee_nos"],
+                                           key=lambda e: (min(years[e]), e))))
+    # Every name the roster gives to numbers of more than one person.
+    by_name = collections.defaultdict(list)
+    for e in sorted(years):
+        r = who.get(e)
+        if r and r["last"]:
+            by_name[(r["first"].lower(), r["last"].lower())].append(e)
+    apart = sorted((nm, es) for nm, es in by_name.items() if len({record_of[e] for e in es}) > 1)
+    print(f"  {len(apart):,} name(s) the roster gives to numbers of more than one person, "
+          "each kept apart" + (":" if apart else ""))
+    for nm, es in apart:
+        by_rec = collections.defaultdict(list)
+        for e in es:
+            by_rec[record_of[e]].append(e)
+        print(f"     {roster_name(es[0])}: " + " | ".join(
+            " + ".join(service(e) for e in sorted(out[k]["employee_nos"],
+                                                   key=lambda e: (min(years[e]), e)))
+            for k in sorted(by_rec, key=lambda k: (min(min(years[e]) for e in by_rec[k]), k))))
 
     # Silence is not success.
     if not out:

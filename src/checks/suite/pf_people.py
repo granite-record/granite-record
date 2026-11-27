@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.17
+# GRANITE_VERSION: 2026-11-16.18
 """
 preflight's checks of sponsors, members and officials.
 
@@ -120,6 +120,67 @@ def _person_rule():
                   "by another newcomer the same night, is refused (11602, 11610); an issued person "
                   "missing tonight is reported; and the checks of uniqueness and of the register's "
                   "shape catch what they should")
+
+
+@check("files", "a number's chamber is its own: a member who moved chamber within a term under two numbers "
+                "is one person, with no warning of two numbers in one chamber")
+def _person_number_own_chamber():
+    """people.build's reading of generated/careers.json where one term holds two numbers of one
+    person (27 November 2026). careers.json joins the numbers the register gives one person,
+    and David Boutin's two both voted in 2009-2010: 375968 in the House until February 2010,
+    209079 in the Senate from March. That term's entry lists both chambers beside both numbers,
+    and people.py read each number as having sat in both, so its one-chamber rule refused the
+    person as two people ("not joined, for a person") and, the member pages joining them all the
+    same, warned every night of two numbers in one chamber. A number takes the chambers of the
+    terms it holds alone. Held on a record made up here:
+
+      - a member in the House under one number, in both chambers in the term they moved, and
+        in the Senate under another after it is one person, numbered by their earliest
+        PersonID, in both chambers, with nothing reported;
+      - two numbers that voted only in the one term they share, where nothing says which sat
+        where, are still not joined on careers.json's word, are reported for a person, and
+        each keeps that term's chambers, as it did."""
+    import tempfile
+    sys.path.insert(0, str(_paths.locate("people.py").parent))
+    import people as PE
+    careers = {
+        "209079": {"by_term": {"2007-2008": {"chambers": ["H"], "employee_nos": ["375968"]},
+                               "2009-2010": {"chambers": ["H", "S"], "employee_nos": ["209079", "375968"]},
+                               "2011-2012": {"chambers": ["S"], "employee_nos": ["209079"]}},
+                   "employee_nos": ["209079", "375968"], "first": "David", "last": "Boutin"},
+        "209009": {"by_term": {"2025-2026": {"chambers": ["H", "S"], "employee_nos": ["209009", "376009"]}},
+                   "employee_nos": ["209009", "376009"], "first": "Gus", "last": "Mover"}}
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        (d / "db").mkdir()
+        (d / "site" / "legislators").mkdir(parents=True)
+        (d / "data").mkdir()
+        (d / "db" / "_columns.json").write_text(json.dumps(
+            {"Legislators": ["PersonID", "LastName", "FirstName", "Employeeno"]}))
+        (d / "db" / "Legislators.psv").write_text("37|Boutin|David|209079\n")
+        (d / "site" / "legislators.json").write_text("[]")
+        (d / "site" / "former.json").write_text("[]")
+        (d / "data" / "sponsors.json").write_text("{}")
+        (d / "data" / "member_votes.json").write_text(json.dumps(
+            [{"member_id": m} for m in ("37", "375968", "209009", "376009")]))
+        people, rep = PE.build(d / "site", d / "data", d / "db", careers, None)
+    one = [p for p in people if set(p.get("employee_numbers") or []) == {"209079", "375968"}]
+    assert len(one) == 1 and one[0]["person"] == "37" and one[0]["chambers"] == ["H", "S"] \
+        and (one[0]["first_term"], one[0]["last_term"]) == ("2007-2008", "2011-2012"), (
+        "a member who moved chamber within a term is not one person of both chambers: "
+        f"{[(p['person'], p.get('employee_numbers'), p.get('chambers')) for p in people]}")
+    assert [c["numbers"] for c in rep["careers_not_joined"]] == [["209009", "376009"]], (
+        f"what careers.json's join was refused for is not the pair nothing places: {rep['careers_not_joined']}")
+    assert not rep["one_chamber"], f"a warning of two numbers in one chamber: {rep['one_chamber']}"
+    lone = {p["employee_numbers"][0]: p["chambers"] for p in people
+            if len(p.get("employee_numbers") or []) == 1}
+    assert lone.get("209009") == ["H", "S"] and lone.get("376009") == ["H", "S"], (
+        f"a number that holds no term alone lost the chambers of the term it shares: {lone}")
+    assert not PE.check_unique(people), PE.check_unique(people)
+    return "ok", ("a member under one number in the House, both chambers in the term they moved, and "
+                  "another number in the Senate after is one person (37) of both chambers, with "
+                  "nothing refused and no warning; two numbers that voted only in the term they "
+                  "share are still left for a person, each with that term's chambers")
 
 
 @check("files", "only a person's run writes the register of person numbers, and it is well formed")

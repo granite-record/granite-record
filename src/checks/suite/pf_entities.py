@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.36
+# GRANITE_VERSION: 2026-11-16.37
 """
 preflight's checks of the model of people, offices, terms, districts and elections
 (src/lib/entities.py, written by src/parse/build_entities.py into data/entities/).
@@ -839,6 +839,53 @@ def _entities_say_and_go_on(BE, EN, PE):
                   "in an unknown place, an unknown county office and a House of 401 seats are each said, "
                   "the step exits 0 and writes only data/entities/, and every file still comes back; the "
                   "broken rule is the model's problem, for the night's check")
+
+
+@check("build", "a member who moved chamber within a term has each number's tenure of that term in the "
+                "number's own chamber, where its other terms say which, and nothing is said of it",
+       needs=("build_entities", "entities", "people"))
+def _entities_mover_own_chamber(BE, EN, PE):
+    """careers.json joins the numbers the register gives one person (27 November 2026), and so
+    holds a term two of them voted in: David Boutin's, 2009-2010, in the House under 375968 until
+    February and in the Senate under 209079 from March. The term's entry lists both chambers
+    beside both numbers; the model gave each number each chamber -- a House number's tenure in
+    the Senate -- and warned on the night's log that nothing said which sat where. A number's
+    other terms say it: the chamber of the terms it holds alone. On a made-up tree (_world) with
+    such a member -- the House alone in 2019-2020, both chambers in 2021-2022, the Senate alone in
+    2023-2024 -- the model holds four tenures of theirs, each number's in its own chamber, the
+    manifest says nothing of the term, and every file still comes back byte for byte.
+    _entities_say_and_go_on holds the other case: two numbers that share their only term are
+    given each chamber, and it is said."""
+    moved = {"by_term": {"2019-2020": {"chambers": ["H"], "employee_nos": ["376010"]},
+                         "2021-2022": {"chambers": ["H", "S"], "employee_nos": ["209010", "376010"]},
+                         "2023-2024": {"chambers": ["S"], "employee_nos": ["209010"]}},
+             "chamber_last": "S", "district_by_term": {}, "employee_nos": ["209010", "376010"],
+             "first": "Mo", "first_term": "2019-2020", "last": "Midterm", "last_term": "2023-2024",
+             "named": True, "party": "R", "person_id": "", "returned_after_a_gap": False,
+             "terms": ["2019-2020", "2021-2022", "2023-2024"], "votes": 9}
+    tmp = Path(tempfile.mkdtemp(prefix="gr-entities-"))
+    try:
+        _world(tmp, PE, {"209010": moved})
+        r = _run([sys.executable, str(_paths.script("build_entities.py")), "--out", "data/entities"],
+                 cwd=tmp, capture_output=True, text=True, timeout=300)
+        assert r.returncode == 0, f"build_entities.py stopped ({r.returncode}): {(r.stderr or r.stdout)[-600:]}"
+        model, layouts, manifest = EN.load(tmp / "data" / "entities")
+        mover = sorted((t["term"], t["office"], t["gc_employee_number"]) for t in model["tenure"]
+                       if t.get("keys", {}).get("careers") == "209010")
+        assert mover == [("2019-2020", "house", "376010"), ("2021-2022", "house", "376010"),
+                         ("2021-2022", "senate", "209010"), ("2023-2024", "senate", "209010")], (
+            f"the mover's tenures are not each number's in its own chamber: {mover}")
+        assert len({t["person"] for t in model["tenure"]
+                    if t.get("keys", {}).get("careers") == "209010"}) == 1, "the mover is not one person"
+        said = json.dumps(manifest) + (r.stdout or "")
+        assert "209010, 2021-2022" not in said, "the model still says nothing places the mover's numbers"
+        bad = [(rel, w) for rel, ok, w in BE.rebuilt(model, layouts, tmp) if ok is not True]
+        assert not bad, "a file is not given back: " + "; ".join(f"{r_}: {w[:300]}" for r_, w in bad)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return "ok", ("a member in the House alone, both chambers in the term they moved and the Senate alone "
+                  "after has four tenures, each number's in its own chamber, under one person; the "
+                  "manifest says nothing of the term, and every file still comes back")
 
 
 @check("pipeline", "build_all builds the model last, after every step whose files it reads, into data/entities/ alone, and nothing reads it yet",

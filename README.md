@@ -14,7 +14,7 @@ program can use.
 
 ```
 33,683 bills across 19 terms, 1989 to 2026
-   406 sitting legislators, and 2,192 people with a recorded vote since 1999
+   406 sitting legislators, and 2,157 people with a recorded vote since 1999
         hearings and floor debates for all 19 terms, one manifest per term
         and, where a chair said so aloud, the second the bill was taken up
 ```
@@ -241,7 +241,9 @@ bill numbers repeat every biennium, so every per-bill file is
 *not* an employee number: the roll call record keys ballots to an
 `EmployeeNumber`, and a member who moves from the House to the Senate is issued
 a second one. `src/parse/build_careers.py` merges those into one person per
-record — narrowly, on identical names with non-overlapping service — and
+record — only where the register of person numbers
+(`generated/person_numbers.json`) gives both numbers to one person, and never
+on a shared name, which once gave a senator's House years to a namesake — and
 `generated/careers.json` is the result.
 
 **Where a bill page comes from.** `src/pages/build_bill_pages.py` writes

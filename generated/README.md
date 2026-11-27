@@ -5,8 +5,14 @@ because it takes a run a person starts to make. Each is rewritten whole by
 the run named beside it, never edited by hand.
 
 - `careers.json` -- one record per person across every term they served,
-  joining the General Court's employee numbers into people
-  (`src/parse/build_careers.py`).
+  joining the General Court's employee numbers into people as the register
+  of person numbers below joins them, and never on a name: a number the
+  register does not hold stands alone, and the run says so. 2,157 people on
+  27 November 2026, as the register and the member pages count them; a
+  member who moved chamber within a term is one record, that term listing
+  both numbers and both chambers. Rewritten whole by a person's run where
+  `db/` is, `python3 src/parse/build_careers.py`, after the register
+  changes; preflight holds the file to the register.
 - `person_numbers.json` -- the register of person numbers the data API
   publishes (/data/people.json): each person's number, one of the General
   Court's own by a fixed rule (src/lib/people.py), and the General Court
