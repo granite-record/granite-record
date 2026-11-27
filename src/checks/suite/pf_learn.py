@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.28
+# GRANITE_VERSION: 2026-11-16.29
 """
 preflight's checks of Learn, the guides, civics and the numbers pages.
 
@@ -5660,6 +5660,16 @@ _GUIDE_ADDITIONS = (
       ("RSA 80:77", ("At least 30 days prior to executing the deed", "by certified mail"))),
      (("30 days", "RSA 80:60"), ("14 percent", "RSA 80:69"), ("2 years", "RSA 80:76"),
       ("30 days", "RSA 80:77"))),
+    ("boating", "the alcohol limits for operating a boat",
+     ("Is there an alcohol limit for operating a boat?",
+      "with an alcohol concentration of 0.08 or more, or 0.02 or more if you are under 21",
+      "A boat here is every type of watercraft, and to operate one is to drive, paddle, row or "
+      "control it, unless it is at anchor, docked, made fast or moored"),
+     (("RSA 265-A:2", ("No person shall operate or attempt to operate a boat",
+                       "an alcohol concentration of 0.08 or more or in the case of persons under "
+                       "the age of 21, 0.02 or more")),
+      ("RSA 265-A:1", ("every type of watercraft", "to drive, paddle, row, or exercise control"))),
+     (("0.08", "RSA 265-A:2"), ("0.02", "RSA 265-A:2"), ("under 21", "RSA 265-A:2"))),
 )
 
 

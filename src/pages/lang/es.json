@@ -3033,6 +3033,11 @@
    "es": "Un bote de remos o una canoa sin motor, o un velero de menos de 12 pies",
    "state": "draft"
   },
+  "guide.boating.alcohol-or-drug-impairment-rsa-265": {
+   "en": "Alcohol or Drug Impairment, RSA 265-A",
+   "es": "Deterioro por alcohol o drogas, RSA 265-A",
+   "state": "draft"
+  },
   "guide.boating.an-agent-who-is-not-a": {
    "en": "An agent who is not a DMV employee adds $5 to the registration fee. The boat fee decal and the boat fee, which depends on the kind of boat, its length and its age, are paid with it; the DMV&rsquo;s boat registration office, (603) 227-4030, can tell you the total for your boat. The DMV mails a renewal notice before the registration ends.",
    "es": "Un agente que no sea empleado del DMV cobra $5 más sobre la cuota de registro. La calcomanía de la cuota de embarcación y la cuota de embarcación, que depende del tipo de embarcación, su largo y su antigüedad, se pagan junto con el registro; la oficina de registro de embarcaciones del DMV, (603) 227-4030, puede decirle el total para su embarcación. El DMV envía por correo un aviso de renovación antes de que venza el registro.",
@@ -3141,6 +3146,11 @@
   "guide.boating.if-you-sell-the-boat-or": {
    "en": "If you sell the boat, or it is destroyed or abandoned, tell the DMV in writing within 15 days.",
    "es": "Si vende la embarcación, o si se destruye o se abandona, avise al DMV por escrito en un plazo de 15 días.",
+   "state": "draft"
+  },
+  "guide.boating.is-there-an-alcohol-limit-for": {
+   "en": "Is there an alcohol limit for operating a boat?",
+   "es": "¿Hay un límite de alcohol para manejar una embarcación?",
    "state": "draft"
   },
   "guide.boating.it-is-issued-from-age-16": {
@@ -3276,6 +3286,11 @@
   "guide.boating.yes-every-year": {
    "en": "Yes, every year.",
    "es": "Sí, cada año.",
+   "state": "draft"
+  },
+  "guide.boating.yes-the-law-forbids-operating-a": {
+   "en": "Yes. The law forbids operating a boat, or trying to, while under the influence of alcohol, or of a drug or other substance that impairs your ability to drive, a prescription or over-the-counter drug included, or with an alcohol concentration of 0.08 or more, or 0.02 or more if you are under 21 (<a href=\"/laws/265-a#s2\">RSA 265-A:2</a>). A boat here is every type of watercraft, and to operate one is to drive, paddle, row or control it, unless it is at anchor, docked, made fast or moored (<a href=\"/laws/265-a#s1\">RSA 265-A:1</a>).",
+   "es": "Sí. La ley prohíbe manejar una embarcación, o intentarlo, bajo la influencia del alcohol, o de una droga u otra sustancia que afecte su capacidad de conducir, incluidos los medicamentos recetados o de venta libre, o con una concentración de alcohol de 0.08 o más, o de 0.02 o más si usted tiene menos de 21 años (<a href=\"/laws/265-a#s2\">RSA 265-A:2</a>). Aquí una embarcación es todo tipo de nave acuática, y manejarla es conducirla, remarla o controlarla, a menos que esté anclada, atracada, amarrada o fondeada (<a href=\"/laws/265-a#s1\">RSA 265-A:1</a>).",
    "state": "draft"
   },
   "guide.boating.you-need-a-safe-boater-education": {

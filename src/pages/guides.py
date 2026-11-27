@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-11.86
+# GRANITE_VERSION: 2026-10-11.87
 """
 The how-to guides: their words, their sources, and what each was checked
 against. Read by build_civics.py, which draws them on the Resources hub's
@@ -9995,7 +9995,8 @@ BOATING = guide(
      ("Boating safety education, RSA 270-D", "/laws/270-d"),
      ("Boat registration, RSA 270-E", "/laws/270-e"),
      ("The boat fee, RSA 72-A", "/laws/72-a"),
-     ("Boating, RSA 270", "/laws/270")],
+     ("Boating, RSA 270", "/laws/270"),
+     ("Alcohol or Drug Impairment, RSA 265-A", "/laws/265-a")],
     ["72-A", "270", "270-D", "270-E"],
     [claim("No person shall operate a motorized vessel with any type of power motor in excess of "
            "25 horsepower on the public waters of this state without first obtaining a "
@@ -10059,8 +10060,29 @@ BOATING = guide(
            "license, and the fees, for which call the DMV Boat Registration office at (603) "
            "227-4030; by drop box, at authorized boat agents, or by mail to the Concord DMV; "
            "registrations expire December 31 and the DMV mails renewal notices before then.",
-           DMV_BOATS, OUT_STATE_READ)],
+           DMV_BOATS, OUT_STATE_READ),
+     # ALCOHOL, WHICH THE GUIDE DID NOT MENTION (GAPS_READ): RSA 265-A:2, II is
+     # the boat's own paragraph, and 265-A:1 says what a boat and operating one
+     # are, which is why a canoe is one. Its two limits and its age are fig()s.
+     claim("\"No person shall operate or attempt to operate a boat while under the influence of "
+           "intoxicating liquor or a controlled drug, prescription drug, over-the-counter drug, "
+           "or any other chemical substance, natural or synthetic, which impairs a person's "
+           "ability to drive\", \"or while such person has an alcohol concentration of 0.08 or "
+           "more or in the case of persons under the age of 21, 0.02 or more\".", "RSA 265-A:2",
+           GAPS_READ),
+     claim("\"Boat\" \"means and includes every type of watercraft used or capable of being used "
+           "as a means of transportation on the water\"; to operate one \"means to drive, paddle, "
+           "row, or exercise control over any boat unless the boat is at anchor, docked, made "
+           "fast, or moored\".", "RSA 265-A:1", GAPS_READ)],
     more=civics.faq(
+        ("Is there an alcohol limit for operating a boat?",
+         "<p>Yes. The law forbids operating a boat, or trying to, while under the influence of "
+         "alcohol, or of a drug or other substance that impairs your ability to drive, a "
+         "prescription or over-the-counter drug included, or with an alcohol concentration of "
+         "0.08 or more, or 0.02 or more if you are under 21 "
+         '(<a href="/laws/265-a#s2">RSA 265-A:2</a>). A boat here is every type of watercraft, '
+         "and to operate one is to drive, paddle, row or control it, unless it is at anchor, "
+         'docked, made fast or moored (<a href="/laws/265-a#s1">RSA 265-A:1</a>).</p>'),
         ("Does a boating certificate from another state count?",
          "<p>A certificate from another state whose course meets New Hampshire&rsquo;s "
          "standard, or one from the U.S. Coast Guard Auxiliary, the U.S. Power Squadron, or an "
@@ -10087,7 +10109,10 @@ BOATING = guide(
              fig("$52", "RSA 270-E:5", "21.1 feet to 30 feet $52"),
              fig("$72", "RSA 270-E:5", "30.1 feet to 45 feet $72"),
              fig("$92", "RSA 270-E:5", "45.1 feet and over $92"),
-             fig("$5", "RSA 270-E:5", "there shall be $5 collected for each registration")])
+             fig("$5", "RSA 270-E:5", "there shall be $5 collected for each registration"),
+             fig("0.08", "RSA 265-A:2", "an alcohol concentration of 0.08 or more"),
+             fig("0.02", "RSA 265-A:2", "under the age of 21, 0.02 or more"),
+             fig("under 21", "RSA 265-A:2", "in the case of persons under the age of 21")])
 
 GUIDES += [BOATING]
 
