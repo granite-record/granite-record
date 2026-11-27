@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.16
+# GRANITE_VERSION: 2026-11-16.17
 """
 preflight's checks of Learn, the guides, civics and the numbers pages.
 
@@ -5370,6 +5370,15 @@ _SWEEP_FIX_FIRST = (
      ("about ten days", "in June through 2026", "in March from 2028",
       "You pay a fee the law sets, or file petitions signed by voters of your party instead"),
      ("unos diez días", "en junio hasta 2026", "en marzo a partir de 2028", "Secretaría de Estado")),
+    # Each deadline beside the relief it is for.
+    ("property-tax-bill",
+     "for which you apply to your town by April 15, or a deferral, by March 1 after the final bill",
+     "you may qualify for an exemption or credit (apply to your town by April 15) or a deferral "
+     "(apply by March 1 after the final bill).",
+     ("you may qualify for an exemption or credit", "by April 15", "by March 1 after the final bill",
+      "at its market value as of April 1", "at least every fifth year"),
+     ("a más tardar el 15 de abril", "a más tardar el 1 de marzo después de la factura final",
+      "puede reunir los requisitos")),
 )
 
 

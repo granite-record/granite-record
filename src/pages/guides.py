@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-11.76
+# GRANITE_VERSION: 2026-10-11.77
 """
 The how-to guides: their words, their sources, and what each was checked
 against. Read by build_civics.py, which draws them on the Resources hub's
@@ -4667,10 +4667,13 @@ TAX_BILL = guide(
     "Your town or city assesses your property at its market value as of April 1, and must "
     "revalue every property at least every fifth year. The voters and officials of your town, "
     "school district and county set their budgets, and the state works out the rate that raises "
+    # EACH DEADLINE BESIDE ITS OWN RELIEF (the language sweep of 9 November
+    # 2026, item 17, fix-first; the owner, 25 November: "Yes, fix those."): the
+    # sentence ran "for which you apply to your town by April 15, or a
+    # deferral, by March 1". The two dates and "may qualify" are as they were.
     "them. Your bill shows your assessment and four rates: town, local school, state education "
-    "and county. If the tax is hard to pay, you may qualify for an exemption or credit, for "
-    "which you apply to your town by April 15, or a deferral, by March 1 after the final "
-    "bill.",
+    "and county. If the tax is hard to pay, you may qualify for an exemption or credit (apply "
+    "to your town by April 15) or a deferral (apply by March 1 after the final bill).",
     [box("Your town assesses your property at its market value, as of April 1."),
      box("The budgets are voted; the state sets the rate that raises them."),
      box("Your bill shows your assessment and four rates: town, local school, state education "
