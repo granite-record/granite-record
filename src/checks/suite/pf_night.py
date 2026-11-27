@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.25
+# GRANITE_VERSION: 2026-11-16.26
 """
 preflight's checks of the night, the week and what runs them (nightly.py, build_all.py, handoff, the gate).
 
@@ -292,6 +292,53 @@ def _needs_have_a_maker(build_all):
     return "ok", (f"{sum(len(s.needs) for s in steps)} declared inputs; "
                   f"{len(ic_SOURCES)} come from outside the repo and each "
                   "names what writes it")
+
+
+@check("pipeline", "every step that marks an incumbent by the roll calls says it needs the "
+                   "members' own files",
+       needs=("build_all",))
+def _incumbent_steps_need_member_files(build_all):
+    """THE INCUMBENT'S ASTERISK IS READ FROM THE MEMBERS' OWN FILES (27 November 2026).
+    build_member_elections.roll_calls reads site/legislators/<id>.json, and with none on
+    disk no candidate is marked: a builder says so in a WARNING, and nothing stops. So
+    each step whose builder calls it names site/legislators among its needs, and a step
+    reached before build_site_v2 had written those files is skipped and named, or stops a
+    kit's build, where it would have drawn every race with no incumbent in it.
+
+    The steps are found by reading the builders, so a fourth that takes up roll_calls is
+    held as these are: a step's own script, and for the town pages town_elections.py,
+    which build_town_pages draws the tab with."""
+    class A:
+        key = None
+        session = "2026"
+        base = "https://graniterecord.org"
+        archive = "nh-archive"
+
+    # The modules whose calls are a step's own here, beside its script.
+    also = {"build_town_pages.py": ("town_elections.py",)}
+    reads, lacking = [], []
+    for s in build_all.plan(A()):
+        script = next((str(x) for x in s.args if str(x).endswith(".py")), "")
+        texts = []
+        for name in (script, *also.get(script, ())):
+            try:
+                texts.append(_source(_paths.locate(name)))
+            except Exception:  # a script this checkout does not hold reads nothing here
+                continue
+        if not any(re.search(r"\broll_calls\(", t) for t in texts):
+            continue
+        reads.append(script)
+        if "site/legislators" not in {str(n).replace("\\", "/") for n in s.needs}:
+            lacking.append(f"{script} ({s.name!r})")
+    expected = {"build_town_pages.py", "build_elections.py", "build_member_elections.py"}
+    assert expected <= set(reads), (
+        "the search for the steps that read the roll calls no longer finds "
+        + ", ".join(sorted(expected - set(reads))) + ": it would hold nothing of them")
+    assert not lacking, (
+        "these steps mark an incumbent by the members' own files and do not say they need "
+        "site/legislators: " + "; ".join(lacking))
+    return "ok", (f"{len(reads)} steps read the roll calls for the incumbent's asterisk "
+                  f"({', '.join(sorted(set(reads)))}), and each names site/legislators among its needs")
 
 
 # The modules on the build's path that ask the clock what day it is and are

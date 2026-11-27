@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.103
+# GRANITE_VERSION: 2026-09-05.105
 """
 Run the whole pipeline in the right order.
 
@@ -1121,9 +1121,14 @@ def plan(a):
                   "who sits on it and its meetings, each with its recording where one is "
                   "matched; public members as the record describes their seats"),
 
+        # AND THE MEMBERS' OWN FILES (site/legislators/, 27 November 2026). A
+        # town's Elections tab marks an incumbent by the roll calls those files
+        # hold (build_member_elections.roll_calls), as the elections step and
+        # the members' Elections tabs do. With none on disk no asterisk is
+        # drawn and only a WARNING says so, so each of the three names them.
         Step("a page per town and ward",
              ["build_town_pages.py", "--site", "site", "--base", a.base],
-             needs=["site/districts.json", "site/legislators.json"],
+             needs=["site/districts.json", "site/legislators.json", "site/legislators"],
              produces=["site/town"],
              note="who represents the people who live there -- state "
                   "representatives and senator from the roster, and the "
@@ -1164,11 +1169,13 @@ def plan(a):
         # results only, from the Secretary of State's files). After the
         # district map, whose data each election's map starts from; it
         # decides who is elected through build_members_elect.members_elect,
-        # the members-elect step's own rule, and asks no network.
+        # the members-elect step's own rule, and asks no network. It reads the
+        # members' own files (site/legislators/) for who sat going into each
+        # election: the incumbent's asterisk (27 November 2026).
         Step("elections: each general election's official results",
              ["build_elections.py", "--site", "site", "--base", a.base],
              needs=["site/district_map.json", "site/districts.json",
-                    "site/legislators.json", "site/former.json"],
+                    "site/legislators.json", "site/former.json", "site/legislators"],
              produces=["site/elections/index.html"], sometimes=["site/elections/index.html"],
              note="one page per general election in collected/election_<year>.json: "
                   "every State Senate and State House race with every candidate's "
