@@ -4194,6 +4194,7 @@ Settings: Your town,yt.by_ward,"{town} votes in {n} places, by ward","{town} vot
 Settings: Your town,yt.change,Change town,Cambiar de municipio,dev
 Settings: Your town,yt.change_town,Change your town,Cambiar de municipio,dev
 Settings: Your town,yt.choose,Choose your town,Elija su municipio,dev
+Settings: Your town,yt.choose_listed,Choose your town or ward from the list.,Elija su municipio o su barrio electoral de la lista.,nav-answers-2
 Settings: Your town,yt.choose_see,Choose your town or ward to see this for where you live.,Elija su municipio o su barrio electoral para ver esta información según donde vive.,dev
 Settings: Your town,yt.city_clerk,City clerk,Secretario de la ciudad,dev
 Settings: Your town,yt.close,Close,Cerrar,dev

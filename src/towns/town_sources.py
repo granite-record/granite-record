@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-23.3
+# GRANITE_VERSION: 2026-10-23.4
 """
 Where each municipal official a town page shows comes from, how old the copy
 on this disk is, and when it is due to be read again.
@@ -134,7 +134,8 @@ SOURCES = {
                    "How to vote", "where you vote and its hours",
                    "the election How to vote is headed with",
                    "the town website, where NHDOT's directory gives none",
-                   "the My Town card's clerk, polling place and hours (places.json)"),
+                   "the clerk, polling place and hours in How to vote's own town box "
+                   "(places.json)"),
         "page_says": "no date: \"From the Secretary of State's list of town and city clerks.\"",
         "events": ("town_meeting", "before_general_election"),
         "again": ("export the list again as CSV from {url} (a person's to start: it sits "

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-09.9
+# GRANITE_VERSION: 2026-10-09.10
 """
 The district map's data, and its script and stylesheet, into the site.
 
@@ -7,9 +7,10 @@ The district map's data, and its script and stylesheet, into the site.
 
 Writes site/district_map.json, the one file the map draws (map.js), and copies
 src/pages/map.js, without its comments (strip_js.py), and src/pages/map.css
-beside it. No page mounts the map yet:
-Polish 3 places it on the Officials page's My Town tab and on the town pages,
-each of which then loads /map.css and /map.js and calls GRMap.mount().
+beside it. Three kinds of page mount the map: the Officials page, on its
+overview (on its My Town tab until 21 November 2026), the town pages and the
+Elections page, each of which loads /map.css and /map.js and calls
+GRMap.mount().
 
 WHAT THE FILE HOLDS, and where each part comes from:
 

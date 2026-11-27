@@ -3,9 +3,10 @@
   // MY TOWN IS NO TAB (the owner, 21 November 2026): the page opens on the
   // Overview, and an address that named the old tab -- a guide's "Find your
   // town", a bookmark, the old page's #towns -- opens the Overview. find.js
-  // reads GR_TOWN_ASK: with no town remembered it opens the town picker over
-  // it; with one, the Overview's box names the town and leads to its page
-  // (the owner, 25 November 2026).
+  // reads GR_TOWN_ASK: with no town remembered it puts the cursor in the
+  // Overview's own "Find your town" box (27 November 2026; until then the
+  // town picker opened over it); with one, the box names the town and leads
+  // to its page (the owner, 25 November 2026).
   var ASK={"#towns":1,"#my-town":1};
   // THE MEMBERS-ELECT, ONCE THEY ARE GONE (the owner, 7 November 2026): from
   // the build of 2 December the tab and its panel are not drawn at all, and

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-09.66
+# GRANITE_VERSION: 2026-09-09.67
 """
 A page per town and ward: everyone who represents the people who live there.
 
@@ -35,7 +35,10 @@ person, and it should come from somebody who checked. Where a name is blank
 the page names the office, gives the reader their district and links to the
 official directory, which is correct and does not go stale. A successor the
 file names under a seat is its holder from the day the file says they take
-office (build_members_elect.read_officials, 23 October 2026).
+office (build_members_elect.read_officials, 23 October 2026); until that day
+they are drawn under the holder as the Officials overview draws them, and a
+holder the file says was re-elected is said to be, in the overview's own
+words (office_block, 27 November 2026).
 
 A town's select board, and a city's mayor and council, come from its own
 website where that page was current when read (town_boards.py decides, and
@@ -82,6 +85,9 @@ from slugs import town_slug as slug
 # And the one reader of corrections/officials.json, which puts each office's
 # successor in office on the day the file gives (23 October 2026).
 from build_members_elect import for_pages as members_elect, race_order, read_officials
+# Who holds an office next, as the Officials overview says it: its own reading
+# of a record and its own words and row (office_block, 27 November 2026).
+from officials_overview import office_next
 # The parser's test for an e-mail address, so that what it accepts from a
 # threaded cell and what a page links are the same test.
 from parse_officials import EMAIL_OK
@@ -1127,9 +1133,12 @@ def ward_picker(town, ward, wards):
             + "".join(rows) + '</nav></details>')
 
 
-def office_block(title, holder, fallback_url, note=""):
+def office_block(title, holder, fallback_url, note="", office=""):
     """One office this site does not track: what it is, who holds it if we
-    were told, and the official page either way."""
+    were told, and the official page either way. `office` is the hand file's
+    own name for it ("council", "us_house", "us_senate", "governor"), given
+    where the block also says who holds it next (below); "" says nothing of
+    that."""
     holder = holder or {}
     name = (holder.get("name") or "").strip()
     url = (holder.get("official_url") or "").strip() or fallback_url
@@ -1154,7 +1163,23 @@ def office_block(title, holder, fallback_url, note=""):
         official_site = weblink(url)
         if official_site:
             how.append(official_site)
-        row = off_row(who, how)
+        # WHO HOLDS IT NEXT, AS THE OFFICIALS OVERVIEW SAYS IT (27 November
+        # 2026). The header's town panel said this of the Council, the US
+        # House, the US Senate and the Governor (the owner, 21 November 2026:
+        # "Elect and re-elected is fine") until choosing a town came to lead
+        # here instead (her word of 25 November), and a reader who chooses a
+        # town must not learn less than the panel told them. So the lines are
+        # the overview's, drawn by its own function from its own reading of
+        # the record (officials_overview.office_next, office_facts) and worded
+        # nowhere else: "Re-elected <day>" under a holder the file says was
+        # re-elected; and under a holder whose successor is not yet in office
+        # the successor's own row, "<office>-elect; takes office <day>",
+        # which carries data-until and is gone on that day by the reader's
+        # clock, as the overview's is. From that day's build the successor is
+        # the holder (read_officials). A record that says neither draws
+        # neither: nobody's successor is made up.
+        again, nxt = office_next(holder, office) if office else ("", "")
+        row = off_row(who, how, again, cls="offheld" if nxt else "") + nxt
     else:
         # NOT AN APOLOGY AND NOT AN EMPTY SPACE. The district is the useful
         # half of the answer and it is known; the name is the half this site
@@ -1279,9 +1304,10 @@ def representatives_sections(dist, legs, off, elect=None):
     US Senate. The person's order, 24 September 2026 -- the seats a town
     elects on its own ballot come before the ones the whole state does.
     The State House and the Senate carry their members-elect while there
-    are any; the Governor, the Council and Congress never do (16 October
-    2026: those are corrections/officials.json's, and take office in
-    January)."""
+    are any, from the members-elect file. The Governor, the Council and
+    Congress are corrections/officials.json's, and take office in January
+    (16 October 2026): each says who holds it next where its record does,
+    as the Officials overview says it (office_block, 27 November 2026)."""
     out = [state_house(dist, legs, elect)]
     sd = dist.get("senate")
     if sd:
@@ -1298,10 +1324,10 @@ def representatives_sections(dist, legs, off, elect=None):
             f"Executive Council — district {cd}",
             (c.get("districts") or {}).get(str(cd)),
             c.get("official_url", ""),
-            " ".join(c.get("about") or [])))
+            " ".join(c.get("about") or []), office="council"))
     g = off.get("governor", {})
     out.append(office_block("Governor", g, g.get("official_url", ""),
-                            " ".join(g.get("about") or [])))
+                            " ".join(g.get("about") or []), office="governor"))
     gd = dist.get("congress")
     if gd:
         u = off.get("us_house", {})
@@ -1309,7 +1335,7 @@ def representatives_sections(dist, legs, off, elect=None):
             f"US House — New Hampshire district {gd}",
             (u.get("districts") or {}).get(str(gd)),
             u.get("official_url", ""),
-            " ".join(u.get("about") or [])))
+            " ".join(u.get("about") or []), office="us_house"))
     us = off.get("us_senate", {})
     seats = us.get("seats") or []
     if seats:
@@ -1318,7 +1344,7 @@ def representatives_sections(dist, legs, off, elect=None):
         # senate.gov lists them in seniority order and calling one "senior"
         # here would be reading more into that order than it states.
         inner = re.sub(r"</ul><ul class=\"offlist\">", "", "".join(
-            office_block("", seat, us.get("official_url", ""))
+            office_block("", seat, us.get("official_url", ""), office="us_senate")
             for seat in seats))
     else:
         inner = office_block("", {}, us.get("official_url", ""))

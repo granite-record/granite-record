@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.60
+# GRANITE_VERSION: 2026-11-16.61
 """
 preflight's checks of members-elect and election results.
 
@@ -809,7 +809,9 @@ def _officials_successor(BME, OT, BT, BDM):
     record is the file's, its successor beside it, and the Officials page's
     tabs say under the holder who takes the office and when -- the party
     only where the holder's is drawn, nothing beside a holder re-elected,
-    and data-until, for a page read on the day; each record by its own day,
+    and data-until, for a page read on the day (a town page names the
+    successor under the holder too, in the Officials overview's own row,
+    gone on the same day: 27 November 2026); each record by its own day,
     so Congress turns on 3 January and the Governor later; from the day,
     the successor is the holder on the Executive Branch, Federal Delegation
     and County Officials tabs, on a town page's Representatives tab and in
@@ -896,13 +898,27 @@ def _officials_successor(BME, OT, BT, BDM):
     assert '<span class="mchip p-X" translate="no">Ned After</span>' in co_o and "Mo Before" not in co_o, (
         "on the day the sheriff is not the successor, on the neutral chip")
 
-    # A town page's Representatives tab, and the district map's seats.
+    # A town page's Representatives tab, and the district map's seats. The
+    # day before, the holder is the holder and the successor is named only in
+    # the row under them, the Officials overview's own with the day it goes
+    # (build_town_pages.office_block, 27 November 2026; held to the overview by
+    # _town_page_says_who_is_next); on the day the successor is the holder
+    # and no such row is left.
     dist = {"council": 1, "congress": 1, "house": []}
     tp_b, tp_o = ("".join(BT.representatives_sections(dist, [], d)) for d in (before, on))
+    next_row = re.compile(r'<li class="ovnext" data-until="(\d{4}-\d\d-\d\d)">(.*?)</li>', re.S)
+    held_b = next_row.sub("", tp_b)
+    to_come = {re.sub(r"<[^>]+>", "", inner).split(" (")[0]: day for day, inner in next_row.findall(tp_b)}
+    assert to_come == {"Bea After": _SUCCESSOR_DAY, "Dee After": _SUCCESSOR_DAY, "Gus After": "2027-01-03",
+                       "Jo After": "2027-01-03"}, (
+        f"the day before, a town page names the successors to come, each gone on their own day, as {to_come}")
     for old, new in (("Ann Before", "Bea After"), ("Cal Before", "Dee After"),
                      ("Fay Before", "Gus After"), ("Ida Before", "Jo After")):
-        assert _html.escape(old) in tp_b and new not in tp_b, f"the day before, a town page lacks {old}"
+        assert _html.escape(old) in held_b and new not in held_b, (
+            f"the day before, a town page lacks {old}, or draws {new} as the holder")
         assert _html.escape(new) in tp_o and old not in tp_o, f"on the day, a town page lacks {new}"
+    assert not next_row.search(tp_o) and "takes office" not in tp_o, (
+        "on the day, a town page still says a successor is to take office")
     for d, ec, cd in ((before, ("Cal Before", "R"), ("Fay Before", "D")),
                       (on, ("Dee After", "D"), ("Gus After", "R"))):
         w = BDM.who_sits([], d, {})

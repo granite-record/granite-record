@@ -1,11 +1,12 @@
-/* GRANITE_VERSION: 2026-10-09.6 */
+/* GRANITE_VERSION: 2026-10-09.7 */
 /* THE DISTRICT MAP (map v1): the stylesheet map.js draws against. A page that
    mounts the map links /map.css and /map.js and nothing else; every rule here
    is under .gm, the class mount() gives its element, so nothing here reaches
    the rest of the page.
 
    ITS OWN FILE, NOT A REGION OF APP.CSS. Only the pages that mount the map
-   need it (Officials' My Town tab and the town pages), so it is fetched there
+   need it (the Officials page, for its overview; the town pages; and the
+   Elections page), so it is fetched there
    and nowhere else, rather than added to the stylesheet every bill and member
    page loads; and it is the module's, beside map.js, so the two travel and
    change together. It reads the page's tokens and defines none of its own

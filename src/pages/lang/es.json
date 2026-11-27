@@ -29242,6 +29242,11 @@
    "es": "Elija su municipio",
    "state": "draft"
   },
+  "yt.choose_listed": {
+   "en": "Choose your town or ward from the list.",
+   "es": "Elija su municipio o su barrio electoral de la lista.",
+   "state": "draft"
+  },
   "yt.choose_see": {
    "en": "Choose your town or ward to see this for where you live.",
    "es": "Elija su municipio o su barrio electoral para ver esta información según donde vive.",

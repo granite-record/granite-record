@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-09-16.78
+// GRANITE_VERSION: 2026-09-16.79
 /* FIND ANYTHING, FROM THE HEADER (16 September, asked for in these words:
    "a search icon in the header that lets you search for anything including
    legislators, committees, towns, and bills ... searching Litchfield would
@@ -1763,7 +1763,8 @@ document.addEventListener("click",function(e){
    EVERY FACT IS places.json's, which build_town_pages writes from the data
    the town's own page prints, so the header cannot name a different
    district, member or polling place from that page. Fetched the first time
-   it is needed -- on a page with a town saved, or when the picker opens.
+   it is needed -- on a page with a town saved, when the picker opens, or
+   when the Officials overview's box is asked for a place.
 
    CHOOSING A TOWN LEADS TO ITS OWN PAGE (the owner, 25 November 2026, of My
    Town, the panel that listed a remembered town's officials over the page:
@@ -1776,8 +1777,12 @@ document.addEventListener("click",function(e){
    opens the picker. What the panel listed of a town -- who holds each
    seat, where it votes -- is on the town's page. A town chosen from a Learn
    page's or a guide's own box fills that box and leaves the reader on the
-   page (ytMount, YT.stay). */
-const YT={key:"gr-town",data:null,loading:null,ask:"",open:null,stay:null};
+   page (ytMount, YT.stay). AND THE PICKER OPENS ONLY FROM WHERE THE READER
+   PRESSED: the header's own rows, and a guide's box. On the Officials
+   overview nothing opens over the page -- its own "Find your town" box is
+   where a town is chosen, changed, and asked for by an address
+   (ytFindMount, 27 November 2026). */
+const YT={key:"gr-town",data:null,loading:null,stay:null};
 function ytGet(){try{return localStorage.getItem(YT.key)||"";}catch(e){return "";}}
 function ytSave(s){
   try{s?localStorage.setItem(YT.key,s):localStorage.removeItem(YT.key);}catch(e){}
@@ -2270,9 +2275,6 @@ function ytDraw(){
         ?(rows.length===1?tr("yt.one_place","1 place"):tr("yt.n_places","{n} places",{n:rows.length})):"";
     };
     q.addEventListener("input",list);
-    // A town asked for by the address (?town=, #my-town) or typed in the
-    // Officials overview's box: in the box, its places listed.
-    if(YT.ask){q.value=YT.ask;list();}
     q.addEventListener("keydown",e=>{
       if(e.key==="Enter"){const b=out.querySelector(".ytrow");if(b){e.preventDefault();b.click();}}
     });
@@ -2475,11 +2477,9 @@ function ytMount(){
     document.documentElement.classList.add("findopen");
     ytRoles(ytPlace());
     ytLoad().then(()=>{ytDraw();
-      YT.ask="";
       const f=panel.querySelector("#ytq");if(f)f.focus();
     },()=>{panel.querySelector("#ytbody").innerHTML='<p class="ytnote">'+tr("yt.no_list","The list of towns did not load. Try again in a moment.")+'</p>';});
   };
-  YT.open=()=>open();
   const go=p=>{fold();ytGo(p);};
   // WITH A TOWN REMEMBERED THE BUTTON LEADS STRAIGHT TO ITS PAGE (25
   // November 2026); with none, or one this site has no page for any more,
@@ -2515,8 +2515,13 @@ function ytMount(){
     }
   });
   document.addEventListener("click",e=>{
+    // A control that opens the picker (.ytopen): the header's Change your
+    // town and a guide's own box. NOT THE OFFICIALS OVERVIEW'S CHANGE (27
+    // November 2026): nothing opens over that page from its box, which turns
+    // back into its field instead (ytFindMount); a press there is a press
+    // outside the picker, like any other.
     const o=e.target.closest&&e.target.closest(".ytopen");
-    if(o){e.preventDefault();open(o.closest(".yt[data-yt]"));return;}
+    if(o&&!o.closest("#ovtown")){e.preventDefault();open(o.closest(".yt[data-yt]"));return;}
     if(!panel.hidden&&!panel.contains(e.target)&&!btn.contains(e.target)&&e.target!==scrim)shut();
   });
   document.addEventListener("keydown",e=>{
@@ -2540,28 +2545,53 @@ function ytMount(){
    it opened the panel on the town's officials, over this box). A place
    chosen is remembered, as the picker remembers one, and its page opened
    (ytGo). Show my officials, or Return with no place chosen, takes the one
-   place the box names, or opens the picker with what was typed in its box;
-   and with a town remembered, Show my officials beside its name leads to
-   its page and Change opens the picker. An address that asks for a town --
-   ?town= and ?q= from the site search and the old /town/<city> pages --
-   opens the picker with it typed in; #my-town and #towns, the old tab
-   (GR_TOWN_ASK, build_pages' OFFICIALS_HASH_JS), open the picker where no
-   town is remembered, and where one is leave the overview as it stands,
-   its box naming the town and leading to its page. */
+   place the box names; and with a town remembered, Show my officials beside
+   its name leads to its page.
+
+   AND NOTHING OPENS OVER THE PAGE FROM THIS BOX (27 November 2026; the
+   owner's words of the panel were of where it opened: "The format doesn't
+   work well opening over the top of the search bar"). Until then three
+   things here still opened the header's picker above the box; each is the
+   box's own now:
+   - A NAME THAT FITS NO ONE PLACE ("Concord", of ten wards) stays in the
+     box: its list shows the places, and one short line over the box asks
+     the reader to choose one -- or says that no town or ward has that
+     name, or that the list did not load. Choosing leads to the place's page.
+   - CHANGE, beside a remembered town's name, turns the box back into its
+     field, focused and empty, its list as before. The town stays
+     remembered until another is chosen; the field left empty -- Escape, or
+     the focus leaving the form -- goes back to the town's name.
+   - AN ADDRESS THAT ASKS FOR A TOWN: ?town= and ?q=, from the site search
+     and the old /town/<city> pages, put the name in the field as if it had
+     been typed and submitted, a remembered town or none; #my-town and
+     #towns, the old tab (GR_TOWN_ASK, build_pages' OFFICIALS_HASH_JS), put
+     the cursor in the field where no town is remembered, and where one is
+     leave the overview as it stands, its box naming the town.
+   The picker itself is the header's: it opens from the header's own rows,
+   where the reader pressed (ytMount). */
 function ytFindMount(){
   const box=document.getElementById("ovtown");
-  if(!box||!YT.open||box.dataset.on)return;
+  if(!box||box.dataset.on)return;
   box.dataset.on="1";
-  const form=box.querySelector("form"),inp=box.querySelector("#ovq");
+  const form=box.querySelector("form"),inp=box.querySelector("#ovq"),yours=box.querySelector(".ovyours");
   if(!form||!inp)return;
   const list=document.createElement("ul");
   list.id="ovq-offers";list.className="qoffers";list.hidden=true;
   list.setAttribute("role","listbox");list.setAttribute("aria-label",tr("yt.places","Towns and wards"));
   const say=document.createElement("span");
   say.className="sr";say.setAttribute("role","status");
+  // THE ONE SHORT LINE, over the field, where the list under the field
+  // cannot cover it; said to a screen reader as it changes, and again when
+  // the field is entered (aria-describedby).
+  const hint=document.createElement("p");
+  hint.id="ovq-hint";hint.className="ovthint";hint.hidden=true;hint.setAttribute("role","status");
+  const tell=words=>{hint.textContent=words||"";hint.hidden=!words;};
   inp.setAttribute("role","combobox");inp.setAttribute("aria-autocomplete","list");
   inp.setAttribute("aria-expanded","false");inp.setAttribute("aria-controls",list.id);
+  inp.setAttribute("aria-describedby",hint.id);
   inp.parentNode.appendChild(list);inp.parentNode.appendChild(say);
+  const row=form.querySelector(".ovtrow");
+  if(row&&row.parentNode===form)form.insertBefore(hint,row);else form.appendChild(hint);
   const show=s=>{ytSave(s);ytGo(YT.by&&YT.by[s]);};
   const combo=comboWire(inp,list,say,{
     rows:v=>v.trim()?ytLoad().then(()=>ytRows(v),()=>[]):[],
@@ -2570,31 +2600,70 @@ function ytFindMount(){
     said:n=>n===1?tr("yt.one_place","1 place"):tr("yt.n_places","{n} places",{n}),
     pick:r=>{inp.value="";show(r.s);},
     wait:80});
+  // The box as its field, and as the remembered town's name (ytSlots sets
+  // the same two whenever the town changes).
+  const field=()=>{if(yours)yours.hidden=true;form.hidden=false;};
+  const named=()=>{
+    if(!yours||!ytPlace())return false;
+    combo.shut();tell("");inp.value="";form.hidden=true;yours.hidden=false;
+    return true;
+  };
+  // A name that fits no one place, in the field with its places listed.
+  const offer=v=>{
+    field();inp.value=v;inp.focus();
+    ytLoad().then(()=>{
+      tell(ytRows(v).length?tr("yt.choose_listed","Choose your town or ward from the list.")
+        :tr("yt.no_place","No town or ward by that name."));
+      combo.update();
+    },()=>tell(tr("yt.no_list","The list of towns did not load. Try again in a moment.")));
+  };
+  inp.addEventListener("input",()=>tell(""));
+  // The field left empty goes back to the remembered town's name. Escape
+  // puts the focus on Change, where it came from; and "left" is the focus
+  // gone from the form, not gone to the form's own button, which a reader
+  // tabbing on from the field reaches next (hiding the form then would drop
+  // their focus on the floor).
+  inp.addEventListener("keydown",e=>{
+    if(e.key!=="Escape"||inp.value||!list.hidden||!named())return;
+    const back=yours.querySelector(".ytopen");if(back)back.focus();
+  });
+  form.addEventListener("focusout",e=>{
+    if(inp.value||(e.relatedTarget&&form.contains(e.relatedTarget)))return;
+    named();
+  });
   form.addEventListener("submit",e=>{
     e.preventDefault();
     const v=inp.value.trim();
+    if(!v){inp.focus();return;}
     ytLoad().then(()=>{
       const n=_ynorm(v),one=n?YT.data.places.filter(p=>_ynorm(p.n)===n):[];
       combo.shut();
       if(one.length===1){inp.value="";show(one[0].s);return;}
-      YT.ask=v;YT.open();
-    },()=>{YT.ask=v;YT.open();});
+      offer(v);
+    },()=>offer(v));
   });
   box.addEventListener("click",e=>{
     const t=e.target.closest&&e.target.closest("[data-ytshow]");
-    if(!t)return;
-    e.preventDefault();e.stopPropagation();
-    const p=ytPlace();
-    if(p)ytGo(p);else YT.open();
+    if(t){
+      e.preventDefault();e.stopPropagation();
+      const p=ytPlace();
+      if(p)ytGo(p);else{field();inp.focus();}
+      return;
+    }
+    // Change: the document's own handler leaves this one alone (ytMount).
+    if(e.target.closest&&e.target.closest(".ytopen")){
+      e.preventDefault();
+      field();tell("");inp.value="";inp.focus();
+    }
   });
   inp.disabled=false;
   const go=form.querySelector("button");if(go)go.disabled=false;
-  // The old tab's address, naming no town: the picker, unless a town is
-  // remembered, when the box above already names it and leads to its page.
+  // The old tab's address, naming no town: the cursor in the field, unless a
+  // town is remembered, when the box already names it and leads to its page.
   const tab=()=>{
     window.GR_TOWN_ASK=0;
-    const pick=()=>{YT.ask="";YT.open();};
-    ytLoad().then(()=>{if(!ytPlace())pick();},pick);
+    const here=()=>inp.focus();
+    ytLoad().then(()=>{if(!ytPlace())here();},here);
   };
   const ask=()=>{
     const pr=new URLSearchParams(location.search);
@@ -2606,7 +2675,11 @@ function ytFindMount(){
         const t=YT.data.places.find(p=>_ynorm(p.t)===_ynorm(pr.get("town")||""));
         if(t&&document.title.indexOf(t.t+" \u2014 ")!==0)document.title=t.t+" \u2014 "+document.title;
       },()=>{});
-      window.GR_TOWN_ASK=0;YT.ask=v;YT.open();
+      window.GR_TOWN_ASK=0;
+      // After ytApply's own reading of the remembered town, which turns the
+      // box into the town's name where there is one (ytMount runs it first).
+      const put=()=>offer(v);
+      ytLoad().then(put,put);
     }else if(window.GR_TOWN_ASK)tab();
   };
   ask();

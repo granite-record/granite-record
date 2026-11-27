@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-10-09.19
+// GRANITE_VERSION: 2026-10-09.20
 /* THE DISTRICT MAP (map v1), as a module a page mounts:
 
      <link rel="stylesheet" href="/map.css">
@@ -7,9 +7,10 @@
 
    It draws one file, /district_map.json (src/pages/build_district_map.py),
    so a page needs nothing else loaded but the site's stylesheet, whose
-   tokens colour it and whose .mchip draws a person in the panel. Polish 3
-   places it on the Officials page's My Town tab (the town search above it
-   calls api.pickTown) and on the town pages (frame, dim and ward).
+   tokens colour it and whose .mchip draws a person in the panel. It is on
+   the Officials page's overview (a remembered town is sent to api.pickTown;
+   on the My Town tab until 21 November 2026), on the town pages (frame, dim
+   and ward) and on the Elections page.
 
    OPTIONS (mount's second argument; each has a default):
      layer   "base" (State House), "senate", "exec", "cong", "county", "towns"

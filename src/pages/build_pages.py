@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.308
+# GRANITE_VERSION: 2026-09-04.310
 """
 Build the pages the navigation links to: legislators, town lookup, how it
 works, and about.
@@ -1590,9 +1590,11 @@ def with_words(js):
 SEARCH_JS = "\n<script>\n" + IJ.script("build_pages.search") + "</script>\n"
 
 
-# THE OLD PAGE'S TOWNS TAB IS MY TOWN. /legislators#towns arrives here as
-# /officials#towns through the 301, and the tab it named is #my-town now: the
-# address is rewritten before TABS_JS reads it, without a history entry.
+# THE OLD PAGE'S TOWNS TAB, AND MY TOWN AFTER IT, ARE THE OVERVIEW (21
+# November 2026). /legislators#towns arrives here as /officials#towns through
+# the 301, and that tab and #my-town, which it became, both name #overview
+# now: the address is rewritten before TABS_JS reads it, without a history
+# entry, and find.js is told that a town was asked for (GR_TOWN_ASK).
 # AND STATEWIDE OFFICIALS IS EXECUTIVE BRANCH (17 October 2026). The tab was
 # renamed and its address with it, and a link already made to
 # /officials#statewide must still open it, so the old address is rewritten
@@ -1601,11 +1603,12 @@ SEARCH_JS = "\n<script>\n" + IJ.script("build_pages.search") + "</script>\n"
 # page itself then opens the tab rather than nothing.
 OFFICIALS_HASH_JS = "<script>\n" + IJ.script("build_pages.officials_hash") + "</script>"
 
-# THE DISTRICT MAP ON MY TOWN (map v1, src/pages/map.js, the person's label
-# toggle with town names by default). Mounted the first time its tab is
-# shown, at the size it will have: a map drawn into a hidden panel measures
-# nothing. The finder's town is the map's town: typing a town's whole name,
-# or opening a city's wards, zooms the map to it (LEGFIND_JS sends "grtown").
+# THE DISTRICT MAP ON THE OVERVIEW (map v1, src/pages/map.js, the person's
+# label toggle with town names by default; on My Town until 21 November
+# 2026). Mounted the first time its tab is shown, at the size it will have: a
+# map drawn into a hidden panel measures nothing. The reader's town is the
+# map's town: where one is remembered the map zooms to it (find.js's ytApply
+# sends "grtown", as the old finder did for a town typed whole).
 OFFICIALS_MAP_JS = ('<link rel="stylesheet" href="/map.css">\n<script src="/map.js" defer></script>\n'
                     "<script>\n" + IJ.script("build_pages.officials_map") + "</script>")
 
@@ -3012,7 +3015,8 @@ def officials_pages(out, legs, C):
     # page's #towns opens My Town, as the old #statewide opens Executive
     # Branch (OFFICIALS_HASH_JS). Since 21 November 2026 the Overview is
     # first in My Town's place, and #towns and #my-town open it -- with the
-    # town picker over it where no town is remembered (find.js ytFindMount).
+    # cursor in its "Find your town" box where no town is remembered (find.js
+    # ytFindMount; the town picker opened over it until 27 November 2026).
     import officials_tabs as OT
     # THE OVERVIEW, FIRST (the owner's choice of draft A, 21 November 2026):
     # the page the section opens on, in My Town's place, which became the

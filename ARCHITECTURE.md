@@ -1746,7 +1746,14 @@ the button leads straight to that page, and "Change your town", under it, opens
 the picker, which keeps the town or forgets it. The picker is the header's panel:
 the box, its list, the address lookup. From 21 November until that word it also
 listed a remembered town's officials over the page ("My Town"); those are on the
-town's page. A town chosen from a guide's or a Learn page's own box fills that
+town's page. The picker opens from where the reader pressed: the header's rows,
+and a guide's own box. From the overview's box nothing opens over the page (27
+November 2026): its Change turns the box back into its field, focused, and the
+field left empty is the town's name again; a name that fits more than one place
+("Concord") stays in the field with those places in its list, under one line
+that asks the reader to choose one; and an address that asks for a town is the
+field's too (`?town=` fills it, `#my-town` puts the cursor in it where no town is
+remembered). A town chosen from a guide's or a Learn page's own box fills that
 box and leaves the reader on the page. A town's page is in English only, so both
 languages lead to the same address. `_town_leads_to_its_page` and
 `_town_finder_words` hold it.
@@ -3360,14 +3367,18 @@ holds an office; preflight's `_officials_one_reader` reads the code for it,
 and `_officials_successor` holds the switch on a made-up file. Until that day
 the Officials overview draws a successor under the holder as "<office>-elect;
 takes office <day>", and a holder whose `reelected` names them as re-elected,
-from one reading of the record, `officials_overview.office_facts`. (The
-header's town panel said the same of the Council, the US House, the US Senate
-and the Governor, from a fourth item on each office in `places.json`, from 21
-November 2026 until choosing a town came to lead to the town's own page, the
-owner's word of 25 November; the panel is the town picker alone now, and
-`places.json`'s offices are the Council's and the US House's as they were,
-`build_town_pages.district_offices`. A town's page names each holder and does
-not say who is next.) The day is never
+from one reading of the record, `officials_overview.office_facts`. A town's
+page says the same of the Council, the US House, the US Senate and the
+Governor, on its Representatives tab: `build_town_pages.office_block` asks the
+overview's own function, `officials_overview.office_next`, and sets "Re-elected
+<day>" under the holder and the overview's own row under them, which carries
+`data-until` and is gone on the day the successor takes office, as the
+overview's is (27 November 2026; `_town_page_says_who_is_next` holds the page
+to the overview). (The header's town panel said it too, from a fourth item on
+each office in `places.json`, from 21 November 2026 until choosing a town came
+to lead to the town's own page, the owner's word of 25 November; the panel is
+the town picker alone now, and `places.json`'s offices are the Council's and
+the US House's as they were, `build_town_pages.district_offices`.) The day is never
 worked out: nothing on this disk states it for every office. From a week after
 a general election, a `_checked` dated before that week was out is one of
 preflight's reminders, `_officials_rechecked`. The home page's old "Who holds

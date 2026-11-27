@@ -1,4 +1,4 @@
-/* GRANITE_VERSION: 2026-09-07.431 */
+/* GRANITE_VERSION: 2026-09-07.434 */
 /* ONE STYLESHEET FOR EVERY PAGE (23 October 2026). Every page of the site
    links this file, /app.css: the record pages shell.page() makes from
    bills.html, and the five build_pages.py writes -- the home page, Officials,
@@ -4700,6 +4700,22 @@ margin-top:var(--sp-1)}
 gap:var(--sp-1) var(--sp-7);align-items:baseline;padding:var(--sp-4) 0;
 border-bottom:1px solid var(--rule);font-size:var(--t-ui);line-height:1.55}
 .offrow:last-child{border-bottom:0}
+/* WHO HOLDS AN OFFICE NEXT, UNDER ITS HOLDER (27 November 2026;
+   build_town_pages.office_block). The Officials overview's own row
+   (officials_overview.office_next, .ovnext) set under the Executive
+   Councilor, the US Representative, the US Senator or the Governor it
+   follows, as the overview sets it: indented, the chip and then the line in
+   the quieter ink. No rule parts a holder (.offheld) from who follows them,
+   so the two read as one; the rule comes after the pair. The row carries
+   data-until, and WHAT RETIRES ON A DAY STAYS GONE, near the head of this
+   file, keeps it gone from that day though it is a flex row here. */
+.offrow.offheld{border-bottom:0;padding-bottom:var(--sp-2)}
+.offlist .ovnext{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-5);
+padding:0 0 var(--sp-4) var(--sp-7);border-bottom:1px solid var(--rule);font-size:var(--t-ui);
+line-height:1.55}
+.offlist .ovnext:last-child{border-bottom:0}
+.offlist .ovnext .mchip{margin:0}
+.offlist .ovnext .k{color:var(--ink-2);font-size:var(--t-sm)}
 /* ONE TOWN, SEVERAL POLLING PLACES. Eight towns are one page here and several
    voting wards on the Secretary of State's list, so the page cannot know
    which ward a reader is in. The count goes on the line and the addresses go
@@ -9052,8 +9068,10 @@ transition:transform .12s}
 :where(body.pg) .cgrp .grid{padding:0 0 var(--sp-5)}
 /* The composition charts sat after the roster when the finder's box was on
    the same page: a reader who types a name should get the answer, not 359px
-   of party bars between the box and the result. The box is My Town's now,
-   and the charts are at the head of the Legislators tab (.comp-top). */:where(body.pg) .comp-wrap{margin:var(--sp-10) 0 0;padding-top:var(--sp-7);border-top:1px solid var(--rule-2)}
+   of party bars between the box and the result. That finder is gone (21
+   November 2026: a town is found from the overview's box, a member from the
+   Legislators tab's own search), and the charts are at the head of the
+   Legislators tab (.comp-top). */:where(body.pg) .comp-wrap{margin:var(--sp-10) 0 0;padding-top:var(--sp-7);border-top:1px solid var(--rule-2)}
 :where(body.pg) .comp-wrap > h2{font-size:var(--t-part);font-weight:600;letter-spacing:.05em;
 text-transform:uppercase;color:var(--ink-2);margin:0 0 var(--sp-5);font-family:var(--serif)}
 /* AT THE TOP NOW, ON BOTH TABS (the owner's walk of 7 November 2026, C):
@@ -9977,7 +9995,9 @@ font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink-2)}
    desktop width (the release walk, 2 November 2026). The phone's padding
    fits all six from 1,280px. */
 :where(body.pg) .oftabs:lang(es) [role=tab]{padding-left:var(--sp-5);padding-right:var(--sp-5)}
-/* My Town: the finder, then the map, each under its own heading. */
+/* A part of a page under its own heading (My Town's finder and map until 21
+   November 2026; the Elections page's parts now), and the box the overview's
+   map is drawn in. */
 :where(body.pg) .ofpart{margin:0 0 var(--sp-10)}
 :where(body.pg) .ofpart > h3,:where(body.pg) .ofpres > h3{font-family:var(--serif);
 font-size:var(--t-h3);font-weight:600;line-height:1.3;margin:0 0 var(--sp-4)}
@@ -9996,6 +10016,11 @@ font-size:var(--t-h3);font-weight:600;line-height:1.3;margin:0 0 var(--sp-4)}
 background:var(--surface);border:1px solid var(--rule-2);border-radius:var(--r-out)}
 :where(body.pg) .ovtl{display:block;font:600 var(--t-h3)/1.3 var(--serif);margin:0 0 var(--sp-4);color:var(--ink)}
 :where(body.pg) .ovtform{margin:0}
+/* The box's one short line (find.js ytFindMount, 27 November 2026): over the
+   field, where the list that drops under the field cannot cover it. It asks
+   a reader whose words fit more than one place to choose one from the list,
+   or says no place has that name; nothing opens over the page for it. */
+:where(body.pg) .ovthint{margin:0 0 var(--sp-3);font-size:var(--t-sm);line-height:1.45;color:var(--ink)}
 :where(body.pg) .ovtrow{display:flex;gap:var(--sp-4)}
 :where(body.pg) .ovtbox{position:relative;flex:1 1 0;min-width:0}
 :where(body.pg) .ovgo{flex:0 0 auto;white-space:nowrap;min-height:44px;padding:0 var(--sp-6);

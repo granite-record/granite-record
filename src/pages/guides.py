@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-11.87
+# GRANITE_VERSION: 2026-10-11.88
 """
 The how-to guides: their words, their sources, and what each was checked
 against. Read by build_civics.py, which draws them on the Resources hub's
@@ -1422,6 +1422,12 @@ RECORD_HOMES = ("calendars/", "calendars_senate/", "journals/", "journals_senate
                 "records/sources/senate-", "records/sources/house-",
                 "records/sources/state-house-", "records/sources/constitution/")
 READ = "2026-10-17"   # the day these documents were read for the four guides below
+# The day the Officials page, a town's page and a member's page were looked
+# at again for the two claims of where a town's representatives are shown
+# (How to Contact Your Legislators, Who to Contact). Choosing a town leads to
+# the town's own page since the owner's word of 25 November 2026, and My
+# Town, which both claims named, is the town picker alone.
+TOWN_PAGE_READ = "2026-11-27"
 
 
 def record(says, cite, path, words, checked=None):
@@ -2187,8 +2193,9 @@ CONTACT = guide(
      ours("A floterial district is laid over two or more House districts and elects additional "
           "members; a town's page and the town finder name its districts and members; committee "
           "pages have a button that emails all their members.", "/guides/your-representatives.html", READ),
-     ours("My Town shows who represents a town; a member's page and a town's page give the email the "
-          "member lists.", "/officials.html", READ),
+     ours("The Officials page's Find your town box leads to a town's own page, which shows who "
+          "represents the town; a member's page and a town's page give the email the member "
+          "lists.", "/officials.html", TOWN_PAGE_READ),
      record("The General Court's member list carries each member's address, phone and email. Read on "
             "October 17, 2026: every senator a State House or State House Annex office and phone; "
             "of the 366 sitting representatives (the 18 rows marked Former left out), 364 an email "
@@ -9137,14 +9144,16 @@ GUIDES += [DISABILITY]
 # reps about legislation or state agencies, contacting city councilors about
 # things like sidewalk issues, school board, federal delegation for
 # assistance with federal programs"). A routing guide: it names no official,
-# because the people change and My Town names them, and sends a reader to
-# the office whose job the problem is. Read on 25 October 2026: the statutes
+# because the people change and a town's own page names them (My Town did,
+# until choosing a town came to lead to that page, 25 November 2026), and
+# sends a reader to the office whose job the problem is. Read on 25 October
+# 2026: the statutes
 # in this build's table; the federal Privacy Act at govinfo; the casework
 # pages of a New Hampshire senator and representative, which say what such
 # an office does; USA.gov and the two chambers' finders. The Governor's and
 # the Executive Council's pages refuse this machine; their claims rest on the
-# person's printouts of 25 October 2026. The guide names no councilor: My
-# Town does.
+# person's printouts of 25 October 2026. The guide names no councilor: a
+# town's page does.
 # ---------------------------------------------------------------------------
 WC_READ = "2026-10-25"
 WC_PRINT_READ = "2026-10-25"         # the person's printouts, sent 25 October 2026
@@ -9283,8 +9292,11 @@ WHO_TO_CONTACT = guide(
      claim("Get the names and contact information for the people who represent you on the federal, "
            "state, and local levels.", USA_OFFICIALS, WC_READ),
      # This site's own pages.
-     ours("My Town shows everyone who represents a town, from the House to the US House, each with "
-          "a page.", "/officials.html", WC_READ),
+     ours("The Officials page's Find your town box leads to a town's own page, which shows "
+          "everyone who represents the town, from the State House to Congress: each state "
+          "representative and senator with a link to their page here, and the Executive "
+          "Councilor, the Governor, the US Representative and both US Senators with their "
+          "official sites.", "/officials.html", TOWN_PAGE_READ),
      ours("How a town's selectboard and a city's council and mayor or manager run them.",
           "/learn/city-and-town-government.html", WC_READ),
      ours("Local government is the city or town, the school district and the county; the school "
