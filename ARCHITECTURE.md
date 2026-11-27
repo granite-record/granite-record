@@ -2654,7 +2654,13 @@ a footnote where a place's name belongs, read as the district's one town's
 row; "(wi)" for a named write-in; and a name a second time over a column
 with no count, read past. `_primary_house_layouts` holds each on its
 file's own rows, and that a general election's file is read by none of
-them; `_primary_house_files_read` holds the committed figures.
+them; `_primary_house_files_read` holds the committed figures. A count in a
+column no header of its block names is nobody's by the file
+(`Block.stray_counts`, a State Primary's alone): said in `_notes` and not
+read, and where a candidate of the ballot's own party has no count in that
+row the race is refused alone, since the count may be theirs -- 2020's
+Democratic Cheshire 8, where Fenton's 729 stands one column from his name
+and the document gave him none (`_primary_stray_counts`).
 Every race of 2016-2022 is marked `"surnames"`, the Senate's as
 the House's: the primary's files of those years print a surname for each
 candidate, where the general's Senate files print the whole name, and the tab

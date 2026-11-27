@@ -86,6 +86,7 @@
    "2024-sp-state-senate-1-24-democratic_3.xls: 7 empty cell(s) under a candidate, read as none",
    "2024-sp-state-senate-1-24-republican_2.xls, sheet 'dsenate14-16', row 31: the sheet prints the day 2022-09-13; read as 2024-09-10: the 2022 primary's day, where the file's other sheets say 2024's",
    "2024-sp-state-senate-1-24-republican_2.xls, district 5: the file names 'Dorchestesr', read as Dorchester, the one place of S|5 it names no other way",
+   "2024-sp-state-senate-1-24-republican_2.xls, sheet 'dsenate 17-18', row 15: 52 in column 7, which no header names; not read",
    "2024-sp-state-senate-1-24-republican_2.xls: 209 empty cell(s) under a candidate, read as none",
    "the democratic Governor primary: 1635 empty cell(s) under a candidate, read as none",
    "2024-sp-executive-council-1-5-democratic_2.xls: 481 empty cell(s) under a candidate, read as none",

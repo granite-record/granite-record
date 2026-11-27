@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.59
+# GRANITE_VERSION: 2026-11-16.60
 """
 preflight's checks of members-elect and election results.
 
@@ -7308,6 +7308,102 @@ def _primary_house_layouts(P):
                   "star and its footnote beside Bow, he and C. Fox left tied at 366; DiGregorio and Hounsell at 445 and "
                   "Gene Chandler (wi); Salem's row under a footnote, refused with two towns; Duncan's empty second "
                   "column, refused with a count; and none of it in a general election's file or the other readers'")
+
+
+@check("build", "State Primary results: a count in a column no header names is nobody's by the file -- said and "
+                "not read -- and refuses its race where a candidate of the ballot's own party has no count in "
+                "that row: 2020's Democratic Cheshire 8, where Fenton's 729 sits beside his name, is refused "
+                "and no longer reads 0; a stray after the write-ins is passed over, a nought is nothing, and "
+                "a general election's file is read as it was",
+       needs=("parse_sos_primary_results",))
+def _primary_stray_counts(P):
+    """A member's page said it (27 November 2026): Sen. Donovan Fenton's Elections tab drew his 2020
+    Democratic primary for Cheshire 8 as "Fenton (D) 0", not nominated. The file prints "Fenton, d"
+    in the third column of the district's header and Keene Ward 5's 729 in the second, under no
+    name, and the reader, reading by the columns, gave him none. parse_sos_results.Block.stray_counts,
+    for a State Primary's block, on rows copied from the saved files:
+
+    - 2020 Cheshire 8, Democratic (rows 36-37): refused alone -- "729 in column 2, which no header
+      names, in a row with no count for Fenton" -- and the districts beside it read;
+    - 2022 Rockingham 4, Democratic (rows 14-15): Raymond's 5 after the Scatter column, every
+      Democrat with a count: said, not read, the race as it was (Couture 317, the write-ins 12);
+    - 2020 Coos 6, Republican (rows 46, 52, 59 and 62): Shelburne's 2 in a seventh column, the block's
+      one candidate a Democrat written in: said, not read;
+    - a nought in such a column (2016 Coos, Republican) is no count, and nothing is said;
+    - the same rows under a general election's titles are read with no word of it: the rule is a
+      State Primary's.
+    And on file, where collected/primary_2020.json is here: D|H|Cheshire|8 is refused alone for
+    that count and is no race of the document."""
+    try:
+        import openpyxl  # noqa: F401
+    except ImportError:
+        return "skip", "openpyxl is not installed"
+    PSR = P.PSR
+    keene = [
+        [],
+        ["District No. 7 (1)", "Von Plinsky, d", "Call, r", None, "Scatter"],
+        ["Keene Ward 4", 660, 1, None, 2],
+        [],
+        ["District No. 8 (1)", None, "Fenton, d", None, "Scatter"],
+        ["Keene Ward 5", 729, None, None, 1],
+        [],
+        ["District No. 9 (2)", "Ames, d", "Ley, d", "Mattson, r", "Plante, r", None, "Scatter"],
+        ["Dublin", 286, 237, 1]]
+    raymond = [
+        ["District No. 4 (3)", "Couture, d", "DiTommaso, d", "Garnham, d", "Cahill, r", "Drago, r", "Pratt, r", "Scatter"],
+        ["Raymond", 317, 285, 281, 6, 1, None, 12, 5]]
+    coos = [
+        [],
+        ["District No. 6 (1)", None, "Hatch, d", None, "Scatter"],
+        ["Gorham", None, None, None, 4], ["Shelburne", None, 1, None, 1, None, 2],
+        ["TOTALS", None, 1, None, 5]]
+    nought = [
+        [],
+        ["District No. 6 (1)", None, "Hatch, d", None, "Scatter"],
+        ["Gorham", 0, 2, None, 4], ["Shelburne", 0, 1, None, 1],
+        ["TOTALS", 0, 3, None, 5]]
+    root = Path(tempfile.mkdtemp(prefix="gr-sos-stray-"))
+    try:
+        def read(name, county, party, year, rows, kind="Primary"):
+            path = _hp_book(root, name, county, party, year, rows, kind)
+            alone = []
+            day = P.Primary(year, party) if kind == "Primary" else PSR.BME.general_election(year)
+            got = PSR.read_house(path, county, day, True, alone)
+            return ({n: rec for n, (_seats, _flo, rec) in got.items()}, alone,
+                    [x for rec in got.values() for x in rec[2]["notes"]])
+        got, alone, _n = read("2020-sp-house-cheshire-democratic.xlsx", "cheshire", "democratic", 2020, keene)
+        assert sorted(got) == [7, 9] and [a["district"] for a in alone] == [8] and (
+            "729 in column 2, which no header names, in a row with no count for Fenton" in alone[0]["why"]), (
+            f"Cheshire 8, Fenton's 729 beside his name: read {sorted(got)}, refused {alone}")
+        got, alone, notes = read("2022-sp-house-rockingham-democratic_2.xlsx", "rockingham", "democratic", 2022, raymond)
+        r4 = {c["name"]: c["votes"] for c in got[4]["candidates"]}
+        assert not alone and (r4["Couture"], r4["Garnham"], r4["Pratt"], got[4]["scatter"]) == (317, 281, 0, 12) and any(
+            "5 in column 9, which no header names; not read" in n for n in notes), (
+            f"Rockingham 4, a stray after the write-ins: {r4}, {got[4]['scatter']}; refused {alone}; {notes}")
+        got, alone, notes = read("2020-sp-house-coos-republican.xlsx", "coos", "republican", 2020, coos)
+        assert not alone and got[6]["scatter"] == 5 and any(
+            "2 in column 7, which no header names; not read" in n for n in notes), (
+            f"Coos 6, a stray where the block's one candidate is another party's: refused {alone}; {notes}")
+        got, alone, notes = read("2016-sp-coos-house-republican.xlsx", "coos", "republican", 2016, nought)
+        assert not alone and not any("which no header names" in n for n in notes), f"a nought is no count: {alone} {notes}"
+        # (A general election's file prints every candidate's count, so Pratt's cell holds one.)
+        general = [raymond[0], ["Raymond", 317, 285, 281, 6, 1, 0, 12, 5]]
+        got, alone, notes = read("2022-ge-house-rockingham.xlsx", "rockingham", "", 2022, general, kind="General")
+        assert not alone and not any("which no header names" in n for n in notes) and \
+            {c["name"]: c["votes"] for c in got[4]["candidates"]}["Couture"] == 317, (
+            f"a general election's file with a stray: {alone} {notes}")
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    said = ("Cheshire 8 refused alone for Fenton's 729 and its neighbours read; Raymond's 5 and Shelburne's 2 said and "
+            "passed over; a nought nothing; a general election's file as it was")
+    path = P.out_path(2020)
+    if not path.is_file():
+        return "ok", said + f"; {path.as_posix()} is not here"
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    mine = [r for r in doc.get("_refused") or [] if r.get("race") == "D|H|Cheshire|8"]
+    assert "D|H|Cheshire|8" not in doc["races"] and len(mine) == 1 and "729 in column 2" in mine[0]["why"], (
+        f"2020's Democratic Cheshire 8 on file: {doc['races'].get('D|H|Cheshire|8')}; refused {mine}")
+    return "ok", said + "; on file 2020's Democratic Cheshire 8 is refused alone, and no race"
 
 
 @check("data", "State Primary results: the eleven House files of 2016, 2018 and 2022 once refused whole on "

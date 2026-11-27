@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-17.16
+# GRANITE_VERSION: 2026-10-17.17
 """
 The Secretary of State's count of one general election's State Representative
 and State Senate races, read into collected/election_<year>.json.
@@ -618,7 +618,9 @@ class Block:
         self.ents, self.where, self.rows, self.totals = ents, where, [], None
         self.recount_figures = recount_figures
         # A State Primary's block (parse_sos_primary_results): an empty cell
-        # under a candidate is none (count), and blank_named counts them.
+        # under a candidate is none (count), and blank_named counts them. A House
+        # file's block carries the ballot's party in it, "d" or "r" (read_house),
+        # for stray_counts; any other primary's is True.
         self.primary, self.blank_named = primary, 0
         # The 2016-2022 layout: "--" and a blank Scatter cell are none, counted in blank_scatter.
         self.legacy, self.blank_scatter = legacy, 0
@@ -647,6 +649,34 @@ class Block:
                               "taken to be the Ballot Law Commission's count after the recount "
                               "(the file does not say what BLC stands for), and is the count "
                               "read here: see the note on how its cells were read")
+
+    def stray_counts(self):
+        """A STATE PRIMARY'S COUNT IN A COLUMN NO HEADER NAMES (27 November 2026). The
+        2020 Democratic file of Cheshire prints "Fenton, d" in the third column of
+        district 8's header and Keene Ward 5's 729 in the second, under nothing: read by
+        the columns, Fenton had no vote and was not nominated, and a member's page said
+        so. A count the header does not name is nobody's by the file, so it is said and
+        not read; and where a candidate of the ballot's own party, or of no printed
+        party, has no count in that row, it may be theirs, which would be a figure this
+        prints wrong: the race is refused, alone. Where every such candidate has a count
+        the stray can only be a candidate of another party's or the write-ins', which a
+        primary's card does not print by name: said, and passed over (2022 Rockingham 4,
+        Democratic: Raymond's 5 after the Scatter column). A nought is no count."""
+        used = {c for e in self.ents for c in (e["col"], e["recount"], e.get("blc")) if c is not None}
+        party = self.primary if isinstance(self.primary, str) else None
+        own = [e for e in self.ents if "name" in e and not e.get("write_in")
+               and (not e["party"] or (party and party in e["party"].split("/")))]
+        for town, row, where in self.rows:
+            stray = [(c, v) for c, v in enumerate(row) if c and c not in used
+                     and isinstance(v, int) and not isinstance(v, bool) and v > 0]
+            if not stray:
+                continue
+            said = " and ".join(f"{v:,} in column {c + 1}" for c, v in stray)
+            bare = [e["name"] for e in own if e["col"] >= len(row) or row[e["col"]] is None]
+            if bare:
+                raise Refused(f"{where}: {said}, which no header names, in a row with no count "
+                              f"for {', '.join(bare)}: whose count it is is not in the file")
+            self.notes.append(f"{where}: {said}, which no header names; not read")
 
     def empty_column(self, col):
         """Whether no row of the block, and no Totals row, holds a cell in column `col`."""
@@ -775,6 +805,8 @@ class Block:
         """{town: {entity index: (count, recount)}}, each column held to the
         Totals row the file prints, where it prints one."""
         out = {}
+        if self.primary:
+            self.stray_counts()
         if len(self.rows) > 1 and any(e.get("header_count") is not None for e in self.ents):
             raise Refused(f"{self.where}: a count printed in a header, in a block of "
                           f"{len(self.rows)} towns: which town's it is is not in the file")
@@ -1309,6 +1341,9 @@ def read_house(path, county, election, legacy=False, alone=None):
     primary = getattr(election, "party", None)
     # The forms only a State Primary's House file of the 2016-2022 layout prints (entities).
     starred = bool(primary) and legacy
+    # The ballot's party as its candidates print it ("d", "r", "l"), for a primary's
+    # blocks (Block.stray_counts); False for a general election's.
+    ballot = str(primary)[:1].lower() if primary else False
     got = sheets(path)
     if legacy and path.suffix.lower() == ".html":
         # A results page: its tables are one county's rows, cut in two.
@@ -1450,7 +1485,7 @@ def read_house(path, county, election, legacy=False, alone=None):
             if legacy and not again and n in found and (seats, flo) == found[n][:2]:
                 cur = found[n]
                 cur[2].append(Block(entities(row, 1, at(i), legacy, bool(primary), starred), at(i), source=(path, name),
-                                    legacy=legacy, primary=bool(primary)))
+                                    legacy=legacy, primary=ballot))
                 continue
             if again != (n in found):
                 raise Refused(f"{at(i)}: district {n} " + ("recounted before it is counted"
@@ -1462,7 +1497,7 @@ def read_house(path, county, election, legacy=False, alone=None):
                               "first count's")
             cur = found[n]
             cur[2].append(Block(entities(row, 1, at(i), legacy, bool(primary), starred), at(i), recount_figures=again,
-                                source=(path, name), legacy=legacy, primary=bool(primary)))
+                                source=(path, name), legacy=legacy, primary=ballot))
             if typo:
                 cur[2][-1].notes.append(f"{at(i)}: the header prints {row[0]!r}, read as "
                                         f"{typo[0]!r}: {typo[1]}")
@@ -1509,7 +1544,7 @@ def read_house(path, county, election, legacy=False, alone=None):
             ents += [dict(e) for e in cur[2][0].ents if "meta" in e and e["meta"] not in named
                      and not {e["col"], e["recount"]} & taken]
             cur[2].append(Block(ents, at(i), recount_figures=cur[2][-1].recount_figures,
-                                source=(path, name), legacy=legacy, primary=bool(primary)))
+                                source=(path, name), legacy=legacy, primary=ballot))
             continue
         if legacy and isinstance(head, str) and head.lower() in ("recount",
                                                                   "court ordered recount"):

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-18.9
+# GRANITE_VERSION: 2026-11-18.10
 """
 The Secretary of State's count of the State Primary's State Representative
 and State Senate races, 2016 to 2026, each party's primary its own contest,
@@ -93,6 +93,18 @@ layout of surnames and "Scatter" there is the same here). What differs:
 
   None of the general election's files, and none of the other offices', is
   read by these rules.
+
+  A count in a column no header names is nobody's by the file
+  (parse_sos_results.Block.stray_counts, for a State Primary's block; 27
+  November 2026). It is said in _notes and not read; and where a candidate of
+  the ballot's own party, or of no printed party, has no count in that row,
+  it may be theirs, so the race is refused alone rather than printed with a
+  figure that may be wrong. 2020's Democratic Cheshire 8 is that race: the
+  header names "Fenton, d" in its third column and Keene Ward 5's 729 stands
+  in the second, and read by the columns the document gave Fenton no vote and
+  no nomination. Six other such counts, each after the Scatter column or
+  beside another party's candidates, are said and passed over; a nought is
+  no count.
 
 WINNERS ARE THE NOMINEES, AS MANY AS THE SEATS (the task of 19 November
 2026). The files mark no nominee, so the candidates with the most votes are

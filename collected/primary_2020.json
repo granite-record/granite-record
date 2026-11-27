@@ -9,12 +9,12 @@
    "2020-sp-house-belknap-republican.xls: 27 empty cell(s) under a candidate, read as none",
    "2020-sp-house-carroll-democratic.xls: 43 empty cell(s) under a candidate, read as none",
    "2020-sp-house-carroll-republican.xls: 39 empty cell(s) under a candidate, read as none",
-   "2020-sp-house-cheshire-democratic.xls, district 8: D|H|Cheshire|8: 1 place(s) no named candidate won; the write-ins nobody named come to 1, and whether one of them was nominated is not in the file",
-   "2020-sp-house-cheshire-democratic.xls: 70 empty cell(s) under a candidate, read as none",
+   "2020-sp-house-cheshire-democratic.xls: 69 empty cell(s) under a candidate, read as none",
    "2020-sp-house-cheshire-republican.xls, district 4: R|H|Cheshire|4: 1 place(s) no named candidate won; the write-ins nobody named come to 2, and whether one of them was nominated is not in the file",
    "2020-sp-house-cheshire-republican.xls, district 8: R|H|Cheshire|8: 1 place(s) no named candidate won; the write-ins nobody named come to 12, and whether one of them was nominated is not in the file",
    "2020-sp-house-cheshire-republican.xls: 64 empty cell(s) under a candidate, read as none",
    "2020-sp-house-coos-democratic.xls: 77 empty cell(s) under a candidate, read as none",
+   "2020-sp-house-coos-republican.xls, sheet 'rcoosrep', row 59: 2 in column 7, which no header names; not read",
    "2020-sp-house-coos-republican.xls, district 6: R|H|Coos|6: Hatch not settled by the count -- a tie for the last place, or the write-ins nobody named (5) could have taken it",
    "2020-sp-house-coos-republican.xls: 72 empty cell(s) under a candidate, read as none",
    "2020-sp-house-grafton-democratic.xls: 76 empty cell(s) under a candidate, read as none",
@@ -60,6 +60,7 @@
    "2020-sp-house-strafford-republican.xls, sheet 'rstraffordrep', row 86: the header prints 'Philip Munck', read as the candidate 'Philip Munck', whose party the file leaves out",
    "2020-sp-house-strafford-republican.xls: 42 empty cell(s) under a candidate, read as none",
    "2020-sp-house-sullivan-democratic.xls: 22 empty cell(s) under a candidate, read as none",
+   "2020-sp-house-sullivan-republican.xls, sheet 'rsullivanrep', row 23: 1 in column 4, which no header names; not read",
    "2020-sp-house-sullivan-republican.xls: 29 empty cell(s) under a candidate, read as none",
    "2020-sp-state-senate-1-24-democratic.xls: 1 empty cell(s) under a candidate, read as none",
    "2020-sp-state-senate-1-24-republican.xls, sheet 'rsenate 22-24', row 27: the title prints 'State Senate District 24 - Democratic', read as the Republican primary's: it is the Republican primary's file, and its every other title says Republican",
@@ -98,6 +99,11 @@
    "2020-sp-sullivan-county-democratic.xls, sheet 'dsullivan', row 27: D|county-commissioner|Sullivan|3: No Election; no race is read"
  ],
  "_refused": [
+   {
+     "file": "2020-sp-house-cheshire-democratic.xls",
+     "race": "D|H|Cheshire|8",
+     "why": "2020-sp-house-cheshire-democratic.xls, sheet 'dcheshirerep', row 37: 729 in column 2, which no header names, in a row with no count for Fenton: whose count it is is not in the file"
+   },
    {
      "file": "2020-sp-governor-democratic.xls",
      "why": "2020-sp-governor-democratic.xls, sheet 'dcheshgov', row 5: 197 in column 11, which no header names"
@@ -665,8 +671,6 @@
   "R|H|Cheshire|7": {"party": "r", "seats": 1, "floterial": false, "towns": ["Keene Ward 4"], "scatter": 1, "printed_totals": 0, "surnames": true, "candidates": [
     {"name": "Call", "party": "r", "votes": 223, "write_in": false, "nominated": true},
     {"name": "Von Plinsky", "party": "d", "votes": 2, "write_in": false, "nominated": false}]},
-  "D|H|Cheshire|8": {"party": "d", "seats": 1, "floterial": false, "towns": ["Keene Ward 5"], "scatter": 1, "printed_totals": 0, "open": 1, "surnames": true, "candidates": [
-    {"name": "Fenton", "party": "d", "votes": 0, "write_in": false, "nominated": false}]},
   "R|H|Cheshire|8": {"party": "r", "seats": 1, "floterial": false, "towns": ["Keene Ward 5"], "scatter": 12, "printed_totals": 0, "open": 1, "surnames": true, "candidates": [
     {"name": "Fenton", "party": "d", "votes": 0, "write_in": false, "nominated": false}]},
   "D|H|Cheshire|9": {"party": "d", "seats": 2, "floterial": false, "towns": ["Dublin", "Harrisville", "Jaffrey", "Roxbury"], "scatter": 2, "printed_totals": 5, "surnames": true, "candidates": [
