@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-11.85
+# GRANITE_VERSION: 2026-10-11.86
 """
 The how-to guides: their words, their sources, and what each was checked
 against. Read by build_civics.py, which draws them on the Resources hub's
@@ -4972,6 +4972,7 @@ TAX_BILL = guide(
      ("Inventory and appraisal, RSA 75", "/laws/75"),
      ("Apportionment, Assessment and Abatement of Taxes, RSA 76", "/laws/76"),
      ("Department of Revenue Administration, RSA 21-J", "/laws/21-j"),
+     ("Collection of Taxes, RSA 80", "/laws/80"),
      ("Town and city clerks (Secretary of State)", SOS_CLERKS)],
     ["72", "75", "76"],
     [claim("Property is appraised at its market value, its full and true value as it would be "
@@ -5049,8 +5050,78 @@ TAX_BILL = guide(
           "equalization ratio.", "/guides/property-tax-abatement.html", TAX_BILL_READ),
      ours("How to Get Property Tax Relief on a Low or Moderate Income explains the state's "
           "relief and its May 1 to June 30 filing period.", "/guides/property-tax-relief.html",
-          TAX_BILL_READ)],
+          TAX_BILL_READ),
+     # WHAT HAPPENS TO AN UNPAID BILL (GAPS_READ): the guide covered interest,
+     # deferral, exemptions and abatement, and never the lien. RSA 80:58-86 is
+     # the tax lien procedure, which applies where the municipality has
+     # adopted it (80:59), so the answer says that first. Each section in its
+     # own words. Not said, because not read: when after December 1 a
+     # collector executes a lien, and what a town that has not adopted the
+     # procedure does instead.
+     claim("\"The real estate of every person or corporation may be subject to the tax lien "
+           "procedure by the collector, in case all taxes against the owner shall not be paid in "
+           "full on or before December 1 next after its assessment, provided that the "
+           "municipality has adopted the provisions of RSA 80:58-86 in accordance with RSA "
+           "80:87.\"", "RSA 80:59", GAPS_READ),
+     claim("\"The collector shall give notice of the impending lien at least 30 days prior to the "
+           "execution of said lien. Notice shall be sent by certified or registered mail return "
+           "receipt requested\"; it states \"the date and time on which the last payment shall "
+           "be accepted, and the amount of the tax, interest, and costs to the date of executing "
+           "the tax lien\".", "RSA 80:60", GAPS_READ),
+     claim("\"An affidavit of the execution of the tax lien to the municipality, county or state "
+           "shall be delivered to the municipality by the tax collector on the day following "
+           "the last date for payment of taxes as stated in the notice given in RSA 80:60.\"",
+           "RSA 80:61", GAPS_READ),
+     claim("\"Any person with a legal interest in land subject to a real estate tax lien may "
+           "redeem the same by paying or tendering to the collector, at any time before a deed "
+           "thereof is given by the collector, the amount of the real estate lien, with interest "
+           "at 14 percent per annum upon the whole amount of the recorded lien from the date of "
+           "execution to the time of payment in full\", \"together with redemption costs and "
+           "costs for identifying and notifying the mortgagees, if any\".", "RSA 80:69",
+           GAPS_READ),
+     claim("A person with a legal interest \"may make partial payments in redemption to the "
+           "collector of taxes\"; \"If complete redemption is not made before a deed of the real "
+           "estate is given to the lienholder, the collector of taxes shall within 10 days "
+           "direct the selectmen to issue an order upon the town treasurer to refund to the "
+           "person making such partial payments or his heirs or assigns the sum so paid.\"",
+           "RSA 80:71", GAPS_READ),
+     claim("\"The collector, after 2 years from the execution of the real estate tax lien, shall "
+           "execute to the lienholder a deed of the land subject to the real estate tax lien and "
+           "not redeemed.\" But \"the collector shall not execute a deed of the real estate to a "
+           "municipality when the governing body of the municipality has notified the collector "
+           "that it shall not accept the deed\", and then \"the tax lien shall remain in effect "
+           "indefinitely\" and \"The taxpayer's right of redemption as provided by RSA 80:69 "
+           "shall likewise be extended indefinitely\".", "RSA 80:76", GAPS_READ),
+     claim("\"At least 30 days prior to executing the deed under RSA 80:76, the tax collector "
+           "shall notify the current owner of the property or his representative or executor, "
+           "by certified mail, return receipt requested, of the pending deeding.\"", "RSA 80:77",
+           GAPS_READ)]
+    + help_claims("legal_aid"),
     more=civics.faq(
+        ("What happens if I do not pay my property tax?",
+         "<p>In a town or city that has adopted the law&rsquo;s tax lien procedure, the tax "
+         "collector may place a lien on your property when a year&rsquo;s taxes are not paid in "
+         "full by December 1 after they were assessed "
+         '(<a href="/laws/80#s59">RSA 80:59</a>). From there the law sets three things:</p>'
+         "<ul><li><b>Notice.</b> The collector must send you notice of the coming lien at least "
+         "30 days before executing it, by certified or registered mail. The notice gives the "
+         "date and time the last payment will be accepted, and the tax, interest and costs owed "
+         '(<a href="/laws/80#s60">RSA 80:60</a>).</li>'
+         "<li><b>Redemption.</b> After the lien, anyone with a legal interest in the property "
+         "may redeem it at any time before the collector gives a deed, by paying the amount of "
+         "the lien with interest at 14 percent a year, and costs. You may pay in parts, and what "
+         "you paid is refunded if the property is deeded before you finish "
+         '(<a href="/laws/80#s69">RSA 80:69</a>, <a href="/laws/80#s71">80:71</a>).</li>'
+         "<li><b>The deed.</b> If the property is not redeemed, then after 2 years from the lien "
+         "the collector gives a deed to it to the lienholder: the town or city, the county or "
+         "the state the lien was executed to. If the town&rsquo;s governing body has told the "
+         "collector it will not accept the deed, the lien stays and you may still redeem. The "
+         "collector must notify you by certified mail at least 30 days before deeding "
+         '(<a href="/laws/80#s76">RSA 80:76</a>, <a href="/laws/80#s61">80:61</a>, '
+         '<a href="/laws/80#s77">80:77</a>).</li></ul>'
+         "<p>If you are falling behind, ask your tax collector what is owed and the last day to "
+         "pay it. Free legal aid takes cases of property tax deeding for those who qualify "
+         "(Who Can Help, below).</p>"),
         ("What is the equalization ratio?",
          "<p>Between revaluations, assessments can drift from what properties sell for, and a "
          "town&rsquo;s <em>equalization ratio</em> measures how far; the guide to appealing your "
@@ -5071,7 +5142,9 @@ TAX_BILL = guide(
          "about a bill, a payment or interest; the town clerk&rsquo;s office can tell you who "
          "yours is.</p>"
          f'<p class="g-acts"><a class="g-btn" href="{SOS_CLERKS}" target="_blank" rel="noopener">'
-         "Find your town or city clerk</a></p>",
+         "Find your town or city clerk</a></p>"
+         "<p>If a tax lien or a tax deed is what you face:</p>"
+         + helps("legal_aid"),
     see=[("How to appeal your property tax assessment", "/guides/property-tax-abatement.html"),
          ("Help paying property tax on a low or moderate income", "/guides/property-tax-relief.html"),
          ("Town meeting and local government", "/learn/local-government.html")],
@@ -5090,7 +5163,12 @@ TAX_BILL = guide(
              fig("$1,000", "RSA 72:28", "an amount from $51 up to $1,000"),
              fig("5 percent", "RSA 72:38-a", "annual interest at 5 percent"),
              fig("9 months", "RSA 72:38-a", "within 9 months of the date of death"),
-             fig("5 years", "RSA 72:37-b", "resident for at least 5 years")])
+             fig("5 years", "RSA 72:37-b", "resident for at least 5 years"),
+             # The tax lien procedure's notice, interest and wait, RSA 80.
+             fig("30 days", "RSA 80:60", "at least 30 days prior to the execution of said lien"),
+             fig("14 percent", "RSA 80:69", "interest at 14 percent per annum"),
+             fig("2 years", "RSA 80:76", "after 2 years from the execution of the real estate tax lien"),
+             fig("30 days", "RSA 80:77", "At least 30 days prior to executing the deed")])
 
 GUIDES += [TAX_BILL]
 

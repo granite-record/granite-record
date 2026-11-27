@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.27
+# GRANITE_VERSION: 2026-11-16.28
 """
 preflight's checks of Learn, the guides, civics and the numbers pages.
 
@@ -5636,6 +5636,30 @@ _GUIDE_ADDITIONS = (
       ("RSA 657:19-a", ("received on or after January 1 of each year shall be valid through "
                         "December 31 of the same year",))),
      ()),
+    ("property-tax-bill", "what happens to a property tax bill that is not paid",
+     ("What happens if I do not pay my property tax?",
+      "In a town or city that has adopted the law&rsquo;s tax lien procedure, the tax collector "
+      "may place a lien on your property when a year&rsquo;s taxes are not paid in full by "
+      "December 1 after they were assessed",
+      "The collector must send you notice of the coming lien at least 30 days before executing "
+      "it, by certified or registered mail.",
+      "by paying the amount of the lien with interest at 14 percent a year, and costs",
+      "then after 2 years from the lien the collector gives a deed to it to the lienholder",
+      "The collector must notify you by certified mail at least 30 days before deeding",
+      "Free legal aid takes cases of property tax deeding for those who qualify"),
+     (("RSA 80:59", ("on or before December 1 next after its assessment",
+                     "provided that the municipality has adopted the provisions of RSA 80:58-86")),
+      ("RSA 80:60", ("at least 30 days prior to the execution of said lien",
+                     "certified or registered mail")),
+      ("RSA 80:61", ("execution of the tax lien to the municipality, county or state",)),
+      ("RSA 80:69", ("interest at 14 percent per annum", "at any time before a deed thereof is given")),
+      ("RSA 80:71", ("may make partial payments in redemption", "refund to the person making such "
+                     "partial payments")),
+      ("RSA 80:76", ("after 2 years from the execution of the real estate tax lien",
+                     "it shall not accept the deed")),
+      ("RSA 80:77", ("At least 30 days prior to executing the deed", "by certified mail"))),
+     (("30 days", "RSA 80:60"), ("14 percent", "RSA 80:69"), ("2 years", "RSA 80:76"),
+      ("30 days", "RSA 80:77"))),
 )
 
 

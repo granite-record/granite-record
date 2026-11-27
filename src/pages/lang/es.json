@@ -10956,6 +10956,11 @@
    "es": "$50 menos en el impuesto, o el crédito opcional del municipio, de $51 hasta $750 ($1,000 a partir del 1 de abril de 2027)",
    "state": "draft"
   },
+  "guide.property-tax-bill.603-legal-aid": {
+   "en": "603 Legal Aid",
+   "es": "603 Legal Aid",
+   "state": "draft"
+  },
   "guide.property-tax-bill.a-statement-on-tax-relief-on": {
    "en": "<b>A statement on tax relief</b>, on the bill or with it, at least as much as this: &ldquo;If you are elderly, disabled, blind, a veteran, or veteran&rsquo;s spouse, or are unable to pay taxes due to poverty or other good cause, you may be eligible for a tax exemption, credit, abatement, or deferral.&rdquo;",
    "es": "<b>Un aviso sobre el alivio fiscal</b>, en la factura o junto con ella, que diga por lo menos esto: &ldquo;Si usted es una persona mayor, tiene una discapacidad, es ciego, es veterano o cónyuge de un veterano, o no puede pagar los impuestos debido a la pobreza u otra causa justificada, puede reunir los requisitos para una exención, un crédito, una reducción o un aplazamiento del impuesto.&rdquo;",
@@ -11004,6 +11009,11 @@
   "guide.property-tax-bill.can-my-mortgage-lender-get-a": {
    "en": "Can my mortgage lender get a copy of my bill?",
    "es": "¿Puede mi prestamista hipotecario obtener una copia de mi factura?",
+   "state": "draft"
+  },
+  "guide.property-tax-bill.collection-of-taxes-rsa-80": {
+   "en": "Collection of Taxes, RSA 80",
+   "es": "Recaudación de impuestos, RSA 80",
    "state": "draft"
   },
   "guide.property-tax-bill.common-questions": {
@@ -11071,6 +11081,16 @@
    "es": "Cómo se hace el avalúo de su propiedad",
    "state": "draft"
   },
+  "guide.property-tax-bill.if-a-tax-lien-or-a": {
+   "en": "If a tax lien or a tax deed is what you face:",
+   "es": "Si lo que enfrenta es un gravamen fiscal o una escritura por impuestos:",
+   "state": "draft"
+  },
+  "guide.property-tax-bill.if-you-are-falling-behind-ask": {
+   "en": "If you are falling behind, ask your tax collector what is owed and the last day to pay it. Free legal aid takes cases of property tax deeding for those who qualify (Who Can Help, below).",
+   "es": "Si se está atrasando, pregunte a su recaudador de impuestos cuánto debe y cuál es el último día para pagarlo. Hay ayuda legal gratuita para casos de pérdida de la propiedad por impuestos no pagados, para quienes reúnen los requisitos (Quién puede ayudar, abajo).",
+   "state": "draft"
+  },
   "guide.property-tax-bill.if-you-have-a-mortgage-your": {
    "en": "If you have a mortgage, your lender can ask the town for a copy of your bill.",
    "es": "Si tiene una hipoteca, su prestamista puede pedir al municipio una copia de su factura.",
@@ -11084,6 +11104,11 @@
   "guide.property-tax-bill.if-your-assessment-is-wrong-or": {
    "en": "If your assessment is wrong, or you cannot pay",
    "es": "Si su avalúo está mal, o no puede pagar",
+   "state": "draft"
+  },
+  "guide.property-tax-bill.in-a-town-or-city-that": {
+   "en": "In a town or city that has adopted the law&rsquo;s tax lien procedure, the tax collector may place a lien on your property when a year&rsquo;s taxes are not paid in full by December 1 after they were assessed (<a href=\"/laws/80#s59\">RSA 80:59</a>). From there the law sets three things:",
+   "es": "En un municipio o una ciudad que ha adoptado el procedimiento de gravamen fiscal (tax lien) de la ley, el recaudador de impuestos puede imponer un gravamen sobre su propiedad cuando los impuestos de un año no se han pagado por completo a más tardar el 1 de diciembre siguiente a su tasación (<a href=\"/laws/80#s59\">RSA 80:59</a>). A partir de ahí la ley fija tres cosas:",
    "state": "draft"
   },
   "guide.property-tax-bill.inventory-and-appraisal-rsa-75": {
@@ -11109,6 +11134,11 @@
   "guide.property-tax-bill.new-hampshire-law-lets-each-town": {
    "en": "New Hampshire law lets each town and city offer relief to some owners, and the town&rsquo;s voters or council decide which it offers and, within the law&rsquo;s limits, how much. Ask your assessing office or the selectmen what yours offers. You apply once, on the state&rsquo;s form, to your selectmen or assessors, <b>by April 15</b>, and the application stands from year to year while you live in the same home, though your town may ask you to update your information as often as once a year.",
    "es": "La ley de New Hampshire permite a cada municipio y ciudad ofrecer un alivio a algunos propietarios, y los votantes o el concejo del municipio deciden cuál ofrece y, dentro de los límites de la ley, de cuánto. Pregunte a la oficina de avalúos o a los concejales (selectmen) qué ofrece el suyo. Usted presenta la solicitud una sola vez, en el formulario del estado, a los concejales o a los tasadores, <b>a más tardar el 15 de abril</b>, y la solicitud sigue vigente año tras año mientras viva en la misma vivienda, aunque su municipio puede pedirle que ponga al día su información hasta una vez al año.",
+   "state": "draft"
+  },
+  "guide.property-tax-bill.notice-the-collector-must-send-you": {
+   "en": "<b>Notice.</b> The collector must send you notice of the coming lien at least 30 days before executing it, by certified or registered mail. The notice gives the date and time the last payment will be accepted, and the tax, interest and costs owed (<a href=\"/laws/80#s60\">RSA 80:60</a>).",
+   "es": "<b>Aviso.</b> El recaudador debe enviarle un aviso del gravamen próximo por lo menos 30 días antes de ejecutarlo, por correo certificado o registrado. El aviso indica la fecha y la hora en que se aceptará el último pago, y el impuesto, los intereses y los costos adeudados (<a href=\"/laws/80#s60\">RSA 80:60</a>).",
    "state": "draft"
   },
   "guide.property-tax-bill.other-credits-exist-among-them-for": {
@@ -11144,6 +11174,11 @@
   "guide.property-tax-bill.read-your-bill": {
    "en": "Read your bill",
    "es": "Lea su factura",
+   "state": "draft"
+  },
+  "guide.property-tax-bill.redemption-after-the-lien-anyone-with": {
+   "en": "<b>Redemption.</b> After the lien, anyone with a legal interest in the property may redeem it at any time before the collector gives a deed, by paying the amount of the lien with interest at 14 percent a year, and costs. You may pay in parts, and what you paid is refunded if the property is deeded before you finish (<a href=\"/laws/80#s69\">RSA 80:69</a>, <a href=\"/laws/80#s71\">80:71</a>).",
+   "es": "<b>Rescate.</b> Después del gravamen, cualquier persona con un interés legal en la propiedad puede rescatarla en cualquier momento antes de que el recaudador otorgue una escritura, pagando el monto del gravamen con un interés del 14 por ciento al año, y los costos. Puede pagar por partes, y lo que haya pagado se le reembolsa si la propiedad se escritura antes de que usted termine (<a href=\"/laws/80#s69\">RSA 80:69</a>, <a href=\"/laws/80#s71\">80:71</a>).",
    "state": "draft"
   },
   "guide.property-tax-bill.relief": {
@@ -11184,6 +11219,11 @@
   "guide.property-tax-bill.the-date-interest-starts-which-the": {
    "en": "<b>The date interest starts</b>, which the tax collector sets by the day the last bill went out.",
    "es": "<b>La fecha en que empieza el interés</b>, que el recaudador de impuestos fija según el día en que envió la última factura.",
+   "state": "draft"
+  },
+  "guide.property-tax-bill.the-deed-if-the-property-is": {
+   "en": "<b>The deed.</b> If the property is not redeemed, then after 2 years from the lien the collector gives a deed to it to the lienholder: the town or city, the county or the state the lien was executed to. If the town&rsquo;s governing body has told the collector it will not accept the deed, the lien stays and you may still redeem. The collector must notify you by certified mail at least 30 days before deeding (<a href=\"/laws/80#s76\">RSA 80:76</a>, <a href=\"/laws/80#s61\">80:61</a>, <a href=\"/laws/80#s77\">80:77</a>).",
+   "es": "<b>La escritura.</b> Si la propiedad no se rescata, pasados 2 años desde el gravamen el recaudador otorga una escritura de ella al titular del gravamen: el municipio o la ciudad, el condado o el estado a cuyo favor se ejecutó el gravamen. Si el órgano de gobierno del municipio le ha dicho al recaudador que no aceptará la escritura, el gravamen sigue en pie y usted todavía puede rescatar la propiedad. El recaudador debe avisarle por correo certificado por lo menos 30 días antes de otorgar la escritura (<a href=\"/laws/80#s76\">RSA 80:76</a>, <a href=\"/laws/80#s61\">80:61</a>, <a href=\"/laws/80#s77\">80:77</a>).",
    "state": "draft"
   },
   "guide.property-tax-bill.the-law-says-what-every-property": {
@@ -11229,6 +11269,11 @@
   "guide.property-tax-bill.veterans-tax-credit": {
    "en": "Veterans&rsquo; tax credit",
    "es": "Crédito tributario para veteranos",
+   "state": "draft"
+  },
+  "guide.property-tax-bill.what-happens-if-i-do-not": {
+   "en": "What happens if I do not pay my property tax?",
+   "es": "¿Qué pasa si no pago mi impuesto sobre la propiedad?",
    "state": "draft"
   },
   "guide.property-tax-bill.what-happens-to-deferred-tax-when": {
