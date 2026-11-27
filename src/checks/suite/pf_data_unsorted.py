@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.6
+# GRANITE_VERSION: 2026-11-16.7
 """
 preflight's checks of data checks with no module under test, for a person to sort.
 
@@ -13,9 +13,12 @@ import csv
 import json
 import re
 import shutil
+import sys
 import tempfile
 from collections import Counter
 from pathlib import Path
+
+import _paths
 
 from pf_core import (_run, _source, check)
 from pf_shared import (LSR_LISTLIKE, SPONSOR_HONORIFIC, _CLERKS_COMMITTEES, _CLOCK_SEMICOLON,
@@ -1837,11 +1840,14 @@ def _no_lastfirst():
 def _careers():
     """careers.json merges employee numbers into people, and must not overmerge.
 
-    A member gets a new EmployeeNumber when they move from the House to the
-    Senate, so 19 of the roster's numbers belong to somebody who already had
-    one. The rule is a shared name AND service that does not overlap, because
-    nobody holds two seats at once -- and the two shared names whose service
-    DOES overlap are two different people, which is the case this guards.
+    A member gets a new EmployeeNumber when they move between the House and
+    the Senate, so 54 people with a recorded vote hold two. Which two are one
+    person is the register of person numbers' to say and never a name's
+    (build_careers.py, 27 November 2026; _careers_join_is_the_registers holds
+    the file to the register, and _careers_built_from_the_register the script
+    to that rule). This holds the file's own shape: no number in two people,
+    a person's terms in order and once each, and no district for a term not
+    served.
     """
     p = Path("generated/careers.json")
     if not p.exists():
@@ -1872,8 +1878,272 @@ def _careers():
                      + "; ".join(bad[:3]))
     multi = sum(1 for v in d.values() if len(v.get("employee_nos") or []) > 1)
     named = sum(1 for v in d.values() if v.get("named"))
-    return "ok", (f"{len(d):,} people, {multi} holding more than one employee "
+    return "ok", (f"{len(d):,} records, {multi} holding more than one employee "
                   f"number, {named:,} named")
+
+
+def _careers_against_register(careers, holder):
+    """(problems, joined, apart, alone): careers.json's records (`careers`) held to the register
+    of person numbers (`holder`, {employee number: person}). A problem is a record that holds
+    numbers of two people of the register, or joins a number the register does not hold to
+    another; and a person of the register in two records that share no term (two that both
+    voted in a term stay two, since a term's entry could not say which number sat in which
+    chamber: `apart` lists those people). `joined` counts the records of two or more numbers,
+    `alone` the numbers the register does not hold."""
+    bad, joined, alone = [], 0, []
+    record = {}
+    for key, v in careers.items():
+        nums = [str(e) for e in v.get("employee_nos") or []]
+        for e in nums:
+            record[e] = key
+            if e not in holder:
+                alone.append(e)
+        if len(nums) < 2:
+            continue
+        joined += 1
+        who = sorted({holder.get(e) or f"no one ({e})" for e in nums})
+        if len(who) > 1 or any(e not in holder for e in nums):
+            bad.append(f"record {key} joins {', '.join(nums)}, which the register gives to "
+                       f"{' and '.join(who)}")
+    by_person = {}
+    for e, key in record.items():
+        if e in holder:
+            by_person.setdefault(holder[e], set()).add(key)
+    apart = []
+    for person, keys in sorted(by_person.items()):
+        keys = sorted(keys)
+        if len(keys) < 2:
+            continue
+        terms = [set(careers[k].get("terms") or []) for k in keys]
+        if all(terms[i] & terms[j] for i in range(len(keys)) for j in range(i + 1, len(keys))):
+            apart.append(person)
+        else:
+            bad.append(f"person {person} of the register is {len(keys)} records "
+                       f"({', '.join(keys)}) that share no term")
+    return bad, joined, apart, alone
+
+
+@check("files", "careers.json joins two numbers only where the register of person numbers gives both "
+                "to one person: Sen. Pat Long's House years are his own, and Rep. Patrick Long of "
+                "Hillsborough 26 has no one's but his")
+def _careers_join_is_the_registers():
+    """generated/careers.json's joins, held to the record the member pages use (27 November 2026).
+
+    Until that day build_careers.py joined two employee numbers on a shared first and last name
+    where no year held votes of both. It gave Sen. Pat Long's House number (376696, Hillsborough
+    23, 2007-2024) to Rep. Patrick Long of Hillsborough 26 (409256, from 2025), a different
+    person, under the freshman's PersonID, so the senator's page had no House term in the file
+    and a House session day of those years linked the freshman wherever the Journal printed
+    "Long" (30 days on the site of 27 November). It joined the two Mark Pearsons of one chamber.
+    And it left apart 37 people the member pages join, whose earlier number the roster does not
+    name or names another way.
+
+    The member pages take who is one person from the register of person numbers
+    (generated/person_numbers.json: members.former_movers reads it, and /data/people.json
+    publishes it), which holds member_links.py's joins of sitting members, the pairs the
+    owner confirmed (_same_person_one_person) and the four pairs of former members it took
+    from this file when it was first issued (build_careers.py names them). Both files are in
+    git, so this holds in a bare clone:
+
+      - no record holds numbers of two people of the register, and none joins a number the
+        register does not hold to another (_careers_against_register);
+      - every person of the register is one record, but for two of their numbers that voted in
+        one term, which stay two records (David Boutin's, in 2009-2010);
+      - and by name: 376696 is in the record of 218767, Sen. Pat Long's (PersonID 11463), which
+        holds its nine House terms, 2007-2008 to 2023-2024; 409256 is alone in Rep. Patrick
+        Long's (PersonID 11177), which begins in 2025-2026; and 376746 and 408749, the two
+        Mark Pearsons, are two records.
+
+    A register a person's run has added to or merged since careers.json was built fails here
+    until the file is rebuilt: python3 src/parse/build_careers.py, where db/ is (the laptop)."""
+    cp = _paths.ROOT / "generated" / "careers.json"
+    rp = _paths.ROOT / "generated" / "person_numbers.json"
+    if not (cp.exists() and rp.exists()):
+        return "skip", "generated/careers.json or generated/person_numbers.json is not here"
+    careers = json.loads(cp.read_text(encoding="utf-8"))
+    holder = {str(n): str(e["person"])
+              for e in json.loads(rp.read_text(encoding="utf-8")).get("people") or []
+              if not e.get("replaced_by") for n in e.get("numbers") or []}
+    bad, joined, apart, alone = _careers_against_register(careers, holder)
+    record = {str(e): k for k, v in careers.items() for e in v.get("employee_nos") or []}
+    pat = careers.get(record.get("376696") or "", {})
+    patrick = careers.get(record.get("409256") or "", {})
+    house = sorted(t for t, x in (pat.get("by_term") or {}).items()
+                   if x.get("employee_nos") == ["376696"] and x.get("chambers") == ["H"])
+    if not (record.get("376696") and record.get("376696") == record.get("218767")
+            and pat.get("person_id") == "11463" and pat.get("last") == "Long"):
+        bad.append("376696, Sen. Pat Long's House number, is not in the record of 218767, his "
+                   f"Senate number (PersonID 11463): it is in {record.get('376696')} "
+                   f"({pat.get('first')} {pat.get('last')}, PersonID {pat.get('person_id')}, "
+                   f"{', '.join(pat.get('employee_nos') or [])})")
+    elif (house[:1], house[-1:], len(house)) != (["2007-2008"], ["2023-2024"], 9):
+        bad.append(f"Sen. Pat Long's record holds the House terms {house} under 376696, not the "
+                   "nine of 2007-2008 to 2023-2024")
+    if not (patrick.get("employee_nos") == ["409256"] and patrick.get("person_id") == "11177"
+            and patrick.get("last") == "Long" and patrick.get("first_term") == "2025-2026"):
+        bad.append("Rep. Patrick Long of Hillsborough 26 (409256, PersonID 11177) is not a record "
+                   f"of his one number from 2025-2026: {patrick.get('employee_nos')}, PersonID "
+                   f"{patrick.get('person_id')}, from {patrick.get('first_term')}")
+    if not record.get("376746") or record.get("376746") == record.get("408749"):
+        bad.append("376746 and 408749, the Mark Pearsons of Rockingham 4 in 2007-2008 and of "
+                   f"Rockingham 34 from 2017, are one record ({record.get('376746')})")
+    assert not bad, (f"{len(bad)} join(s) of generated/careers.json are not the register's "
+                     "(rebuild it with python3 src/parse/build_careers.py where db/ is, or see "
+                     "what the register says): " + "; ".join(bad[:6]))
+    return "ok", (f"{len(careers):,} records, {joined} of two numbers, each pair the register's; "
+                  f"{len(apart)} person(s) of the register kept as two records for a term both "
+                  f"numbers voted in ({', '.join(apart) or 'none'}); {len(alone)} number(s) the "
+                  "register does not hold, each alone; Sen. Pat Long's record holds 376696's nine "
+                  "House terms and Rep. Patrick Long's (409256) begins in 2025-2026; the two Mark "
+                  "Pearsons are two")
+
+
+def _careers_fixture(root, register=None):
+    """A made-up database dump under `root`/db for build_careers.py, and `register` (a register
+    of person numbers) under `root`/generated where one is given. Its people, by what the
+    General Court numbers them:
+
+      Sen. Pat Long          376001 in the House 2023-2024 (the roster: Patrick), 218001 in the
+                             Senate 2025-2026 (the roster: Pat)
+      Rep. Patrick Long      409001, the House from 2025: another person of the same name
+      Ann Mover              376002 in the House 2023, 218002 in the Senate 2025
+      Cy Gap, twice          376003 in the House 2019 and 376004 in the House 2025: two people
+      Dee Joined             376005 in the House 2019, which the roster does not name, and
+                             218005 in the Senate 2025
+      Moe Midterm            376006 in the House until January 2026 and 218006 in the Senate
+                             from March 2026: one term under two numbers, both named"""
+    root = Path(root)
+    (root / "db").mkdir(parents=True, exist_ok=True)
+    (root / "db" / "_columns.json").write_text(json.dumps({
+        "Legislators": ["Employeeno", "FirstName", "LastName", "party", "LegislativeBody",
+                        "countycode", "PersonID"],
+        "RollCallHistory": ["EmployeeNumber", "SessionYear", "LegislativeBody",
+                            "VoteSequenceNumber", "CondensedBillNo", "Vote", "UserName",
+                            "DateModified", "CalendarItemID"],
+        "RollCallSummary": ["SessionYear", "LegislativeBody", "VoteSequenceNumber", "VoteDate",
+                            "CondensedBillNo", "Yeas", "Nays", "Present", "Absent",
+                            "AbbreviatedTitle1", "AbbreviatedTitle2", "Question_Motion", "Title1",
+                            "Title2", "UserName", "DateModified", "Verified", "CalendarItemID"]}),
+        encoding="utf-8")
+    (root / "db" / "Legislators.psv").write_text(
+        "376001|Patrick|Long|d|H|06|540\n409001|Patrick|Long|D|H|06|11177\n"
+        "218001|Pat|Long|D|S|06|11463\n376002|Ann|Mover|R|H|01|502\n218002|Ann|Mover|R|S|01|11402\n"
+        "376003|Cy|Gap|D|H|02|503\n376004|Cy|Gap|R|H|08|504\n218005|Dee|Joined|R|S|03|9005\n"
+        "376006|Moe|Midterm|R|H|04|506\n218006|Moe|Midterm|R|S|04|9006\n", encoding="utf-8")
+    (root / "db" / "RollCallSummary.psv").write_text("".join(
+        f"{y}|{b}|1|{day} 10:00:00|HB1|200|150|0|50|||Ought to Pass|||x|x|True|\n"
+        for y, b, day in ((2019, "H", "01/09/2019"), (2023, "H", "01/05/2023"),
+                          (2024, "H", "01/04/2024"), (2025, "H", "01/08/2025"),
+                          (2025, "S", "01/30/2025"), (2026, "H", "01/07/2026"),
+                          (2026, "S", "03/05/2026"))), encoding="utf-8")
+    (root / "db" / "RollCallHistory.psv").write_text("".join(
+        f"{e}|{y}|{b}|1|HB1|1|x|x|\n" for e, y, b in (
+            ("376001", 2023, "H"), ("376001", 2024, "H"), ("409001", 2025, "H"),
+            ("409001", 2026, "H"), ("218001", 2025, "S"), ("218001", 2026, "S"),
+            ("376002", 2023, "H"), ("218002", 2025, "S"), ("376003", 2019, "H"),
+            ("376004", 2025, "H"), ("376005", 2019, "H"), ("218005", 2025, "S"),
+            ("376006", 2025, "H"), ("376006", 2026, "H"), ("218006", 2026, "S"))),
+        encoding="utf-8")
+    if register is not None:
+        (root / "generated").mkdir(parents=True, exist_ok=True)
+        (root / "generated" / "person_numbers.json").write_text(json.dumps(register),
+                                                              encoding="utf-8")
+
+
+@check("naming", "build_careers.py joins two numbers where the register of person numbers does and "
+                 "never on a name: a senator's House years are theirs, two namesakes in one "
+                 "chamber are two people, and a number the register does not hold stands alone "
+                 "and is said")
+def _careers_built_from_the_register():
+    """The rule that wrote the wrong joins, on a made-up dump (_careers_fixture; 27 November
+    2026). build_careers.py joined any two numbers of one first and last name with no year in
+    common, so on this dump it would join Rep. Patrick Long's number to the House years of Sen.
+    Pat Long, the two Cy Gaps of one chamber, and Ann Mover's two numbers on her name alone,
+    and leave Dee Joined's two apart for want of a name. Run as the script, in a tree of its
+    own, with a register that gives Sen. Long's and Dee Joined's numbers to one person each,
+    Moe Midterm's two to one, and holds neither Ann Mover's Senate number nor any join of the
+    namesakes:
+
+      - the senator's record holds both of their numbers, the PersonID and name of the later,
+        and each term under the number and chamber that voted in it; the namesake's holds one;
+      - the two Cy Gaps and Ann Mover's two numbers are records of their own, and the run says
+        the number the register does not hold, that it shares a name with another, and the
+        three names the roster gives to numbers of more than one person;
+      - Dee Joined's two numbers are one record, though the roster names only one;
+      - Moe Midterm's two, both of which voted in 2025-2026, stay two records, and are said,
+        and are not counted among the names of more than one person, being one;
+      - --check writes nothing; with no register every number stands alone and the run says the
+        register is not there; and a register that gives a number to two people stops the run
+        with nothing written."""
+    reg = {"format": 1, "people": [
+        {"person": "540", "numbers": ["218001", "376001"], "issued": "2026-10-30"},
+        {"person": "11177", "numbers": ["409001"], "issued": "2026-10-30"},
+        {"person": "502", "numbers": ["376002"], "issued": "2026-10-30"},
+        {"person": "503", "numbers": ["376003"], "issued": "2026-10-30"},
+        {"person": "504", "numbers": ["376004"], "issued": "2026-10-30"},
+        {"person": "376005", "numbers": ["218005", "376005"], "issued": "2026-10-30"},
+        {"person": "506", "numbers": ["218006", "376006"], "issued": "2026-10-30"}]}
+    script = _paths.script("build_careers.py")
+
+    def run(register, *args):
+        tmp = Path(tempfile.mkdtemp(prefix="gr-careers-join-"))
+        try:
+            _careers_fixture(tmp, register)
+            r = _run([sys.executable, script, "--out", "careers.json", *args],
+                     cwd=str(tmp), capture_output=True, text=True, timeout=120)
+            got = (json.loads((tmp / "careers.json").read_text(encoding="utf-8"))
+                   if (tmp / "careers.json").exists() else None)
+            return r.returncode, (r.stdout or "") + (r.stderr or ""), got
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    code, said, got = run(reg)
+    assert code == 0 and got, f"build_careers.py did not build the made-up dump: exit {code}, {said[-400:]!r}"
+    groups = {k: v.get("employee_nos") for k, v in got.items()}
+    want = {"218001": ["218001", "376001"], "409001": ["409001"], "376002": ["376002"],
+            "218002": ["218002"], "376003": ["376003"], "376004": ["376004"],
+            "218005": ["218005", "376005"], "376006": ["376006"], "218006": ["218006"]}
+    assert groups == want, (
+        "build_careers.py did not join the numbers as the register does: "
+        + "; ".join(f"{k}: {groups.get(k)} for {want.get(k)}" for k in sorted(set(groups) | set(want))
+                    if groups.get(k) != want.get(k)))
+    sen, rep, dee = got["218001"], got["409001"], got["218005"]
+    assert (sen["person_id"], sen["first"], sen["last"], sen["terms"]) == (
+        "11463", "Pat", "Long", ["2023-2024", "2025-2026"]) and sen["by_term"] == {
+            "2023-2024": {"chambers": ["H"], "employee_nos": ["376001"]},
+            "2025-2026": {"chambers": ["S"], "employee_nos": ["218001"]}}, (
+        f"the senator's record is not their two numbers, each in its own chamber and terms: {sen}")
+    assert (rep["person_id"], rep["first"], rep["terms"]) == ("11177", "Patrick", ["2025-2026"]), (
+        f"the namesake's record is not their own one number's: {rep}")
+    assert dee["named"] and dee["terms"] == ["2019-2020", "2025-2026"] and dee["returned_after_a_gap"], (
+        f"two numbers the register joins, one of them unnamed, are not one record: {dee}")
+    assert sum(v["votes"] for v in got.values()) == 15, "a ballot was lost or counted twice"
+    for words in ("1 number(s) the register does not hold", "1 of those number(s) share a name with another",
+                  "Ann Mover", "1 person(s) the register joins left as more than one record",
+                  "more than one in 2025-2026", "9 records for 8 people",
+                  "3 name(s) the roster gives to numbers of more than one person",
+                  "Patrick Long", "Cy Gap", "none is joined on a name"):
+        assert words in said, f"the run does not say {words!r}: {said[-900:]!r}"
+    assert "\n     Moe Midterm: " not in said, (
+        f"one person kept as two records is listed as a name of two people: {said[-600:]!r}")
+    code, said, none = run(reg, "--check")
+    assert code == 0 and none is None and "nothing written" in said, (
+        f"--check wrote a file or did not say it wrote none: exit {code}, {said[-200:]!r}")
+    code, said, alone = run(None)
+    assert code == 0 and alone and all(len(v["employee_nos"]) == 1 for v in alone.values()) \
+        and len(alone) == 11 and "WARNING" in said and "is not here" in said, (
+        f"with no register the numbers are not each alone, or it is not said: exit {code}, "
+        f"{len(alone or {})} records, {said[-300:]!r}")
+    twice = {"format": 1, "people": reg["people"] + [
+        {"person": "9999", "numbers": ["409001"], "issued": "2026-10-30"}]}
+    code, said, nothing = run(twice)
+    assert code != 0 and nothing is None and "409001" in said, (
+        f"a register that gives 409001 to two people did not stop the run: exit {code}, {said[-300:]!r}")
+    return "ok", ("on a made-up dump the senator's House number joins their Senate one and not the "
+                  "namesake's, two namesakes of one chamber and a mover the register does not hold "
+                  "stay apart and are said, an unnamed number the register joins is joined, two "
+                  "numbers of one term stay two records, --check writes nothing, no register joins "
+                  "no one and says so, and a register naming a number twice stops the run")
 
 
 @check("data", "no sponsor row is a heading, a seat, an honorific or a name with a figure in it, and the five senators printed as Rep. are theirs")
