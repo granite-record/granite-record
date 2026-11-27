@@ -2842,10 +2842,17 @@ shows one (`inc_key`, and the tab's own note in the page's language), a candidat
 who held a seat in the race's chamber on election day
 (`build_member_elections.incumbents`):
 the member is found as the tab finds one (the page's own link for a winner, the
-owner's hand-file match, else `Roster.certain`), and held a seat of that chamber
-in the term sitting that day by the roster's seat or the seats their bills print
-(`entities.printed_tenures`); a former member whose last recorded day is before
-the election's year had left. A candidate the rule cannot place is not marked.
+owner's hand-file match, else `Roster.certain`), and is on a roll call of that
+chamber the last day it took one before the election, in the election's year
+(`RollCalls.sat`; `roll_calls` reads the day of every recorded vote from the
+members' own files, `site/legislators/<id>.json`, once a run; 27 November 2026).
+The House's roll calls list every sitting member, voting or not, so the mark is
+the record of who sat: a member who sponsored no bill that term has it (Thomas
+Southworth and Erik Johnson on 2024's Strafford 11, whom a seat printed on a
+bill, the rule until then, missed), and one who left and stood again has not
+(Ross Berry in 2024, Dylan Germana in 2026, whom it marked). A candidate the
+rule cannot place is not marked, and with no member file on disk nobody is,
+which the three builders say (`rolls_warning`).
 A race's winners, or a primary's nominees, are marked by one check mark in a
 column of its own at the start of each row (`build_elections.mark`; the owner,
 25 November 2026, in place of the Elected and Nominated chips: draft E of the

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.57
+# GRANITE_VERSION: 2026-11-16.58
 """
 preflight's checks of members-elect and election results.
 
@@ -2266,6 +2266,23 @@ def _mel_world():
     return sitting, former, districts, r24, r26
 
 
+# The made-up court's roll calls: both chambers took one on these days, and a member is on
+# each of a year's unless said otherwise. The last before a general election is 10 October 2024
+# and 19 August 2026; before a State Primary of September, 13 June 2024 and 19 August 2026.
+_MEL_DAYS = {"2024": ("2024-01-10", "2024-06-13", "2024-10-10"),
+             "2026": ("2026-01-07", "2026-06-04", "2026-08-19")}
+
+
+def _mel_rolls(BMEL, house=(), senate=(), **own):
+    """RollCalls of the made-up court: each id of `house` and `senate` recorded in that
+    chamber on every day of _MEL_DAYS, and `own` ({"m<id>": {chamber: [days]}}) a member's
+    own days in place of those -- one who left, one who came in a later year."""
+    days = {str(m): {"H": [d for ds in _MEL_DAYS.values() for d in ds]} for m in house}
+    days.update({str(m): {"S": [d for ds in _MEL_DAYS.values() for d in ds]} for m in senate})
+    days.update({k[1:]: v for k, v in own.items()})
+    return BMEL.RollCalls(days)
+
+
 @check("build", "a member's Elections tab: a win by the elections page's own matching, a loss only on "
        "the same name and a seat held the term before or after, every other candidate left off and "
        "listed, a race not final or tied said so, the owner's matches settling either way, one row "
@@ -2666,7 +2683,7 @@ def _primary_nominees_link(BMEL, BE):
         return dict(_mel_member(*a), party="D")
     sitting = [dem("3001", "Burton", "Wayne", "H", "Rockingham", "9"), dem("3002", "Selig", "Loren", "H", "Rockingham", "9"),
                dem("3004", "Out", "Cy", "H", "Rockingham", "9")]
-    roster = BMEL.Roster(sitting, [], ["2025-2026", "2023-2024"])
+    roster = BMEL.Roster(sitting, [], ["2025-2026", "2023-2024"], rolls=_mel_rolls(BMEL, house=("3001", "3002", "3004")))
 
     def cand(name, votes, nominated):
         return {"name": name, "party": "d", "votes": votes, "write_in": False, "nominated": nominated}
@@ -3469,44 +3486,96 @@ def _member_primaries_on_file(BMEL, BME):
     return "ok", f"Wade's one primary of 2024 and 2026 as the owner described it; {n} primary rows in those two years"
 
 
-@check("build", "a race card marks with an asterisk in the name's chip each candidate who held a seat in the "
-       "race's chamber on election day, on a certain match only, its title saying what it means, and the "
-       "list it is in says \"* Incumbent\" at its foot",
+@check("build", "a race card marks with an asterisk in the name's chip each candidate the roll calls record in the "
+       "race's chamber on its last roll-call day before the election, on a certain match only -- never one who "
+       "left before it, sat in the other chamber or came later, and nobody where no roll call is on disk -- its "
+       "title saying what it means, and the list it is in says \"* Incumbent\" at its foot",
        needs=("build_member_elections", "build_elections", "build_members_elect"))
 def _election_incumbents(BMEL, BE, BME):
-    """The owner, 19 November 2026, on the made-up court of _mel_world. 2026's Senate 5: Ida Beck,
-    sitting in the Senate, is marked and Rob Cole is not. 2024's Rockingham 1: Bob Lowe, who held
-    it in 2023-2024, is marked; Ann Hart, who sits for it only from 2025, is not (a newcomer); nor
-    Olly Old (2001-2002). A former member whose last recorded day is in the first year of the
-    term had left before the election, and is not marked; a sitting Representative running for
-    the Senate is not marked there (the House is not the race's chamber); a namesake of a member
-    in another district is no match. The card draws the asterisk in the name's chip with its
+    """The owner, 19 November 2026 (the mark), and 27 November (who gets it: Thomas Southworth and
+    Erik Johnson had none on 2024's Strafford 11, having sponsored no bill that term, and Ross Berry
+    and Dylan Germana had one in races they entered after leaving the House). The asterisk says
+    "Held a seat in the House on election day", so it is drawn on the roll calls' own record:
+    the member is on the chamber's roll call the last day it took one before the election, in the
+    election's year (build_member_elections.RollCalls.sat). On the made-up court of _mel_world and
+    its roll calls (_mel_rolls):
+
+    2026's Senate 5: Ida Beck, on the Senate's roll calls, is marked and Rob Cole, nobody's, is not.
+    2024's Rockingham 1: Bob Lowe, on the House's through 10 October 2024, is marked; Ann Hart, on
+    them only from 2026 (a newcomer in 2024), is not; nor Olly Old, on none. Rockingham 2: Gil Gone,
+    whose last roll call of 2024 is 13 June, is not marked in November -- he had left -- and is
+    marked on the State Primary of 10 September, when 13 June was the House's last; Sy Soon, a
+    sitting member who sponsored nothing and is on the roll calls, is marked (no bill's seat is
+    asked). A Representative who wins a Senate seat is not marked there, and the senator she beat
+    is; a namesake of a member in another district is no match. And with no roll call on disk --
+    the roster's seats and all -- nobody is marked, which the builders say aloud (rolls_warning).
+
+    RollCalls itself: the last day before a day is of that day's year or none; roll_calls(site)
+    reads "d" and "k" of each member file's votes, counts a file that will not read, and is empty
+    for a site with no member files. The card draws the asterisk in the name's chip with its
     words in its title (the owner, 25 November 2026, in place of the Incumbent chip of 21
     November); the page's House tab says "* Incumbent" under Rockingham's list once, and the
     member's tab under each cycle's list that shows one (_election_incumbent_asterisk holds the
     mark itself)."""
     sitting, former, districts, r24, r26 = _mel_world()
+    sitting = sitting + [_mel_member("1008", "Soon", "Sy", "H", "Rockingham", "2")]
     former = former + [_mel_member("2005", "Gone", "Gil", "H", "Rockingham", "2", "former")]
-    former[-1]["served"]["last"] = "6/1/2023"
-    roster = BMEL.Roster(sitting, former, ["2025-2026", "2023-2024"])
+    rolls = _mel_rolls(BMEL, house=("1002", "1003", "1007", "1008", "2001"), senate=("1004", "1006"),
+                       m1001={"H": list(_MEL_DAYS["2026"])},
+                       m2005={"H": ["2024-01-10", "2024-06-13"]})
+    assert (rolls.last_day("H", "2024-11-05"), rolls.last_day("H", "2024-09-10"), rolls.last_day("S", "2026-11-03"),
+            rolls.last_day("H", "2025-11-04"), rolls.last_day("H", "2024-01-10")) == (
+        "2024-10-10", "2024-06-13", "2026-08-19", "", ""), "the chamber's last roll-call day before a day, in its year"
+    assert rolls.sat("2001", "H", "2024-11-05") and not rolls.sat("2005", "H", "2024-11-05") \
+        and rolls.sat("2005", "H", "2024-09-10") and not rolls.sat("1001", "H", "2024-11-05") \
+        and not rolls.sat("1004", "H", "2026-11-03") and not rolls.sat("9999", "H", "2024-11-05"), "RollCalls.sat"
+    roster = BMEL.Roster(sitting, former, ["2025-2026", "2023-2024"], rolls=rolls)
 
     def c(name, votes, party="r"):
         return {"name": name, "party": party, "votes": votes, "write_in": False, "elected": None}
-    got = {
-        "S|5 2026": BMEL.incumbents("S|5", r26["races"]["S|5"], "2026-11-03", roster),
-        "H1 2024": BMEL.incumbents("H|Rockingham|1", r24["races"]["H|Rockingham|1"], "2024-11-05", roster),
-        "H2 2024": BMEL.incumbents("H|Rockingham|2", {"seats": 1, "candidates": [c("Gil Gone", 10), c("Dee Moss", 9)]},
-                                   "2024-11-05", roster),
-        # Fay Ives, a sitting Representative, wins the Senate seat: the page links her, and she held
-        # no seat of the Senate on election day.
-        "S|6 2026": BMEL.incumbents("S|6", {"seats": 1, "candidates": [dict(c("Fay Ives", 10), elected=True),
-                                                                       c("Joe Kay", 9)]},
-                                    "2026-11-03", roster, {"Fay Ives": {"n": "Fay Ives", "id": "1003"}}),
-        "H4 2026": BMEL.incumbents("H|Rockingham|4", {"seats": 1, "candidates": [c("Dee Moss", 10), c("Nan Pike", 9)]},
-                                   "2026-11-03", roster),
-    }
-    assert got == {"S|5 2026": {"Ida Beck"}, "H1 2024": {"Bob Lowe"}, "H2 2024": set(), "S|6 2026": {"Joe Kay"},
-                   "H4 2026": {"Nan Pike"}}, f"the incumbents: {got}"
+    h2 = {"seats": 1, "candidates": [c("Gil Gone", 10), c("Sy Soon", 9), c("Dee Moss", 8)]}
+    races = {
+        "S|5 2026": ("S|5", r26["races"]["S|5"], "2026-11-03", {}),
+        "H1 2024": ("H|Rockingham|1", r24["races"]["H|Rockingham|1"], "2024-11-05", {}),
+        "H2 2024": ("H|Rockingham|2", h2, "2024-11-05", {}),
+        "H2 2024's primary": ("H|Rockingham|2", h2, "2024-09-10", {}),
+        # Fay Ives, a sitting Representative, wins the Senate seat: the page links her, and she is on
+        # no roll call of the Senate.
+        "S|6 2026": ("S|6", {"seats": 1, "candidates": [dict(c("Fay Ives", 10), elected=True), c("Joe Kay", 9)]},
+                     "2026-11-03", {"Fay Ives": {"n": "Fay Ives", "id": "1003"}}),
+        "H4 2026": ("H|Rockingham|4", {"seats": 1, "candidates": [c("Dee Moss", 10), c("Nan Pike", 9)]},
+                    "2026-11-03", {})}
+    got = {k: BMEL.incumbents(key, race, day, roster, drawn) for k, (key, race, day, drawn) in races.items()}
+    want = {"S|5 2026": {"Ida Beck"}, "H1 2024": {"Bob Lowe"}, "H2 2024": {"Sy Soon", "Dee Moss"},
+            "H2 2024's primary": {"Gil Gone", "Sy Soon", "Dee Moss"}, "S|6 2026": {"Joe Kay"}, "H4 2026": {"Nan Pike"}}
+    assert got == want, f"the incumbents: {got}"
+    bare = BMEL.Roster(sitting, former, ["2025-2026", "2023-2024"])
+    none = {k: BMEL.incumbents(key, race, day, bare, drawn) for k, (key, race, day, drawn) in races.items()}
+    assert not any(none.values()) and not bare.rolls and BMEL.rolls_warning(bare.rolls, "site"), (
+        f"with no roll call on disk somebody is marked, or nothing is said: {none}")
+    assert BMEL.rolls_warning(rolls, "site") == "", "a warning with the roll calls there"
+    tmp = Path(tempfile.mkdtemp(prefix="rolls_"))
+    try:
+        folder = tmp / "legislators"
+        folder.mkdir()
+        (folder / "7.json").write_text(json.dumps({"id": "7", "votes": [
+            {"d": "10/10/2024", "k": "2024-H-286", "v": "Yea"}, {"d": "6/13/2024", "k": "2024-H-200", "v": "Nay"},
+            {"d": "1/8/2025", "k": "2025-S-3", "v": "Not Voting/Excused"}, {"d": "", "k": "2025-S-4"},
+            {"d": "1/9/2025", "k": "no key"}]}), encoding="utf-8")
+        (folder / "8.json").write_text(json.dumps({"id": "8", "votes": [{"d": "6/13/2024", "k": "2024-H-200"}]}),
+                                       encoding="utf-8")
+        (folder / "9.json").write_text("{not json", encoding="utf-8")
+        read = BMEL.roll_calls(tmp)
+        assert {m: {ch: sorted(ds) for ch, ds in by.items()} for m, by in read.member.items()} == {
+            "7": {"H": ["2024-06-13", "2024-10-10"], "S": ["2025-01-08"]}, "8": {"H": ["2024-06-13"]}} \
+            and read.unread == 1 and "1 member file(s)" in BMEL.rolls_warning(read, tmp), (
+            f"roll_calls read {read.member}, {read.unread} unread")
+        assert read.sat("7", "H", "2024-11-05") and not read.sat("8", "H", "2024-11-05") \
+            and read.sat("8", "H", "2024-09-10") and BMEL.roll_calls(tmp) is read, "the files' roll calls, read once"
+        empty = BMEL.roll_calls(tmp / "nowhere")
+        assert not empty and "no member file" in BMEL.rolls_warning(empty, tmp / "nowhere"), "a site with no member files"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
     card = BE.race_card("S|5", r26["races"]["S|5"], {}, r26, {}, "2026-11-03", inc=got["S|5 2026"])
     star = ('<span class="er-inc" translate="yes" title="Held a seat in the {} on election day."><span '
             'aria-hidden="true">*</span><span class="sr">Incumbent</span></span>')
@@ -3532,9 +3601,11 @@ def _election_incumbents(BMEL, BE, BME):
     assert html.count(star.format("Senate")) == 1 and html.count(star.format("House")) == 1 \
         and html.count('<p class="er-tabkey">* Incumbent</p>') == 2, (
         f"the tab's asterisks, each its race's chamber's, and a note under each cycle: {html[-900:]}")
-    return "ok", ("Beck and Lowe marked, Hart (a newcomer), Old, a member gone before the election, a "
-                  "namesake and a Representative in a Senate race not; the asterisk in the name's chip with "
-                  "its title, the page's note under Rockingham's list, the tab's by its race's chamber")
+    return "ok", ("by the roll calls: Beck, Lowe and Soon (who sponsored nothing) marked; Hart (a newcomer), Old, "
+                  "Gone after his last roll call of June but on September's primary, a namesake and a "
+                  "Representative in a Senate race not; nobody with no roll call on disk, said aloud; the member "
+                  "files read once; the asterisk in the name's chip with its title, the page's note under "
+                  "Rockingham's list, the tab's by its race's chamber")
 
 
 @check("build", "an incumbent is marked by an asterisk inside the name's chip, after the party, on the candidates "
@@ -3842,7 +3913,7 @@ def _election_middle_initial(BMEL, BL):
         return dict(_mel_member(*a), party="D")
     sitting = [dem("3001", "Burton", "Wayne", "H", "Rockingham", "9"), dem("3002", "Selig", "Loren", "H", "Rockingham", "9"),
                dem("3003", "Hale", "Jo R.", "H", "Rockingham", "9")]
-    roster = BMEL.Roster(sitting, [], ["2025-2026", "2023-2024"])
+    roster = BMEL.Roster(sitting, [], ["2025-2026", "2023-2024"], rolls=_mel_rolls(BMEL, house=("3001", "3002", "3003")))
 
     def cand(name, votes, party="d", nominated=True):
         return {"name": name, "party": party, "votes": votes, "write_in": False, "nominated": nominated}
@@ -3919,14 +3990,21 @@ def _election_name_forms(BMEL, BL):
                   "8389 in Carroll 8; neither without the forms; all three builders pass them")
 
 
-@check("data", "on today's roster and results, the incumbents' marks fall where the record says: Alice Wade "
-       "not in 2024, when she was first elected, and marked in 2026; the marks counted by year",
+@check("data", "on today's roster, results and roll calls, the incumbents' marks fall where the record says: "
+       "Alice Wade not in 2024, when she was first elected, and marked in 2026; Southworth and Johnson marked "
+       "on 2024's Strafford 11; Berry and Germana, who had left, not; the marks counted by year",
        needs=("build_member_elections", "build_members_elect", "build_elections"))
 def _election_incumbents_on_file(BMEL, BME, BE):
-    """The owner's own case of 19 November 2026 on a built site's roster (site/legislators.json,
-    former.json, meta.json) and collected/election_<year>.json, with the bills' seat history where
-    text_sponsors.json is on disk (BME.load_history): Wade (11286) first won Strafford 15 in 2024
-    and is not marked there, and is marked in Strafford 21 in 2026 (sitting in 2025-2026)."""
+    """The owner's own cases on a built site's roster (site/legislators.json, former.json, meta.json),
+    its members' files (site/legislators/<id>.json: the roll calls, build_member_elections.roll_calls)
+    and collected/election_<year>.json. 19 November 2026: Wade (11286) first won Strafford 15 in 2024
+    and is not marked there, and is marked in Strafford 21 in 2026. 27 November 2026: on 2024's
+    Strafford 11, Thomas Southworth (918) and Erik Johnson (11134) are marked beside Janet Wall --
+    neither sponsored a bill in 2023-2024, Johnson on the roll calls from 28 March 2024, and both are
+    on the House's last roll call day before the election, 10 October; Ross Berry (9919), whose last
+    roll call of 2024 is 9 May, is not marked on Hillsborough 44, nor Dylan Germana (11166), whose
+    last is 8 January 2026, on 2026's Cheshire 1. Each is held where the roster and the race have
+    the person."""
     site = Path("site")
     need = [site / "legislators.json", site / "former.json", site / "meta.json", site / "districts.json"]
     if not all(p.is_file() for p in need):
@@ -3934,10 +4012,16 @@ def _election_incumbents_on_file(BMEL, BME, BE):
     import build_date
     sitting, former, meta, districts = (json.loads(p.read_text(encoding="utf-8")) for p in need)
     history = BME.load_history(BME.SPONSORS_DEFAULT)
-    roster = BMEL.Roster(sitting, former, meta.get("terms") or [], history)
+    rolls = BMEL.roll_calls(site)
+    if not rolls:
+        return "skip", "not here: a member file with a recorded vote under site/legislators/"
+    roster = BMEL.Roster(sitting, former, meta.get("terms") or [], history, rolls=rolls)
     if "11286" not in roster.members:
         return "skip", "Alice Wade (11286) is not on this roster"
-    by_year, wade = {}, {}
+    cases = {("2024", "H|Strafford|15", "11286"): False, ("2026", "H|Strafford|21", "11286"): True,
+             ("2024", "H|Strafford|11", "918"): True, ("2024", "H|Strafford|11", "11134"): True,
+             ("2024", "H|Hillsborough|44", "9919"): False, ("2026", "H|Cheshire|1", "11166"): False}
+    by_year, seen = {}, {}
     items = BE.elections_on_file("collected")
     for election, _p, doc in items:
         # The page's own way: the winners members_elect links, then the hand file, then the rule.
@@ -3946,13 +4030,24 @@ def _election_incumbents_on_file(BMEL, BME, BE):
         n = 0
         for k, race in doc["races"].items():
             drawn = {e["n"]: e for e in (races_me.get(k) or {}).get("elected") or []}
-            inc = BMEL.incumbents(k, race, election, roster, drawn, (hand.get("matches") or {}).get(k) or {})
+            said = (hand.get("matches") or {}).get(k) or {}
+            inc = BMEL.incumbents(k, race, election, roster, drawn, said)
             n += len(inc)
-            if k in ("H|Strafford|15", "H|Strafford|21") and "Alice Wade" in {c["name"] for c in race["candidates"]}:
-                wade[election[:4]] = "Alice Wade" in inc
+            for (year, key, mid), _want in cases.items():
+                if year == election[:4] and key == k:
+                    for c in race["candidates"]:
+                        m = BMEL.member_for(c, k, race, election, drawn, said, roster)
+                        if m and m["id"] == mid:
+                            seen[(year, key, mid)] = BE.same_name(c["name"]) in inc
         by_year[election[:4]] = n
-    assert wade == {"2024": False, "2026": True}, f"Wade's marks: {wade}"
-    return "ok", ("Wade unmarked in 2024 and marked in 2026; marks by year: "
+    assert {k: seen.get(k) for k in cases if k[2] == "11286"} == {k: v for k, v in cases.items() if k[2] == "11286"}, (
+        f"Wade's marks: {seen}")
+    wrong = {k: v for k, v in seen.items() if v != cases[k]}
+    assert not wrong, (f"marked against the roll calls, or not marked with them: {wrong} "
+                       f"(the House's last roll call day before 2024's election: {rolls.last_day('H', '2024-11-05')})")
+    return "ok", ("Wade unmarked in 2024 and marked in 2026; " + ", ".join(
+        f"{roster.members[mid]['name'].split(',')[0]} {'marked' if v else 'unmarked'} on {y}'s {BME.race_words(k)}"
+        for (y, k, mid), v in sorted(seen.items()) if mid != "11286") + "; marks by year: "
                   + ", ".join(f"{y} {n}" for y, n in sorted(by_year.items())))
 
 

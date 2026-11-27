@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-19.7
+# GRANITE_VERSION: 2026-11-19.8
 """
 A town page's Elections tab (the owner, 19 November 2026: "Town pages should
 also have an elections tab organized by election and year which should
@@ -66,9 +66,11 @@ The card is the elections page's in all three of the owner's decisions of
 25 November 2026, which are the site's: the mark in place of the chips that
 said Won the race and Nominated (build_elections.mark), an incumbent's
 asterisk inside the name's chip with "* Incumbent" under each list that shows
-one (inc_mark, inc_key; a House or Senate candidate who held a seat of the
-race's chamber on election day, build_member_elections.incumbents, as the
-elections page marks them), and the margin's sentence naming the winner
+one (inc_mark, inc_key; a House or Senate candidate whom the roll calls
+record in the race's chamber on its last roll-call day before the election,
+build_member_elections.incumbents, as the elections page marks them, read
+from the members' own files, site/legislators/<id>.json), and the margin's
+sentence naming the winner
 (margin_line). The sentence is the whole race's, never the town's: on a
 general's card, whose rows are the town's own counts, it opens "The whole
 race:"; a special's rows are the district's own, and its sentence is drawn as
@@ -555,8 +557,9 @@ def load(site, collected, hand_path, today, sponsors=None):
     meta = BME.load_json(site / "meta.json", "the site's meta.json, which names its terms")
     terms = meta.get("terms") if isinstance(meta, dict) else None
     history = BME.load_history(sponsors)
+    rolls = BMEL.roll_calls(site)
     roster = BMEL.Roster(sitting, former, terms if isinstance(terms, list) else [], history,
-                         BMEL.BL.name_forms())
+                         BMEL.BL.name_forms(), rolls)
     by_member, _report, _days = BMEL.build(site, collected, hand_path, today, sponsors)
     items = BE.elections_on_file(collected)
     pages = BE.provisional(site)
@@ -599,6 +602,8 @@ def load(site, collected, hand_path, today, sponsors=None):
     words = (f"town elections: {pages_with} town and ward pages with an Elections tab, "
              f"{sum(len(v) for v in ledger.by_page.values())} elections on them; "
              f"{len(links)} candidacies linked to a member's page")
+    if BMEL.rolls_warning(rolls, site):
+        words += "; WARNING " + BMEL.rolls_warning(rolls, site)
     if ledger.unread:
         words += ("; WARNING places read to no town, drawn nowhere: "
                   + ", ".join(f"{k} ({', '.join(sorted(v))})" for k, v in sorted(ledger.unread.items())))

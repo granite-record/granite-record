@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-10.23
+# GRANITE_VERSION: 2026-11-10.24
 """
 Each member's Elections tab: the general elections on file in which the member
 is recorded, newest first (the owner's design of 10 November 2026,
@@ -129,8 +129,35 @@ owner's list, never a looser match. Each row carries "cy", the cycle of the
 general that elected the term whose seat it fills, and "u", the
 Secretary of State's page; a tie's re-run "tie" (the tied year and the House
 resolution). Nothing is said of whom a winner replaced: no page says (A5.5).
-Nobody on a special's card is marked an incumbent: held_on is of a general
-election's term.
+Nobody on a special's card is marked an incumbent: the mark is a general
+election's and a State Primary's.
+
+AN INCUMBENT IS ONE THE ROLL CALLS RECORD IN THE CHAMBER GOING INTO THE ELECTION
+(27 November 2026). The asterisk says "Held a seat in the House on election
+day", a statement of fact, so it is drawn on the record of who sat and nothing
+weaker: the candidate is placed with certainty (member_for), and that member
+is recorded in a roll call of the race's chamber on the last day the chamber
+took one before the election, in the election's year (RollCalls.sat, from the
+members' own files, site/legislators/<id>.json, which hold every recorded vote
+with its day). The House's roll calls list every sitting member, voting or not,
+so a member who is not on that day's had left.
+
+Until then the mark was drawn where a bill of the term printed a seat for the
+member, or the roster held one for that term. That missed a member who sponsored
+nothing in the term: Thomas Southworth and Erik Johnson of Strafford 11 in 2024,
+Johnson on the roll calls only from 28 March, were two of 78. And it marked
+six whom the roll calls do not show sitting on the House's last roll-call day
+before the election, who stood again: Ross Berry, whose last roll call of 2024
+is 9 May, in Hillsborough 44; Dylan Germana, whose last is 8 January 2026, in
+Cheshire 1; Kendall Snow and Fred Doucette, on no roll call of 2018; William
+Pearson, whose last of 2016 is 1 June, a fortnight before the House's; and
+Robert Forsythe, whose last of 2020 is 1 July.
+
+What the roll calls cannot say is not drawn: a member who left after the
+chamber's last roll-call day and before the election is still marked (the
+record has no later day), a senator who missed every roll call of the Senate's
+last day is not (the Senate's list those voting), and with no member file on
+disk nobody is marked, which each builder says aloud.
 
 THE ORDER (the owner, 19 November 2026): strictly newest first, under a
 heading for each election cycle (app.js), a cycle's general and then its
@@ -207,10 +234,13 @@ def differs(printed, member):
 
 class Roster:
     """The sitting and former members, read for the one question: who is this
-    printed name in this race. `terms` is the site's terms, newest first."""
+    printed name in this race. `terms` is the site's terms, newest first.
+    `rolls` is the roll calls' record of who sat (RollCalls; roll_calls(site)),
+    which incumbents() reads: without it nobody is marked an incumbent."""
 
-    def __init__(self, sitting, former, terms, history=None, forms=None):
+    def __init__(self, sitting, former, terms, history=None, forms=None, rolls=None):
         self.members, self.by_name = {}, defaultdict(list)
+        self.rolls = rolls if rolls is not None else RollCalls()
         # {folded printed form: the form the owner tied it to} (build_lsrs.name_forms).
         self.forms = dict(forms or {})
         # {(term, seat)} each member held: the roster's one seat for the term it
@@ -235,8 +265,6 @@ class Roster:
                                   for k in ks}
                 if p["seat"] and p["term"]:
                     p["held"].add((p["term"], p["seat"]))
-                # A former member's last recorded day, and their last term: who left early.
-                p["last"], p["last_term"] = (m.get("served") or {}).get("last") or "", served[-1] if served else ""
                 p["readings"], p["sfx"] = BME.readings(p["name"])
                 p["party"] = str(m.get("party") or "")[:1].upper()
                 self.members[p["id"]] = p
@@ -484,31 +512,113 @@ def _day_of(mdy):
         return ""
 
 
-def held_on(member, chamber, day):
-    """Whether `member` held a seat of `chamber` ("H" or "S") in the term sitting
-    on `day`: a seat of it in that term among the seats the record gives them
-    (the roster's seat for its term, and every seat their bills of a term print,
-    entities.printed_tenures through BME.seat_history). A former member whose last
-    recorded day is before the election's year, in that term, had left it."""
-    term = BME.term_before(BME.term_after(int(day[:4])))
-    if not any(t == term and k.startswith(chamber + "|") for t, k in member["held"]):
-        return False
-    gone = _day_of(member.get("last"))
-    return not (member["kind"] == "former" and member.get("last_term") == term and gone
-                and gone < f"{day[:4]}-01-01")
+# The members' own files, under the site folder: site/legislators/<id>.json.
+ROLL_FILES = "legislators"
+
+
+class RollCalls:
+    """Who the roll calls record in each chamber, day by day: {member id:
+    {"H" or "S": the days the member is recorded in a roll call of it}}, and
+    from those the days each chamber took one. It answers one question, sat():
+    whether a member is on the chamber's roll call the last day it took one
+    before an election (AN INCUMBENT IS ONE THE ROLL CALLS RECORD, above)."""
+
+    def __init__(self, days=None, unread=0):
+        self.member = {str(m): {c: frozenset(ds) for c, ds in by.items()}
+                       for m, by in (days or {}).items()}
+        took = defaultdict(set)
+        for by in self.member.values():
+            for c, ds in by.items():
+                took[c] |= ds
+        self.chamber = {c: sorted(ds) for c, ds in took.items()}
+        # The member files that would not read, for the builders' warning.
+        self.unread = unread
+
+    def __bool__(self):
+        return any(self.chamber.values())
+
+    def last_day(self, chamber, day):
+        """The last day `chamber` took a roll call before `day` (ISO), in
+        `day`'s own year, or "" where it took none: the day an election's
+        incumbents are read on."""
+        before = [d for d in self.chamber.get(chamber) or [] if d < day]
+        return before[-1] if before and before[-1][:4] == day[:4] else ""
+
+    def sat(self, member_id, chamber, day):
+        """Whether the member is recorded in a roll call of `chamber` on
+        last_day(chamber, day)."""
+        last = self.last_day(chamber, day)
+        return bool(last) and last in self.member.get(str(member_id), {}).get(chamber, ())
+
+
+_ROLLS = {}
+
+
+def roll_calls(site):
+    """RollCalls of the members' own files under `site`, each read once a run:
+    site/legislators/<id>.json holds every vote the member is recorded on
+    (build_site_v2: "votes", each with "d", its day as the roll calls print it,
+    and "k", the roll call's key, "2024-H-286", whose middle is the chamber),
+    the absences with the votes. A file that will not read is counted (unread)
+    and gives its member no day; no folder gives nobody one."""
+    folder = Path(site) / ROLL_FILES
+    where = str(folder.resolve())
+    if where not in _ROLLS:
+        days, unread = {}, 0
+        for f in sorted(folder.glob("*.json")) if folder.is_dir() else []:
+            try:
+                doc = json.loads(f.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                unread += 1
+                continue
+            mine = defaultdict(set)
+            for v in (doc.get("votes") if isinstance(doc, dict) else None) or []:
+                day = _day_of((v or {}).get("d"))
+                parts = str((v or {}).get("k") or "").split("-")
+                if day and len(parts) == 3 and parts[1] in ("H", "S"):
+                    mine[parts[1]].add(day)
+            if mine:
+                days[f.stem] = mine
+        _ROLLS[where] = RollCalls(days, unread)
+    return _ROLLS[where]
+
+
+def rolls_warning(rolls, site):
+    """What a builder says aloud where the roll calls cannot be read, or "":
+    with none on disk no candidate is marked an incumbent, and a build that
+    drew no asterisk would otherwise look like one with no incumbents."""
+    where = (Path(site) / ROLL_FILES).as_posix()
+    if not rolls:
+        return (f"no member file with a recorded vote under {where}/, so no candidate is marked an "
+                "incumbent on any race card")
+    if rolls.unread:
+        return (f"{rolls.unread} member file(s) under {where}/ would not read, so the roll calls of "
+                "those members mark nobody an incumbent")
+    return ""
+
+
+def held_on(member, chamber, day, rolls):
+    """Whether `member` held a seat of `chamber` ("H" or "S") on `day`, an
+    election's or a primary's, as the roll calls record it: on the chamber's
+    roll call the last day it took one before `day`, in `day`'s year
+    (RollCalls.sat). Not a seat a bill of the term printed, nor the roster's:
+    those say a term, and a member who left in it and stood again was marked."""
+    return rolls.sat(member["id"], chamber, day)
 
 
 def incumbents(key, race, election, roster, drawn=None, said=None):
     """The candidates of race `key` (same_name) who held a seat in its chamber
     on election day (the owner, 19 November 2026: marked on the card, since 25
     November by an asterisk in the name's chip, build_elections.inc_mark), each
-    by a certain match only (member_for) and held_on; a wrong mark is worse than
-    none, so a candidate the rule cannot place is not marked."""
+    by a certain match only (member_for) and by the roll calls (held_on, with
+    the roster's RollCalls); a wrong mark is worse than none, so a candidate
+    the rule cannot place, or the roll calls do not show sitting, is not
+    marked."""
     chamber = key.split("|", 1)[0]
     out = set()
     for c in race["candidates"]:
         m = member_for(c, key, race, election, drawn or {}, said or {}, roster)
-        if m and held_on(m, chamber, election):
+        if m and held_on(m, chamber, election, roster.rolls):
             out.add(BE.same_name(c["name"]))
     return frozenset(out)
 
@@ -1003,7 +1113,7 @@ def build(site, collected, hand_path, today, sponsors=BME.SPONSORS_DEFAULT, up=N
     terms = meta.get("terms") if isinstance(meta, dict) else None
     history = BME.load_history(sponsors)
     roster = Roster(sitting, former, terms if isinstance(terms, list) else [], history,
-                    BL.name_forms())
+                    BL.name_forms(), roll_calls(site))
     items = BE.elections_on_file(collected)
     by_member, report = defaultdict(list), []
     pages = BE.provisional(site)
@@ -1139,6 +1249,9 @@ def main():
         print("member elections: FAILED: results are on file and no member has a row, which "
               "no roster explains", file=sys.stderr)
         return 1
+    # Said loudly, not skipped: with no roll calls on disk no card marks an incumbent.
+    if rolls_warning(roll_calls(a.site), a.site):
+        print("member elections: WARNING " + rolls_warning(roll_calls(a.site), a.site), file=sys.stderr)
     changed, missing = write_member_files(a.site, by_member, up)
     if missing:
         # Said, not fatal: one member without a file is no reason to hold the build.
