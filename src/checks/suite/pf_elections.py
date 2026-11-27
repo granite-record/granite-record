@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.58
+# GRANITE_VERSION: 2026-11-16.59
 """
 preflight's checks of members-elect and election results.
 
@@ -6966,9 +6966,11 @@ def _results_refuse_race_faults(P):
     "Hynes twice in one district" took 2016's Rockingham Democratic file
     with it, and "Quevedo twice", "Burns twice" and a block short of
     Gilford three 2022 Democratic files. Held on a made-up 2018 primary
-    House file: one district names a candidate twice, one has a second
-    block short of a town, one is sound; then the same file with a district
-    twice, which is the file's fault."""
+    House file: one district names a candidate twice, each with a count,
+    one has a second block short of a town, one is sound; then the same
+    file with a district twice, which is the file's fault. (A name a second
+    time over a column with no count is read past since 27 November 2026,
+    which read Quevedo's and Burns's races: _primary_house_layouts.)"""
     try:
         import openpyxl  # noqa: F401
     except ImportError:
@@ -6987,7 +6989,7 @@ def _results_refuse_race_faults(P):
         rows = [["State of New Hampshire - 2018 Primary Election"],
                 ["State Representatives - BELKNAP County - Democratic"], [],
                 ["District No. 1 (1)", "Ash, d", "Bly, d", "Ash, d", "Scatter"],
-                ["Alpha", 10, 8, None, 1],
+                ["Alpha", 10, 8, 3, 1],
                 ["District No. 2 (1)", "Cole, d", "Dunn, d", "Scatter"],
                 ["Beta", 20, 4, 0], ["Gamma", 30, 6, 0], ["Totals", 50, 10, 0],
                 [None, "Eve, r", "Fay, r"], ["Gamma", 1, 2],
@@ -7072,6 +7074,304 @@ def _results_totals_across_blocks(PSR):
                   "matching figure, and a figure not the rows' sum each refused")
 
 
+# THE HOUSE PRIMARY FILES' OWN LAYOUTS (27 November 2026). Eleven county files of 2016, 2018 and
+# 2022 were refused whole on their layout, and 225 boxes on members' Elections tabs said the file
+# for a primary "could not be read". Each layout is held here on the rows the files themselves
+# print, copied cell for cell, so that the reader is tested against what is in them.
+
+def _hp_book(folder, name, county, party, year, rows, kind="Primary"):
+    """A House file of the 2016-2022 layout: the two title rows, then `rows`."""
+    path = folder / name
+    _legacy_book(path, [[f"State of New Hampshire - {year} {kind} Election"],
+                        [f"State Representatives - {county.upper()} County"
+                         + (f" - {party.title()}" if kind == "Primary" else "")], *rows])
+    return path
+
+
+@check("build", "State Primary results: the House files' own layouts of 2016-2022 are read, each on its "
+                "file's own rows -- a district's header again under its names, with counts on its row "
+                "held to the Totals; a star on a candidate and the footnote it marks; a footnote where "
+                "a place's name belongs; \"(wi)\"; a name a second time over an empty column -- and what "
+                "is still not certain is still refused, as is every one of them in a general election's file",
+       needs=("parse_sos_primary_results",))
+def _primary_house_layouts(P):
+    """parse_sos_results.read_house, entities, Block and district, taught for a State Primary's
+    House file of the 2016-2022 layout alone. Held, each on rows copied from the saved file:
+
+    - 2016 Belknap 3, Republican (rows 19-36): the later candidates' names, then "District No. 3
+      (4)" again on the row under them, with 4, 2 and 2 on it. Read as the district's own counts
+      for no place the file names: Huot, Merry and St. Clair 9 each, as the block's Totals print,
+      which hold them; the race's towns the six wards and no more. With the 4 made a 5 the column
+      no longer adds up to the Totals, and the race is refused alone.
+    - 2016 Carroll 2, Republican (rows 10-23): the header again with nothing on its row: it titles
+      the names above it.
+    - 2016 Merrimack 24, Republican (rows 99-104): the header again with Hooksett's 171 and 7 on it
+      and "Hooksett" alone under it, in a district of one town and no Totals.
+    - 2018 Merrimack 23, Republican (rows 94-101): "*Brassard, r" and, at the end of Bow's row,
+      "*Brassard won tie-breaker": Brassard without the star, the footnote no count and said, and
+      Brassard and C. Fox, 366 each for the last of three places, both left unsettled -- the
+      footnote marks nobody.
+    - 2022 Carroll 1 and 2, Republican (rows 3-16): "DiGregorio, r*" and "Hounsell, r*", 445 each,
+      over a footnote on a row of its own; "Gene Chandler (wi)", a named write-in with 56.
+    - 2022 Rockingham 25, Republican (rows 84-89): the third header's one row of counts begins
+      "*correction received from clerk" where Salem's name belongs: read as Salem's, the write-ins
+      21. The same in a district of two towns is refused alone: whose row it is is not in the file.
+    - 2022 Rockingham 20, Democratic (rows 63-67): "Duncan, d" a second time over an empty column:
+      read past, Duncan 432 once. With a count in the second column the race is refused alone.
+    - None of it in a general election's file, or for the other readers: the same rows under a
+      general's titles are refused, and entities() without house_primary refuses the star and
+      "(wi)" as it did."""
+    try:
+        import openpyxl  # noqa: F401
+    except ImportError:
+        return "skip", "openpyxl is not installed"
+    import datetime
+    PSR = P.PSR
+    belknap3 = [
+        [],
+        ["District No. 3 (4)", "Flanders, r", "McCoole, r", "Spanos, r", "Tilton, r"],
+        ["Laconia Wd 1", 250, 195, 222, 248], ["Laconia Wd 2", 152, 117, 135, 160],
+        ["Laconia Wd 3", 222, 173, 213, 215], ["Laconia Wd 4", 167, 119, 149, 164],
+        ["Laconia Wd 5", 109, 96, 106, 118], ["Laconia Wd 6", 277, 215, 249, 285],
+        ["Totals", 1177, 915, 1074, 1190],
+        [],
+        [None, "Dawson, d", "Felch, d", "Huot, d", "Merry, d", "St. Clair, d", None, "Scatter"],
+        ["District No. 3 (4)", None, None, 4, 2, 2],
+        ["Laconia Wd 1"], ["Laconia Wd 2", None, 3], ["Laconia Wd 3", 2, None, 1, 4, 2, None, 1],
+        ["Laconia Wd 4", None, None, 1, 1, 2, None, 1], ["Laconia Wd 5", 1, None, 1, None, 1, None, 1],
+        ["Laconia Wd 6", None, 7, 2, 2, 2],
+        ["Totals", 3, 10, 9, 9, 9, None, 3]]
+    carroll2 = [
+        [],
+        ["District No. 2 (3)", "Bacon, Jr., r", "Cuccio, r", "McCarthy, r", "Umberger, r", "Scatter"],
+        ["Chatham", 22, 4, 14, 18], ["Conway", 204, 279, 431, 396], ["Eaton", 26, 28, 47, 35],
+        ["Hale's Location", 10, 28, 43, 30],
+        ["Totals", 262, 339, 535, 479, 0],
+        [],
+        [None, "Buco, d", "Carney, d", "Frederick, d", "Weiss, d", "White, d", "Scatter"],
+        ["District No. 2 (3)"],
+        ["Chatham"], ["Conway", 3, None, None, 1, None, 6], ["Eaton"], ["Hale's Location"],
+        ["Totals", 3, None, None, 1, None, 6]]
+    merrimack24 = [
+        [],
+        ["District No. 24 (4)", "Bairam, r", "Kotowski, r", "Leavitte, r", "Marple, r", "Walsh, r"],
+        ["Hooksett", 364, 850, 717, 693, 777],
+        [],
+        [None, "Gurung, d", "Rothenberg, d", "Thibeault, d", "Winterton, r", "Scatter"],
+        ["District No. 24 (4)", None, None, None, 171, 7],
+        ["Hooksett"]]
+    merrimack23 = [
+        [],
+        ["District No. 23 (3)", "*Brassard, r", "C. Fox, r", "Johnson, r", "Kwaitkowski, r", "Martin, r"],
+        ["Bow", 254, 280, 506, 246, 491, None, "*Brassard won tie-breaker"],
+        ["Dunbarton", 112, 86, 270, 117, 173],
+        ["TOTALS", 366, 366, 776, 363, 664],
+        [None, "S. Fox, d", "Knapp, d", "Walz, d", "Woods, d", None, "Scatter"],
+        ["Bow", 1, None, 7, 5, None, 6], ["Dunbarton", None, None, 2, 1, None, 2],
+        ["TOTALS", 1, None, 9, 6, None, 8]]
+    carroll22 = [
+        ["District No. 1 (3)", "DiGregorio, r*", "Hounsell, r*", "McCarthy, r", "Mosca, r", "Talcott,r", "Umberger, r"],
+        ["Conway", 445, 445, 457, 107, 0, 578],
+        [None, "Buco, d", "Paige, d", "Woodcock, d", "Scatter"],
+        ["Conway", None, None, None, 7],
+        ["*A tie breaker was conducted on Sept. 15, 2022. DiGregorio won the nomination."],
+        ["District No. 2 (2)", "Gene Chandler (wi)", "McAleer, d", "Burroughs, d", "Scatter"],
+        ["Albany", None, None, None, 11], ["Bartlett", 54, None, None, 16], ["Chatham", None, None, None, 8],
+        ["Hale's Location", None, None, None, 9], ["Hart's Location", None, None, None, 2],
+        ["Jackson", 2, None, None, 7], ["Sandwich", None, None, None, 21],
+        ["Totals", 56]]
+    salem = [
+        ["District No. 25 (9)", "Janigian, r", "Mannion, r", "McDonnell, r", "Sweeney, r", "Sytek, r",
+         "Vandecasteele, r", "Ball, r", "David, r"],
+        ["Salem*", 2283, 1128, 1337, 1818, 1783, 1226, 2308, 949],
+        [None, "Donnelly, r", "Doucette, r", "Erna, r", "Gay, r", "Hopkins, r", "Karibian, d", "Loranger, d", "Misra, d"],
+        ["Salem", 1567, 2179, 744, 683, 903],
+        [None, "Thibeault, d", "Wright, d", "Davis, d", "Dillingham, d", "Disenhof, d", "Garon, d",
+         "Hickernell, d", "Scatter"],
+        ["*correction received from clerk", None, None, None, None, None, None, None, 21]]
+    newton = [
+        ["District No. 20 (3)", "Bartlett, d", "Bishop, d", "Duncan, d", "Harb, r", "Melvin, Sr., r",
+         "Summers, r", "Duncan, d", "Scatter"],
+        ["Newton", 169, 184, 143, None, 1, None, None, 2], ["Plaistow", 233, 270, 221, 3, 1, 2, None, 2],
+        ["South Hampton", 61, 71, 68],
+        ["Totals", 463, 525, 432]]
+    root = Path(tempfile.mkdtemp(prefix="gr-sos-house-"))
+    try:
+        def read(name, county, party, year, rows, kind="Primary"):
+            """({district: its record}, [what was refused alone], the notes) of the made-up file."""
+            path = _hp_book(root, name, county, party, year, rows, kind)
+            alone = []
+            day = P.Primary(year, party) if kind == "Primary" else PSR.BME.general_election(year)
+            got = PSR.read_house(path, county, day, True, alone)
+            return ({n: rec for n, (_seats, _flo, rec) in got.items()}, alone,
+                    [x for rec in got.values() for x in rec[2]["notes"]])
+
+        def votes(rec, mark="nominated"):
+            return {c["name"]: (c["votes"], c[mark]) for c in rec["candidates"]}
+        # The header again under its names, with counts on its row, held to the Totals.
+        got, alone, notes = read("2016-sp-belknap-house-republican.xlsx", "belknap", "republican", 2016, belknap3)
+        d3 = got[3]
+        assert not alone and d3["towns"] == [f"Laconia Wd {n}" for n in range(1, 7)], (
+            f"Belknap 3's towns {d3['towns']}; refused {alone}")
+        assert votes(d3) == {"Flanders": (1177, True), "McCoole": (915, True), "Spanos": (1074, True),
+                             "Tilton": (1190, True), "Dawson": (3, False), "Felch": (10, False),
+                             "Huot": (9, False), "Merry": (9, False), "St. Clair": (9, False)} \
+            and d3["scatter"] == 3 and len(d3["printed_totals"]) == 10, (
+            f"Belknap 3: {votes(d3)}, write-ins {d3['scatter']}, {len(d3['printed_totals'])} Totals held")
+        assert any("the district's header stands again under its names, with 4, 2, 2" in n for n in notes), notes
+        off = [list(r) for r in belknap3]
+        off[11][3] = 5
+        got, alone, _n = read("2016-sp-belknap-house-republican.xlsx", "belknap", "republican", 2016, off)
+        assert 3 not in got and [a["district"] for a in alone] == [3] and "adds up to 10 and the file's Totals say 9" \
+            in alone[0]["why"], f"a count on the header's row that the Totals do not hold: {alone}"
+        # The header again, nothing on its row.
+        got, alone, notes = read("2016-sp-carroll-house-republican.xlsx", "carroll", "republican", 2016, carroll2)
+        c2 = votes(got[2])
+        assert not alone and (c2["Buco"], c2["Weiss"], c2["Umberger"], got[2]["scatter"]) == (
+            (3, False), (1, False), (479, True), 6) and any("read as titling the names above it" in n for n in notes), (
+            f"Carroll 2: {c2}; refused {alone}; {notes}")
+        # ... and with the one town's counts on it, the town's own row empty, no Totals.
+        got, alone, _n = read("2016-sp-merrimack-house-republican.xlsx", "merrimack", "republican", 2016, merrimack24)
+        m24 = votes(got[24])
+        assert not alone and got[24]["towns"] == ["Hooksett"] and got[24]["scatter"] == 7 and \
+            (m24["Winterton"], m24["Kotowski"], m24["Bairam"]) == ((171, False), (850, True), (364, False)), (
+            f"Merrimack 24: {m24}, write-ins {got[24]['scatter']}; refused {alone}")
+        # A star on a candidate, and its footnote beside a place's counts.
+        got, alone, notes = read("2018-sp-house-merrimack-republican_0.xlsx", "merrimack", "republican", 2018, merrimack23)
+        m23 = votes(got[23])
+        assert not alone and m23 == {"Brassard": (366, None), "C. Fox": (366, None), "Johnson": (776, True),
+                                     "Kwaitkowski": (363, False), "Martin": (664, True), "S. Fox": (1, False),
+                                     "Knapp": (0, False), "Walz": (9, False), "Woods": (6, False)} \
+            and got[23]["scatter"] == 8, f"Merrimack 23: {m23}; refused {alone}"
+        assert any("'*Brassard, r', read as the candidate 'Brassard'" in n for n in notes) and any(
+            "the file's footnote '*Brassard won tie-breaker' beside Bow's counts" in n for n in notes), notes
+        # A star after the party, a footnote on its own row, and "(wi)".
+        got, alone, notes = read("2022-sp-house-carroll-republican.xlsx", "carroll", "republican", 2022, carroll22)
+        c1, cw = votes(got[1]), {c["name"]: (c["votes"], c["write_in"], c["party"]) for c in got[2]["candidates"]}
+        assert not alone and (c1["DiGregorio"], c1["Hounsell"], c1["McCarthy"], c1["Umberger"]) == (
+            (445, None), (445, None), (457, True), (578, True)) and got[1]["scatter"] == 7, f"Carroll 1: {c1}; {alone}"
+        assert cw["Gene Chandler"] == (56, True, "") and got[2]["scatter"] == 74, f"Carroll 2's write-in: {cw}"
+        assert any("DiGregorio won the nomination" in n for n in notes), "the tie-breaker's footnote is not said"
+        # A footnote where the place's name belongs: the district's one town's row.
+        got, alone, notes = read("2022-sp-house-rockingham-republican_4.xlsx", "rockingham", "republican", 2022, salem)
+        s25 = votes(got[25])
+        assert not alone and got[25]["towns"] == ["Salem"] and got[25]["scatter"] == 21 and \
+            (s25["Ball"], s25["Doucette"], s25["Thibeault"]) == ((2308, True), (2179, True), (0, False)), (
+            f"Rockingham 25: write-ins {got[25]['scatter']}, {s25}; refused {alone}")
+        assert any("stands where the place's name belongs" in n for n in notes), notes
+        two = [list(r) for r in salem]
+        two.insert(2, ["Windham", 1, 1, 1, 1, 1, 1, 1, 1])
+        two.insert(3, ["Totals", 2284, 1129, 1338, 1819, 1784, 1227, 2309, 950])
+        two.insert(6, ["Windham", 1, 1, 1, 1, 1])
+        two.insert(7, ["Totals", 1568, 2180, 745, 684, 904])
+        got, alone, _n = read("2022-sp-house-rockingham-republican_4.xlsx", "rockingham", "republican", 2022, two)
+        assert 25 not in got and [a["district"] for a in alone] == [25] and "names no town, in a district of more than one" \
+            in alone[0]["why"], f"a footnote for a place's name in a district of two towns: {alone}"
+        # A name a second time over an empty column; with a count in it, refused.
+        got, alone, notes = read("2022-sp-house-rockingham-democratic_2.xlsx", "rockingham", "democratic", 2022, newton)
+        n20 = votes(got[20])
+        assert not alone and (n20["Bartlett"], n20["Bishop"], n20["Duncan"]) == ((463, True), (525, True), (432, True)) \
+            and len(got[20]["candidates"]) == 6 and any("Duncan is named a second time" in n for n in notes), (
+            f"Rockingham 20: {n20}; refused {alone}; {notes}")
+        dup = [list(r) for r in newton]
+        dup[1][7] = 4
+        got, alone, _n = read("2022-sp-house-rockingham-democratic_2.xlsx", "rockingham", "democratic", 2022, dup)
+        assert 20 not in got and "Duncan twice in one district" in alone[0]["why"], (
+            f"a second Duncan with a count: {alone}")
+        # None of it in a general election's file, nor for the other readers.
+        for rows, county, name in ((carroll22, "carroll", "2022-ge-house-carroll.xlsx"),
+                                   (belknap3, "belknap", "2016-ge-house-belknap.xlsx"),
+                                   (merrimack23, "merrimack", "2018-ge-house-merrimack.xlsx")):
+            year = int(name[:4])
+            try:
+                read(name, county, "", year, rows, kind="General")
+                raise AssertionError(f"the general election's reader read {name}, a State Primary's layout")
+            except PSR.Refused:
+                pass
+        for cell in ("DiGregorio, r*", "Gene Chandler (wi)"):
+            try:
+                PSR.entities([None, cell], 1, "x", True, True)
+                raise AssertionError(f"entities() reads {cell!r} for a reader that is not the House primary's")
+            except PSR.Refused:
+                pass
+        e = PSR.entities([None, "Hounsell, r*", "Gene Chandler (wi)"], 1, "x", True, True, True)
+        assert [(x["name"], x["party"], x["write_in"]) for x in e] == [("Hounsell", "r", False), ("Gene Chandler", "", True)], e
+        try:
+            PSR.entities([None, "*Scatter", "Ash, r"], 1, "x", True, True, True)
+            raise AssertionError("a starred cell that names no candidate was read")
+        except PSR.Refused as err:
+            assert "a starred cell that names no candidate" in str(err), err
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    return "ok", ("on the files' own rows: Belknap 3's 4, 2 and 2 on the header's row held to its Totals (9, 9, 9) and "
+                  "refused where they are not; Carroll 2's header alone; Hooksett's 171 on Merrimack 24's; Brassard's "
+                  "star and its footnote beside Bow, he and C. Fox left tied at 366; DiGregorio and Hounsell at 445 and "
+                  "Gene Chandler (wi); Salem's row under a footnote, refused with two towns; Duncan's empty second "
+                  "column, refused with a count; and none of it in a general election's file or the other readers'")
+
+
+@check("data", "State Primary results: the eleven House files of 2016, 2018 and 2022 once refused whole on "
+               "their layout are read, no race of theirs refused, with the figures their own Totals print; and "
+               "2024's Republican Coos 1, whose column and Totals disagree, is still refused alone",
+       needs=("parse_sos_primary_results",))
+def _primary_house_files_read(P):
+    """The committed documents (27 November 2026). Each of the eleven files -- 2016's Belknap and
+    Carroll (both parties) and Merrimack Republican, 2018's Merrimack (both) and Rockingham
+    Democratic, 2022's Carroll Republican and Rockingham (both) -- and 2018's Belknap Libertarian
+    is in its year's _source and in no _refused; the figures the taught layouts gave are the
+    files' own (_primary_house_layouts holds the reading on the same rows); and 2024's Republican
+    Coos 1 stays refused: Sean C. Durkin's column adds up to 497 where the Totals print 421.
+    _primary_read_again holds each whole document to the saved files."""
+    files = {2016: ["2016-sp-belknap-house-democratic.xls", "2016-sp-belknap-house-republican.xls",
+                    "2016-sp-carroll-house-democratic.xls", "2016-sp-carroll-house-republican.xls",
+                    "2016-sp-merrimack-house-republican.xls"],
+             2018: ["2018-sp-house-merrimack-democratic_0.xls", "2018-sp-house-merrimack-republican_0.xls",
+                    "2018-sp-house-rockingham-democratic_0.xls", "2018-sp-house-belknap-libertarian_0.xls"],
+             2022: ["2022-sp-house-carroll-republican.xls", "2022-sp-house-rockingham-democratic_2.xlsx",
+                    "2022-sp-house-rockingham-republican_4.xls"]}
+    docs = {}
+    for y in (2016, 2018, 2022, 2024):
+        path = P.out_path(y)
+        if not path.is_file():
+            return "skip", f"{path.as_posix()} is not here"
+        docs[y] = json.loads(path.read_text(encoding="utf-8"))
+    n = {}
+    for y, names in files.items():
+        read = {Path(s["file"]).name for s in docs[y]["_source"]}
+        refused = {r["file"] for r in docs[y].get("_refused") or []}
+        for name in names:
+            assert name in read and name not in refused, (
+                f"{y}: {name} is " + ("refused" if name in refused else "not among the files read"))
+        n[y] = sum(1 for k in docs[y]["races"] if "|H|" in k)
+
+    def votes(y, key):
+        r = docs[y]["races"][key]
+        return {c["name"]: (c["votes"], c["nominated"]) for c in r["candidates"]}, r["scatter"]
+    b3, scatter = votes(2016, "R|H|Belknap|3")
+    assert (b3["Huot"], b3["Merry"], b3["St. Clair"], b3["Felch"], b3["Dawson"], scatter) == (
+        (9, False), (9, False), (9, False), (10, False), (3, False), 3), f"2016 R Belknap 3: {b3}, {scatter}"
+    m24, scatter = votes(2016, "R|H|Merrimack|24")
+    assert (m24["Winterton"], scatter) == ((171, False), 7), f"2016 R Merrimack 24: {m24}, {scatter}"
+    m23, _s = votes(2018, "R|H|Merrimack|23")
+    assert (m23["Brassard"], m23["C. Fox"], m23["Johnson"], m23["Martin"]) == (
+        (366, None), (366, None), (776, True), (664, True)), f"2018 R Merrimack 23: {m23}"
+    r4, _s = votes(2018, "D|H|Rockingham|4")
+    assert (r4["Herman"], r4["Norman"], r4["Smiley"]) == ((892, True), (596, False), (2, False)), f"2018 D Rockingham 4: {r4}"
+    c1, _s = votes(2022, "R|H|Carroll|1")
+    assert (c1["DiGregorio"], c1["Hounsell"], c1["Umberger"]) == ((445, None), (445, None), (578, True)), f"2022 R Carroll 1: {c1}"
+    _c, scatter = votes(2022, "R|H|Rockingham|25")
+    assert scatter == 21, f"2022 R Rockingham 25's write-ins: {scatter}"
+    west = [c for c in docs[2022]["races"]["D|H|Rockingham|13"]["candidates"] if c["name"] == "Jonathan AZ West"]
+    assert west and (west[0]["votes"], west[0]["write_in"]) == (149, True), f"2022 D Rockingham 13: {west}"
+    coos = [r for r in docs[2024].get("_refused") or [] if r.get("race") == "R|H|Coos|1"]
+    assert len(coos) == 1 and "adds up to 497 and the file's Totals say 421" in coos[0]["why"] \
+        and "R|H|Coos|1" not in docs[2024]["races"], f"2024's Republican Coos 1: {coos}"
+    return "ok", ("the twelve files read, none refused: " + ", ".join(f"{y} {k} House races" for y, k in sorted(n.items()))
+                  + "; Belknap 3's 9, 9 and 9, Hooksett's Winterton 171, Brassard and C. Fox tied at 366, DiGregorio "
+                    "and Hounsell at 445, Salem's 21 write-ins, Jonathan AZ West (wi) 149; 2024's Republican Coos 1 "
+                    "still refused, 497 against 421")
+
+
 @check("data", "State Primary results: collected/primary_<year>.json is what the saved files say, "
                "each race's nominees no more than its seats and every unsettled one said",
        needs=("parse_sos_primary_results",))
@@ -7154,21 +7454,24 @@ def _primary_strafford_2026_d_races(P):
 
 
 @check("data", "State Primary results: the four files one district's fault once refused whole -- 2016 "
-               "Rockingham D, 2022 Belknap, Cheshire and Merrimack D -- yield their other races, "
-               "that district alone refused",
+               "Rockingham D, 2022 Belknap, Cheshire and Merrimack D -- yield their other races: 2016's "
+               "Rockingham 5 and 2022's Belknap 6 alone refused, and Cheshire's and Merrimack's read whole",
        needs=("parse_sos_primary_results",))
 def _primary_race_faults_on_file(P):
-    """The committed documents (20 November 2026): each file is read, its one
-    race listed in _refused with the fault district() met, and its others
-    written. _primary_read_again holds the documents to the saved files."""
+    """The committed documents (20 November 2026): each file is read, a race
+    district() cannot settle listed in _refused with the fault it met, and the
+    others written. Since 27 November 2026 a name a second time over a column
+    with no count is read past, so 2022's Cheshire 11 (Quevedo, 224) and
+    Merrimack 3 (Burns, 269) are read and their files have no race refused;
+    Hynes's second column holds 70, and Belknap 6's second block is short of
+    Gilford, and those two races stay refused. _primary_read_again holds the
+    documents to the saved files."""
     want = {2016: ("2016-sp-rockingham-house-democratic.xls", "D|H|Rockingham|", 37, 5,
                    "Hynes twice in one district"),
             2022: [("2022-sp-house-belknap-democratic.xls", "D|H|Belknap|", 8, 6,
                     "are not the district's"),
-                   ("2022-sp-house-cheshire-democratic.xls", "D|H|Cheshire|", 18, 11,
-                    "Quevedo twice in one district"),
-                   ("2022-sp-house-merrimack-democratic_0.xls", "D|H|Merrimack|", 30, 3,
-                    "Burns twice in one district")]}
+                   ("2022-sp-house-cheshire-democratic.xls", "D|H|Cheshire|", 18, None, ""),
+                   ("2022-sp-house-merrimack-democratic_0.xls", "D|H|Merrimack|", 30, None, "")]}
     lines = []
     for y, files in want.items():
         path = P.out_path(y)
@@ -7179,12 +7482,19 @@ def _primary_race_faults_on_file(P):
         for name, stem, last, bad, why in (files if isinstance(files, list) else [files]):
             got = sorted(int(k[len(stem):]) for k in doc["races"] if k.startswith(stem))
             assert got == [n for n in range(1, last + 1) if n != bad], (
-                f"{y} {stem}*: {got}, where 1 to {last} but {bad} belong")
+                f"{y} {stem}*: {got}, where 1 to {last}" + (f" but {bad}" if bad else "") + " belong")
             listed = [r for r in doc.get("_refused") or [] if r["file"] == name]
+            if bad is None:
+                assert not listed and name in read, f"{y} {name}: read whole, and {listed} is refused"
+                lines.append(f"{y} {stem}*, all {len(got)} read")
+                continue
             assert [r.get("race") for r in listed] == [f"{stem}{bad}"] and why in listed[0]["why"] \
                 and name in read, f"{y} {name}: {listed}"
             lines.append(f"{y} {stem}{bad} alone, {len(got)} read")
-    return "ok", "; ".join(lines)
+    q = [(c["name"], c["votes"], c["nominated"]) for c in json.loads(P.out_path(2022).read_text(
+        encoding="utf-8"))["races"]["D|H|Cheshire|11"]["candidates"] if c["party"] == "d"]
+    assert q == [("Quevedo", 224, True)], f"2022's Democratic Cheshire 11: {q}"
+    return "ok", "; ".join(lines) + "; Cheshire 11's Quevedo once, 224"
 
 
 @check("data", "State Primary results: the 2026 Hillsborough Republican House file yields all 45 "

@@ -4,6 +4,19 @@
    "Write the file again by running the reader, never by hand: --check says where the saved files and this disagree."
  ],
  "_notes": [
+   "2016-sp-belknap-house-democratic.xls, sheet 'rbelk rep', row 29: the district's header stands again under its names; read as titling the names above it",
+   "2016-sp-belknap-house-democratic.xls, sheet 'rbelk rep', row 38: Raymond is named a second time, in column 8, which holds no count in any row or in the Totals; the empty column is read past",
+   "2016-sp-belknap-house-democratic.xls, sheet 'rbelk rep', row 70: the file's footnote '*correction received from clerk' belongs to the place it stars; its figures are those the file prints",
+   "2016-sp-belknap-house-democratic.xls: 46 empty cell(s) under a candidate, read as none",
+   "2016-sp-belknap-house-republican.xls, sheet 'rbelk rep', row 29: the district's header stands again under its names, with 4, 2, 2 in column(s) 4, 5, 6 of its row; read as the district's own counts, for no place the file names, and held to the block's Totals where it prints them",
+   "2016-sp-belknap-house-republican.xls, sheet 'rbelk rep', row 70: the file's footnote '*correction received from clerk' belongs to the place it stars; its figures are those the file prints",
+   "2016-sp-belknap-house-republican.xls: 32 empty cell(s) under a candidate, read as none",
+   "2016-sp-carroll-house-democratic.xls, sheet 'rcarrollrep', row 18: the district's header stands again under its names; read as titling the names above it",
+   "2016-sp-carroll-house-democratic.xls, district 8: D|H|Carroll|8: Marsh not settled by the count -- a tie for the last place, or the write-ins nobody named (29) could have taken it",
+   "2016-sp-carroll-house-democratic.xls: 53 empty cell(s) under a candidate, read as none",
+   "2016-sp-carroll-house-republican.xls, sheet 'rcarrollrep', row 18: the district's header stands again under its names; read as titling the names above it",
+   "2016-sp-carroll-house-republican.xls, district 3: R|H|Carroll|3: Knirk not settled by the count -- a tie for the last place, or the write-ins nobody named (17) could have taken it",
+   "2016-sp-carroll-house-republican.xls: 49 empty cell(s) under a candidate, read as none",
    "2016-sp-cheshire-house-democratic.xls, district 11: D|H|Cheshire|11: Hunt not settled by the count -- a tie for the last place, or the write-ins nobody named (6) could have taken it",
    "2016-sp-cheshire-house-democratic.xls: 50 empty cell(s) under a candidate, read as none",
    "2016-sp-cheshire-house-republican.xls, district 1: R|H|Cheshire|1: 2 place(s) no named candidate won; the write-ins nobody named come to 20, and whether one of them was nominated is not in the file",
@@ -51,6 +64,20 @@
    "2016-sp-merrimack-house-democratic.xls, sheet 'rmerrimackrep', row 16: the header prints 'Distict No. 3 (2)', read as 'District No. 3 (2)': the first word is one letter off District",
    "2016-sp-merrimack-house-democratic.xls, sheet 'rmerrimackrep', row 99: the header prints 'Winterton', read as the candidate 'Winterton', whose party the file leaves out",
    "2016-sp-merrimack-house-democratic.xls: 52 empty cell(s) under a candidate, read as none",
+   "2016-sp-merrimack-house-republican.xls, sheet 'rmerrimackrep', row 16: the header prints 'Distict No. 3 (2)', read as 'District No. 3 (2)': the first word is one letter off District",
+   "2016-sp-merrimack-house-republican.xls, district 9: R|H|Merrimack|9: Saunderson not settled by the count -- a tie for the last place, or the write-ins nobody named (10) could have taken it",
+   "2016-sp-merrimack-house-republican.xls, sheet 'rmerrimackrep', row 52: the write-ins nobody named add up to 9 by the towns and the file's Totals say 19; the towns' sum is read",
+   "2016-sp-merrimack-house-republican.xls, district 10: R|H|Merrimack|10: Myler not settled by the count -- a tie for the last place, or the write-ins nobody named (9) could have taken it",
+   "2016-sp-merrimack-house-republican.xls, district 12: R|H|Merrimack|12: 1 place(s) no named candidate won; the write-ins nobody named come to 13, and whether one of them was nominated is not in the file",
+   "2016-sp-merrimack-house-republican.xls, district 13: R|H|Merrimack|13: Richards not settled by the count -- a tie for the last place, or the write-ins nobody named (9) could have taken it",
+   "2016-sp-merrimack-house-republican.xls, district 14: R|H|Merrimack|14: MacKay not settled by the count -- a tie for the last place, or the write-ins nobody named (7) could have taken it",
+   "2016-sp-merrimack-house-republican.xls, district 15: R|H|Merrimack|15: Kenison not settled by the count -- a tie for the last place, or the write-ins nobody named (4) could have taken it",
+   "2016-sp-merrimack-house-republican.xls, district 16: R|H|Merrimack|16: Soucy not settled by the count -- a tie for the last place, or the write-ins nobody named (17) could have taken it",
+   "2016-sp-merrimack-house-republican.xls, district 17: R|H|Merrimack|17: 1 place(s) no named candidate won; the write-ins nobody named come to 5, and whether one of them was nominated is not in the file",
+   "2016-sp-merrimack-house-republican.xls, sheet 'rmerrimackrep', row 103: the district's header stands again under its names, with 171, 7 in column(s) 5, 6 of its row; read as the district's own counts, for no place the file names, and held to the block's Totals where it prints them",
+   "2016-sp-merrimack-house-republican.xls, district 27: R|H|Merrimack|27: Gile, Rice not settled by the count -- a tie for the last place, or the write-ins nobody named (54) could have taken it",
+   "2016-sp-merrimack-house-republican.xls, sheet 'rmerrimackrep', row 143: the file's footnote '*corrections received from clerk' belongs to the place it stars; its figures are those the file prints",
+   "2016-sp-merrimack-house-republican.xls: 53 empty cell(s) under a candidate, read as none",
    "2016-sp-rockingham-house-democratic.xls, district 3: D|H|Rockingham|3: Matthews not settled by the count -- a tie for the last place, or the write-ins nobody named (12) could have taken it",
    "2016-sp-rockingham-house-democratic.xls, district 4: D|H|Rockingham|4: True not settled by the count -- a tie for the last place, or the write-ins nobody named (13) could have taken it",
    "2016-sp-rockingham-house-democratic.xls, district 7: D|H|Rockingham|7: Griffin, McMahon not settled by the count -- a tie for the last place, or the write-ins nobody named (10) could have taken it",
@@ -221,26 +248,6 @@
  ],
  "_refused": [
    {
-     "file": "2016-sp-belknap-house-democratic.xls",
-     "why": "2016-sp-belknap-house-democratic.xls, sheet 'rbelk rep', row 29: a header row that names no candidate"
-   },
-   {
-     "file": "2016-sp-belknap-house-republican.xls",
-     "why": "2016-sp-belknap-house-republican.xls, sheet 'rbelk rep', row 29: 4 in column 4, where a candidate's name belongs"
-   },
-   {
-     "file": "2016-sp-carroll-house-democratic.xls",
-     "why": "2016-sp-carroll-house-democratic.xls, sheet 'rcarrollrep', row 18: a header row that names no candidate"
-   },
-   {
-     "file": "2016-sp-carroll-house-republican.xls",
-     "why": "2016-sp-carroll-house-republican.xls, sheet 'rcarrollrep', row 18: a header row that names no candidate"
-   },
-   {
-     "file": "2016-sp-merrimack-house-republican.xls",
-     "why": "2016-sp-merrimack-house-republican.xls, sheet 'rmerrimackrep', row 103: 171 in column 5, where a candidate's name belongs"
-   },
-   {
      "file": "2016-sp-rockingham-house-democratic.xls",
      "race": "D|H|Rockingham|5",
      "why": "2016-sp-rockingham-house-democratic.xls, sheet 'rrockrep', row 34: Hynes twice in one district"
@@ -299,43 +306,48 @@
    }
  ],
  "_source": [
-  {"file": "records/sources/2016-sp-cheshire-house-democratic.xls", "url": null, "saved": "2026-11-11", "sha256": "68bb5729424e0ed4ae98ab7233ec761a87615495cc9e8b000096ca53cb2b6d8f"},
-  {"file": "records/sources/2016-sp-cheshire-house-republican.xls", "url": null, "saved": "2026-11-11", "sha256": "91ac1237ad95b337bb92a259a5c49907a15e828726a8a94b283a206a0542e64c"},
-  {"file": "records/sources/2016-sp-coos-house-democratic.xls", "url": null, "saved": "2026-11-11", "sha256": "41ec262c7fff58d1f3421f5cef173127775be417a5028d404c46179fc2221044"},
-  {"file": "records/sources/2016-sp-coos-house-republican.xls", "url": null, "saved": "2026-11-11", "sha256": "2ac58299b0fe8206427f0a38a8d6521cde3ebf36a6e9db4088410ea2f2f7a91b"},
-  {"file": "records/sources/2016-sp-grafton-house-democratic.xls", "url": null, "saved": "2026-11-11", "sha256": "ed7771bc01f6320a66643012042f80d7de259d7da22f04ddf0cda29f459b9cd5"},
-  {"file": "records/sources/2016-sp-grafton-house-republican.xls", "url": null, "saved": "2026-11-11", "sha256": "bb23a0d9acee62b5dab112f15b8d965e06c82e66b4d2bc0408defce252331ae2"},
-  {"file": "records/sources/2016-sp-hillsborough-house-democratic.xls", "url": null, "saved": "2026-11-11", "sha256": "4afa9dfd08232a26777865e7f4ac7f00ec38ef83a464ed8bcae6b70622535436"},
-  {"file": "records/sources/2016-sp-hillsborough-house-republican.xls", "url": null, "saved": "2026-11-11", "sha256": "68628e5238dae3e5c0eff0215e89b60f46d755bae5673369ed740f5ed9c3d535"},
-  {"file": "records/sources/2016-sp-merrimack-house-democratic.xls", "url": null, "saved": "2026-11-11", "sha256": "ffe694ee3961b8208b6a2d50863ec4b9cd6ed18e33d0ccef77c6aeb08d8fbc06"},
-  {"file": "records/sources/2016-sp-rockingham-house-democratic.xls", "url": null, "saved": "2026-11-11", "sha256": "fceb4ecf4de8a89b18987834ddf425e99d4d2f96f4821cba9c221f9bbde18aa5"},
-  {"file": "records/sources/2016-sp-rockingham-house-republican.xls", "url": null, "saved": "2026-11-11", "sha256": "10fd64c0a581fe5a02e66d81b0a42b3c7979f81db2ef7bc3941b55a8f6ba5bef"},
-  {"file": "records/sources/2016-sp-strafford-house-democratic.xls", "url": null, "saved": "2026-11-11", "sha256": "018cbdc890470603e726e4e6aba6fed3d224c94f29223e60f36896807b62b9f5"},
-  {"file": "records/sources/2016-sp-straffprd-house-republican.xls", "url": null, "saved": "2026-11-11", "sha256": "55a8720ea606ff7e4653414e7e65392fc6166c922f7d69ac66dea7824a9c953c"},
-  {"file": "records/sources/2016-sp-sullivan-house-democratic.xls", "url": null, "saved": "2026-11-11", "sha256": "e5c3e1e051ce69811647688a1f3d42d0375997689e2bb85ed34685cae2085985"},
-  {"file": "records/sources/2016-sp-sullivan-house-republican.xls", "url": null, "saved": "2026-11-11", "sha256": "db3a8dc8f850b7f337fbbe4937438ee68c46ad65a44cf42b7b77cbcd59d305a7"},
-  {"file": "records/sources/2016-sp-state-senate-1-24-democratic.xls", "url": null, "saved": "2026-11-11", "sha256": "6e155ae73ffb5ea6275b845541d89eb1d404b7fbdb4fb34fe80ad8d3f86567db"},
-  {"file": "records/sources/2016-governor-democratic.xls", "url": null, "saved": "2026-11-11", "sha256": "06ab84431a781fedad179c09e0a6b78a13e93e60cf242ff65c4f770b584e0c24"},
-  {"file": "records/sources/2016-sp-governor-republican.xls", "url": null, "saved": "2026-11-11", "sha256": "603be46b1e6dc850f75394bb42f8ab308b20a014b408d0111df8292401183ba6"},
-  {"file": "records/sources/2016-sp-u.s.-senate-democratic.xls", "url": null, "saved": "2026-11-11", "sha256": "2d736c9f533fd25d97f962246599f778d4429985db92fe4ddc9ce59c5717c705"},
-  {"file": "records/sources/2016-sp-u.s.-senate-republican.xls", "url": null, "saved": "2026-11-11", "sha256": "b8fec737834ee8f7621e5638c463d4aa09eca3a62464debe0827038ba1ac2d78"},
-  {"file": "records/sources/2016-sp-executive-council-1-5-democratic.xls", "url": null, "saved": "2026-11-11", "sha256": "29a281cd38d429df8572508b65e18bcd4c193bfbeb38a5a36987ff3524b775e1"},
-  {"file": "records/sources/2016-sp-executive-council-1-5-republican-.xls", "url": null, "saved": "2026-11-11", "sha256": "63c9615f59d5b58985666088518be37e19dea669033564cd2995e520e747a436"},
-  {"file": "records/sources/congressional-district-1-democratic.xlsx", "url": null, "saved": "2026-11-11", "sha256": "e9aa3b197ffb3ee13792dfdd2309cd57c2abb7b2bf5986147f986b6798f0e584"},
-  {"file": "records/sources/congressional-district-2-democratic.xlsx", "url": null, "saved": "2026-11-11", "sha256": "17eacebc2538294113eb012ea2d2c104363e891c0d8725e701cafba4f2fa6761"},
-  {"file": "records/sources/congressional-district-1-republican16.xlsx", "url": null, "saved": "2026-11-11", "sha256": "93949353cbea41dcae06ce3d0a9f891b01fa972e65bc2235f72b7287e394eb3a"},
-  {"file": "records/sources/2016-sp-carroll-county-democratic.xls", "url": null, "saved": "2026-11-11", "sha256": "ddd723fc8533347bd9f467330ec58e04c29ab50286ad0b15bcc48a8c21ac6ea7"},
-  {"file": "records/sources/2016-sp-carroll-county-republican.xls", "url": null, "saved": "2026-11-11", "sha256": "39279492482dad1d8fffa9423b8a74bb0f659be1d8b26625a1c8015b52368873"},
-  {"file": "records/sources/2016-sp-coos-county-democratic.xls", "url": null, "saved": "2026-11-11", "sha256": "4da194c9e43446dfa954172ef634012f774955398c1972c536efa8d919efac80"},
-  {"file": "records/sources/2016-sp-coos-county-republican.xls", "url": null, "saved": "2026-11-11", "sha256": "f6b0e28c00ec1e39a005ed08d0ac8f65b1b4ed016aaab753e4f9c592f66624f6"},
-  {"file": "records/sources/2016-sp-hillsborough-county-democratic.xls", "url": null, "saved": "2026-11-11", "sha256": "44d39a6222cfca7d76bdcf4fedf726dc564b2f22c698b7726b7df5e39d4ba8d6"},
-  {"file": "records/sources/2016-sp-hillsborough-county-republican.xls", "url": null, "saved": "2026-11-11", "sha256": "95a1850afe26b0e152ebc728bc54e551272b81aaffeda57e49e35e7f38efd7c3"},
-  {"file": "records/sources/2016-sp-merrimack-county-democratic.xls", "url": null, "saved": "2026-11-11", "sha256": "b1636003297355897c8e7f0e64ea8398f419cd97593d0407670f513c1157e13a"},
-  {"file": "records/sources/2016-sp-merrimack-county-republican.xls", "url": null, "saved": "2026-11-11", "sha256": "aa376c2c8e48b664aa1100ad45ccf501aab6ea68f406d66681c7ccaf3d00c54d"},
-  {"file": "records/sources/2016-sp-rockingham-county-democratic.xls", "url": null, "saved": "2026-11-11", "sha256": "b602208aeda0be4b4f08562ad74c545b298ea41adfde53024dc8769db910f702"},
-  {"file": "records/sources/2016-sp-rockingham-county-republican.xls", "url": null, "saved": "2026-11-11", "sha256": "c1190b5b8e982b38b981fbce129a9ed62bc8b80baeb073b797160edc581ddd2f"},
-  {"file": "records/sources/2016-sp-sullivan-county-democratic.xls", "url": null, "saved": "2026-11-11", "sha256": "6cb71ba0197f941edf761960e321b496e93ca0856826be7744b06a180ff22e5b"},
-  {"file": "records/sources/2016-sp-sullivan-county-republicanl.xls", "url": null, "saved": "2026-11-11", "sha256": "999969cab136eb75ea4f62453c85e592a5b8f1e409d7eeb5e96236dd3c118042"}
+  {"file": "records/sources/2016-sp-belknap-house-democratic.xls", "url": null, "saved": "2026-11-27", "sha256": "c3ea914047e567a206ada6290806a13d7b96f1fc68aa1f9ea8ee05cbf8e05c2e"},
+  {"file": "records/sources/2016-sp-belknap-house-republican.xls", "url": null, "saved": "2026-11-27", "sha256": "8bf879b5e50f18416ffd8898cfe31bf57509b95905326420268a1fd8d2fa0d23"},
+  {"file": "records/sources/2016-sp-carroll-house-democratic.xls", "url": null, "saved": "2026-11-27", "sha256": "6c20b07881fac42d59a3af03d565099e14f3ce9905b654f596f04dbb3a020d3f"},
+  {"file": "records/sources/2016-sp-carroll-house-republican.xls", "url": null, "saved": "2026-11-27", "sha256": "9f9693d902f2479ac170789eccc54b711c182b5995d21483feebb56ed2d23e05"},
+  {"file": "records/sources/2016-sp-cheshire-house-democratic.xls", "url": null, "saved": "2026-11-27", "sha256": "68bb5729424e0ed4ae98ab7233ec761a87615495cc9e8b000096ca53cb2b6d8f"},
+  {"file": "records/sources/2016-sp-cheshire-house-republican.xls", "url": null, "saved": "2026-11-27", "sha256": "91ac1237ad95b337bb92a259a5c49907a15e828726a8a94b283a206a0542e64c"},
+  {"file": "records/sources/2016-sp-coos-house-democratic.xls", "url": null, "saved": "2026-11-27", "sha256": "41ec262c7fff58d1f3421f5cef173127775be417a5028d404c46179fc2221044"},
+  {"file": "records/sources/2016-sp-coos-house-republican.xls", "url": null, "saved": "2026-11-27", "sha256": "2ac58299b0fe8206427f0a38a8d6521cde3ebf36a6e9db4088410ea2f2f7a91b"},
+  {"file": "records/sources/2016-sp-grafton-house-democratic.xls", "url": null, "saved": "2026-11-27", "sha256": "ed7771bc01f6320a66643012042f80d7de259d7da22f04ddf0cda29f459b9cd5"},
+  {"file": "records/sources/2016-sp-grafton-house-republican.xls", "url": null, "saved": "2026-11-27", "sha256": "bb23a0d9acee62b5dab112f15b8d965e06c82e66b4d2bc0408defce252331ae2"},
+  {"file": "records/sources/2016-sp-hillsborough-house-democratic.xls", "url": null, "saved": "2026-11-27", "sha256": "4afa9dfd08232a26777865e7f4ac7f00ec38ef83a464ed8bcae6b70622535436"},
+  {"file": "records/sources/2016-sp-hillsborough-house-republican.xls", "url": null, "saved": "2026-11-27", "sha256": "68628e5238dae3e5c0eff0215e89b60f46d755bae5673369ed740f5ed9c3d535"},
+  {"file": "records/sources/2016-sp-merrimack-house-democratic.xls", "url": null, "saved": "2026-11-27", "sha256": "ffe694ee3961b8208b6a2d50863ec4b9cd6ed18e33d0ccef77c6aeb08d8fbc06"},
+  {"file": "records/sources/2016-sp-merrimack-house-republican.xls", "url": null, "saved": "2026-11-27", "sha256": "e329c3328b31f52973ca4b0fae6bd0389bbbf4de911242342cd563c1f3646872"},
+  {"file": "records/sources/2016-sp-rockingham-house-democratic.xls", "url": null, "saved": "2026-11-27", "sha256": "fceb4ecf4de8a89b18987834ddf425e99d4d2f96f4821cba9c221f9bbde18aa5"},
+  {"file": "records/sources/2016-sp-rockingham-house-republican.xls", "url": null, "saved": "2026-11-27", "sha256": "10fd64c0a581fe5a02e66d81b0a42b3c7979f81db2ef7bc3941b55a8f6ba5bef"},
+  {"file": "records/sources/2016-sp-strafford-house-democratic.xls", "url": null, "saved": "2026-11-27", "sha256": "018cbdc890470603e726e4e6aba6fed3d224c94f29223e60f36896807b62b9f5"},
+  {"file": "records/sources/2016-sp-straffprd-house-republican.xls", "url": null, "saved": "2026-11-27", "sha256": "55a8720ea606ff7e4653414e7e65392fc6166c922f7d69ac66dea7824a9c953c"},
+  {"file": "records/sources/2016-sp-sullivan-house-democratic.xls", "url": null, "saved": "2026-11-27", "sha256": "e5c3e1e051ce69811647688a1f3d42d0375997689e2bb85ed34685cae2085985"},
+  {"file": "records/sources/2016-sp-sullivan-house-republican.xls", "url": null, "saved": "2026-11-27", "sha256": "db3a8dc8f850b7f337fbbe4937438ee68c46ad65a44cf42b7b77cbcd59d305a7"},
+  {"file": "records/sources/2016-sp-state-senate-1-24-democratic.xls", "url": null, "saved": "2026-11-27", "sha256": "6e155ae73ffb5ea6275b845541d89eb1d404b7fbdb4fb34fe80ad8d3f86567db"},
+  {"file": "records/sources/2016-governor-democratic.xls", "url": null, "saved": "2026-11-27", "sha256": "06ab84431a781fedad179c09e0a6b78a13e93e60cf242ff65c4f770b584e0c24"},
+  {"file": "records/sources/2016-sp-governor-republican.xls", "url": null, "saved": "2026-11-27", "sha256": "603be46b1e6dc850f75394bb42f8ab308b20a014b408d0111df8292401183ba6"},
+  {"file": "records/sources/2016-sp-u.s.-senate-democratic.xls", "url": null, "saved": "2026-11-27", "sha256": "2d736c9f533fd25d97f962246599f778d4429985db92fe4ddc9ce59c5717c705"},
+  {"file": "records/sources/2016-sp-u.s.-senate-republican.xls", "url": null, "saved": "2026-11-27", "sha256": "b8fec737834ee8f7621e5638c463d4aa09eca3a62464debe0827038ba1ac2d78"},
+  {"file": "records/sources/2016-sp-executive-council-1-5-democratic.xls", "url": null, "saved": "2026-11-27", "sha256": "29a281cd38d429df8572508b65e18bcd4c193bfbeb38a5a36987ff3524b775e1"},
+  {"file": "records/sources/2016-sp-executive-council-1-5-republican-.xls", "url": null, "saved": "2026-11-27", "sha256": "63c9615f59d5b58985666088518be37e19dea669033564cd2995e520e747a436"},
+  {"file": "records/sources/congressional-district-1-democratic.xlsx", "url": null, "saved": "2026-11-27", "sha256": "e9aa3b197ffb3ee13792dfdd2309cd57c2abb7b2bf5986147f986b6798f0e584"},
+  {"file": "records/sources/congressional-district-2-democratic.xlsx", "url": null, "saved": "2026-11-27", "sha256": "17eacebc2538294113eb012ea2d2c104363e891c0d8725e701cafba4f2fa6761"},
+  {"file": "records/sources/congressional-district-1-republican16.xlsx", "url": null, "saved": "2026-11-27", "sha256": "93949353cbea41dcae06ce3d0a9f891b01fa972e65bc2235f72b7287e394eb3a"},
+  {"file": "records/sources/2016-sp-carroll-county-democratic.xls", "url": null, "saved": "2026-11-27", "sha256": "ddd723fc8533347bd9f467330ec58e04c29ab50286ad0b15bcc48a8c21ac6ea7"},
+  {"file": "records/sources/2016-sp-carroll-county-republican.xls", "url": null, "saved": "2026-11-27", "sha256": "39279492482dad1d8fffa9423b8a74bb0f659be1d8b26625a1c8015b52368873"},
+  {"file": "records/sources/2016-sp-coos-county-democratic.xls", "url": null, "saved": "2026-11-27", "sha256": "4da194c9e43446dfa954172ef634012f774955398c1972c536efa8d919efac80"},
+  {"file": "records/sources/2016-sp-coos-county-republican.xls", "url": null, "saved": "2026-11-27", "sha256": "f6b0e28c00ec1e39a005ed08d0ac8f65b1b4ed016aaab753e4f9c592f66624f6"},
+  {"file": "records/sources/2016-sp-hillsborough-county-democratic.xls", "url": null, "saved": "2026-11-27", "sha256": "44d39a6222cfca7d76bdcf4fedf726dc564b2f22c698b7726b7df5e39d4ba8d6"},
+  {"file": "records/sources/2016-sp-hillsborough-county-republican.xls", "url": null, "saved": "2026-11-27", "sha256": "95a1850afe26b0e152ebc728bc54e551272b81aaffeda57e49e35e7f38efd7c3"},
+  {"file": "records/sources/2016-sp-merrimack-county-democratic.xls", "url": null, "saved": "2026-11-27", "sha256": "b1636003297355897c8e7f0e64ea8398f419cd97593d0407670f513c1157e13a"},
+  {"file": "records/sources/2016-sp-merrimack-county-republican.xls", "url": null, "saved": "2026-11-27", "sha256": "aa376c2c8e48b664aa1100ad45ccf501aab6ea68f406d66681c7ccaf3d00c54d"},
+  {"file": "records/sources/2016-sp-rockingham-county-democratic.xls", "url": null, "saved": "2026-11-27", "sha256": "b602208aeda0be4b4f08562ad74c545b298ea41adfde53024dc8769db910f702"},
+  {"file": "records/sources/2016-sp-rockingham-county-republican.xls", "url": null, "saved": "2026-11-27", "sha256": "c1190b5b8e982b38b981fbce129a9ed62bc8b80baeb073b797160edc581ddd2f"},
+  {"file": "records/sources/2016-sp-sullivan-county-democratic.xls", "url": null, "saved": "2026-11-27", "sha256": "6cb71ba0197f941edf761960e321b496e93ca0856826be7744b06a180ff22e5b"},
+  {"file": "records/sources/2016-sp-sullivan-county-republicanl.xls", "url": null, "saved": "2026-11-27", "sha256": "999969cab136eb75ea4f62453c85e592a5b8f1e409d7eeb5e96236dd3c118042"}
  ],
  "election": "2016-09-13",
  "general": "2016-11-08",
@@ -529,6 +541,190 @@
     {"name": "Kenda", "party": "r", "votes": 0, "write_in": false, "nominated": false},
     {"name": "Maggiore", "party": "r", "votes": 0, "write_in": false, "nominated": false},
     {"name": "Tweedie", "party": "r", "votes": 0, "write_in": false, "nominated": false}]},
+  "D|H|Belknap|1": {"party": "d", "seats": 1, "floterial": false, "towns": ["Center Harbor", "New Hampton"], "scatter": null, "printed_totals": 1, "surnames": true, "candidates": [
+    {"name": "Gulick", "party": "d", "votes": 174, "write_in": false, "nominated": true},
+    {"name": "Fraser", "party": "r", "votes": 1, "write_in": false, "nominated": false}]},
+  "R|H|Belknap|1": {"party": "r", "seats": 1, "floterial": false, "towns": ["Center Harbor", "New Hampton"], "scatter": 6, "printed_totals": 3, "surnames": true, "candidates": [
+    {"name": "Fraser", "party": "r", "votes": 411, "write_in": false, "nominated": true},
+    {"name": "Gulick", "party": "d", "votes": 4, "write_in": false, "nominated": false}]},
+  "D|H|Belknap|2": {"party": "d", "seats": 4, "floterial": false, "towns": ["Gilford", "Meredith"], "scatter": 11, "printed_totals": 4, "surnames": true, "candidates": [
+    {"name": "Andersen", "party": "d", "votes": 521, "write_in": false, "nominated": true},
+    {"name": "DiMartino", "party": "d", "votes": 633, "write_in": false, "nominated": true},
+    {"name": "Frost", "party": "d", "votes": 549, "write_in": false, "nominated": true},
+    {"name": "Piquado", "party": "d", "votes": 513, "write_in": false, "nominated": true},
+    {"name": "Abear", "party": "r", "votes": 2, "write_in": false, "nominated": false},
+    {"name": "Aldrich", "party": "r", "votes": 1, "write_in": false, "nominated": false},
+    {"name": "Silber", "party": "r", "votes": 2, "write_in": false, "nominated": false},
+    {"name": "Vadney", "party": "r", "votes": 1, "write_in": false, "nominated": false}]},
+  "R|H|Belknap|2": {"party": "r", "seats": 4, "floterial": false, "towns": ["Gilford", "Meredith"], "scatter": 24, "printed_totals": 9, "surnames": true, "candidates": [
+    {"name": "Abear", "party": "r", "votes": 1269, "write_in": false, "nominated": true},
+    {"name": "Aldrich", "party": "r", "votes": 1275, "write_in": false, "nominated": true},
+    {"name": "Silber", "party": "r", "votes": 1166, "write_in": false, "nominated": true},
+    {"name": "Vadney", "party": "r", "votes": 1326, "write_in": false, "nominated": true},
+    {"name": "Andersen", "party": "d", "votes": 1, "write_in": false, "nominated": false},
+    {"name": "DiMartino", "party": "d", "votes": 10, "write_in": false, "nominated": false},
+    {"name": "Frost", "party": "d", "votes": 2, "write_in": false, "nominated": false},
+    {"name": "Piquado", "party": "d", "votes": 1, "write_in": false, "nominated": false}]},
+  "D|H|Belknap|3": {"party": "d", "seats": 4, "floterial": false, "towns": ["Laconia Wd 1", "Laconia Wd 2", "Laconia Wd 3", "Laconia Wd 4", "Laconia Wd 5", "Laconia Wd 6"], "scatter": 3, "printed_totals": 5, "surnames": true, "candidates": [
+    {"name": "Dawson", "party": "d", "votes": 462, "write_in": false, "nominated": true},
+    {"name": "Felch", "party": "d", "votes": 344, "write_in": false, "nominated": false},
+    {"name": "Huot", "party": "d", "votes": 613, "write_in": false, "nominated": true},
+    {"name": "Merry", "party": "d", "votes": 617, "write_in": false, "nominated": true},
+    {"name": "St. Clair", "party": "d", "votes": 430, "write_in": false, "nominated": true},
+    {"name": "Flanders", "party": "r", "votes": 2, "write_in": false, "nominated": false},
+    {"name": "McCoole", "party": "r", "votes": 1, "write_in": false, "nominated": false},
+    {"name": "Spanos", "party": "r", "votes": 1, "write_in": false, "nominated": false},
+    {"name": "Tilton", "party": "r", "votes": 1, "write_in": false, "nominated": false}]},
+  "R|H|Belknap|3": {"party": "r", "seats": 4, "floterial": false, "towns": ["Laconia Wd 1", "Laconia Wd 2", "Laconia Wd 3", "Laconia Wd 4", "Laconia Wd 5", "Laconia Wd 6"], "scatter": 3, "printed_totals": 10, "surnames": true, "candidates": [
+    {"name": "Flanders", "party": "r", "votes": 1177, "write_in": false, "nominated": true},
+    {"name": "McCoole", "party": "r", "votes": 915, "write_in": false, "nominated": true},
+    {"name": "Spanos", "party": "r", "votes": 1074, "write_in": false, "nominated": true},
+    {"name": "Tilton", "party": "r", "votes": 1190, "write_in": false, "nominated": true},
+    {"name": "Dawson", "party": "d", "votes": 3, "write_in": false, "nominated": false},
+    {"name": "Felch", "party": "d", "votes": 10, "write_in": false, "nominated": false},
+    {"name": "Huot", "party": "d", "votes": 9, "write_in": false, "nominated": false},
+    {"name": "Merry", "party": "d", "votes": 9, "write_in": false, "nominated": false},
+    {"name": "St. Clair", "party": "d", "votes": 9, "write_in": false, "nominated": false}]},
+  "D|H|Belknap|4": {"party": "d", "seats": 2, "floterial": false, "towns": ["Sanbornton", "Tilton"], "scatter": 3, "printed_totals": 2, "surnames": true, "candidates": [
+    {"name": "Burke", "party": "d", "votes": 405, "write_in": false, "nominated": true},
+    {"name": "Raymond", "party": "d", "votes": 389, "write_in": false, "nominated": true},
+    {"name": "Brothers", "party": "r", "votes": 0, "write_in": false, "nominated": false},
+    {"name": "Fields", "party": "r", "votes": 2, "write_in": false, "nominated": false},
+    {"name": "Lang Sr", "party": "r", "votes": 2, "write_in": false, "nominated": false},
+    {"name": "Vorel", "party": "r", "votes": 3, "write_in": false, "nominated": false}]},
+  "R|H|Belknap|4": {"party": "r", "seats": 2, "floterial": false, "towns": ["Sanbornton", "Tilton"], "scatter": 3, "printed_totals": 8, "surnames": true, "candidates": [
+    {"name": "Brothers", "party": "r", "votes": 162, "write_in": false, "nominated": false},
+    {"name": "Fields", "party": "r", "votes": 446, "write_in": false, "nominated": true},
+    {"name": "Lang Sr", "party": "r", "votes": 240, "write_in": false, "nominated": true},
+    {"name": "Vorel", "party": "r", "votes": 167, "write_in": false, "nominated": false},
+    {"name": "White", "party": "r", "votes": 168, "write_in": false, "nominated": false},
+    {"name": "Burke", "party": "d", "votes": 2, "write_in": false, "nominated": false},
+    {"name": "Raymond", "party": "d", "votes": 9, "write_in": false, "nominated": false}]},
+  "D|H|Belknap|5": {"party": "d", "seats": 2, "floterial": false, "towns": ["Alton", "Gilmanton"], "scatter": 11, "printed_totals": 2, "surnames": true, "candidates": [
+    {"name": "Abbott", "party": "d", "votes": 314, "write_in": false, "nominated": true},
+    {"name": "Brown", "party": "d", "votes": 241, "write_in": false, "nominated": true},
+    {"name": "Maloney", "party": "r", "votes": 0, "write_in": false, "nominated": false},
+    {"name": "Theodora", "party": "r", "votes": 0, "write_in": false, "nominated": false},
+    {"name": "Varney", "party": "r", "votes": 0, "write_in": false, "nominated": false}]},
+  "R|H|Belknap|5": {"party": "r", "seats": 2, "floterial": false, "towns": ["Alton", "Gilmanton"], "scatter": 3, "printed_totals": 4, "surnames": true, "candidates": [
+    {"name": "Maloney", "party": "r", "votes": 461, "write_in": false, "nominated": true},
+    {"name": "Theodora", "party": "r", "votes": 230, "write_in": false, "nominated": false},
+    {"name": "Varney", "party": "r", "votes": 714, "write_in": false, "nominated": true},
+    {"name": "Abbott", "party": "d", "votes": 0, "write_in": false, "nominated": false},
+    {"name": "Brown", "party": "d", "votes": 0, "write_in": false, "nominated": false}]},
+  "D|H|Belknap|6": {"party": "d", "seats": 2, "floterial": false, "towns": ["Belmont"], "scatter": 7, "printed_totals": 0, "surnames": true, "candidates": [
+    {"name": "Condodemetraky", "party": "d", "votes": 125, "write_in": false, "nominated": true},
+    {"name": "Lacey", "party": "d", "votes": 185, "write_in": false, "nominated": true},
+    {"name": "Plumer", "party": "r", "votes": 1, "write_in": false, "nominated": false},
+    {"name": "Sylvia", "party": "r", "votes": 1, "write_in": false, "nominated": false},
+    {"name": "Weinrebe", "party": "r", "votes": 2, "write_in": false, "nominated": false}]},
+  "R|H|Belknap|6": {"party": "r", "seats": 2, "floterial": false, "towns": ["Belmont"], "scatter": 2, "printed_totals": 0, "surnames": true, "candidates": [
+    {"name": "Plumer", "party": "r", "votes": 263, "write_in": false, "nominated": true},
+    {"name": "Sylvia", "party": "r", "votes": 376, "write_in": false, "nominated": true},
+    {"name": "Weinrebe", "party": "r", "votes": 196, "write_in": false, "nominated": false},
+    {"name": "Condodemetraky", "party": "d", "votes": 0, "write_in": false, "nominated": false},
+    {"name": "Lacey", "party": "d", "votes": 0, "write_in": false, "nominated": false}]},
+  "D|H|Belknap|7": {"party": "d", "seats": 1, "floterial": false, "towns": ["Barnstead"], "scatter": null, "printed_totals": 0, "surnames": true, "candidates": [
+    {"name": "Marriott", "party": "d", "votes": 182, "write_in": false, "nominated": true},
+    {"name": "Comtois", "party": "r", "votes": 0, "write_in": false, "nominated": false},
+    {"name": "Swinford", "party": "r", "votes": 0, "write_in": false, "nominated": false}]},
+  "R|H|Belknap|7": {"party": "r", "seats": 1, "floterial": false, "towns": ["Barnstead"], "scatter": null, "printed_totals": 0, "surnames": true, "candidates": [
+    {"name": "Comtois", "party": "r", "votes": 288, "write_in": false, "nominated": true},
+    {"name": "Swinford", "party": "r", "votes": 179, "write_in": false, "nominated": false},
+    {"name": "Marriott", "party": "d", "votes": 1, "write_in": false, "nominated": false}]},
+  "D|H|Belknap|8": {"party": "d", "seats": 1, "floterial": true, "towns": ["Alton", "Barnstead", "Gilmanton"], "scatter": 13, "printed_totals": 1, "surnames": true, "candidates": [
+    {"name": "Howard Jr", "party": "r", "votes": 1, "write_in": false, "nominated": false},
+    {"name": "Henry", "party": "", "votes": 76, "write_in": true, "nominated": true}]},
+  "R|H|Belknap|8": {"party": "r", "seats": 1, "floterial": true, "towns": ["Alton", "Barnstead", "Gilmanton"], "scatter": 12, "printed_totals": 2, "surnames": true, "candidates": [
+    {"name": "Howard Jr", "party": "r", "votes": 1249, "write_in": false, "nominated": true}]},
+  "D|H|Belknap|9": {"party": "d", "seats": 1, "floterial": true, "towns": ["Belmont", "Laconia Wd 1", "Laconia Wd 2", "Laconia Wd 3", "Laconia Wd 4", "Laconia Wd 5", "Laconia Wd 6"], "scatter": null, "printed_totals": 1, "surnames": true, "candidates": [
+    {"name": "Arsenault", "party": "d", "votes": 1013, "write_in": false, "nominated": true},
+    {"name": "Fisher", "party": "r", "votes": 1, "write_in": false, "nominated": false}]},
+  "R|H|Belknap|9": {"party": "r", "seats": 1, "floterial": true, "towns": ["Belmont", "Laconia Wd 1", "Laconia Wd 2", "Laconia Wd 3", "Laconia Wd 4", "Laconia Wd 5", "Laconia Wd 6"], "scatter": 8, "printed_totals": 3, "surnames": true, "candidates": [
+    {"name": "Fisher", "party": "r", "votes": 1858, "write_in": false, "nominated": true},
+    {"name": "Arsenault", "party": "d", "votes": 4, "write_in": false, "nominated": false}]},
+  "D|H|Carroll|1": {"party": "d", "seats": 1, "floterial": false, "towns": ["Bartlett", "Hart's Location", "Jackson"], "scatter": 1, "printed_totals": 2, "surnames": true, "candidates": [
+    {"name": "Corbett", "party": "d", "votes": 297, "write_in": false, "nominated": true},
+    {"name": "Chandler", "party": "r", "votes": 3, "write_in": false, "nominated": false},
+    {"name": "Furlong", "party": "r", "votes": 0, "write_in": false, "nominated": false}]},
+  "R|H|Carroll|1": {"party": "r", "seats": 1, "floterial": false, "towns": ["Bartlett", "Hart's Location", "Jackson"], "scatter": 4, "printed_totals": 3, "surnames": true, "candidates": [
+    {"name": "Chandler", "party": "r", "votes": 400, "write_in": false, "nominated": true},
+    {"name": "Furlong", "party": "r", "votes": 61, "write_in": false, "nominated": false},
+    {"name": "Corbett", "party": "d", "votes": 0, "write_in": false, "nominated": false}]},
+  "D|H|Carroll|2": {"party": "d", "seats": 3, "floterial": false, "towns": ["Chatham", "Conway", "Eaton", "Hale's Location"], "scatter": 3, "printed_totals": 5, "surnames": true, "candidates": [
+    {"name": "Buco", "party": "d", "votes": 348, "write_in": false, "nominated": true},
+    {"name": "Carney", "party": "d", "votes": 137, "write_in": false, "nominated": true},
+    {"name": "Frederick", "party": "d", "votes": 126, "write_in": false, "nominated": false},
+    {"name": "Weiss", "party": "d", "votes": 119, "write_in": false, "nominated": false},
+    {"name": "White", "party": "d", "votes": 267, "write_in": false, "nominated": true},
+    {"name": "Bacon Jr", "party": "r", "votes": 1, "write_in": false, "nominated": false},
+    {"name": "Cuccio", "party": "r", "votes": 1, "write_in": false, "nominated": false},
+    {"name": "McCarthy", "party": "r", "votes": 5, "write_in": false, "nominated": false},
+    {"name": "Umberger", "party": "r", "votes": 3, "write_in": false, "nominated": false}]},
+  "R|H|Carroll|2": {"party": "r", "seats": 3, "floterial": false, "towns": ["Chatham", "Conway", "Eaton", "Hale's Location"], "scatter": 6, "printed_totals": 8, "surnames": true, "candidates": [
+    {"name": "Bacon Jr", "party": "r", "votes": 262, "write_in": false, "nominated": false},
+    {"name": "Cuccio", "party": "r", "votes": 339, "write_in": false, "nominated": true},
+    {"name": "McCarthy", "party": "r", "votes": 535, "write_in": false, "nominated": true},
+    {"name": "Umberger", "party": "r", "votes": 479, "write_in": false, "nominated": true},
+    {"name": "Buco", "party": "d", "votes": 3, "write_in": false, "nominated": false},
+    {"name": "Carney", "party": "d", "votes": 0, "write_in": false, "nominated": false},
+    {"name": "Frederick", "party": "d", "votes": 0, "write_in": false, "nominated": false},
+    {"name": "Weiss", "party": "d", "votes": 1, "write_in": false, "nominated": false},
+    {"name": "White", "party": "d", "votes": 0, "write_in": false, "nominated": false}]},
+  "D|H|Carroll|3": {"party": "d", "seats": 2, "floterial": false, "towns": ["Albany", "Freedom", "Madison", "Tamworth"], "scatter": 4, "printed_totals": 2, "surnames": true, "candidates": [
+    {"name": "Knirk", "party": "d", "votes": 410, "write_in": false, "nominated": true},
+    {"name": "Ticehurst", "party": "d", "votes": 436, "write_in": false, "nominated": true},
+    {"name": "McConkey", "party": "r", "votes": 0, "write_in": false, "nominated": false}]},
+  "R|H|Carroll|3": {"party": "r", "seats": 2, "floterial": false, "towns": ["Albany", "Freedom", "Madison", "Tamworth"], "scatter": 17, "printed_totals": 4, "surnames": true, "candidates": [
+    {"name": "McConkey", "party": "r", "votes": 632, "write_in": false, "nominated": true},
+    {"name": "Knirk", "party": "d", "votes": 7, "write_in": false, "nominated": null},
+    {"name": "Ticehurst", "party": "d", "votes": 4, "write_in": false, "nominated": false}]},
+  "D|H|Carroll|4": {"party": "d", "seats": 2, "floterial": false, "towns": ["Moultonborough", "Sandwich", "Tuftonboro"], "scatter": 4, "printed_totals": 2, "surnames": true, "candidates": [
+    {"name": "Chehames", "party": "d", "votes": 461, "write_in": false, "nominated": true},
+    {"name": "Punturieri", "party": "d", "votes": 379, "write_in": false, "nominated": true},
+    {"name": "Anderson", "party": "r", "votes": 0, "write_in": false, "nominated": false},
+    {"name": "Cordelli", "party": "r", "votes": 0, "write_in": false, "nominated": false},
+    {"name": "Crawford", "party": "r", "votes": 0, "write_in": false, "nominated": false}]},
+  "R|H|Carroll|4": {"party": "r", "seats": 2, "floterial": false, "towns": ["Moultonborough", "Sandwich", "Tuftonboro"], "scatter": 5, "printed_totals": 5, "surnames": true, "candidates": [
+    {"name": "Anderson", "party": "r", "votes": 399, "write_in": false, "nominated": false},
+    {"name": "Cordelli", "party": "r", "votes": 815, "write_in": false, "nominated": true},
+    {"name": "Crawford", "party": "r", "votes": 754, "write_in": false, "nominated": true},
+    {"name": "Chehames", "party": "d", "votes": 3, "write_in": false, "nominated": false},
+    {"name": "Punturieri", "party": "d", "votes": 6, "write_in": false, "nominated": false}]},
+  "D|H|Carroll|5": {"party": "d", "seats": 3, "floterial": false, "towns": ["Brookfield", "Effingham", "Ossipee", "Wakefield"], "scatter": 3, "printed_totals": 3, "surnames": true, "candidates": [
+    {"name": "Hall", "party": "d", "votes": 290, "write_in": false, "nominated": true},
+    {"name": "Swanick", "party": "d", "votes": 300, "write_in": false, "nominated": true},
+    {"name": "Turner", "party": "d", "votes": 267, "write_in": false, "nominated": true},
+    {"name": "Avellani", "party": "r", "votes": 0, "write_in": false, "nominated": false},
+    {"name": "Comeau", "party": "r", "votes": 0, "write_in": false, "nominated": false},
+    {"name": "Nelson", "party": "r", "votes": 0, "write_in": false, "nominated": false}]},
+  "R|H|Carroll|5": {"party": "r", "seats": 3, "floterial": false, "towns": ["Brookfield", "Effingham", "Ossipee", "Wakefield"], "scatter": 9, "printed_totals": 7, "surnames": true, "candidates": [
+    {"name": "Avellani", "party": "r", "votes": 648, "write_in": false, "nominated": true},
+    {"name": "Comeau", "party": "r", "votes": 625, "write_in": false, "nominated": true},
+    {"name": "Nelson", "party": "r", "votes": 727, "write_in": false, "nominated": true},
+    {"name": "Hall", "party": "d", "votes": 1, "write_in": false, "nominated": false},
+    {"name": "Swanick", "party": "d", "votes": 1, "write_in": false, "nominated": false},
+    {"name": "Turner", "party": "d", "votes": 1, "write_in": false, "nominated": false}]},
+  "D|H|Carroll|6": {"party": "d", "seats": 2, "floterial": false, "towns": ["Wolfeboro"], "scatter": null, "printed_totals": 0, "surnames": true, "candidates": [
+    {"name": "Goodwin", "party": "d", "votes": 355, "write_in": false, "nominated": true},
+    {"name": "Seibel", "party": "d", "votes": 394, "write_in": false, "nominated": true},
+    {"name": "Parker", "party": "r", "votes": 0, "write_in": false, "nominated": false},
+    {"name": "Schmidt", "party": "r", "votes": 0, "write_in": false, "nominated": false}]},
+  "R|H|Carroll|6": {"party": "r", "seats": 2, "floterial": false, "towns": ["Wolfeboro"], "scatter": null, "printed_totals": 0, "surnames": true, "candidates": [
+    {"name": "Parker", "party": "r", "votes": 664, "write_in": false, "nominated": true},
+    {"name": "Schmidt", "party": "r", "votes": 546, "write_in": false, "nominated": true},
+    {"name": "Goodwin", "party": "d", "votes": 0, "write_in": false, "nominated": false},
+    {"name": "Seibel", "party": "d", "votes": 0, "write_in": false, "nominated": false}]},
+  "D|H|Carroll|7": {"party": "d", "seats": 1, "floterial": true, "towns": ["Albany", "Bartlett", "Chatham", "Conway", "Eaton", "Freedom", "Hale's Location", "Hart's Location", "Jackson", "Madison", "Tamworth"], "scatter": 12, "printed_totals": 1, "surnames": true, "candidates": [
+    {"name": "Butler", "party": "d", "votes": 1255, "write_in": false, "nominated": true},
+    {"name": "Tregenza", "party": "r", "votes": 1, "write_in": false, "nominated": false}]},
+  "R|H|Carroll|7": {"party": "r", "seats": 1, "floterial": true, "towns": ["Albany", "Bartlett", "Chatham", "Conway", "Eaton", "Freedom", "Hale's Location", "Hart's Location", "Jackson", "Madison", "Tamworth"], "scatter": 20, "printed_totals": 3, "surnames": true, "candidates": [
+    {"name": "Tregenza", "party": "r", "votes": 1404, "write_in": false, "nominated": true},
+    {"name": "Butler", "party": "d", "votes": 4, "write_in": false, "nominated": false}]},
+  "D|H|Carroll|8": {"party": "d", "seats": 1, "floterial": true, "towns": ["Brookfield", "Effingham", "Moultonborough", "Ossipee", "Sandwich", "Tuftonboro", "Wakefield"], "scatter": 29, "printed_totals": 1, "surnames": true, "candidates": [
+    {"name": "Marsh", "party": "r", "votes": 14, "write_in": false, "nominated": null}]},
+  "R|H|Carroll|8": {"party": "r", "seats": 1, "floterial": true, "towns": ["Brookfield", "Effingham", "Moultonborough", "Ossipee", "Sandwich", "Tuftonboro", "Wakefield"], "scatter": 5, "printed_totals": 2, "surnames": true, "candidates": [
+    {"name": "Marsh", "party": "r", "votes": 2061, "write_in": false, "nominated": true}]},
   "D|H|Cheshire|1": {"party": "d", "seats": 4, "floterial": false, "towns": ["Chesterfield", "Hinsdale", "Walpole", "Westmoreland"], "scatter": 2, "printed_totals": 4, "surnames": true, "candidates": [
     {"name": "Abbott", "party": "d", "votes": 751, "write_in": false, "nominated": true},
     {"name": "Berch", "party": "d", "votes": 757, "write_in": false, "nominated": true},
@@ -1432,38 +1628,73 @@
   "D|H|Merrimack|1": {"party": "d", "seats": 1, "floterial": false, "towns": ["Andover", "Danbury", "Salisbury"], "scatter": 11, "printed_totals": 2, "surnames": true, "candidates": [
     {"name": "Copp", "party": "r", "votes": 0, "write_in": false, "nominated": false},
     {"name": "Broshek", "party": "", "votes": 257, "write_in": false, "nominated": true}]},
+  "R|H|Merrimack|1": {"party": "r", "seats": 1, "floterial": false, "towns": ["Andover", "Danbury", "Salisbury"], "scatter": 11, "printed_totals": 2, "surnames": true, "candidates": [
+    {"name": "Copp", "party": "r", "votes": 420, "write_in": false, "nominated": true}]},
   "D|H|Merrimack|2": {"party": "d", "seats": 2, "floterial": false, "towns": ["Franklin Ward 1", "Franklin Ward 2", "Hill"], "scatter": 2, "printed_totals": 2, "surnames": true, "candidates": [
     {"name": "Bowley", "party": "d", "votes": 127, "write_in": false, "nominated": true},
     {"name": "Burns", "party": "d", "votes": 203, "write_in": false, "nominated": true},
     {"name": "Horn", "party": "r", "votes": 2, "write_in": false, "nominated": false},
     {"name": "Testerman", "party": "r", "votes": 2, "write_in": false, "nominated": false}]},
+  "R|H|Merrimack|2": {"party": "r", "seats": 2, "floterial": false, "towns": ["Franklin Ward 1", "Franklin Ward 2", "Hill"], "scatter": 4, "printed_totals": 4, "surnames": true, "candidates": [
+    {"name": "Horn", "party": "r", "votes": 267, "write_in": false, "nominated": true},
+    {"name": "Testerman", "party": "r", "votes": 427, "write_in": false, "nominated": true},
+    {"name": "Bowley", "party": "d", "votes": 1, "write_in": false, "nominated": false},
+    {"name": "Burns", "party": "d", "votes": 0, "write_in": false, "nominated": false}]},
   "D|H|Merrimack|3": {"party": "d", "seats": 2, "floterial": false, "towns": ["Franklin Ward 3", "Northfield"], "scatter": 1, "printed_totals": 5, "surnames": true, "candidates": [
     {"name": "Gillespie", "party": "d", "votes": 116, "write_in": false, "nominated": false},
     {"name": "Longley", "party": "d", "votes": 177, "write_in": false, "nominated": true},
     {"name": "Wheeler", "party": "d", "votes": 244, "write_in": false, "nominated": true},
     {"name": "Hill", "party": "r", "votes": 2, "write_in": false, "nominated": false},
     {"name": "Smith", "party": "r", "votes": 5, "write_in": false, "nominated": false}]},
+  "R|H|Merrimack|3": {"party": "r", "seats": 2, "floterial": false, "towns": ["Franklin Ward 3", "Northfield"], "scatter": 5, "printed_totals": 6, "surnames": true, "candidates": [
+    {"name": "Hill", "party": "r", "votes": 442, "write_in": false, "nominated": true},
+    {"name": "Smith", "party": "r", "votes": 360, "write_in": false, "nominated": true},
+    {"name": "Gillespie", "party": "d", "votes": 1, "write_in": false, "nominated": false},
+    {"name": "Longley", "party": "d", "votes": 13, "write_in": false, "nominated": false},
+    {"name": "Wheeler", "party": "d", "votes": 2, "write_in": false, "nominated": false}]},
   "D|H|Merrimack|4": {"party": "d", "seats": 1, "floterial": false, "towns": ["Sutton", "Wilmot"], "scatter": 1, "printed_totals": 1, "surnames": true, "candidates": [
     {"name": "Schamberg", "party": "d", "votes": 285, "write_in": false, "nominated": true},
     {"name": "Long", "party": "r", "votes": 0, "write_in": false, "nominated": false}]},
+  "R|H|Merrimack|4": {"party": "r", "seats": 1, "floterial": false, "towns": ["Sutton", "Wilmot"], "scatter": 2, "printed_totals": 3, "surnames": true, "candidates": [
+    {"name": "Long", "party": "r", "votes": 308, "write_in": false, "nominated": true},
+    {"name": "Schamberg", "party": "d", "votes": 1, "write_in": false, "nominated": false}]},
   "D|H|Merrimack|5": {"party": "d", "seats": 2, "floterial": false, "towns": ["New London", "Newbury"], "scatter": 2, "printed_totals": 3, "surnames": true, "candidates": [
     {"name": "Ebel", "party": "d", "votes": 589, "write_in": false, "nominated": true},
     {"name": "Leary", "party": "d", "votes": 286, "write_in": false, "nominated": true},
     {"name": "Wolf", "party": "r", "votes": 44, "write_in": false, "nominated": false}]},
+  "R|H|Merrimack|5": {"party": "r", "seats": 2, "floterial": false, "towns": ["New London", "Newbury"], "scatter": 13, "printed_totals": 3, "surnames": true, "candidates": [
+    {"name": "Wolf", "party": "r", "votes": 790, "write_in": false, "nominated": true},
+    {"name": "Ebel", "party": "d", "votes": 53, "write_in": false, "nominated": true},
+    {"name": "Leary", "party": "d", "votes": 0, "write_in": false, "nominated": false}]},
   "D|H|Merrimack|6": {"party": "d", "seats": 2, "floterial": false, "towns": ["Bradford", "Henniker"], "scatter": 2, "printed_totals": 2, "surnames": true, "candidates": [
     {"name": "Rodd", "party": "d", "votes": 430, "write_in": false, "nominated": true},
     {"name": "Woolpert", "party": "d", "votes": 374, "write_in": false, "nominated": true},
     {"name": "Lindsley", "party": "r", "votes": 2, "write_in": false, "nominated": false}]},
+  "R|H|Merrimack|6": {"party": "r", "seats": 2, "floterial": false, "towns": ["Bradford", "Henniker"], "scatter": 7, "printed_totals": 5, "surnames": true, "candidates": [
+    {"name": "Lindsley", "party": "r", "votes": 401, "write_in": false, "nominated": true},
+    {"name": "Dunne Jr", "party": "r", "votes": 341, "write_in": false, "nominated": true},
+    {"name": "Woolpert", "party": "d", "votes": 1, "write_in": false, "nominated": false},
+    {"name": "Rodd", "party": "d", "votes": 4, "write_in": false, "nominated": false}]},
   "D|H|Merrimack|7": {"party": "d", "seats": 1, "floterial": false, "towns": ["Warner", "Webster"], "scatter": 2, "printed_totals": 1, "surnames": true, "candidates": [
     {"name": "Carson", "party": "d", "votes": 458, "write_in": false, "nominated": true},
     {"name": "Mendola", "party": "r", "votes": 1, "write_in": false, "nominated": false}]},
+  "R|H|Merrimack|7": {"party": "r", "seats": 1, "floterial": false, "towns": ["Warner", "Webster"], "scatter": 6, "printed_totals": 3, "surnames": true, "candidates": [
+    {"name": "Mendola", "party": "r", "votes": 447, "write_in": false, "nominated": true},
+    {"name": "Carson", "party": "d", "votes": 3, "write_in": false, "nominated": false}]},
   "D|H|Merrimack|8": {"party": "d", "seats": 1, "floterial": false, "towns": ["Boscawen"], "scatter": 1, "printed_totals": 0, "surnames": true, "candidates": [
     {"name": "Alicia", "party": "d", "votes": 170, "write_in": false, "nominated": true},
     {"name": "Forsythe", "party": "r", "votes": 0, "write_in": false, "nominated": false}]},
+  "R|H|Merrimack|8": {"party": "r", "seats": 1, "floterial": false, "towns": ["Boscawen"], "scatter": 3, "printed_totals": 0, "surnames": true, "candidates": [
+    {"name": "Forsythe", "party": "r", "votes": 233, "write_in": false, "nominated": true},
+    {"name": "Alicia", "party": "d", "votes": 2, "write_in": false, "nominated": false}]},
   "D|H|Merrimack|9": {"party": "d", "seats": 2, "floterial": false, "towns": ["Canterbury", "Loudon"], "scatter": 4, "printed_totals": 2, "surnames": true, "candidates": [
     {"name": "Moffett, H.", "party": "d", "votes": 502, "write_in": false, "nominated": true},
     {"name": "Saunderson", "party": "d", "votes": 418, "write_in": false, "nominated": true},
     {"name": "Moffett, M.", "party": "r", "votes": 0, "write_in": false, "nominated": false}]},
+  "R|H|Merrimack|9": {"party": "r", "seats": 2, "floterial": false, "towns": ["Canterbury", "Loudon"], "scatter": 10, "printed_totals": 4, "surnames": true, "candidates": [
+    {"name": "Moffett, M.", "party": "r", "votes": 705, "write_in": false, "nominated": true},
+    {"name": "Moffett, H.", "party": "d", "votes": 8, "write_in": false, "nominated": false},
+    {"name": "Saunderson", "party": "d", "votes": 9, "write_in": false, "nominated": null}]},
   "D|H|Merrimack|10": {"party": "d", "seats": 3, "floterial": false, "towns": ["Concord Ward 5", "Hopkinton"], "scatter": 3, "printed_totals": 4, "surnames": true, "candidates": [
     {"name": "Goddard", "party": "d", "votes": 282, "write_in": false, "nominated": false},
     {"name": "Luneau", "party": "d", "votes": 1120, "write_in": false, "nominated": true},
@@ -1471,27 +1702,56 @@
     {"name": "Wallner", "party": "d", "votes": 1228, "write_in": false, "nominated": true},
     {"name": "Diamond", "party": "r", "votes": 0, "write_in": false, "nominated": false},
     {"name": "French VI", "party": "r", "votes": 0, "write_in": false, "nominated": false}]},
+  "R|H|Merrimack|10": {"party": "r", "seats": 3, "floterial": false, "towns": ["Concord Ward 5", "Hopkinton"], "scatter": 9, "printed_totals": 7, "surnames": true, "candidates": [
+    {"name": "Diamond", "party": "r", "votes": 477, "write_in": false, "nominated": true},
+    {"name": "French VI", "party": "r", "votes": 548, "write_in": false, "nominated": true},
+    {"name": "Goddard", "party": "d", "votes": 1, "write_in": false, "nominated": false},
+    {"name": "Luneau", "party": "d", "votes": 4, "write_in": false, "nominated": false},
+    {"name": "Myler", "party": "d", "votes": 5, "write_in": false, "nominated": null},
+    {"name": "Wallner", "party": "d", "votes": 3, "write_in": false, "nominated": false}]},
   "D|H|Merrimack|11": {"party": "d", "seats": 1, "floterial": false, "towns": ["Concord Ward 1"], "scatter": 4, "printed_totals": 0, "surnames": true, "candidates": [
     {"name": "Shurtleff", "party": "d", "votes": 312, "write_in": false, "nominated": true},
     {"name": "Miller", "party": "r", "votes": 3, "write_in": false, "nominated": false}]},
+  "R|H|Merrimack|11": {"party": "r", "seats": 1, "floterial": false, "towns": ["Concord Ward 1"], "scatter": 2, "printed_totals": 0, "surnames": true, "candidates": [
+    {"name": "Miller", "party": "r", "votes": 218, "write_in": false, "nominated": true},
+    {"name": "Shurtleff", "party": "d", "votes": 2, "write_in": false, "nominated": false}]},
   "D|H|Merrimack|12": {"party": "d", "seats": 1, "floterial": false, "towns": ["Concord Ward 2"], "scatter": null, "printed_totals": 0, "surnames": true, "candidates": [
     {"name": "Henle", "party": "d", "votes": 220, "write_in": false, "nominated": true}]},
+  "R|H|Merrimack|12": {"party": "r", "seats": 1, "floterial": false, "towns": ["Concord Ward 2"], "scatter": 13, "printed_totals": 0, "open": 1, "surnames": true, "candidates": [
+    {"name": "Henle", "party": "d", "votes": 0, "write_in": false, "nominated": false}]},
   "D|H|Merrimack|13": {"party": "d", "seats": 1, "floterial": false, "towns": ["Concord Ward 3"], "scatter": null, "printed_totals": 0, "surnames": true, "candidates": [
     {"name": "Richards", "party": "d", "votes": 274, "write_in": false, "nominated": true}]},
+  "R|H|Merrimack|13": {"party": "r", "seats": 1, "floterial": false, "towns": ["Concord Ward 3"], "scatter": 9, "printed_totals": 0, "surnames": true, "candidates": [
+    {"name": "Richards", "party": "d", "votes": 2, "write_in": false, "nominated": null}]},
   "D|H|Merrimack|14": {"party": "d", "seats": 1, "floterial": false, "towns": ["Concord Ward 4"], "scatter": 4, "printed_totals": 0, "surnames": true, "candidates": [
     {"name": "MacKay", "party": "d", "votes": 328, "write_in": false, "nominated": true}]},
+  "R|H|Merrimack|14": {"party": "r", "seats": 1, "floterial": false, "towns": ["Concord Ward 4"], "scatter": 7, "printed_totals": 0, "surnames": true, "candidates": [
+    {"name": "MacKay", "party": "d", "votes": 1, "write_in": false, "nominated": null}]},
   "D|H|Merrimack|15": {"party": "d", "seats": 1, "floterial": false, "towns": ["Concord Ward 6"], "scatter": 1, "printed_totals": 0, "surnames": true, "candidates": [
     {"name": "Kenison", "party": "d", "votes": 267, "write_in": false, "nominated": true}]},
+  "R|H|Merrimack|15": {"party": "r", "seats": 1, "floterial": false, "towns": ["Concord Ward 6"], "scatter": 4, "printed_totals": 0, "surnames": true, "candidates": [
+    {"name": "Kenison", "party": "d", "votes": 4, "write_in": false, "nominated": null}]},
   "D|H|Merrimack|16": {"party": "d", "seats": 1, "floterial": false, "towns": ["Concord Ward 7"], "scatter": null, "printed_totals": 0, "surnames": true, "candidates": [
     {"name": "Soucy", "party": "d", "votes": 520, "write_in": false, "nominated": true}]},
+  "R|H|Merrimack|16": {"party": "r", "seats": 1, "floterial": false, "towns": ["Concord Ward 7"], "scatter": 17, "printed_totals": 0, "surnames": true, "candidates": [
+    {"name": "Soucy", "party": "d", "votes": 2, "write_in": false, "nominated": null}]},
   "D|H|Merrimack|17": {"party": "d", "seats": 1, "floterial": false, "towns": ["Concord Ward 8"], "scatter": 5, "printed_totals": 0, "surnames": true, "candidates": [
     {"name": "Patten", "party": "d", "votes": 266, "write_in": false, "nominated": true}]},
+  "R|H|Merrimack|17": {"party": "r", "seats": 1, "floterial": false, "towns": ["Concord Ward 8"], "scatter": 5, "printed_totals": 0, "open": 1, "surnames": true, "candidates": [
+    {"name": "Patten", "party": "d", "votes": 0, "write_in": false, "nominated": false}]},
   "D|H|Merrimack|18": {"party": "d", "seats": 1, "floterial": false, "towns": ["Concord Ward 9"], "scatter": 2, "printed_totals": 0, "surnames": true, "candidates": [
     {"name": "deTreville", "party": "d", "votes": 276, "write_in": false, "nominated": true},
     {"name": "Feeley", "party": "r", "votes": 0, "write_in": false, "nominated": false}]},
+  "R|H|Merrimack|18": {"party": "r", "seats": 1, "floterial": false, "towns": ["Concord Ward 9"], "scatter": null, "printed_totals": 0, "surnames": true, "candidates": [
+    {"name": "Feeley", "party": "r", "votes": 189, "write_in": false, "nominated": true},
+    {"name": "deTreville", "party": "d", "votes": 0, "write_in": false, "nominated": false}]},
   "D|H|Merrimack|19": {"party": "d", "seats": 1, "floterial": false, "towns": ["Concord Ward 10"], "scatter": 3, "printed_totals": 0, "surnames": true, "candidates": [
     {"name": "Cronin", "party": "d", "votes": 142, "write_in": false, "nominated": false},
     {"name": "Bartlett", "party": "d", "votes": 352, "write_in": false, "nominated": true}]},
+  "R|H|Merrimack|19": {"party": "r", "seats": 1, "floterial": false, "towns": ["Concord Ward 10"], "scatter": null, "printed_totals": 0, "surnames": true, "candidates": [
+    {"name": "Alexander", "party": "", "votes": 44, "write_in": true, "nominated": true},
+    {"name": "Bartlett", "party": "d", "votes": 0, "write_in": false, "nominated": false},
+    {"name": "Cronin", "party": "d", "votes": 0, "write_in": false, "nominated": false}]},
   "D|H|Merrimack|20": {"party": "d", "seats": 3, "floterial": false, "towns": ["Chichester", "Pembroke"], "scatter": 2, "printed_totals": 3, "surnames": true, "candidates": [
     {"name": "Doherty", "party": "d", "votes": 413, "write_in": false, "nominated": true},
     {"name": "Hall", "party": "d", "votes": 425, "write_in": false, "nominated": true},
@@ -1500,15 +1760,32 @@
     {"name": "Richardson", "party": "r", "votes": 0, "write_in": false, "nominated": false},
     {"name": "Seaworth", "party": "r", "votes": 0, "write_in": false, "nominated": false},
     {"name": "Tapp", "party": "r", "votes": 1, "write_in": false, "nominated": false}]},
+  "R|H|Merrimack|20": {"party": "r", "seats": 3, "floterial": false, "towns": ["Chichester", "Pembroke"], "scatter": 2, "printed_totals": 7, "surnames": true, "candidates": [
+    {"name": "Gagyi Jr", "party": "r", "votes": 267, "write_in": false, "nominated": false},
+    {"name": "Richardson", "party": "r", "votes": 363, "write_in": false, "nominated": true},
+    {"name": "Seaworth", "party": "r", "votes": 533, "write_in": false, "nominated": true},
+    {"name": "Tapp", "party": "r", "votes": 388, "write_in": false, "nominated": true},
+    {"name": "Doherty", "party": "d", "votes": 1, "write_in": false, "nominated": false},
+    {"name": "Hall", "party": "d", "votes": 0, "write_in": false, "nominated": false},
+    {"name": "Schuette", "party": "d", "votes": 3, "write_in": false, "nominated": false}]},
   "D|H|Merrimack|21": {"party": "d", "seats": 2, "floterial": false, "towns": ["Epsom", "Pittsfield"], "scatter": null, "printed_totals": 3, "surnames": true, "candidates": [
     {"name": "Beaudoin Sr", "party": "d", "votes": 209, "write_in": false, "nominated": true},
     {"name": "Frambach", "party": "d", "votes": 253, "write_in": false, "nominated": true},
     {"name": "Brewster", "party": "r", "votes": 1, "write_in": false, "nominated": false},
     {"name": "Klose", "party": "r", "votes": 1, "write_in": false, "nominated": false},
     {"name": "Palfrey", "party": "r", "votes": 1, "write_in": false, "nominated": false}]},
+  "R|H|Merrimack|21": {"party": "r", "seats": 2, "floterial": false, "towns": ["Epsom", "Pittsfield"], "scatter": 4, "printed_totals": 6, "surnames": true, "candidates": [
+    {"name": "Brewster", "party": "r", "votes": 342, "write_in": false, "nominated": true},
+    {"name": "Klose", "party": "r", "votes": 351, "write_in": false, "nominated": true},
+    {"name": "Palfrey", "party": "r", "votes": 281, "write_in": false, "nominated": false},
+    {"name": "Beaudoin Sr", "party": "d", "votes": 2, "write_in": false, "nominated": false},
+    {"name": "Frambach", "party": "d", "votes": 4, "write_in": false, "nominated": false}]},
   "D|H|Merrimack|22": {"party": "d", "seats": 1, "floterial": false, "towns": ["Allenstown"], "scatter": 1, "printed_totals": 0, "surnames": true, "candidates": [
     {"name": "Turcotte", "party": "d", "votes": 183, "write_in": false, "nominated": true},
     {"name": "McDonald", "party": "r", "votes": 0, "write_in": false, "nominated": false}]},
+  "R|H|Merrimack|22": {"party": "r", "seats": 1, "floterial": false, "towns": ["Allenstown"], "scatter": 1, "printed_totals": 0, "surnames": true, "candidates": [
+    {"name": "McDonald", "party": "r", "votes": 263, "write_in": false, "nominated": true},
+    {"name": "Turcotte", "party": "d", "votes": 3, "write_in": false, "nominated": false}]},
   "D|H|Merrimack|23": {"party": "d", "seats": 3, "floterial": false, "towns": ["Bow", "Dunbarton"], "scatter": 4, "printed_totals": 4, "surnames": true, "candidates": [
     {"name": "D'Ovidio", "party": "d", "votes": 609, "write_in": false, "nominated": true},
     {"name": "Kaminski", "party": "d", "votes": 581, "write_in": false, "nominated": true},
@@ -1518,6 +1795,15 @@
     {"name": "Hoell", "party": "r", "votes": 2, "write_in": false, "nominated": false},
     {"name": "Martin", "party": "r", "votes": 0, "write_in": false, "nominated": false},
     {"name": "Patten", "party": "r", "votes": 0, "write_in": false, "nominated": false}]},
+  "R|H|Merrimack|23": {"party": "r", "seats": 3, "floterial": false, "towns": ["Bow", "Dunbarton"], "scatter": 7, "printed_totals": 8, "surnames": true, "candidates": [
+    {"name": "Brassard", "party": "r", "votes": 330, "write_in": false, "nominated": false},
+    {"name": "Hoell", "party": "r", "votes": 784, "write_in": false, "nominated": true},
+    {"name": "Martin", "party": "r", "votes": 682, "write_in": false, "nominated": true},
+    {"name": "Patten", "party": "r", "votes": 547, "write_in": false, "nominated": false},
+    {"name": "Kuch", "party": "r", "votes": 761, "write_in": false, "nominated": true},
+    {"name": "Kaminski", "party": "d", "votes": 1, "write_in": false, "nominated": false},
+    {"name": "Knapp", "party": "d", "votes": 0, "write_in": false, "nominated": false},
+    {"name": "Walz", "party": "d", "votes": 2, "write_in": false, "nominated": false}]},
   "D|H|Merrimack|24": {"party": "d", "seats": 4, "floterial": false, "towns": ["Hooksett"], "scatter": 21, "printed_totals": 0, "surnames": true, "candidates": [
     {"name": "Gurung", "party": "d", "votes": 304, "write_in": false, "nominated": true},
     {"name": "Rothenberg", "party": "d", "votes": 389, "write_in": false, "nominated": true},
@@ -1528,21 +1814,46 @@
     {"name": "Leavitte", "party": "r", "votes": 2, "write_in": false, "nominated": false},
     {"name": "Marple", "party": "r", "votes": 4, "write_in": false, "nominated": false},
     {"name": "Walsh", "party": "r", "votes": 4, "write_in": false, "nominated": false}]},
+  "R|H|Merrimack|24": {"party": "r", "seats": 4, "floterial": false, "towns": ["Hooksett"], "scatter": 7, "printed_totals": 0, "surnames": true, "candidates": [
+    {"name": "Bairam", "party": "r", "votes": 364, "write_in": false, "nominated": false},
+    {"name": "Kotowski", "party": "r", "votes": 850, "write_in": false, "nominated": true},
+    {"name": "Leavitte", "party": "r", "votes": 717, "write_in": false, "nominated": true},
+    {"name": "Marple", "party": "r", "votes": 693, "write_in": false, "nominated": true},
+    {"name": "Walsh", "party": "r", "votes": 777, "write_in": false, "nominated": true},
+    {"name": "Gurung", "party": "d", "votes": 0, "write_in": false, "nominated": false},
+    {"name": "Rothenberg", "party": "d", "votes": 0, "write_in": false, "nominated": false},
+    {"name": "Thibeault", "party": "d", "votes": 0, "write_in": false, "nominated": false},
+    {"name": "Winterton", "party": "r", "votes": 171, "write_in": false, "nominated": false}]},
   "D|H|Merrimack|25": {"party": "d", "seats": 1, "floterial": true, "towns": ["Andover", "Danbury", "Salisbury", "Warner", "Webster"], "scatter": 9, "printed_totals": 1, "surnames": true, "candidates": [
     {"name": "Karrick", "party": "d", "votes": 835, "write_in": false, "nominated": true},
     {"name": "Wells", "party": "r", "votes": 1, "write_in": false, "nominated": false}]},
+  "R|H|Merrimack|25": {"party": "r", "seats": 1, "floterial": true, "towns": ["Andover", "Danbury", "Salisbury", "Warner", "Webster"], "scatter": 1, "printed_totals": 3, "surnames": true, "candidates": [
+    {"name": "Wells", "party": "r", "votes": 860, "write_in": false, "nominated": true},
+    {"name": "Karrick", "party": "d", "votes": 2, "write_in": false, "nominated": false}]},
   "D|H|Merrimack|26": {"party": "d", "seats": 1, "floterial": true, "towns": ["Boscawen", "Canterbury", "Franklin Ward 3", "Loudon", "Northfield"], "scatter": 6, "printed_totals": 1, "surnames": true, "candidates": [
     {"name": "Carey", "party": "d", "votes": 987, "write_in": false, "nominated": true},
     {"name": "Parent", "party": "r", "votes": 0, "write_in": false, "nominated": false}]},
+  "R|H|Merrimack|26": {"party": "r", "seats": 1, "floterial": true, "towns": ["Boscawen", "Canterbury", "Franklin Ward 3", "Loudon", "Northfield"], "scatter": 14, "printed_totals": 3, "surnames": true, "candidates": [
+    {"name": "Pearl", "party": "r", "votes": 1284, "write_in": false, "nominated": true},
+    {"name": "Carey", "party": "d", "votes": 3, "write_in": false, "nominated": false}]},
   "D|H|Merrimack|27": {"party": "d", "seats": 2, "floterial": true, "towns": ["Concord Ward 1", "Concord Ward 2", "Concord Ward 3", "Concord Ward 4", "Concord Ward 6", "Concord Ward 7"], "scatter": 9, "printed_totals": 2, "surnames": true, "candidates": [
     {"name": "Gile", "party": "d", "votes": 1808, "write_in": false, "nominated": true},
     {"name": "Rice", "party": "d", "votes": 1298, "write_in": false, "nominated": true}]},
+  "R|H|Merrimack|27": {"party": "r", "seats": 2, "floterial": true, "towns": ["Concord Ward 1", "Concord Ward 2", "Concord Ward 3", "Concord Ward 4", "Concord Ward 6", "Concord Ward 7"], "scatter": 54, "printed_totals": 3, "surnames": true, "candidates": [
+    {"name": "Gile", "party": "d", "votes": 4, "write_in": false, "nominated": null},
+    {"name": "Rice", "party": "d", "votes": 5, "write_in": false, "nominated": null}]},
   "D|H|Merrimack|28": {"party": "d", "seats": 1, "floterial": true, "towns": ["Concord Ward 10", "Concord Ward 8", "Concord Ward 9"], "scatter": 6, "printed_totals": 1, "surnames": true, "candidates": [
     {"name": "Rogers", "party": "d", "votes": 1047, "write_in": false, "nominated": true},
     {"name": "Georgevits", "party": "r", "votes": 1, "write_in": false, "nominated": false}]},
+  "R|H|Merrimack|28": {"party": "r", "seats": 1, "floterial": true, "towns": ["Concord Ward 10", "Concord Ward 8", "Concord Ward 9"], "scatter": 6, "printed_totals": 3, "surnames": true, "candidates": [
+    {"name": "Georgevits", "party": "r", "votes": 716, "write_in": false, "nominated": true},
+    {"name": "Rogers", "party": "d", "votes": 1, "write_in": false, "nominated": false}]},
   "D|H|Merrimack|29": {"party": "d", "seats": 1, "floterial": true, "towns": ["Allenstown", "Epsom", "Pittsfield"], "scatter": 3, "printed_totals": 1, "surnames": true, "candidates": [
     {"name": "Coolidge", "party": "d", "votes": 449, "write_in": false, "nominated": true},
     {"name": "McGuire", "party": "r", "votes": 1, "write_in": false, "nominated": false}]},
+  "R|H|Merrimack|29": {"party": "r", "seats": 1, "floterial": true, "towns": ["Allenstown", "Epsom", "Pittsfield"], "scatter": 7, "printed_totals": 3, "surnames": true, "candidates": [
+    {"name": "McGuire", "party": "r", "votes": 933, "write_in": false, "nominated": true},
+    {"name": "Coolidge", "party": "d", "votes": 1, "write_in": false, "nominated": false}]},
   "D|H|Rockingham|1": {"party": "d", "seats": 1, "floterial": false, "towns": ["Northwood"], "scatter": 2, "printed_totals": 0, "surnames": true, "candidates": [
     {"name": "Smith", "party": "d", "votes": 211, "write_in": false, "nominated": true},
     {"name": "Stone", "party": "r", "votes": 0, "write_in": false, "nominated": false}]},

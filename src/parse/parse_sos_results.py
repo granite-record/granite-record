@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-17.15
+# GRANITE_VERSION: 2026-10-17.16
 """
 The Secretary of State's count of one general election's State Representative
 and State Senate races, read into collected/election_<year>.json.
@@ -199,6 +199,15 @@ HEADER_TYPOS = {
 # A State Primary's candidate printed with no party: one to four words, no digit.
 PRIMARY_NO_PARTY = re.compile(r"[^\W\d_][\w'’.\-]*(?: [^\W\d_][\w'’.\-]*){0,3}")
 LEGACY_WRITE_IN = re.compile(r"^(?P<name>\S.*?)\s+\(?w(?:rite)?-?in\)?$", re.I)
+# A named write-in as 2022's State Primary House files print one: "Gene Chandler (wi)"
+# (Carroll), "Jonathan AZ West (wi)" (Rockingham).
+PRIMARY_WI = re.compile(r"^(?P<name>\S.*?)\s+\(wi\)$", re.I)
+# A PLACE THE FILE DOES NOT NAME (27 November 2026). A State Primary's House file of 2016 or
+# 2018 may print counts on the row of a district's header that stands again under its later
+# candidates' names (read_house): they are the district's, and no place is named for them. The
+# row is read under this word in place of a town's, so that it adds to the district's count and
+# is held, with the places' rows, to the block's Totals; it is never one of the race's towns.
+UNPLACED = "(a place the file does not name)"
 LEGACY_SUFFIX = re.compile(r",\s*(jr|sr|ii|iii|iv)\.?$", re.I)
 TOTALS = "totals"
 URL = re.compile(r"https://\S+")
@@ -442,15 +451,37 @@ def unrecount(v):
 
 # ---- one block: a header row and the rows under it ------------------------
 
-def entities(row, start, where, legacy=False, primary=False):
+def entities(row, start, where, legacy=False, primary=False, house_primary=False):
     """The columns a header row names: candidates and the three counts that
     are not a candidate's, each with the column of its recount where a
     "RECOUNT" column follows it. `primary`: a State Primary's header, where
-    a name of up to four words with no party is read (see below)."""
+    a name of up to four words with no party is read (see below).
+    `house_primary`: a State Primary's House file of the 2016-2022 layout
+    (read_house), where a candidate may carry a star and a write-in may be
+    printed "(wi)"."""
     out = []
     for c in range(start, len(row)):
         v = row[c]
         if v is None:
+            continue
+        if house_primary and isinstance(v, str) and (v.startswith("*") or v.endswith("*")) \
+                and v.strip("* "):
+            # A STAR ON A CANDIDATE (27 November 2026) is the file's mark of a footnote about
+            # them: "*Brassard, r" beside "*Brassard won tie-breaker" (2018 Merrimack 23,
+            # Republican), "DiGregorio, r*" and "Hounsell, r*" over "*A tie breaker was
+            # conducted on Sept. 15, 2022. DiGregorio won the nomination." (2022 Carroll 1,
+            # Republican). The candidate is read without it, and said; the footnote is said
+            # where it stands, and marks nobody: the count leaves the tie as it was.
+            try:
+                e = entities([None] * c + [v.strip("*").strip()], c, where, legacy, primary, True)[0]
+            except Refused:
+                e = {}
+            if "name" not in e:
+                raise Refused(f"{where}: {v!r} in column {c + 1}, a starred cell that names no "
+                              "candidate")
+            e.setdefault("typo", (v, f"the candidate {e['name']!r}, the star being the file's "
+                                     "mark of its footnote about them"))
+            out.append(e)
             continue
         if legacy and isinstance(v, int) and not isinstance(v, bool) and out and "name" in out[-1]:
             # A NUMBER WHERE "Scatter" BELONGS (2020 Hillsborough 16): the
@@ -492,6 +523,8 @@ def entities(row, start, where, legacy=False, primary=False):
                         "typo": (v, "Scatter")})
             continue
         m = (LEGACY_WRITE_IN if legacy else WRITE_IN).match(v)
+        if not m and house_primary:
+            m = PRIMARY_WI.match(v)
         if m:
             name = m.group("name") if legacy else (m.group("name") or m.group("after"))
             out.append({"name": name.strip(), "party": "",
@@ -614,6 +647,11 @@ class Block:
                               "taken to be the Ballot Law Commission's count after the recount "
                               "(the file does not say what BLC stands for), and is the count "
                               "read here: see the note on how its cells were read")
+
+    def empty_column(self, col):
+        """Whether no row of the block, and no Totals row, holds a cell in column `col`."""
+        rows = [row for _t, row, _w in self.rows] + ([self.totals[0]] if self.totals else [])
+        return all(col >= len(row) or row[col] is None for row in rows)
 
     def short_sum(self, where, col, said, inside_of):
         """A note, or None. THE FILE'S TOTALS FORMULA LEAVES OUT A TOWN (5
@@ -763,7 +801,8 @@ class Block:
             raise Refused(f"{self.where}: a header with no rows of counts under it")
         self.got = out
         if self.totals is None:
-            if len(out) > 1:
+            # (A row of UNPLACED is no town: with the district's one town it is still one.)
+            if len([t for t in out if t != UNPLACED]) > 1:
                 raise Refused(f"{self.where}: {len(out)} towns and no Totals row to hold them to")
             self.write_ins_held(out)
             self.apply_blc(out)
@@ -795,6 +834,12 @@ class Block:
                 got = sum(v[i][k] or 0 for v in out.values())
                 if got != said:
                     who = f"{e.get('name') or e['meta']}'s {'recount ' if k else ''}column"
+                    if UNPLACED in out and out[UNPLACED][i][k]:
+                        # A count the file names no place for is read only as part of the
+                        # Totals the file prints for its column: where the two do not agree,
+                        # nothing says what it is a count of, and the race is refused.
+                        raise Disagrees(f"{where}: {who} adds up to {got:,} and the file's Totals "
+                                        f"say {said:,}")
                     note = self.short_sum(where, col, said,
                                           lambda t, i=i, k=k: out[t][i][k] if t in out else None)
                     if note is None and k == 0:
@@ -946,7 +991,7 @@ def district(blocks, seats, where, choose=None, mark="elected"):
             if towns is None:
                 towns = list(got)
                 single = towns[0] if len(towns) == 1 else None
-            elif set(got) != set(towns):
+            elif set(got) - {UNPLACED} != set(towns):
                 raise Refused(f"{b.where}: the towns {sorted(got)} under this header are not the "
                               f"district's {sorted(towns)}")
             for i, e in enumerate(b.ents):
@@ -966,6 +1011,20 @@ def district(blocks, seats, where, choose=None, mark="elected"):
                                           f"and {n} in another")
                     continue
                 if e["name"] in cands:
+                    # A NAME A SECOND TIME OVER AN EMPTY COLUMN (27 November 2026; the State
+                    # Primary's 2016 Belknap 4 "Raymond, d", 2022 Cheshire 11 "Quevedo, d",
+                    # Merrimack 3 "Burns, d" and Rockingham 20 "Duncan, d", each Democratic):
+                    # the same candidate, of the same party, named again in a column that
+                    # holds no cell in any row of the block and none in its Totals. An empty
+                    # column adds nothing however it is read: said, and read past. A second
+                    # column with a count in it is still two candidates of one name, and the
+                    # race is refused.
+                    if b.primary and e["party"] == cands[e["name"]]["party"] and e["recount"] is None \
+                            and b.empty_column(e["col"]):
+                        b.notes.append(f"{b.where}: {e['name']} is named a second time, in column "
+                                       f"{e['col'] + 1}, which holds no count in any row or in the "
+                                       "Totals; the empty column is read past")
+                        continue
                     raise Refused(f"{b.where}: {e['name']} twice in one district")
                 votes = sum(v[i][1] if e["recount"] is not None else v[i][0]
                             for v in got.values())
@@ -1248,6 +1307,8 @@ def read_house(path, county, election, legacy=False, alone=None):
     county, day, party, a row before any district, a district twice -- is
     found before any district is settled, and still refuses the file."""
     primary = getattr(election, "party", None)
+    # The forms only a State Primary's House file of the 2016-2022 layout prints (entities).
+    starred = bool(primary) and legacy
     got = sheets(path)
     if legacy and path.suffix.lower() == ".html":
         # A results page: its tables are one county's rows, cut in two.
@@ -1358,9 +1419,37 @@ def read_house(path, county, election, legacy=False, alone=None):
             # THE FULL HEADER AGAIN (2016, 2018): a district too wide for one
             # row prints its header again, with the same seats, over the next
             # candidates. It is the district's next block, not a second district.
+            # THE HEADER AGAIN UNDER THE NAMES IT TITLES (27 November 2026; the State Primary's
+            # House files of 2016 and 2018: Belknap, Carroll, Merrimack, Rockingham). There a
+            # district too wide for one row prints its later candidates on a row with no
+            # label, and its header again -- "District No. 3 (4)", the same seats, naming
+            # nobody -- on the row under them. It titles the names above it, as a bare
+            # "District No. 2" titles the names that follow it. Where that row carries counts
+            # (2016 Belknap 3, Republican: 4, 2 and 2; Merrimack 24: Hooksett's 171 and 7),
+            # they are the district's and the file names no place for them: a row of
+            # UNPLACED, which adds to the district's count and is held, with the places' rows,
+            # to the block's Totals wherever the file prints one. Only directly under the
+            # names row of the same district's later block; anything else is refused as it was.
+            if starred and not again and n in found and cur is found[n] and len(cur[2]) > 1 \
+                    and (seats, flo) == cur[:2] and not any(isinstance(v, str) for v in row[1:]) \
+                    and not cur[2][-1].rows and cur[2][-1].totals is None \
+                    and cur[2][-1].where == at(i - 1):
+                counts = [(c, v) for c, v in enumerate(row) if c and v is not None]
+                if counts:
+                    cur[2][-1].rows.append((UNPLACED, row, at(i)))
+                    cur[2][-1].notes.append(
+                        f"{at(i)}: the district's header stands again under its names, with "
+                        f"{', '.join(str(v) for _c, v in counts)} in column(s) "
+                        f"{', '.join(str(c + 1) for c, _v in counts)} of its row; read as the "
+                        "district's own counts, for no place the file names, and held to the "
+                        "block's Totals where it prints them")
+                else:
+                    cur[2][-1].notes.append(f"{at(i)}: the district's header stands again under "
+                                            "its names; read as titling the names above it")
+                continue
             if legacy and not again and n in found and (seats, flo) == found[n][:2]:
                 cur = found[n]
-                cur[2].append(Block(entities(row, 1, at(i), legacy, bool(primary)), at(i), source=(path, name),
+                cur[2].append(Block(entities(row, 1, at(i), legacy, bool(primary), starred), at(i), source=(path, name),
                                     legacy=legacy, primary=bool(primary)))
                 continue
             if again != (n in found):
@@ -1372,7 +1461,7 @@ def read_house(path, county, election, legacy=False, alone=None):
                 raise Refused(f"{at(i)}: the recount's seats or floterial mark are not the "
                               "first count's")
             cur = found[n]
-            cur[2].append(Block(entities(row, 1, at(i), legacy, bool(primary)), at(i), recount_figures=again,
+            cur[2].append(Block(entities(row, 1, at(i), legacy, bool(primary), starred), at(i), recount_figures=again,
                                 source=(path, name), legacy=legacy, primary=bool(primary)))
             if typo:
                 cur[2][-1].notes.append(f"{at(i)}: the header prints {row[0]!r}, read as "
@@ -1386,6 +1475,24 @@ def read_house(path, county, election, legacy=False, alone=None):
             recount_under_town(rows, i, cur, at)
             skip = i + 2
             continue
+        if starred and isinstance(head, str) and not is_totals(head):
+            # A FOOTNOTE BESIDE A PLACE'S COUNTS (27 November 2026; 2018 Merrimack 23,
+            # Republican: Bow's row ends "*Brassard won tie-breaker"). A starred text in a
+            # column no header of the block names, in a row whose other cells are counts, is
+            # the file's footnote and no count and no name: said, and read past.
+            used = {c for e in cur[2][-1].ents for c in (e["col"], e["recount"], e.get("blc"))
+                    if c is not None}
+            beside = [c for c in range(1, len(row)) if isinstance(row[c], str)
+                      and row[c].startswith("*") and row[c].strip("* ") and c not in used]
+            rest = [v for c, v in enumerate(row) if c and c not in beside and v is not None]
+            if beside and all(isinstance(v, int) and not isinstance(v, bool) for v in rest):
+                for c in beside:
+                    cur[2][-1].notes.append(f"{at(i)}: the file's footnote {row[c]!r} beside "
+                                            f"{head}'s counts, in column {c + 1}, which no "
+                                            "header names; read as no count")
+                row = [None if c in beside else v for c, v in enumerate(row)]
+                while row and row[-1] is None:
+                    row = row[:-1]
         # In the 2016-2022 layout the second header may carry a town's name in
         # its first cell (2022 Rockingham 16, Londonderry): a row of names, not
         # of counts, whatever its first cell says.
@@ -1396,7 +1503,7 @@ def read_house(path, county, election, legacy=False, alone=None):
             # again: in 2024 Rockingham 17's Windham prints its undervotes,
             # overvotes and write-ins on the row under the second header, in
             # the columns the first header named.
-            ents = entities(row, 1, at(i), legacy, bool(primary))
+            ents = entities(row, 1, at(i), legacy, bool(primary), starred)
             taken = {c for e in ents for c in (e["col"], e["recount"]) if c is not None}
             named = {e["meta"] for e in ents if "meta" in e}
             ents += [dict(e) for e in cur[2][0].ents if "meta" in e and e["meta"] not in named
@@ -1430,6 +1537,20 @@ def read_house(path, county, election, legacy=False, alone=None):
             if cur[2][-1].totals is not None:
                 raise Refused(f"{at(i)}: a second Totals row under one header")
             cur[2][-1].totals = (row, at(i))
+            continue
+        if starred and isinstance(head, str) and head.startswith("*") and len(row) > 1 \
+                and not cur[2][-1].rows and cur[2][-1].totals is None \
+                and all(v is None or (isinstance(v, int) and not isinstance(v, bool)) for v in row[1:]):
+            # A FOOTNOTE WHERE THE PLACE'S NAME BELONGS (27 November 2026; 2022 Rockingham 25,
+            # Republican: under the district's third header the one row of counts begins
+            # "*correction received from clerk", the footnote of Salem's star, where "Salem"
+            # stands under the two headers before it). The row is the block's first and only
+            # row of counts, so it is read as a row that names no town, which is the district's
+            # one town or is refused (Block.read), and the footnote is said.
+            cur[2][-1].notes.append(f"{at(i)}: the file's footnote {head!r} stands where the "
+                                    "place's name belongs, on the block's one row of counts; "
+                                    "read as the row of the district's one place")
+            cur[2][-1].rows.append((None, [None] + list(row[1:]), at(i)))
             continue
         if legacy and isinstance(head, str) and head.startswith("*"):
             footnote(cur[2][-1], head, at(i), len(row))

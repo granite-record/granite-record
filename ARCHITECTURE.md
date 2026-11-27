@@ -2640,8 +2640,22 @@ Each race is held to the same year's general election, its seats and towns
 (`collected/election_<year>.json`), and a file or race it cannot read is
 listed in `_refused` with where, the rest of the year written; a district
 the reader cannot settle -- a column that does not add up to its Totals, a
-candidate twice -- is refused alone, as the general's is, its file's other
-races read. Every race of 2016-2022 is marked `"surnames"`, the Senate's as
+candidate twice with a count under each name -- is refused alone, as the
+general's is, its file's other races read. The House files of 2016, 2018 and
+2022 have layouts of their own, which `read_house` reads for a State Primary
+alone (27 November 2026, when eleven county files were refused whole on
+them): a district's header again, naming nobody, on the row under its later
+candidates' names, whose counts, where it carries any, are the district's
+for no place the file names (`UNPLACED`: added to the district's count,
+never to its towns, and refused where the block's Totals print another
+sum); a star on a candidate and the footnote it marks, which is said and
+marks nobody (a tie the footnote says a tie-breaker settled stays null);
+a footnote where a place's name belongs, read as the district's one town's
+row; "(wi)" for a named write-in; and a name a second time over a column
+with no count, read past. `_primary_house_layouts` holds each on its
+file's own rows, and that a general election's file is read by none of
+them; `_primary_house_files_read` holds the committed figures.
+Every race of 2016-2022 is marked `"surnames"`, the Senate's as
 the House's: the primary's files of those years print a surname for each
 candidate, where the general's Senate files print the whole name, and the tab
 places such a race by the surname rule (`Roster.surname_match`).
