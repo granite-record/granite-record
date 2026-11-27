@@ -12246,6 +12246,11 @@
    "es": "Placas temporales",
    "state": "draft"
   },
+  "guide.register-a-car.the-law-lists-the-vehicles-that": {
+   "en": "The law lists the vehicles that need no certificate of title (<a href=\"/laws/261#s3\">RSA 261:3</a>). Among them are any motor vehicle whose model year is before 2000, except a heavy truck or truck-tractor with a gross vehicle weight over 18,000 pounds; a trailer with a gross weight under 3,001 pounds; and a snowmobile. You may still get a title for such a vehicle, called a voluntary title.",
+   "es": "La ley enumera los vehículos que no necesitan certificado de título (<a href=\"/laws/261#s3\">RSA 261:3</a>). Entre ellos están cualquier vehículo motorizado cuyo año de modelo sea anterior a 2000, excepto un camión pesado o un tractocamión con un peso bruto vehicular de más de 18,000 libras; un remolque con un peso bruto de menos de 3,001 libras; y una motonieve. Aun así, usted puede obtener un título para un vehículo de estos, llamado título voluntario (voluntary title).",
+   "state": "draft"
+  },
   "guide.register-a-car.the-towns-fee-is-set-by": {
    "en": "The town&rsquo;s fee is set by law from the maker&rsquo;s list price, and gets smaller as the vehicle ages.",
    "es": "La cuota del municipio la fija la ley a partir del precio de lista del fabricante, y baja a medida que el vehículo envejece.",
@@ -12274,6 +12279,11 @@
   "guide.register-a-car.vin-verification-form": {
    "en": "VIN verification form",
    "es": "Formulario de verificación del VIN",
+   "state": "draft"
+  },
+  "guide.register-a-car.what-does-exempt-from-titling-mean": {
+   "en": "What does &ldquo;exempt from titling&rdquo; mean?",
+   "es": "¿Qué significa &ldquo;exento de título&rdquo;?",
    "state": "draft"
   },
   "guide.register-a-car.yes": {

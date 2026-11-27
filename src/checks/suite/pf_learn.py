@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.21
+# GRANITE_VERSION: 2026-11-16.22
 """
 preflight's checks of Learn, the guides, civics and the numbers pages.
 
@@ -5480,6 +5480,18 @@ _GUIDE_ADDITIONS = (
                       "uninsured motor vehicles, and hit-and-run vehicles")),
       ("RSA 264:16", ("for reasonable medical costs incurred", "by the driver and passengers"))),
      ()),
+    ("register-a-car", "what \"exempt from titling\" means",
+     ("What does &ldquo;exempt from titling&rdquo; mean?",
+      "Among them are any motor vehicle whose model year is before 2000, except a heavy truck or "
+      "truck-tractor with a gross vehicle weight over 18,000 pounds; a trailer with a gross weight "
+      "under 3,001 pounds; and a snowmobile.",
+      "You may still get a title for such a vehicle, called a voluntary title."),
+     (("RSA 261:3", ("No certificate of title need be obtained for",
+                     "manufacturer's model year is before the year 2000, except heavy trucks and "
+                     "truck-tractors whose gross vehicle weight exceeds 18,000 pounds",
+                     "Trailers with gross weight of less than 3,001 pounds",
+                     "a person may obtain a voluntary title for such vehicle")),),
+     (("2000", "RSA 261:3"), ("18,000 pounds", "RSA 261:3"), ("3,001 pounds", "RSA 261:3"))),
 )
 
 

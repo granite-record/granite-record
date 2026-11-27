@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-11.79
+# GRANITE_VERSION: 2026-10-11.80
 """
 The how-to guides: their words, their sources, and what each was checked
 against. Read by build_civics.py, which draws them on the Resources hub's
@@ -2520,6 +2520,36 @@ LICENSE = guide(
 # the state's set out in RSA 261:141 -- so the guide links the DMV's estimator
 # rather than print a figure.
 # ---------------------------------------------------------------------------
+# WHAT "EXEMPT FROM TITLING" MEANS (GAPS_READ), a Common Question of the two
+# guides whose own questions use the words and never said. RSA 261:3 lists the
+# vehicles for which "no certificate of title need be obtained". Three kinds a
+# reader is likely to own are named, after "Among them", because the section
+# lists more (a boat trailer of an older model year, special mobile equipment,
+# a nonresident's vehicle and others); its paragraph III is the voluntary
+# title. The section was last amended by 2026, 169:1, 2, effective August 18,
+# 2026, and the statute copy read holds that text. Its three numbers are
+# fig()s, so the build goes on finding them in the section and holds the
+# guide back, naming the number, the day the law stops saying them. The DMV's
+# own page on titles was not read: it refuses this machine.
+TITLE_EXEMPT = (
+    "What does &ldquo;exempt from titling&rdquo; mean?",
+    '<p>The law lists the vehicles that need no certificate of title (<a href="/laws/261#s3">RSA '
+    "261:3</a>). Among them are any motor vehicle whose model year is before 2000, except a "
+    "heavy truck or truck-tractor with a gross vehicle weight over 18,000 pounds; a trailer "
+    "with a gross weight under 3,001 pounds; and a snowmobile. You may still get a title for "
+    "such a vehicle, called a voluntary title.</p>")
+TITLE_EXEMPT_CLAIM = claim(
+    "\"No certificate of title need be obtained for\", among others: \"A snowmobile as defined in "
+    "RSA 259:102\"; \"Trailers with gross weight of less than 3,001 pounds\"; \"Any motor vehicle "
+    "whose manufacturer's model year is before the year 2000, except heavy trucks and "
+    "truck-tractors whose gross vehicle weight exceeds 18,000 pounds\". Paragraph III: \"For any "
+    "vehicle where a certificate of title need not be obtained pursuant to this section, a "
+    "person may obtain a voluntary title for such vehicle\".", "RSA 261:3", GAPS_READ)
+TITLE_EXEMPT_FIGS = [
+    fig("2000", "RSA 261:3", "manufacturer's model year is before the year 2000"),
+    fig("18,000 pounds", "RSA 261:3", "gross vehicle weight exceeds 18,000 pounds"),
+    fig("3,001 pounds", "RSA 261:3", "gross weight of less than 3,001 pounds")]
+
 CAR = guide(
     "register-a-car", "How to Register a Car",
     "Registering a vehicle in New Hampshire in its two parts, at your town or city clerk and then "
@@ -2599,8 +2629,10 @@ CAR = guide(
            "RSA 261:74-a", READ),
      claim("An individual's registration expires at the end of the month of the registrant's "
            "birthday, the first after issue or, for an original issued in the four months before "
-           "it, the second.", "RSA 261:62", READ)],
+           "it, the second.", "RSA 261:62", READ),
+     TITLE_EXEMPT_CLAIM],
     more=civics.faq(
+        TITLE_EXEMPT,
         ("My vehicle is exempt from titling. What do I bring?",
          "<p>If you bought it from a private seller: a bill of sale with the details the law "
          "lists, and proof of the vehicle identification number (VIN): the title or a copy, a past "
@@ -2621,7 +2653,7 @@ CAR = guide(
          f'<p class="g-acts"><a class="g-btn" href="{SOS_CLERKS}" target="_blank" rel="noopener">'
          "Find your town or city clerk</a></p>",
     see=[("New to New Hampshire: license, registration and voting", "/guides/new-to-new-hampshire.html")],
-    figures=[fig("60-day", DMV_REG, "the 60-day temporary plate page")])
+    figures=[fig("60-day", DMV_REG, "the 60-day temporary plate page")] + TITLE_EXEMPT_FIGS)
 
 
 # ---------------------------------------------------------------------------
