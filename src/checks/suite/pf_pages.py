@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.47
+# GRANITE_VERSION: 2026-11-16.48
 """
 preflight's checks of the pages the builders write, the shell, exports, feeds and the built site read back.
 
@@ -13948,10 +13948,13 @@ def _legislators_page_tabs():
 # dom_stub.js, over a few places: the box made a combobox by comboWire, the
 # one wiring the address box has too, drawing the bill filters' list
 # (.qoffers, .qoffer); typed into, arrowed, chosen and submitted; Show my
-# officials pressed; and the page opened as /officials?town=X and as
-# #my-town, with a town remembered and with none. Each case says where the
-# reader was taken (the address the script went to), the town then
-# remembered, and what the picker was opened with.
+# officials and Change pressed; and the page opened as /officials?town=X
+# and as #my-town, with a town remembered and with none. Each case says
+# where the reader was taken (the address the script went to), the town then
+# remembered, what the box holds and shows -- its field or the town's name,
+# its list, its one line -- and whether anything tried to open the header's
+# picker (YT.open, which the box called until 27 November 2026; nothing
+# defines it now, and a caller that came back would be caught by it here).
 _TOWN_BOX_JS = r"""
 require("./stub.js");
 const fs = require("fs"), vm = require("vm");
@@ -13971,29 +13974,36 @@ const saved = [];
 globalThis.localStorage = {getItem(){ return saved.length ? saved[saved.length - 1] : null; },
   setItem(k, v){ saved.push(v); }, removeItem(){ saved.push(null); }};
 const create = document.createElement.bind(document);
-function kept(tag) {
+let focused = [];
+function kept(tag, name) {
   const e = create(tag || "div"), at = {};
   e.setAttribute = (k, v) => { at[k] = String(v); };
   e.getAttribute = k => (k in at ? at[k] : null);
   e.removeAttribute = k => { delete at[k]; };
   e.attrs = at;
+  e.focus = () => { focused.push(name || e.className || e.tagName); };
   return e;
 }
 const made = [];
 let F;
 try { vm.runInThisContext(fs.readFileSync("./find.js", "utf8"), {filename: "find.js"});
-      F = vm.runInThisContext("({YT, ytRows, ytLoad, ytFindMount, comboWire, yaCombo})"); }
+      F = vm.runInThisContext("({YT, ytRows, ytLoad, ytApply, ytFindMount, comboWire, yaCombo})"); }
 catch (e) { console.log("LOAD " + e.message); process.exit(1); }
 document.createElement = t => { const e = kept(t); made.push(e); return e; };
 const ticks = async () => { for (let i = 0; i < 30; i++) await new Promise(r => setImmediate(r)); };
 const HERE = "https://x/officials";
 // One load of the Officials page: its query, whether the old tab's address
 // asked for My Town (GR_TOWN_ASK), and the town remembered on the device.
+// The page's own order: the town is read (ytApply), then the box is mounted.
 async function page(search, ask, town) {
-  const box = kept(), form = kept("form"), inp = kept("input"), go = kept("button");
+  const box = kept(), form = kept("form"), inp = kept("input", "the field"), go = kept("button");
+  const yours = kept(), name = kept("b"), change = kept("button", "Change");
   box.dataset = {};
-  box.querySelector = s => s === "form" ? form : s === "#ovq" ? inp : null;
-  form.querySelector = () => go;
+  box.querySelector = s => s === "form" ? form : s === "#ovq" ? inp : s === ".ovyours" ? yours : null;
+  form.querySelector = s => s === "button" ? go : null;
+  form.contains = e => e === inp || e === go;
+  yours.querySelector = s => s === "b" ? name : s === ".ytopen" ? change : null;
+  yours.hidden = true;
   inp.disabled = true; go.disabled = true;
   const byId = {ovtown: box};
   document.getElementById = id => byId[id] || create("div");
@@ -14001,15 +14011,23 @@ async function page(search, ask, town) {
   saved.length = 0; if (town) saved.push(town);
   window.GR_TOWN_ASK = ask ? 1 : 0;
   const opened = [];
-  F.YT.ask = "";
-  F.YT.open = () => opened.push(F.YT.ask);
-  made.length = 0;
+  F.YT.open = () => opened.push("the picker");
+  made.length = 0; focused = [];
+  F.ytApply();
+  await ticks();
   F.ytFindMount();
   await ticks();
-  const list = made.find(e => e.tagName === "ul");
+  const list = made.find(e => e.tagName === "ul"), hint = made.find(e => e.className === "ovthint");
+  const key = k => { const e = {key: k, prevented: 0, preventDefault(){ this.prevented++; },
+    stopPropagation(){}}; (inp._on.keydown || []).forEach(f => f(e)); return e; };
+  const press = sel => ({target: {closest: s => s === sel ? {} : null}});
+  // What a case came to.
   const end = () => ({went: location.href === HERE ? null : location.href,
-    saved: saved.length ? saved[saved.length - 1] : null, opened: opened.slice()});
-  return {box, form, inp, go, list, end};
+    saved: saved.length ? saved[saved.length - 1] : null, opened: opened.slice(),
+    box: form.hidden ? "the town's name" : "the field", yours: !yours.hidden, value: inp.value,
+    offers: list.hidden ? [] : (list.innerHTML.match(/<span>[^<]+<\/span>/g) || []).map(x => x.slice(6, -7)),
+    line: hint && !hint.hidden ? hint.textContent : "", focus: focused.slice(-1)[0] || null});
+  return {box, form, inp, go, list, hint, yours, name, key, press, end};
 }
 (async () => {
   await F.ytLoad();
@@ -14019,46 +14037,79 @@ async function page(search, ask, town) {
   const inp = g.inp, list = g.list;
   out.mount = Object.assign(g.end(), {role: inp.getAttribute("role"), auto: inp.getAttribute("aria-autocomplete"),
     controls: inp.getAttribute("aria-controls"), expanded: inp.getAttribute("aria-expanded"),
+    described: inp.getAttribute("aria-describedby"), hintId: g.hint && g.hint.id,
+    hintRole: g.hint && g.hint.getAttribute("role"),
     enabled: !inp.disabled && !g.go.disabled, listRole: list && list.getAttribute("role"),
     listClass: list && list.className, listId: list && list.id});
   inp.value = "con"; inp.fire("input"); await ticks();
   out.typed = {html: list.innerHTML, hidden: list.hidden, expanded: inp.getAttribute("aria-expanded")};
-  const key = k => { const e = {key: k, prevented: 0, preventDefault(){ this.prevented++; },
-    stopPropagation(){}}; (inp._on.keydown || []).forEach(f => f(e)); return e; };
-  key("ArrowDown");
+  g.key("ArrowDown");
   out.down = {active: inp.getAttribute("aria-activedescendant"), html: list.innerHTML};
-  const en = key("Enter"); await ticks();
+  const en = g.key("Enter"); await ticks();
   out.enter = Object.assign(g.end(), {prevented: en.prevented, hidden: list.hidden,
     expanded: inp.getAttribute("aria-expanded")});
   // Show my officials, or Return with no place chosen: the one place the
-  // box names, or the picker with what was typed.
+  // box names; a name that fits no one place stays in the box, its places
+  // listed under the one line, and choosing one of them leads to its page;
+  // a name no place has says so.
   const one = await page("");
   one.inp.value = "Jackson"; one.form.fire("submit"); await ticks();
   out.named = one.end();
   const many = await page("");
   many.inp.value = "Dover"; many.form.fire("submit"); await ticks();
   out.unnamed = many.end();
+  many.inp.value = "Dover W"; many.inp.fire("input"); await ticks();
+  out.typedOn = many.end();
+  many.key("ArrowDown"); many.key("ArrowDown"); many.key("Enter"); await ticks();
+  out.chosen = many.end();
+  const none = await page("");
+  none.inp.value = "Zzyzx"; none.form.fire("submit"); await ticks();
+  out.nowhere = none.end();
+  const empty = await page("");
+  empty.form.fire("submit"); await ticks();
+  out.empty = empty.end();
   // The addresses that ask for a town.
   out.town = (await page("?town=Concord")).end();
+  out.townMine = (await page("?town=Concord", false, "durham")).end();
   out.hash = (await page("", true)).end();
   out.hashMine = (await page("", true, "durham")).end();
-  // With a town remembered, Show my officials beside its name; and a press
-  // anywhere else in the box, which is nobody's.
-  const press = on => ({target: {closest: s => on && s === "[data-ytshow]" ? {} : null}});
+  // With a town remembered: Show my officials beside its name; Change, and
+  // the field left empty, then a town chosen in it; and a press anywhere
+  // else in the box, which is nobody's.
   const mine = await page("", false, "durham");
-  mine.box.fire("click", press(true)); await ticks();
+  out.remembered = mine.end();
+  mine.box.fire("click", mine.press("[data-ytshow]")); await ticks();
   out.show = mine.end();
+  const ch = await page("", false, "durham");
+  ch.box.fire("click", ch.press(".ytopen")); await ticks();
+  out.change = ch.end();
+  // The focus gone from the empty field to the form's own button is not the
+  // field left; gone from the form, it is.
+  ch.inp.fire("blur"); ch.form.fire("focusout", {target: ch.inp, relatedTarget: ch.go}); await ticks();
+  out.toButton = ch.end();
+  ch.form.fire("focusout", {target: ch.go, relatedTarget: null}); await ticks();
+  out.left = ch.end();
+  ch.box.fire("click", ch.press(".ytopen")); await ticks();
+  ch.key("Escape"); await ticks();
+  out.escaped = ch.end();
+  ch.box.fire("click", ch.press(".ytopen")); await ticks();
+  ch.inp.value = "jack"; ch.inp.fire("input"); await ticks();
+  ch.inp.fire("blur"); ch.form.fire("focusout", {target: ch.inp, relatedTarget: null}); await ticks();
+  out.typedThenLeft = ch.end();
+  ch.inp.fire("input"); await ticks();
+  ch.key("ArrowDown"); ch.key("Enter"); await ticks();
+  out.changed = ch.end();
   const idle = await page("", false, "durham");
-  idle.box.fire("click", press(false)); await ticks();
+  idle.box.fire("click", idle.press("nothing")); await ticks();
   out.idle = idle.end();
   console.log("@@" + JSON.stringify(out));
-})().catch(e => { console.log("RUN " + e.message); process.exit(1); });
+})().catch(e => { console.log("RUN " + e.stack); process.exit(1); });
 """
 
 
 @check("frontend", "the Officials overview's town box is the site's own suggestion list -- the "
-       "filters' .qoffers, wired by the combobox the address box uses -- and choosing a town in "
-       "it leads to the town's own page")
+       "filters' .qoffers, wired by the combobox the address box uses -- choosing a town in it "
+       "leads to the town's own page, and nothing opens over the page from it")
 def _town_finder_words():
     """The owner, 21 November 2026, on draft A of the Officials overview:
     "Make the dropdown for the town search use the same format as other
@@ -14075,27 +14126,49 @@ def _town_finder_words():
     the start of a word, so "dover" is not Andover and "ham" not Durham (the
     audit of 25 October 2026, M4).
 
-    AND WHERE CHOOSING LEADS (the owner, 25 November 2026, of the panel that
+    WHERE CHOOSING LEADS (the owner, 25 November 2026, of the panel that
     listed the town's officials over the page: "The format doesn't work well
     opening over the top of the search bar. I'd rather it take you to the
     individual town's page once you select it."). Enter on a place
     remembers it (gr-town), shuts the list and goes to the address
-    places.json gives the town, /town/<it>, and opens nothing over the
-    page. Show my officials with the one place the box names does the same;
-    with a word that names no one place (Dover, of two wards) it remembers
-    nothing and opens the picker with the word typed in. With a town
-    remembered, Show my officials beside its name goes to that town's page,
-    and a press elsewhere in the box does nothing. /officials?town=Concord
-    -- where the site search's row for a city and the old /town/<city>
-    pages lead -- opens the picker with Concord typed in; #my-town, the old
-    tab (GR_TOWN_ASK, OFFICIALS_HASH_JS), opens the picker where no town is
-    remembered, and where one is opens nothing and goes nowhere: the box
-    names the town. A TOWN'S PAGE IS IN ENGLISH ONLY, so the Spanish
+    places.json gives the town, /town/<it>. Show my officials with the one
+    place the box names does the same, and beside a remembered town's name
+    goes to that town's page.
+
+    AND NOTHING OPENS OVER THE PAGE FROM THE BOX (27 November 2026: until
+    then a name that fits no one place, Change, and an address that asks
+    for a town each opened the header's picker above the box, "the same
+    position the owner disliked"). Held case by case, each with nothing
+    having tried to open the picker:
+      - "Dover", of two wards, stays in the field: its list shows both, one
+        line over the field says "Choose your town or ward from the list.",
+        the cursor is in the field, nothing is remembered and the reader is
+        still on the page; typing on clears the line; a ward chosen from
+        the list is remembered and its page opened;
+      - a name no place has says "No town or ward by that name." and lists
+        nothing; an empty field submitted says nothing and goes nowhere;
+      - Change, beside a remembered town, turns the box back into its
+        field, focused and empty, the town still remembered; the field left
+        empty -- the focus gone from the form, or Escape, which puts the
+        focus back on Change -- is the town's name again, and the focus gone
+        only to the form's own button beside the field is not the field
+        left (a reader tabbing on would lose their place); left with a word
+        in it, it stays the field; a town chosen in it is remembered and its
+        page opened;
+      - /officials?town=Concord -- where the site search's row for a city
+        and the old /town/<city> pages lead -- puts Concord in the field
+        with its wards listed under the line, a town remembered or none;
+        #my-town, the old tab (GR_TOWN_ASK, OFFICIALS_HASH_JS), puts the
+        cursor in the field where no town is remembered, and where one is
+        changes nothing: the box names the town;
+      - a press elsewhere in the box does nothing.
+    The line is a status a screen reader is told, and the field is
+    described by it. A TOWN'S PAGE IS IN ENGLISH ONLY, so the Spanish
     overview leads to the same address, as every link to an English-only
     page does; the day i18n.PAGES gives a language a town page, this says
     so. Fails if the box goes back to a datalist or a list of its own, if
-    choosing a town opens anything over the page or leads anywhere but its
-    page, or an address stops asking."""
+    choosing a town leads anywhere but its page, if anything opens over the
+    page from the box, or an address stops asking."""
     if not shutil.which("node"):
         return "skip", "node is not installed"
     src = _source("src/pages/find.js")
@@ -14109,6 +14182,8 @@ def _town_finder_words():
         "the address box no longer goes through comboWire, so the two boxes are two lists")
     assert ".qoffers{" in _source("src/pages/app.css") and 'list.className="qoffers"' in _source(
         "src/pages/app.js"), "the filters' list is no longer .qoffers in app.js and app.css"
+    assert re.search(r"\.ovthint\{[^}]*\}", _source("src/pages/app.css")), (
+        "app.css no longer dresses the box's one line (.ovthint)")
     import i18n
     theirs = sorted(c for c, pages in i18n.PAGES.items() if any(p.startswith("town/") for p in pages))
     assert not theirs, (
@@ -14116,6 +14191,10 @@ def _town_finder_words():
         "the English page, in every language. Confirm that a reader who wants that language is "
         "taken on to it (chrome.lang_head sends them where the English page names data-alt-<code>), "
         "then say so here")
+    es = i18n.catalog("es")["strings"]
+    assert es.get("yt.choose_listed", {}).get("en") == "Choose your town or ward from the list." \
+        and es["yt.choose_listed"].get("es"), (
+            "lang/es.json has no Spanish for the box's one line, yt.choose_listed")
     root = Path(tempfile.mkdtemp())
     try:
         (root / "stub.js").write_text(_source("tests/dom_stub.js"), encoding="utf-8")
@@ -14131,10 +14210,28 @@ def _town_finder_words():
     assert rows["dover"] == ["Dover Ward 1", "Dover Ward 2"] and "Durham" not in rows["ham"], (
         f"the places for 'dover' are {rows['dover']} and for 'ham' {rows['ham']}: a place is matched "
         "from the start of a word")
+    bare = {"went": None, "saved": None, "opened": [], "box": "the field", "yours": False, "value": "",
+            "offers": [], "line": "", "focus": None}
+
+    cases = []
+
+    def came_to(case, why, **want):
+        g, w = got[case], dict(bare, **want)
+        wrong = {k: g.get(k) for k in w if g.get(k) != w[k]}
+        assert not wrong, f"{why} ({case}): {wrong}, not {({k: w[k] for k in wrong})}"
+        cases.append(case)
+
+    def gone_to(slug, **more):
+        # A town chosen: remembered, its page opened, and the box its name.
+        return dict({"went": f"/town/{slug}", "saved": slug, "box": "the town's name", "yours": True}, **more)
     m = got["mount"]
-    assert m == {"role": "combobox", "auto": "list", "controls": "ovq-offers", "expanded": "false",
-                 "enabled": True, "listRole": "listbox", "listClass": "qoffers", "listId": "ovq-offers",
-                 "went": None, "saved": None, "opened": []}, f"the town box as mounted: {m}"
+    assert {k: m[k] for k in ("role", "auto", "controls", "expanded", "enabled", "listRole", "listClass",
+                              "listId")} == {
+        "role": "combobox", "auto": "list", "controls": "ovq-offers", "expanded": "false", "enabled": True,
+        "listRole": "listbox", "listClass": "qoffers", "listId": "ovq-offers"}, f"the town box as mounted: {m}"
+    assert m.get("hintRole") == "status" and m.get("hintId") and m.get("described") == m["hintId"], (
+        f"the box's one line is not a status the field is described by: {m}")
+    came_to("mount", "the page as it opens, no town remembered")
     ty = got["typed"]
     opts = re.findall(r'<li role="option" class="qoffer" id="ovq-offers-(\d)" data-i="\d" '
                       r'aria-selected="(true|false)"><span>([^<]+)</span>', ty["html"])
@@ -14145,29 +14242,43 @@ def _town_finder_words():
         f"ArrowDown did not move to the first place: {d['active']}")
     e = got["enter"]
     assert e["prevented"] and e["hidden"] and e["expanded"] == "false", f"Enter on a place: {e}"
-    assert (e["saved"], e["went"], e["opened"]) == ("concord-ward-1", "/town/concord-ward-1", []), (
-        f"Enter on Concord Ward 1 remembered {e['saved']!r}, went to {e['went']!r} and opened the picker "
-        f"{len(e['opened'])} time(s): choosing a town leads to its own page, /town/concord-ward-1, and "
-        "opens nothing over this one")
-
-    def came_to(case, went, saved, opened, why):
-        g = got[case]
-        assert g == {"went": went, "saved": saved, "opened": opened}, (
-            f"{why}: went to {g['went']!r}, remembered {g['saved']!r}, the picker opened with "
-            f"{g['opened']}; not {went!r}, {saved!r} and {opened}")
-    came_to("named", "/town/jackson", "jackson", [],
-            "Show my officials with Jackson typed, the one place of that name")
-    came_to("unnamed", None, None, ["Dover"], "Show my officials with Dover typed, which names two wards")
-    came_to("town", None, None, ["Concord"], "/officials?town=Concord")
-    came_to("hash", None, None, [""], "#my-town with no town remembered")
-    came_to("hashMine", None, "durham", [], "#my-town with Durham remembered")
-    came_to("show", "/town/durham", "durham", [], "Show my officials beside the remembered town's name")
-    came_to("idle", None, "durham", [], "a press elsewhere in the box")
+    came_to("enter", "Enter on Concord Ward 1: choosing a town leads to its own page",
+            **gone_to("concord-ward-1"))
+    came_to("named", "Show my officials with Jackson typed, the one place of that name", **gone_to("jackson"))
+    choose = "Choose your town or ward from the list."
+    came_to("unnamed", "Show my officials with Dover typed, which names two wards: it stays in the box",
+            value="Dover", offers=["Dover Ward 1", "Dover Ward 2"], line=choose, focus="the field")
+    came_to("typedOn", "typing on after the line was shown", value="Dover W",
+            offers=["Dover Ward 1", "Dover Ward 2"], focus="the field")
+    came_to("chosen", "a ward chosen from the list the box showed for Dover",
+            **gone_to("dover-ward-2", focus="the field"))
+    came_to("nowhere", "Show my officials with a name no place has", value="Zzyzx",
+            line="No town or ward by that name.", focus="the field")
+    came_to("empty", "Show my officials with nothing typed", focus="the field")
+    came_to("town", "/officials?town=Concord, no town remembered", value="Concord",
+            offers=["Concord Ward 1", "Concord Ward 2"], line=choose, focus="the field")
+    came_to("townMine", "/officials?town=Concord with Durham remembered", saved="durham", value="Concord",
+            offers=["Concord Ward 1", "Concord Ward 2"], line=choose, focus="the field")
+    came_to("hash", "#my-town with no town remembered", focus="the field")
+    named = {"saved": "durham", "box": "the town's name", "yours": True}
+    came_to("hashMine", "#my-town with Durham remembered", **named)
+    came_to("remembered", "the page as it opens, Durham remembered", **named)
+    came_to("show", "Show my officials beside the remembered town's name", went="/town/durham", **named)
+    came_to("change", "Change beside the remembered town's name", saved="durham", focus="the field")
+    came_to("toButton", "the focus gone from the empty field to the form's own button after Change",
+            saved="durham", focus="the field")
+    came_to("left", "the focus gone from the form, the field empty, after Change", **dict(named, focus="the field"))
+    came_to("escaped", "Escape in the empty field after Change", **dict(named, focus="Change"))
+    came_to("typedThenLeft", "the field left with a word in it after Change", saved="durham", value="jack",
+            focus="the field")
+    came_to("changed", "a town chosen in the field after Change", **gone_to("jackson", focus="the field"))
+    came_to("idle", "a press elsewhere in the box", **named)
     return "ok", ("the town box is a combobox of the filters' .qoffers list through comboWire, as the "
-                  "address box is; 'con' lists Concord's wards, 'dover' is not Andover; Enter on a place, "
-                  "and Show my officials with one place named, remember it and go to /town/<it>, opening "
-                  "nothing; with one remembered Show my officials goes to its page; ?town=Concord opens "
-                  "the picker with it typed, #my-town the picker only where no town is remembered")
+                  "address box is; 'con' lists Concord's wards, 'dover' is not Andover; a place chosen, or "
+                  "the one place named, is remembered and its page opened; 'Dover' stays in the box with "
+                  "its wards and the line to choose one; Change turns the box into its field and an empty "
+                  "field back; ?town=Concord fills the field, #my-town puts the cursor in it; and in all "
+                  f"{len(cases)} cases nothing opened over the page")
 
 
 _LEG_SEARCH_JS = r"""
@@ -14509,6 +14620,9 @@ const at = path => { location.pathname = path; location.href = HERE; };
 const inPanel = t => ({target: {closest: s => s === "button" ? t : null}});
 const press = slot => docOn.click.forEach(f => f({preventDefault(){}, stopPropagation(){},
   target: {closest: s => s === ".ytopen" ? {closest: q => q === ".yt[data-yt]" ? slot || null : null} : null}}));
+// And a press on the Officials overview's own Change: a .ytopen inside #ovtown.
+const pressOverview = () => docOn.click.forEach(f => f({preventDefault(){}, stopPropagation(){},
+  target: {closest: s => s === ".ytopen" ? {closest: q => q === "#ovtown" ? {} : null} : null}}));
 async function mount() {
   made.length = 0; made.push(bar, nav, drop);
   for (const k in docOn) delete docOn[k];
@@ -14560,6 +14674,16 @@ async function mount() {
   out.here = m.now();
   m.panel.fire("click", inPanel({dataset: {pick: "jackson"}, id: ""})); await ticks();
   out.same = m.now();
+  // The Officials overview's own Change is its box's, not the picker's:
+  // pressed with the picker shut it opens nothing, and with the picker open
+  // (from the header's row) it is a press outside it, which shuts it.
+  at("/officials");
+  pressOverview(); await ticks();
+  out.overview = m.now();
+  press(); await ticks();
+  out.overviewFromHeader = m.now();
+  pressOverview(); await ticks();
+  out.overviewShut = m.now();
   // Forget it.
   at("/bills.html");
   press(); await ticks();
@@ -14620,6 +14744,10 @@ def _town_leads_to_its_page():
       - Forget it remembers nothing, leaves the picker open, hides Change
         your town and makes the button a button again;
       - a remembered town this site has no page for opens the picker;
+      - the Officials overview's own Change (a .ytopen inside #ovtown) is
+        its box's, which turns back into its field (_town_finder_words):
+        it never opens the picker, and pressed while the picker is open it
+        shuts it, as any press outside does (27 November 2026);
       - on a Spanish page the button leads to the same address (a town's
         page is in English only) and the row and the picker's words are the
         catalog's.
@@ -14689,6 +14817,10 @@ def _town_leads_to_its_page():
     assert 'data-pick="jackson">Use Jackson, this page&rsquo;s town</button>' in g["body"], (
         "on Jackson's page, with Durham remembered, the picker does not offer this page's town")
     step("same", open=False, went=None, stored="jackson")
+    # THE OVERVIEW'S OWN CHANGE opens nothing, and shuts the picker if it is open.
+    step("overview", open=False, went=None, stored="jackson")
+    step("overviewFromHeader", open=True, went=None, stored="jackson")
+    step("overviewShut", open=False, went=None, stored="jackson")
     # FORGET IT, and a town with no page.
     g = step("forgot", open=True, went=None, stored=None, expanded="true", word="Choose your town", **a_button)
     assert 'id="ytq"' in g["body"] and 'id="ytback"' not in g["body"], "Forget it does not leave the bare picker"
@@ -14728,8 +14860,9 @@ def _town_leads_to_its_page():
     return "ok", ("the button opens the picker with no town remembered; a town chosen is remembered and "
                   "its page opened; with one remembered the button, a link by role, goes straight to "
                   "/town/<it>, and Change your town under it opens the picker with Keep and Forget it; a "
-                  "guide's own box and a town's own page keep the reader where they are; a town with no "
-                  "page opens the picker; Spanish leads to the same address in the catalog's words; and "
+                  "guide's own box and a town's own page keep the reader where they are; the Officials "
+                  "overview's own Change never opens it; a town with no page opens the picker; Spanish "
+                  "leads to the same address in the catalog's words; and "
                   "the open panel names no official in any of 6 cases, find.js and app.css without the list")
 
 

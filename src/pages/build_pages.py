@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.308
+# GRANITE_VERSION: 2026-09-04.309
 """
 Build the pages the navigation links to: legislators, town lookup, how it
 works, and about.
@@ -3012,7 +3012,8 @@ def officials_pages(out, legs, C):
     # page's #towns opens My Town, as the old #statewide opens Executive
     # Branch (OFFICIALS_HASH_JS). Since 21 November 2026 the Overview is
     # first in My Town's place, and #towns and #my-town open it -- with the
-    # town picker over it where no town is remembered (find.js ytFindMount).
+    # cursor in its "Find your town" box where no town is remembered (find.js
+    # ytFindMount; the town picker opened over it until 27 November 2026).
     import officials_tabs as OT
     # THE OVERVIEW, FIRST (the owner's choice of draft A, 21 November 2026):
     # the page the section opens on, in My Town's place, which became the

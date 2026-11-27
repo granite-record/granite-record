@@ -1,4 +1,4 @@
-/* GRANITE_VERSION: 2026-09-07.432 */
+/* GRANITE_VERSION: 2026-09-07.433 */
 /* ONE STYLESHEET FOR EVERY PAGE (23 October 2026). Every page of the site
    links this file, /app.css: the record pages shell.page() makes from
    bills.html, and the five build_pages.py writes -- the home page, Officials,
@@ -10012,6 +10012,11 @@ font-size:var(--t-h3);font-weight:600;line-height:1.3;margin:0 0 var(--sp-4)}
 background:var(--surface);border:1px solid var(--rule-2);border-radius:var(--r-out)}
 :where(body.pg) .ovtl{display:block;font:600 var(--t-h3)/1.3 var(--serif);margin:0 0 var(--sp-4);color:var(--ink)}
 :where(body.pg) .ovtform{margin:0}
+/* The box's one short line (find.js ytFindMount, 27 November 2026): over the
+   field, where the list that drops under the field cannot cover it. It asks
+   a reader whose words fit more than one place to choose one from the list,
+   or says no place has that name; nothing opens over the page for it. */
+:where(body.pg) .ovthint{margin:0 0 var(--sp-3);font-size:var(--t-sm);line-height:1.45;color:var(--ink)}
 :where(body.pg) .ovtrow{display:flex;gap:var(--sp-4)}
 :where(body.pg) .ovtbox{position:relative;flex:1 1 0;min-width:0}
 :where(body.pg) .ovgo{flex:0 0 auto;white-space:nowrap;min-height:44px;padding:0 var(--sp-6);

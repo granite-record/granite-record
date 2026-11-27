@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-20.6
+# GRANITE_VERSION: 2026-11-20.7
 """
 The Officials overview: the page the Officials section opens on (the owner's
 choice of draft A, 21 November 2026; the mock is the helpers' draft-a.html).
@@ -504,8 +504,10 @@ def town_box(lang="en"):
     site's own (ytFindMount), written disabled for the script to enable --
     a page read without it has the list of every town and ward instead.
     A town chosen in it is remembered and its own page opened; with one
-    remembered the box is its name, Show my officials (its page) and Change
-    (the picker)."""
+    remembered the box is its name, Show my officials (its page) and Change,
+    which turns it back into the field. Nothing opens over the page from this
+    box (27 November 2026): a name that fits more than one place stays in the
+    field, its places listed under one line the script adds (.ovthint)."""
     return (
         '<div class="ovtown" id="ovtown">'
         '<form class="ovtform" role="search" action="directory/towns.html">'

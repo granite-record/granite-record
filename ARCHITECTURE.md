@@ -1705,7 +1705,14 @@ the button leads straight to that page, and "Change your town", under it, opens
 the picker, which keeps the town or forgets it. The picker is the header's panel:
 the box, its list, the address lookup. From 21 November until that word it also
 listed a remembered town's officials over the page ("My Town"); those are on the
-town's page. A town chosen from a guide's or a Learn page's own box fills that
+town's page. The picker opens from where the reader pressed: the header's rows,
+and a guide's own box. From the overview's box nothing opens over the page (27
+November 2026): its Change turns the box back into its field, focused, and the
+field left empty is the town's name again; a name that fits more than one place
+("Concord") stays in the field with those places in its list, under one line
+that asks the reader to choose one; and an address that asks for a town is the
+field's too (`?town=` fills it, `#my-town` puts the cursor in it where no town is
+remembered). A town chosen from a guide's or a Learn page's own box fills that
 box and leaves the reader on the page. A town's page is in English only, so both
 languages lead to the same address. `_town_leads_to_its_page` and
 `_town_finder_words` hold it.
