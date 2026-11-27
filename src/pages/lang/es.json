@@ -8091,6 +8091,11 @@
    "es": "Su póliza",
    "state": "draft"
   },
+  "guide.how-to-vote.a-person-sentenced-for-a-felony": {
+   "en": "A person sentenced for a felony may not vote from the time of the sentence until their final discharge, which the law defines as release from incarceration. A person on probation or parole counts as finally discharged, and may vote.",
+   "es": "Una persona sentenciada por un delito grave (felony) no puede votar desde el momento de la sentencia hasta su liberación definitiva (final discharge), que la ley define como la salida del encarcelamiento. Una persona en libertad a prueba (probation) o en libertad bajo palabra (parole) se considera liberada definitivamente, y puede votar.",
+   "state": "draft"
+  },
   "guide.how-to-vote.a-physical-disability-or-illness": {
    "en": "a physical disability or illness prevents it;",
    "es": "una discapacidad física o una enfermedad se lo impide;",
@@ -8101,9 +8106,24 @@
    "es": "una práctica religiosa se lo impide;",
    "state": "draft"
   },
+  "guide.how-to-vote.a-student-may-claim-the-new": {
+   "en": "A student may claim the New Hampshire town or city where they live while attending school as their domicile for voting, if the claim otherwise meets the law&rsquo;s requirements for domicile (<a href=\"/laws/654#s1\">RSA 654:1, I-a</a>).",
+   "es": "Un estudiante puede declarar como su domicilio para votar el municipio o la ciudad de New Hampshire donde vive mientras asiste a la escuela, si esa declaración cumple por lo demás los requisitos de la ley para el domicilio (<a href=\"/laws/654#s1\">RSA 654:1, I-a</a>).",
+   "state": "draft"
+  },
   "guide.how-to-vote.a-united-states-citizen-and": {
    "en": "a United States citizen, and",
    "es": "es ciudadano de los Estados Unidos, y",
+   "state": "draft"
+  },
+  "guide.how-to-vote.a-united-states-citizen-whose-home": {
+   "en": "a United States citizen whose home is now outside the United States, for federal offices only, in the New Hampshire town or city that was their home, or their parent&rsquo;s or legal guardian&rsquo;s, just before leaving the country.",
+   "es": "un ciudadano de los Estados Unidos cuyo hogar está ahora fuera de los Estados Unidos, solo para cargos federales, en el municipio o la ciudad de New Hampshire que era su hogar, o el de su padre, su madre o su tutor legal, justo antes de salir del país.",
+   "state": "draft"
+  },
+  "guide.how-to-vote.a-voter-living-outside-the-united": {
+   "en": "a voter living outside the United States for a time, in the New Hampshire town or city that was their home just before they left; and",
+   "es": "un votante que vive fuera de los Estados Unidos por un tiempo, en el municipio o la ciudad de New Hampshire que era su hogar justo antes de irse; y",
    "state": "draft"
   },
   "guide.how-to-vote.absentee-ballot-application": {
@@ -8121,6 +8141,11 @@
    "es": "Boletas de voto en ausencia (Secretaría de Estado)",
    "state": "draft"
   },
+  "guide.how-to-vote.absentee-voting-is-also-open-to": {
+   "en": "Absentee voting is also open to the voters the law calls UOCAVA voters, after the federal Uniformed and Overseas Citizens Absentee Voting Act:",
+   "es": "El voto en ausencia también está abierto a los votantes que la ley llama votantes UOCAVA, por la ley federal <span lang=\"en\">Uniformed and Overseas Citizens Absentee Voting Act</span> (ley de voto en ausencia de militares y ciudadanos en el extranjero):",
+   "state": "draft"
+  },
   "guide.how-to-vote.absentee-voting-rsa-657": {
    "en": "Absentee Voting, RSA 657",
    "es": "Voto en ausencia, RSA 657",
@@ -8129,6 +8154,11 @@
   "guide.how-to-vote.age-a-drivers-license-government-photo": {
    "en": "<b>Age:</b> a driver&rsquo;s license, government photo ID, or passport or passport card.",
    "es": "<b>Edad:</b> una licencia de conducir, una identificación del gobierno con foto, o un pasaporte o una tarjeta de pasaporte.",
+   "state": "draft"
+  },
+  "guide.how-to-vote.an-absent-uniformed-services-voter-in": {
+   "en": "an absent uniformed services voter, in any state election, in the New Hampshire town or city that was their home just before their service;",
+   "es": "un votante ausente de los servicios uniformados (absent uniformed services voter), en cualquier elección estatal, en el municipio o la ciudad de New Hampshire que era su hogar justo antes de su servicio;",
    "state": "draft"
   },
   "guide.how-to-vote.are-you-registered-to-vote-where": {
@@ -8291,6 +8321,11 @@
    "es": "No, o no estoy seguro",
    "state": "draft"
   },
+  "guide.how-to-vote.none-of-them-may-be-registered": {
+   "en": "None of them may be registered to vote anywhere else in the United States, and the two kinds of voter abroad need a valid passport or card of identity issued under the authority of the U.S. Secretary of State. These voters may apply to register and for an absentee ballot on one form, the federal official post card form. A ballot request received on or after January 1 is good through December 31 of the same year, for the state and town or city elections held in it.",
+   "es": "Ninguno de ellos puede estar inscrito para votar en ningún otro lugar de los Estados Unidos, y los dos tipos de votante en el extranjero necesitan un pasaporte válido o una tarjeta de identidad emitidos bajo la autoridad del Secretario de Estado de los Estados Unidos. Estos votantes pueden solicitar la inscripción y una boleta de voto en ausencia en un solo formulario, la tarjeta postal oficial federal (federal official post card form). Una solicitud de boleta recibida el 1 de enero o después es válida hasta el 31 de diciembre del mismo año, para las elecciones estatales y las de municipios y ciudades que se celebren en él.",
+   "state": "draft"
+  },
   "guide.how-to-vote.on-election-day-at-your-polling": {
    "en": "<b>On election day</b>, at your polling place. You register, then vote at that election.",
    "es": "<b>El día de la elección</b>, en su lugar de votación. Se inscribe y luego vota en esa elección.",
@@ -8369,6 +8404,11 @@
   "guide.how-to-vote.town-and-city-clerks-secretary-of": {
    "en": "Town and city clerks (Secretary of State)",
    "es": "Secretarios de municipios y ciudades (Secretaría de Estado)",
+   "state": "draft"
+  },
+  "guide.how-to-vote.uniform-act-on-status-of-convicted": {
+   "en": "Uniform Act on Status of Convicted Persons, RSA 607-A",
+   "es": "Ley uniforme sobre la situación de las personas condenadas, RSA 607-A",
    "state": "draft"
   },
   "guide.how-to-vote.vote": {

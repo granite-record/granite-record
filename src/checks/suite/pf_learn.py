@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.26
+# GRANITE_VERSION: 2026-11-16.27
 """
 preflight's checks of Learn, the guides, civics and the numbers pages.
 
@@ -5600,6 +5600,42 @@ _GUIDE_ADDITIONS = (
      (("2 years", "RSA 357-D:2"), ("3 times", "RSA 357-D:3"),
       ("30 or more business days", "RSA 357-D:3"), ("3 attempts", "RSA 357-D:3"),
       ("$50", "RSA 357-D:4"), ("40 days", "RSA 357-D:4"))),
+    ("how-to-vote", "whether a person with a felony sentence may vote",
+     ("A person sentenced for a felony may not vote from the time of the sentence until their "
+      "final discharge, which the law defines as release from incarceration. A person on "
+      "probation or parole counts as finally discharged, and may vote.",),
+     (("RSA 607-A:2", ("from the time of his or her sentence until his or her final discharge",
+                       "means the release of a prisoner from incarceration",
+                       "shall be considered to be finally discharged")),),
+     ()),
+    ("how-to-vote", "whether a student may vote where they go to school",
+     ("A student may claim the New Hampshire town or city where they live while attending school "
+      "as their domicile for voting, if the claim otherwise meets the law&rsquo;s requirements for "
+      "domicile",),
+     (("RSA 654:1", ("may lawfully claim domicile for voting purposes",
+                     "otherwise meets the requirements of RSA 654:1, I")),),
+     ()),
+    ("how-to-vote", "how a voter in the uniformed services or abroad votes",
+     ("an absent uniformed services voter, in any state election, in the New Hampshire town or "
+      "city that was their home just before their service",
+      "a United States citizen whose home is now outside the United States, for federal offices "
+      "only",
+      "None of them may be registered to vote anywhere else in the United States, and the two "
+      "kinds of voter abroad need a valid passport or card of identity",
+      "on one form, the federal official post card form",
+      "A ballot request received on or after January 1 is good through December 31 of the same "
+      "year, for the state and town or city elections held in it."),
+     (("RSA 654:3", ("Uniformed and Overseas Citizens Absentee Voting Act (UOCAVA) Voters",
+                     "domicile immediately prior to service",
+                     "is not registered to vote in any other state",
+                     "a valid passport or card of identity",
+                     "to vote for federal offices")),
+      ("RSA 657:2", ("may vote absentee at any state election",
+                     "may vote absentee in elections for federal offices only")),
+      ("RSA 654:20", ("using the federal official post card form",)),
+      ("RSA 657:19-a", ("received on or after January 1 of each year shall be valid through "
+                        "December 31 of the same year",))),
+     ()),
 )
 
 

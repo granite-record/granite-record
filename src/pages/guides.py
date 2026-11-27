@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-11.84
+# GRANITE_VERSION: 2026-10-11.85
 """
 The how-to guides: their words, their sources, and what each was checked
 against. Read by build_civics.py, which draws them on the Resources hub's
@@ -479,8 +479,19 @@ VOTING = guide(
           "<li>at least 18 years old,</li><li>a United States citizen, and</li>"
           "<li>living in the town or city ward where you are registering.</li></ul>"
           "<p>There is no minimum time you must have lived there first.</p>"
+          # WHO THE GUIDE NEVER MENTIONED (GAPS_READ): a person with a felony
+          # sentence, here; a student, in the question on what living somewhere
+          # means; and a voter in the uniformed services or abroad, in the step
+          # on not going in person. Each is its statute's words made plain,
+          # the section read in the site's statute copy that day, and none
+          # says what the Secretary of State's pages were not read to say: not
+          # whether a person registers again after a sentence, and not where
+          # the federal post card form is had.
+          "<p>A person sentenced for a felony may not vote from the time of the sentence until "
+          "their final discharge, which the law defines as release from incarceration. A person "
+          "on probation or parole counts as finally discharged, and may vote.</p>"
           "<p>You can register as a Democrat, a Republican, or Undeclared.</p>",
-          law=["RSA 654:7, I"]),
+          law=["RSA 654:7, I", "RSA 607-A:2"]),
      step("Register with your clerk, or at the polls",
           "<p>You fill in a voter registration form, and you can do it in any of these ways:</p><ul>"
           "<li><b>Before the election</b>, at your town or city clerk&rsquo;s office in office "
@@ -560,13 +571,29 @@ VOTING = guide(
           "warning for election day in your town, and you are worried about traveling in it, or "
           "expect school or care to be canceled for those you look after, you may vote absentee "
           "at your clerk&rsquo;s office on the day before the election.</p>"
+          "<p>Absentee voting is also open to the voters the law calls UOCAVA voters, after the "
+          "federal Uniformed and Overseas Citizens Absentee Voting Act:</p><ul>"
+          "<li>an absent uniformed services voter, in any state election, in the New Hampshire "
+          "town or city that was their home just before their service;</li>"
+          "<li>a voter living outside the United States for a time, in the New Hampshire town "
+          "or city that was their home just before they left; and</li>"
+          "<li>a United States citizen whose home is now outside the United States, for federal "
+          "offices only, in the New Hampshire town or city that was their home, or their "
+          "parent&rsquo;s or legal guardian&rsquo;s, just before leaving the country.</li></ul>"
+          "<p>None of them may be registered to vote anywhere else in the United States, and the "
+          "two kinds of voter abroad need a valid passport or card of identity issued under the "
+          "authority of the U.S. Secretary of State. These voters may apply to register and for "
+          "an absentee ballot on one form, the federal official post card form. A ballot request "
+          "received on or after January 1 is good through December 31 of the same year, for the "
+          "state and town or city elections held in it.</p>"
           "<p>Send the absentee ballot application to your town or city clerk, not the state, "
           "with the proof of identity the form asks for. The deadline to ask by mail is noon the day before the election, and "
           "to ask and vote in person at the clerk&rsquo;s office, 5:00&nbsp;PM the day before. A "
           "mailed ballot must reach your clerk by 5:00&nbsp;PM on election day, so ask for it more "
           "than two weeks ahead.</p>",
           actions=[("Absentee ballots", SOS_ABSENTEE), ("Absentee ballot application", SOS_ABS_APP)],
-          law=["RSA 657:1", "RSA 657:4", "RSA 7:46"])],
+          law=["RSA 657:1", "RSA 657:4", "RSA 7:46", "RSA 654:3", "RSA 657:2", "RSA 654:20",
+               "RSA 657:19-a"])],
     [("Register to vote (Secretary of State)", SOS_REGISTER),
      ("Proof of voter registration qualifications (Secretary of State)", SOS_PROOF),
      ("Absentee ballots (Secretary of State)", SOS_ABSENTEE),
@@ -575,7 +602,8 @@ VOTING = guide(
      ("Town and city clerks (Secretary of State)", SOS_CLERKS),
      ("Voters and Checklists, RSA 654", "/laws/654"),
      ("Absentee Voting, RSA 657", "/laws/657"),
-     ("Election Procedure, RSA 659", "/laws/659")],
+     ("Election Procedure, RSA 659", "/laws/659"),
+     ("Uniform Act on Status of Convicted Persons, RSA 607-A", "/laws/607-a")],
     ["654", "657", "659", "7"],
     [claim("The lookup checks your registration and finds your polling place.", SOS_REGISTER, CHECKED),
      claim("You register where you are domiciled, so a move to a new town or ward means registering "
@@ -628,7 +656,46 @@ VOTING = guide(
      claim("The application's reasons include being confined in a penal institution for a "
            "misdemeanor or while awaiting trial.", "RSA 657:4", "2026-10-26"),
      claim("A participant in the Address Confidentiality Program who is otherwise qualified to "
-           "vote may apply as an absentee voter.", "RSA 7:46", "2026-10-26")],
+           "vote may apply as an absentee voter.", "RSA 7:46", "2026-10-26"),
+     # Three kinds of voter the guide did not mention, each section in its own words (GAPS_READ).
+     claim("\"A person sentenced for a felony, from the time of his or her sentence until his or "
+           "her final discharge, may not: (1) Vote in an election, but if execution of sentence "
+           "is suspended with or without the defendant being placed on probation or he or she is "
+           "paroled after commitment to imprisonment, the correctional facility shall provide "
+           "the offender written notice that he or she may vote during the period of the "
+           "suspension or parole\". Final discharge \"means the release of a prisoner from "
+           "incarceration. A person who is on probation or parole shall be considered to be "
+           "finally discharged for the purpose of this section.\"", "RSA 607-A:2", GAPS_READ),
+     claim("\"A student of any institution of learning may lawfully claim domicile for voting "
+           "purposes in the New Hampshire town or city in which he or she lives while attending "
+           "such institution of learning if such student's claim of domicile otherwise meets the "
+           "requirements of RSA 654:1, I.\"", "RSA 654:1", GAPS_READ),
+     claim("Headed \"Uniformed and Overseas Citizens Absentee Voting Act (UOCAVA) Voters.\" "
+           "\"An absent uniformed services voter\" has \"the right to vote absentee in any state "
+           "election in the town or city in New Hampshire in which he or she had his or her "
+           "domicile immediately prior to service\", provided \"He or she is not registered to "
+           "vote in any other state or election district of a state, or in any territory or "
+           "possession of the United States.\" \"An absent voter temporarily residing outside the "
+           "United States\" votes absentee \"in the town or city in New Hampshire in which he or "
+           "she had his or her domicile immediately prior to his or her departure\", provided, "
+           "too, \"He or she has a valid passport or card of identity issued under the authority "
+           "of the Secretary of State of the United States.\" \"Any United States citizen\" who \"is "
+           "domiciled outside the United States, shall have the right to register absentee and "
+           "to vote for federal offices in the town or city in New Hampshire in which he or she, "
+           "or a parent or legal guardian of said voter, had his or her domicile immediately "
+           "prior to his or her departure from the United States\", on the same two conditions.",
+           "RSA 654:3", GAPS_READ),
+     claim("An absent uniformed services voter \"may vote absentee at any state election in the "
+           "New Hampshire city or town which was his or her last home\"; a person \"temporarily "
+           "residing outside the United States may vote absentee in all state elections\"; a "
+           "person \"whose current domicile is outside the United States may vote absentee in "
+           "elections for federal offices only\".", "RSA 657:2", GAPS_READ),
+     claim("\"UOCAVA voters may apply to register to vote and apply for an absentee ballot using "
+           "the federal official post card form\".", "RSA 654:20", GAPS_READ),
+     claim("\"An absentee ballot request on this post card or in any other form received on or "
+           "after January 1 of each year shall be valid through December 31 of the same year for "
+           "all state and municipal elections to be held within that year, subject to the "
+           "request of the voter and the eligibility of the voter.\"", "RSA 657:19-a", GAPS_READ)],
     more=civics.faq(
         ("I moved within my town. Do I register again?",
          "<p>No. A move within the same town or ward is an address change, made on the same "
@@ -636,7 +703,10 @@ VOTING = guide(
         ("What does &ldquo;living there&rdquo; mean?",
          "<p>&ldquo;Living&rdquo; here is what the law calls your <em>domicile</em>: the one place "
          "you call home and take part in public life from. You can have only one, and there is "
-         "no minimum time you must have lived there first.</p>"),
+         "no minimum time you must have lived there first.</p>"
+         "<p>A student may claim the New Hampshire town or city where they live while attending "
+         "school as their domicile for voting, if the claim otherwise meets the law&rsquo;s "
+         'requirements for domicile (<a href="/laws/654#s1">RSA 654:1, I-a</a>).</p>'),
         ("What if I am in line to register when the polls close?",
          "<p>You may still register and vote.</p>"),
         ("What if I have no document showing where I live?",
