@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.340
+# GRANITE_VERSION: 2026-09-05.341
 """
 Generate the faceted site from real General Court data.
 
@@ -2535,26 +2535,40 @@ def sponsors_merged(D, bills):
     if _n:
         print(f"  sponsors: {_n:,} bills named on their own text (text_sponsors.json)")
     # 2023-2024 FROM THE GENERAL COURT'S OWN SPONSOR RECORD, on every bill the record
-    # lists: where a bill's printed sponsor line and the record disagree, the record wins
-    # (the owner, 25 November 2026; until then such a bill was published as its page
-    # prints it). Which term takes the record's list is past_sponsors.MERGED's to say, and
-    # nothing here chooses. The bill status page this term's list came from left Steve
-    # Shurtleff off 29 bills and made him nobody's prime sponsor, and carried no link for
-    # 5,900 of its names; past_sponsors.py says what was measured against what. Before
-    # seat_into, which dates the seats on the record's rows from each bill's printed line,
-    # as it did on the status page's.
+    # lists (the owner, 25 November 2026: where a bill's printed sponsor line and the
+    # record disagree, the record wins; until then such a bill was published as its page
+    # prints it), held to the printed line where the two disagree, by the rule put to the
+    # owner on 27 November and awaiting the owner's word (past_sponsors.listed): a name
+    # only the record has is listed where that person cast a ballot in the term, and a
+    # name only the bill prints stays unless the record marks it withdrawn. EACH NAME OF
+    # THE RECORD LEFT OUT IS SAID BELOW, in one line, as build_data says the sponsor-file
+    # rows it leaves out of the sitting term. Which term takes the record's list is
+    # past_sponsors.MERGED's to say, and nothing here chooses. The bill status page this
+    # term's list came from left Steve Shurtleff off 29 bills and made him nobody's prime
+    # sponsor, and carried no link for 5,900 of its names; past_sponsors.py says what was
+    # measured against what. Before seat_into, which dates the seats on the record's rows
+    # from each bill's printed line, as it did on the status page's.
     # AND EVERY OTHER PAST TERM FILLED FROM IT, never replaced: a bill with no
     # sponsor from the database's files, the status pages or its own text takes
     # the record's list (past_sponsors.filled), and a bill with any keeps it; so this
     # comes after text_sponsors.merge_into, which gives a bill its own text's.
-    _ps = PSP.merge_into(sponsors)
+    _left = []
+    _ps = PSP.merge_into(sponsors, left=_left)
     if _ps:
         print(f"  sponsors: 2023-2024 from the General Court's sponsor record on "
-              f"{_ps['record']:,} bills, {_ps['differs']:,} of them over another list on "
-              "the bill's printed line"
+              f"{_ps['record']:,} bills, {_ps['differs']:,} of them held to another list on "
+              f"the bill's printed line ({_ps['kept']:,} printed name(s) the record has no "
+              "row for kept)"
               + f"; {_ps['filled']:,} bills of the other past terms, which no other "
                 "source names a sponsor for, filled from it"
               + " (past_sponsors.json)")
+        if _left:
+            _who = Counter(_name for _t, _b, _name in _left)
+            print(f"  sponsors: {len(_left):,} row(s) of the General Court's sponsor record, of "
+                  f"{len(_who):,} member(s) who cast no ballot in "
+                  f"{', '.join(sorted({_t for _t, _b, _name in _left}))}, left out of "
+                  f"{len({(_t, _b) for _t, _b, _name in _left}):,} bill(s) that do not print "
+                  "them: " + ", ".join(f"{_name} ({_k})" for _name, _k in sorted(_who.items())))
         if _ps["no list"]:
             # Not silent: a file written before the record won holds no list for a bill
             # whose page differs, and merge() leaves such a bill the list it had.

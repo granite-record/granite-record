@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.104
+# GRANITE_VERSION: 2026-09-05.105
 """
 Run the whole pipeline in the right order.
 
@@ -581,8 +581,10 @@ def plan(a):
         # AFTER text_sponsors: a bill of another past term is given the record's
         # list to fill with only where the text_sponsors.json this step's
         # predecessor wrote names nobody for it. A 2023-2024 bill takes the
-        # record's list whether or not its printed line agrees (the owner,
-        # 25 November 2026: the record wins), and nothing from that file.
+        # record's list, held to its printed line where the two disagree
+        # (past_sponsors.listed, the rule awaiting the owner's word), and
+        # from that file only the row of a sponsor the bill prints and the
+        # record has no row for.
         # BEFORE build_site_v2 and build_exports, which both call
         # past_sponsors.merge_into so the page and the download agree. No
         # network: the dump fetch_past_db.py made, the legislators table, the

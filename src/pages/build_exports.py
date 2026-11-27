@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-10.77
+# GRANITE_VERSION: 2026-09-10.78
 """
 The record as CSV, for anyone who wants to work with it rather than read it.
 
@@ -491,13 +491,14 @@ def sponsors(out, data, person_of=None, site=None):
     # until those lists came from the sponsor record below.
     #
     # AND THE SAME 2023-2024. build_site_v2 gives that term the General Court's own
-    # sponsor record (past_sponsors.py), whether or not a bill's printed line agrees with
-    # it (the owner, 25 November 2026: the record wins); the download takes the same
-    # lists, in the same order, before the seats are dated. A row of it sits in the
-    # chamber the bill prints, then the one its member voted in that term, and the
-    # status page's only after both, so the six are senators here on those rows: 34 of
-    # the 35 above from the start, and Gendreau on SB 118 since the record won there,
-    # whom its page does not print and the record lists.
+    # sponsor record (past_sponsors.py), held to a bill's printed line where the two
+    # disagree (past_sponsors.listed: the rule awaiting the owner's word); the download
+    # takes the same lists, in the same order, before the seats are dated. A row of it
+    # sits in the chamber the bill prints, then the one its member voted in that term,
+    # and the status page's only after both, so the six are senators here on those rows:
+    # 34 of the 35 above from the start, and Gendreau on SB 118 since that bill took the
+    # record's row, whom its page does not print, the record lists, and who voted in the
+    # Senate that term.
     if isinstance(sp, dict):
         TS.merge_into(sp)
         PSP.merge_into(sp)
@@ -528,8 +529,11 @@ def sponsors(out, data, person_of=None, site=None):
                  "says where each name was read: the General Court's sponsor "
                  "file or its bill status page for the current term; its "
                  "sponsor record for 2023\u20132024, in the record's own order, "
-                 "which is taken over the bill's printed sponsor line where the "
-                 "two disagree; or the sponsor line printed on "
+                 "held to the bill's printed sponsor line where the two disagree "
+                 "(a sponsor only the record lists is given where that member has "
+                 "a recorded vote in that term, and one only the bill prints is "
+                 "kept, as bill text, unless the record marks the sponsor "
+                 "withdrawn); or the sponsor line printed on "
                  "the bill's text (for 1989–1998 the name is the General "
                  "Court's full name where the bill's own sponsor record settles "
                  "who the printed name is, and the name as printed where it does "
