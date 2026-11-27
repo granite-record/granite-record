@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.13
+# GRANITE_VERSION: 2026-09-04.14
 """
 Find the journal and calendar PDFs so docket citations become links.
 
@@ -239,7 +239,14 @@ def main():
 
     failed, counts = [], {}
     refused, drops = False, 0
+    asked = False
     for body, chamber, letter in (("H", "house", "H"), ("S", "senate", "S")):
+        if asked:
+            # The Senate's list is on the server the House's was just asked
+            # of: its first request waits like any other (27 November 2026;
+            # it left the moment the House's list was read, or had failed).
+            time.sleep(GC.pause(a.delay))
+        asked = True
         try:
             urls = journal_urls(chamber, letter, a.year, a.delay)
         except Refused as e:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-08.13
+# GRANITE_VERSION: 2026-09-08.14
 """
 What each committee is meeting about next, and which bills at what time.
 
@@ -291,6 +291,10 @@ def main():
             html = path.read_text(encoding="utf-8", errors="replace")
             cached += 1
         else:
+            # A PAUSE BEFORE EACH EVENT PAGE (27 November 2026), where it was
+            # after each one that came: the first followed the list of events
+            # with no pause, and so did the page after one that failed.
+            time.sleep(GC.pause(a.delay))
             html, err, kind = get(rec["url"], delay=a.delay)
             if err:
                 failed += 1
@@ -315,7 +319,6 @@ def main():
             run = 0
             path.write_text(html, encoding="utf-8")
             fetched += 1
-            time.sleep(GC.pause(a.delay))
         det, bills = parse_event(html)
         rec["details"], rec["bills"] = det, bills
         if fetched and fetched % 10 == 0:

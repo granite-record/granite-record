@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-08.19
+# GRANITE_VERSION: 2026-09-08.20
 """
 Thirty years of calendars and journals, a night at a time.
 
@@ -430,6 +430,10 @@ def discover(chamber, kind, years=None, delay=GC.gap("documents")):
     Host's floor)."""
     index, kindval, folder, outdir, prefix = SOURCES[(chamber, kind)]
     print(f"  {chamber} {kind}: reading {index}")
+    # A PAUSE BEFORE THE INDEX TOO (27 November 2026). --discover reads one
+    # index after another, and each one's first request left the moment the
+    # last one's had come. This cannot know what asked before it, so it waits.
+    time.sleep(GC.pause(delay))
     page = _page(index)
     listed = [v for v, _ in _options(page, SEL_YEAR) if v.isdigit()]
     if not listed:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.6
+# GRANITE_VERSION: 2026-09-04.7
 """
 Work out the shape of an NH data file without guessing.
 
@@ -23,6 +23,7 @@ import _paths  # noqa: E402,F401
 
 import argparse
 import re
+import time
 import urllib.request
 from collections import Counter
 
@@ -134,12 +135,17 @@ def main():
     d = Path(a.dir)
     targets = [Path(a.file)] if a.file else [d / n for n in WANTED]
 
-    dropped = 0
+    dropped = asked = 0
     for t in targets:
         if not t.exists():
             if a.no_download:
                 print(f"missing: {t.name}")
                 continue
+            # One file after another from one server: each but the first waits
+            # the Host's floor (27 November 2026; there was no pause at all).
+            if asked:
+                time.sleep(GC.floor())
+            asked += 1
             try:
                 print(f"downloading {t.name}...", file=sys.stderr)
                 urllib.request.urlretrieve(BASE + t.name, t)

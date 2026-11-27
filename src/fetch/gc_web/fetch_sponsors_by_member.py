@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-10.9
+# GRANITE_VERSION: 2026-09-10.10
 """Who sponsored what, asked one legislator at a time instead of one bill at a time.
 
     python3 src/fetch/gc_web/fetch_sponsors_by_member.py --plan        # no network at all
@@ -642,6 +642,9 @@ def main():
             if what == "stale":
                 print("  tokens stale; reloading the form")
                 spent += 1
+                # The reload is a request like any other, a moment after the
+                # post that failed: it waits this run's pause (27 November 2026).
+                time.sleep(GC.pause(a.delay))
                 try:
                     form = tokens(get(URL))
                 except Exception as e:

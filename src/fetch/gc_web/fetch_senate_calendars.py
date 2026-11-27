@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-08.7
+# GRANITE_VERSION: 2026-09-08.8
 """
 The Senate's calendars, for the veto messages the House's do not carry.
 
@@ -225,7 +225,9 @@ def _run(a, cache):
         if local.exists():
             already += 1
         else:
-            why = pause(a.delay if spent else 0)
+            # Before the first document as before every other (27 November
+            # 2026): the list was asked of this server a moment ago.
+            why = pause(a.delay)
             if why:
                 print(f"\nStopping: {why}. The record on file is left as it is.")
                 break

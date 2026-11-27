@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.32
+# GRANITE_VERSION: 2026-09-04.33
 """
 The text of each bill, as text rather than as a link to a PDF.
 
@@ -515,10 +515,15 @@ def embed_check(url, timeout=120):
     ASP.NET handlers do -- one GET is made and abandoned after a kilobyte.
     """
     print(f"asking about {url}\n")
-    drops = 0
+    drops = asked = 0
 
     def ask(u, method):
-        nonlocal drops
+        nonlocal drops, asked
+        # Its two or three requests go to one server, one after another: each
+        # but the first waits the Host's floor (27 November 2026; none waited).
+        if asked:
+            time.sleep(GC.floor())
+        asked += 1
         GC.before(u)
         t0 = time.time()
         req = urllib.request.Request(u, headers=UA, method=method)

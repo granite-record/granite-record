@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.40
+# GRANITE_VERSION: 2026-09-04.41
 """
 Pull committee majority and minority reports out of the House Calendars.
 
@@ -681,6 +681,11 @@ def main():
                 # the next calendar, and saved the block page served as a 200
                 # under the calendar's .pdf name. The calendars already here
                 # stay; --offline reads them without asking.
+                #
+                # AND A PAUSE BEFORE EACH (27 November 2026): the list was asked
+                # a moment before the first calendar, and each calendar after it
+                # the moment the last had come, with no pause at all.
+                time.sleep(GC.pause(a.delay))
                 try:
                     req = urllib.request.Request(urls[num], headers=UA)
                     with urllib.request.urlopen(req, timeout=120) as r:

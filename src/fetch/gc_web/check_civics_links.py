@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-08.11
+# GRANITE_VERSION: 2026-09-08.12
 """
 Do the civics pages' source links actually go anywhere?
 
@@ -94,6 +94,11 @@ def ask(url, timeout=30):
     GC.before(url)
     met = 0
     for method in ("HEAD", "GET"):
+        if method == "GET" and GC.path_of(url) is not None:
+            # The GET after a HEAD that failed is a second request to the
+            # General Court's web server, a moment after the first: it waits
+            # the Host's floor like any other (27 November 2026).
+            time.sleep(GC.floor())
         try:
             req = urllib.request.Request(url, headers=UA, method=method)
             with urllib.request.urlopen(req, timeout=timeout) as r:

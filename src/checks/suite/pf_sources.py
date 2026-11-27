@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.12
+# GRANITE_VERSION: 2026-11-16.13
 """
 preflight's checks of the General Court's database and day files, and the fetchers' parsers.
 
@@ -2538,7 +2538,12 @@ def _pace_problems(name, tree, floor, tabled=()):
       a use     a pace it names (the first argument of GC.wait, gap, floor
                 and seconds, the second of GC.pause) is one of `tabled`, the
                 uses the table names this script for: a script the table
-                does not name takes the host's floor and no row's.
+                does not name takes the host's floor and no row's;
+      a pause   it has one at all. A script that asks and never sleeps
+                asks its second request the moment the first has come
+                (probe_calendars and probe_schema did, until 27 November
+                2026). Whether every path to a request passes a pause is
+                not read here: _host_pace_driven drives the scripts for it.
     """
     import ast
     out = []
@@ -2582,12 +2587,18 @@ def _pace_problems(name, tree, floor, tabled=()):
             if isinstance(child, ast.Call) and (
                     (isinstance(child.func, ast.Attribute) and child.func.attr == "sleep")
                     or (isinstance(child.func, ast.Name) and child.func.id == "sleep")):
+                sleeps.append(child.lineno)
                 if not (child.args and the_hosts(child.args[0], local)):
                     out.append(f"{name}, line {child.lineno}: {ast.unparse(child)[:100]} sleeps seconds "
                                f"that are neither the Host's (GC.wait, GC.pause) nor a number at or "
                                f"over its floor of {floor:g} s")
             walk(child, local)
+    sleeps = []
     walk(tree, top)
+    if not sleeps:
+        out.append(f"{name} asks the General Court's web server and never pauses: a request that "
+                   "follows another waits the Host's seconds first (time.sleep(GC.pause(...)), or "
+                   "GC.floor() for the least of them)")
 
     for n in ast.walk(tree):
         if _pace_host_call(n, ("wait", "gap", "floor", "seconds", "pause")):
@@ -2880,10 +2891,14 @@ def _host_pace_floor(HO):
                    day it is written, and netcheck.py with them), read as code
                    (_pace_problems): every sleep's seconds are the Host's or a
                    number at or over the floor, every --delay is read by the
-                   Host and defaults at or over it, and only the script the
-                   table names for the committee pages takes their 5.
+                   Host and defaults at or over it, only the script the table
+                   names for the committee pages takes their 5, and none asks
+                   without ever pausing.
 
-    Shown first on scripts made wrong, each of which the reader must find."""
+    Shown first on scripts made wrong, each of which the reader must find for
+    the reason it was made wrong. What this cannot read -- that a pause stands
+    between every two requests, whichever path led to the second -- is
+    _host_pace_driven's."""
     import argparse
     import ast
     import contextlib
@@ -2968,29 +2983,43 @@ def _host_pace_floor(HO):
     # ---- the scripts: the reader, on scripts made wrong ----------------------
     head = 'import hosts, time, random\nGC = hosts.host("gc_web")\n'
     flag = 'ap.add_argument("--delay", type=GC.seconds(), default=10.0)\n'
+    paused = "time.sleep(GC.pause(a.delay))\n"
+    seconds, unread, borrowed = "sleeps seconds", "is not read by the Host", "does not name it for"
     planted = {
-        "a sleep of a literal under the floor": head + "time.sleep(3)\n",
-        "a sleep of a flag's own seconds": head + flag + "time.sleep(a.delay)\n",
-        "a jitter outside the Host": head + "time.sleep(GC.pause(a.delay) * random.uniform(0.75, 1.25))\n",
-        "a backoff of its own": head + "time.sleep(2 * (n + 1))\n",
-        "a parameter's seconds": head + "def fetch(delay):\n    time.sleep(delay)\n",
-        "a name bound under the floor": head + "PAUSE = 5.0\ntime.sleep(PAUSE)\n",
+        "a sleep of a literal under the floor": (head + "time.sleep(3)\n", seconds),
+        "a sleep of a flag's own seconds": (head + flag + "time.sleep(a.delay)\n", seconds),
+        "a jitter outside the Host":
+            (head + "time.sleep(GC.pause(a.delay) * random.uniform(0.75, 1.25))\n", seconds),
+        "a backoff of its own": (head + "time.sleep(2 * (n + 1))\n", seconds),
+        "a parameter's seconds": (head + "def fetch(delay):\n    time.sleep(delay)\n", seconds),
+        "a name bound under the floor": (head + "PAUSE = 5.0\ntime.sleep(PAUSE)\n", seconds),
         "a name the Host floors once and the script does not once":
-            head + "def f(a):\n    cool = GC.pause(a.delay * 3)\n    if a.fast:\n        cool = 1\n    time.sleep(cool)\n",
-        "a sleep imported bare": "from time import sleep\n" + head + "sleep(1.0)\n",
-        "a governor's delay": head + "time.sleep(gov.delay)\n",
-        "a Host that is another server's": ('import hosts, time\nGC = hosts.host("gc_sql")\n'
-                                            "time.sleep(GC.pause(a.delay))\n"),
-        "a --delay read as a float": head + 'ap.add_argument("--delay", type=float, default=15.0)\n',
-        "a --delay that defaults under the floor": head + 'ap.add_argument("--delay", type=GC.seconds(), default=1.0)\n',
-        "a --delay with no default": head + 'ap.add_argument("--delay", type=GC.seconds())\n',
-        "a --pause read as a float": head + 'ap.add_argument("--pause", type=float, default=30)\n',
-        "the committee pages' floor, borrowed": head + flag + 'time.sleep(GC.pause(a.delay, "committees"))\n',
-        "the committee pages' pace, borrowed": head + 'time.sleep(GC.wait("committees", 0))\n',
-        "a script with no Host and a short pause": "import time\ntime.sleep(3)\n",
+            (head + "def f(a):\n    cool = GC.pause(a.delay * 3)\n    if a.fast:\n        cool = 1\n"
+             "    time.sleep(cool)\n", seconds),
+        "a sleep imported bare": ("from time import sleep\n" + head + "sleep(1.0)\n", seconds),
+        "a governor's delay": (head + "time.sleep(gov.delay)\n", seconds),
+        "a Host that is another server's":
+            ('import hosts, time\nGC = hosts.host("gc_sql")\ntime.sleep(GC.pause(a.delay))\n', seconds),
+        "a script with no Host and a short pause": ("import time\ntime.sleep(3)\n", seconds),
+        "a --delay read as a float":
+            (head + 'ap.add_argument("--delay", type=float, default=15.0)\n' + paused, unread),
+        "a --pause read as a float":
+            (head + 'ap.add_argument("--pause", type=float, default=30)\n' + paused, unread),
+        "a --delay that defaults under the floor":
+            (head + 'ap.add_argument("--delay", type=GC.seconds(), default=1.0)\n' + paused,
+             "defaults to 1 s"),
+        "a --delay with no default":
+            (head + 'ap.add_argument("--delay", type=GC.seconds())\n' + paused, "has no default pause"),
+        "the committee pages' floor, borrowed":
+            (head + flag + 'time.sleep(GC.pause(a.delay, "committees"))\n', borrowed),
+        "the committee pages' pace, borrowed": (head + 'time.sleep(GC.wait("committees", 0))\n', borrowed),
+        "a script that asks, file after file, and never pauses":
+            (head + "import urllib.request\nfor u in WANTED:\n    urllib.request.urlretrieve(BASE + u, u)\n",
+             "never pauses"),
     }
-    for what, src in planted.items():
-        assert _pace_problems("probe.py", ast.parse(src), GC.floor()), f"the reader did not find {what}"
+    for what, (src, words) in planted.items():
+        found = _pace_problems("probe.py", ast.parse(src), GC.floor())
+        assert any(words in said for said in found), f"the reader did not find {what}: it found {found}"
     good = (head + 'LIST = GC.gap("documents_list")\n' + flag
             + 'ap.add_argument("--night", action="store_true")\n'
             'ap.add_argument("--every", type=GC.seconds("documents"), default=GC.gap("documents"))\n'
@@ -3031,6 +3060,377 @@ def _host_pace_floor(HO):
                   f"tried, and a --delay under it is raised and said; {len(scripts)} scripts ask the server "
                   f"(netcheck.py among them), and each of their {sleeps} sleeps takes the Host's seconds or "
                   f"a number at or over the floor; each of {len(planted)} wrong scripts caught")
+
+
+# The one script that asks the General Court's web server and is not driven
+# here, and why. A new one is driven or said here.
+_HOST_PACE_NOT_DRIVEN = {
+    "fetch_archive_docket.py": "it registers its lock's release with atexit, which a run inside "
+                               "preflight's own process would leave behind; it has one path, a "
+                               "sleep before every request, and _docket_fetch_stops drives it in "
+                               "a child",
+}
+
+
+@check("build", "driven on fake answers, no script asks the General Court's web server twice with less "
+                "than the owner's pace slept between the two, whichever path led to the second: a list "
+                "and the documents after it, a request and its retry, a HEAD and the GET after it, one "
+                "chamber and the next, a page that failed and the one after it",
+       needs=("hosts",))
+def _host_pace_driven(HO):
+    """EVERY REQUEST WAITS ITS TURN, WHICHEVER PATH LED TO IT (27 November
+    2026). _host_pace_floor reads that no sleep is under the floor. It cannot
+    read that a sleep is there at all between two requests, and eleven paths
+    had none: the House calendars after their list and one after another
+    (fetch_committee_reports), the first Senate calendar after its list
+    (fetch_senate_calendars), the first event page after the list of events
+    and the page after one that failed (fetch_schedule), the Senate's journal
+    list after the House's (fetch_journals), the second committee list after
+    one that failed (fetch_committees), the GET after a HEAD that was refused
+    (check_civics_links), the form reloaded after a post that failed
+    (fetch_sponsors_by_member), --embed-check's two or three requests
+    (fetch_bill_text), one index after another (fetch_calendar_archive
+    --discover), and every request of probe_calendars and probe_schema.
+
+    So each script's main() runs here, in a folder of its own, on a fake
+    transport that writes down each request and a clock that writes down each
+    sleep and waits for none, with every jitter at its lowest. Between two
+    requests to one of the General Court's names the sleeps must add up to the
+    floor: 10 seconds, and 5 for the weekly's two committee lists. Most are
+    answered 404 everywhere, which sends a script down its retries and on to
+    its next item; the paths above are led to by the page each needs first.
+    Three are started with a --delay under the floor (0, and the lane's old
+    5), which must make no difference. Shown first on a script that does not
+    wait: with the Host's floor taken away for one drive, the judge finds the
+    request that followed another at once.
+
+    Nothing reaches the network: urlopen, urlretrieve, http.client's
+    connections and fetch_legislation's own opener are fakes, and a socket
+    opened past them raises. Each drive's refusal record and lock are its temp
+    folder's, the Host's clock is a Saturday's, and what a main() leaves in
+    its module (HOLD, netcheck's BODIES) is put back."""
+    import contextlib
+    import csv
+    import http.client
+    import importlib
+    import io
+    import random
+    import socket
+    import time as _time
+    import urllib.error
+    import urllib.request
+    import refusal
+    GC = HO.host("gc_web")
+    W = "https://gc.nh.gov/"
+    here = os.getcwd()
+    events, policy = [], [None]
+
+    class Clock:
+        """A script's `time`: its sleeps written down and not waited, the rest the clock's."""
+
+        def sleep(self, seconds):
+            events.append(("sleep", float(seconds)))
+
+        def __getattr__(self, name):
+            return getattr(_time, name)
+
+    class Page:
+        def __init__(self, body):
+            self.body = body if isinstance(body, bytes) else str(body).encode("utf-8")
+            self.status, self.headers = 200, http.client.HTTPMessage()
+
+        def read(self, n=-1):
+            out = self.body if n is None or n < 0 else self.body[:n]
+            self.body = self.body[len(out):]
+            return out
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    def refuses(code):
+        def answer(k, url, method, data):
+            return urllib.error.HTTPError(url, code, {404: "Not Found", 405: "Method Not Allowed",
+                                                      500: "Server Error"}[code],
+                                          http.client.HTTPMessage(), io.BytesIO(b""))
+        return answer
+    gone = refuses(404)
+
+    def always(body):
+        return lambda k, url, method, data: body
+
+    def first(body, then=gone):
+        return lambda k, url, method, data: body if k == 1 else then(k, url, method, data)
+
+    def fake_open(req, *a, **k):
+        url = str(getattr(req, "full_url", req))
+        events.append(("ask", url))
+        got = policy[0](sum(1 for e in events if e[0] == "ask"), url,
+                        req.get_method() if hasattr(req, "get_method") else "GET",
+                        getattr(req, "data", None))
+        if isinstance(got, BaseException):
+            raise got
+        return Page(got)
+
+    def fake_retrieve(url, filename=None, *a, **k):
+        page = fake_open(url)
+        Path(filename).write_bytes(page.read())
+        return filename, page.headers
+
+    class Conn:
+        """http.client's connection, for netcheck's requests at a pinned HTTP version."""
+
+        def __init__(self, host, **kw):
+            self.host = host
+
+        def request(self, method, path, headers=None):
+            events.append(("ask", f"https://{self.host}{path}"))
+
+        def getresponse(self):
+            return Page("<html>the page</html>")
+
+        def close(self):
+            pass
+
+    def no_socket(*a, **k):
+        raise AssertionError("a fetcher driven by preflight opened a socket")
+
+    def spaced():
+        """(the requests made of the General Court's web server, the seconds
+        slept before each but the first, the seconds slept before the first)."""
+        asked, waits, slept, before = [], [], 0.0, 0.0
+        for e in events:
+            if e[0] == "sleep":
+                slept += e[1]
+            elif GC.path_of(e[1]) is not None:
+                if asked:
+                    waits.append(slept)
+                else:
+                    before = slept
+                asked.append(e[1])
+                slept = 0.0
+        return asked, waits, before
+
+    scripts = sorted(p.stem for p, _s, _t in _gc_web_scripts())
+    mods = {n: importlib.import_module(n) for n in scripts if n + ".py" not in _HOST_PACE_NOT_DRIVEN}
+
+    def drive(name, argv, files, answers, setup=None):
+        """main() of `name` in a folder of its own, on `answers`: (how it ended, what it said)."""
+        M = mods[name]
+        tmp = Path(tempfile.mkdtemp(prefix=f"gr-pace-{name}-"))
+        del events[:]
+        policy[0] = answers
+        patched = {"time": Clock()}
+        if hasattr(M, "urlopen"):
+            patched["urlopen"] = fake_open              # fetch_legislation's own opener
+        patched.update(setup(M) if setup else {})
+        old = {k: getattr(M, k) for k in patched}
+        kept = {k: getattr(M, k) for k in ("HOLD",) if hasattr(M, k)}
+        bodies = len(getattr(M, "BODIES", ()))
+        out = io.StringIO()
+        try:
+            os.chdir(tmp)
+            (tmp / "archive").mkdir()
+            refusal.MARK, refusal.LOCK = tmp / "archive" / "refused.json", tmp / "archive" / ".lock"
+            for rel, text in (files or {}).items():
+                f = tmp / rel
+                f.parent.mkdir(parents=True, exist_ok=True)
+                text = text(M) if callable(text) else text
+                f.write_text(text if isinstance(text, str) else json.dumps(text), encoding="utf-8")
+            for k, v in patched.items():
+                setattr(M, k, v)
+            sys.argv = [f"{name}.py", *argv]
+            try:
+                with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+                    rc = M.main()
+            except SystemExit as e:
+                rc = e.code
+            except Exception as e:                      # noqa: BLE001 -- how it ended is its status
+                rc = f"{type(e).__name__}: {e}"[:160]
+        finally:
+            for k, v in {**old, **kept}.items():
+                setattr(M, k, v)
+            if hasattr(M, "BODIES"):
+                del M.BODIES[bodies:]
+            os.chdir(here)
+            shutil.rmtree(tmp, ignore_errors=True)
+        return rc, out.getvalue()
+
+    # ---- what each script is led by ------------------------------------------
+    R = mods.get("fetch_committee_reports")
+    docs = (f'<select name="{R.SEL_DOC}"><option value="HC1.pdf">No 1 January 2 2026</option>'
+            '<option value="HC2.pdf">No 2 January 9 2026</option></select>') if R else ""
+    years = f'<select name="{R.SEL_YEAR}"><option value="2026">2026</option></select>' if R else ""
+    two_bills = {"2025-2026": {"HB1": {"lsr_num": "0001", "lsr_year": "2025"},
+                               "HB2": {"lsr_num": "0002", "lsr_year": "2025"}}}
+    bill_files = {"data/bills.json": two_bills,
+                  "bill_status.json": {"2025-2026": {"HB1": {"text_pdf": W + "x?id=1"},
+                                                     "HB2": {"text_pdf": W + "x?id=2"}}}}
+    form = "<html><input type='hidden' name='__VIEWSTATE' value='v'></html>"
+    search = ('<a href="javascript:__doPostBack(&#39;ctl00$pageBody$lnkCVS&#39;,&#39;&#39;)">'
+              'Download CSV File</a>')
+    events_list = json.dumps({"d": [{"title": f"HOUSE EDUCATION : GP 23{k}",
+                                     "url": f"eventDetails.aspx?event={k}",
+                                     "start": "2026-01-13T10:00:00"} for k in (1, 2)]})
+    selects = ('<form><select name="kind"><option value="Calendar">Calendar</option>'
+               '<option value="Journal">Journal</option></select><select name="year">'
+               '<option value="2026">2026</option><option value="2025">2025</option></select></form>')
+
+    def queue(CA):
+        buf = io.StringIO()
+        wr = csv.DictWriter(buf, fieldnames=CA.FIELDS, lineterminator="\n")
+        wr.writeheader()
+        for i in (1, 2):
+            wr.writerow({"chamber": "S", "kind": "calendar", "year": "2007", "name": f"SC {i}.pdf",
+                         "url": f"{W}senate/calendars_journals/viewer.aspx?fileName=SC{i}.pdf",
+                         "path": f"calendars_senate/2007/SC00{i}.pdf", "state": "wanted",
+                         "attempts": "0", "error": "", "bytes": "", "fetched": "", "label": ""})
+        return buf.getvalue()
+
+    def texts(n):
+        return [{"lsr": f"2027-{i:04d}", "session": 2027, "body": "HB", "title": "t.", "sponsor": "A B",
+                 "cosponsors": [], "withdrawn": False, "text_pdf": f"{W}lsr_search/t{i}.pdf"}
+                for i in range(1, n + 1)]
+    # (script, the path it is led down, its arguments, its files, the answers,
+    # the fewest requests the path makes, what else of the module is stood in)
+    plan = [
+        ("snapshot_gencourt", "the page, then its fourteen files", ["--dir", "arch"], None,
+         lambda k, url, method, data: ("<html><h1>DYNAMIC DATA FILES</h1></html>"
+                                       if "." not in url.rsplit("/", 1)[-1] else gone(k, url, method, data)),
+         15, None),
+        ("fetch_lsrs", "the search page and its postback", [], None, first(search), 2, None),
+        ("fetch_lsrs", "the night's drain of the requests' texts", ["--texts", "--night", "--budget", "2"],
+         {"lsrs.json": texts(2)}, gone, 2, None),
+        ("fetch_calendar_archive", "the drain, a document after one not served",
+         ["--chamber", "S", "--kind", "calendar", "--budget", "2"], {"archive/queue.csv": queue}, gone, 2, None),
+        ("fetch_calendar_archive", "--discover, one index after another",
+         ["--discover", "--chamber", "H", "--from", "2026", "--to", "2026"], None,
+         lambda k, url, method, data: years if data is None else docs, 4, None),
+        ("fetch_committees", "the second list after one that failed", [], None,
+         lambda k, url, method, data: gone(k, url, method, data) if k == 1 else "<html>nothing here</html>",
+         2, None),
+        ("fetch_archive_bills", "the search form and its postback", ["--year", "2024"], None,
+         always("<html><input type='hidden' name='x' value='1'></html>"), 2, None),
+        ("fetch_bill_status", "a bill asked three times, then the next", [],
+         {"data/bills.json": two_bills, "data/sponsors.json": {"2025-2026": {}}}, gone, 6, None),
+        ("fetch_bill_text", "a bill asked five times, then the next", [], bill_files, gone, 10, None),
+        ("fetch_bill_text", "--embed-check: its control, its HEAD and the GET after it",
+         ["--embed-check", "--probe", "HB1"], bill_files, gone, 3, None),
+        ("fetch_committee_details", "a page after one that failed, started with --delay 0", ["--delay", "0"],
+         {"committees.json": {"H": [{"code": "1", "name": "A", "url": W + "house/committees/h1"},
+                                    {"code": "2", "name": "B", "url": W + "house/committees/h2"}]}},
+         gone, 2, None),
+        ("fetch_committee_reports", "the list, then the calendars after it", ["--year", "2026"], None,
+         first(docs), 3, None),
+        ("fetch_journals", "the Senate's list after the House's, started with --delay 0",
+         ["--year", "2026", "--delay", "0"], None, gone, 2, None),
+        ("fetch_legislation", "a bill after one not served, started with the lane's old --delay 5",
+         ["--all", "--from", "2019", "--to", "2019", "--budget", "5", "--delay", "5"],
+         {"data/bills.json": {"2019-2020": {f"HB{i}": {"year": "2019", "lsr_num": str(i), "lsr_year": "2019"}
+                                            for i in (1, 2)}}}, gone, 2, None),
+        ("fetch_members", "a member asked five times, then the next", [],
+         {"data/legislators.json": [{"id": "1", "name": "A"}, {"id": "2", "name": "B"}]}, gone, 10, None),
+        ("fetch_rollcall_parties", "a roll call after one not served", ["--budget", "5"],
+         {"records/rollcalls/RollCallSummary_2004.txt":
+          "2004|H|46|x|HB1|200|150|0|50|x\n2004|S|12|x|SB1|20|4|0|0|x\n"}, gone, 2, None),
+        ("fetch_schedule", "the list, an event asked three times, then the next", [], None,
+         first(events_list), 7, None),
+        ("fetch_senate_calendars", "the list, then the calendars after it", ["--year", "2026"], None,
+         first(years + docs), 3, None),
+        ("fetch_session", "a request asked three times, then the next",
+         ["--year", "2020", "--max-lsr", "3"], None, gone, 9, None),
+        ("fetch_sponsors_by_member", "a post that failed, the form reloaded, the post again",
+         ["--budget", "4"],
+         {"sponsors_members.json": [["100", "Rep. A"], ["101", "Rep. B"]], "sponsors_form.html": form},
+         lambda k, url, method, data: refuses(500)(k, url, method, data) if data is not None else form,
+         6, None),
+        ("check_civics_links", "a HEAD refused, the GET after it, and the next link", [], None,
+         lambda k, url, method, data: (refuses(405) if method == "HEAD" else gone)(k, url, method, data),
+         4, lambda M: {"links": lambda: [("a", W + "a", "s"), ("b", W + "b", "s")]}),
+        ("probe_archive_shape", "a sample after one not served", [],
+         {"archive_sample_ids.json": {"2016": [{"bill": "HB1", "lsr": "1"}, {"bill": "HB2", "lsr": "2"}]}},
+         gone, 2, None),
+        ("probe_calendars", "a page and its two postbacks", ["--type", "Journal", "--year", "2025"], None,
+         always(selects), 3, None),
+        ("probe_schema", "ten files, none of them here", ["--dir", "."], None, gone, 10, None),
+        ("resolve_members", "a roll call's two pages", ["--session", "2026"],
+         {"data/legislators.json": [], "RollCallHistory.txt": "2026|H|1|99||x|Yea|x\n",
+          "RollCallSummary.txt": "2026|H|1|x|HB1\n", "Docket.txt": "x|0123|x|HB1|x\n"}, gone, 2, None),
+        ("netcheck", "its eight requests", [], None, always("<html>the page</html>"), 8, None),
+    ]
+    plan = [row for row in plan if row[0] in mods]
+    # The paths that wait before their first request as well: what the night
+    # runs after another script has asked the same server (the listing of
+    # calendars and journals is the fourth, held by _documents_listing and
+    # _documents_night), and --discover, which reads one index after another.
+    waits_first = {("fetch_lsrs", "the search page and its postback"),
+                   ("fetch_lsrs", "the night's drain of the requests' texts"),
+                   ("fetch_calendar_archive", "--discover, one index after another")}
+    assert waits_first <= {(row[0], row[1]) for row in plan} or not {"fetch_lsrs", "fetch_calendar_archive"} <= set(mods), \
+        "a path that must wait before its first request is no longer driven"
+    saved = (urllib.request.urlopen, urllib.request.urlretrieve, socket.create_connection,
+             socket.socket.connect, http.client.HTTPSConnection, http.client.HTTPConnection,
+             random.uniform, refusal.MARK, refusal.LOCK, sys.argv, HO.CLOCK, GC.allowed, GC.who, GC.least)
+    wrong, requests, every_wait = [], 0, []
+    try:
+        socket.create_connection, socket.socket.connect = no_socket, no_socket
+        urllib.request.urlopen, urllib.request.urlretrieve = fake_open, fake_retrieve
+        http.client.HTTPSConnection = http.client.HTTPConnection = Conn
+        random.uniform = lambda low, high: low
+        HO.CLOCK = lambda: _host_at("2026-11-21T18:00:00Z")           # a Saturday: no guard is closed
+
+        # The judge, on a script that does not wait: the Host's floor taken away.
+        if "fetch_journals" in mods:
+            GC.least = 0.0
+            try:
+                rc, said = drive("fetch_journals", ["--year", "2026", "--delay", "0"], None, gone)
+            finally:
+                GC.least = saved[-1]
+            asked, waits, _before = spaced()
+            assert len(asked) == 2 and waits == [0.0], (
+                "with the Host's floor taken away, fetch_journals started with --delay 0 did not ask its "
+                f"second list at once, so the judge was shown nothing: {asked}, {waits}, {rc}, {said[-300:]}")
+            assert [w for w in waits if w < _HOST_FLOOR], "the judge did not find a request that followed at once"
+
+        for name, what, argv, files, answers, fewest, setup in plan:
+            rc, said = drive(name, argv, files, answers, setup)
+            asked, waits, before = spaced()
+            assert len(asked) >= fewest, (
+                f"{name}, {what}: it made {len(asked)} request(s) of the General Court's web server and "
+                f"this path makes {fewest} at the least, so the path was not driven (it ended {rc!r}): "
+                f"{said.strip()[-400:]}")
+            floor = GC.floor("committees") if name == "fetch_committees" else GC.floor()
+            assert floor >= _HOST_FLOOR_BUT["committees"], floor
+            for i, w in enumerate(waits):
+                if w < floor - 1e-9:
+                    wrong.append(f"{name}, {what}: request {i + 2} of {len(asked)}, {asked[i + 1][:90]}, "
+                                 f"followed the one before it after {w:g} s, and the floor is {floor:g}")
+            if (name, what) in waits_first and before < floor - 1e-9:
+                wrong.append(f"{name}, {what}: its first request, {asked[0][:90]}, waited {before:g} s, "
+                             f"and it follows another script's requests in one run: the floor is {floor:g}")
+            requests += len(asked)
+            every_wait += waits
+    finally:
+        (urllib.request.urlopen, urllib.request.urlretrieve, socket.create_connection,
+         socket.socket.connect, http.client.HTTPSConnection, http.client.HTTPConnection,
+         random.uniform, refusal.MARK, refusal.LOCK, sys.argv, HO.CLOCK, GC.allowed, GC.who, GC.least) = saved
+        os.chdir(here)
+    assert not wrong, "\n  ".join([
+        "a request to the General Court's web server followed another with less than the owner's pace "
+        "between them (a pause before it, of the Host's seconds: time.sleep(GC.pause(...))):"] + wrong)
+    driven = {row[0] + ".py" for row in plan}
+    undriven = sorted(n + ".py" for n in scripts if n + ".py" not in driven)
+    unsaid = [n for n in undriven if n not in _HOST_PACE_NOT_DRIVEN]
+    assert not unsaid, (f"these ask the General Court's web server and are neither driven here nor said "
+                        f"why not (_HOST_PACE_NOT_DRIVEN): {unsaid}")
+    return "ok", (f"{len(plan)} paths of {len(driven)} scripts driven on fake answers: {requests} requests, "
+                  f"{len(every_wait)} of them after another, none sooner than {min(every_wait):g} s after it and none "
+                  f"under its floor ({GC.floor():g} s, the committee lists {GC.floor('committees'):g}), "
+                  f"three started with a --delay under it, and {len(waits_first)} waiting as long before "
+                  "their first; the judge found the one that did not wait; "
+                  f"not driven: {', '.join(undriven) or 'none'}")
 
 
 @check("build", "every script that asks gc.nh.gov asks the Host straight after refusal.check(), and "

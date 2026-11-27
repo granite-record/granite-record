@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.13
+# GRANITE_VERSION: 2026-09-04.14
 """
 Every standing committee, from the two pages that list them.
 
@@ -242,6 +242,9 @@ def main():
                 print("  Refused. Recorded in the refusal file; nothing more is "
                       "asked, and every fetch now waits for a person.")
                 sys.exit(2)
+            # A pause after this list too (27 November 2026): the pause is after
+            # each list that came, and the next was asked the moment this failed.
+            time.sleep(GC.wait("committees", a.delay))
             continue
         if refusal.classify(body=page[:4000]) == "refused":
             refusal.note("fetch_committees", "the firewall's block page, served as 200")
