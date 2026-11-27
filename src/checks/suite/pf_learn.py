@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.18
+# GRANITE_VERSION: 2026-11-16.19
 """
 preflight's checks of Learn, the guides, civics and the numbers pages.
 
@@ -5392,7 +5392,17 @@ _SWEEP_FIX_FIRST = (
       "its departments, then the selectboard or city council"),
      ("la agencia estatal que lo administra", "sus representantes estatales y su senador estatal",
       "el Seguro Social, los beneficios para veteranos o un pasaporte")),
+    # An opinion no source states, out of a lead; in its place what RSA 541-A:9
+    # and 541-A:6 say of the rulemaking register, as the page's body does.
+    ("lead:administrative-rules",
+     "This is the least visible part of the process and one of the most consequential.",
+     "A proposed rule and its hearing are announced in a weekly rulemaking register, not in a "
+     "chamber’s calendar.",
+     ("A statute says what shall happen; the rules say how, and the agency writes them.",),
+     ("las redacta la agencia", "registro semanal de elaboración de reglas")),
 )
+# What the leads said that no source of their pages says: gone from every lead.
+_LEAD_OPINIONS = ("most consequential", "least visible")
 
 
 @check("frontend", "the language sweep's fix-first rewordings of November 2026 hold: each glance "
@@ -5407,9 +5417,13 @@ def _sweep_fix_first(G, civics, i18n):
     _SWEEP_FIX_FIRST names what its page had to keep as well as what went
     and what came. Fails if a page's old words come back, its new ones go, a
     kept claim or date is lost, or the page's Spanish is not a draft of the
-    English it says now or loses what the English kept."""
+    English it says now or loses what the English kept. A Learn page's lead
+    is also its line on the Resources hub, whose Spanish is held the same;
+    and no lead of any page gives one of the opinions that went
+    (_LEAD_OPINIONS)."""
     es = json.loads(_source("src/pages/lang/es.json"))["strings"]
-    bad = []
+    bad = [f"{t['slug']}'s lead gives an opinion again: {w!r}" for t in civics.TOPICS
+           for w in _LEAD_OPINIONS if w in t["blurb"]]
     for page, gone, there, kept, kept_es in _SWEEP_FIX_FIRST:
         lead, slug = page.startswith("lead:"), page.split(":")[-1]
         if lead:
@@ -5431,6 +5445,10 @@ def _sweep_fix_first(G, civics, i18n):
             bad.append(f"{page}'s Spanish is not a draft of the words it says now")
         else:
             bad += [f"{page}'s Spanish lost {k!r}" for k in kept_es if k not in e["es"]]
+        hub = es.get(f"hub.learn.{slug}.blurb") if lead else None
+        if hub is not None:
+            bad += [f"the hub's line for {slug} lost {k!r} in Spanish" for k in kept_es
+                    if k not in hub.get("es", "")]
     assert not bad, "; ".join(bad[:8])
     return "ok", (f"{len(_SWEEP_FIX_FIRST)} rewordings in place, their old words gone, "
                   f"{sum(len(r[3]) for r in _SWEEP_FIX_FIRST)} claims and dates kept, each in "

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-08.79
+# GRANITE_VERSION: 2026-09-08.80
 """
 The topics of the civics section: their order, their names, and their prose.
 
@@ -3690,10 +3690,20 @@ TOPICS = [
           BODY_AGENCIES,
           [SRC_AGENCIES, SRC_COUNCIL, SRC_CONSTITUTION, SRC_LAWS_21G, SRC_HOUSE_RULES]),
 
+    # NO OPINION IN A LEAD (the language sweep of 9 November 2026, item 31,
+    # fix-first; the owner, 25 November: "Yes, fix those."). The lead called
+    # rulemaking "the least visible part of the process and one of the most
+    # consequential", which no source of the page says. Its second sentence
+    # is now a fact the page's body and the law both state: RSA 541-A:9 has
+    # the rulemaking register published online weekly, holding the notices of
+    # intended rulemaking, and RSA 541-A:6 puts the rule's title and summary
+    # and its first hearing's day and place in that notice. The sweep wrote
+    # "The whole process is published in a weekly register"; the register
+    # holds notices, so the lead says what is announced there.
     topic("administrative-rules", "Administrative Rules", HOW,
           "A statute says what shall happen; the rules say how, and the "
-          "agency writes them. This is the least visible part of the process "
-          "and one of the most consequential.",
+          "agency writes them. A proposed rule and its hearing are announced "
+          "in a weekly rulemaking register, not in a chamber’s calendar.",
           BODY_RULES,
           [SRC_RULES, SRC_JLCAR, SRC_RSA],
           BODY_RULES_HOLDS),
