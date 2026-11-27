@@ -2129,6 +2129,32 @@ terms too. `PastCommitteeReports` and `PastAmendments` begin in 2016.
 reads `PastLegislationText`, and
 `python3 src/fetch/gc_db/fetch_past_db.py --list` says what is here.
 
+Which source names a bill's sponsors depends on its term
+(`build_site_v2.sponsors_merged`, which `build_exports.sponsors` repeats so
+that the download agrees with the page). The sitting term's are the General
+Court's sponsor files, which list the sponsors who have signed off, and its
+bill status page for a bill those do not cover. The bills of 2023-2024 take
+the list `PastSponsors` holds for them (`past_sponsors.MERGED`): its live rows
+and nobody else, the prime it marks first, the rest in its own sequence.
+Where a bill's printed sponsor line disagrees, the record wins (the owner,
+25 November 2026; until then such a bill was published as its page prints
+it): a sponsor only the bill prints is not listed, nor one the record marks
+withdrawn, and the printed line gives each sponsor it names their seat and
+nothing more (`text_sponsors.seat_into`). The verdict on each bill is kept,
+and `python3 src/parse/past_sponsors.py --check` names every bill whose page
+prints other people than the record lists: 20 of that term's 1,938 saved
+pages, measured on 27 November 2026, when one more, HB 110, printed the
+record's people in another order. One question is open, and `--check` counts
+what it turns on: 15 of the 20 sponsors the record lists and those bills do
+not print are members of the 2021-2022 House under whose numbers no ballot was
+cast in 2023-2024. The record lists them, so they are listed; the sitting
+term's build leaves such a row out (`build_data.sponsors_from_files`), and
+whether 2023-2024 should is for the owner to say. Every term before 2023 keeps the
+sponsor line printed on each bill's own text (`text_sponsors.py`) and takes
+the record's list only for a bill nothing else names a sponsor for
+(`past_sponsors.filled`); whether another term takes the record's list over
+its print is a question of its own.
+
 ---
 
 ## What a year's page actually carries, measured 7 September
