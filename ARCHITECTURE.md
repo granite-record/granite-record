@@ -2775,7 +2775,16 @@ on the page carries `data-band`, `data-points` and `data-gap`, which the House
 and Senate tabs' margin buttons, with their counts, and Order read
 (`build_elections.MARGIN_JS`, which also runs the House's town box); the
 overview's Smallest Margins is that order's first eight. A race whose winner the
-owner holds back shows no margin. preflight holds the rule on made-up races
+owner holds back shows no margin. A card says "Tied for the last seat" after a
+name only where the race is a tie by that rule (`election_margin.tied`: a seat
+count, and the count at the last seat shared): the elections page's and the
+tab's rows (`build_elections.candidate_rows`), a town page's
+(`town_elections.cand_rows`) and a tab row's result
+(`build_member_elections.result_of`) all ask it, and none reads a results file's
+`"elected": null`, which the other offices' reader also writes where a file
+prints no number of seats (Strafford's commissioners at large, 2016-2022: their
+cards mark no winner and say no tie; `_tie_only_on_record`,
+`_town_tie_only_on_record`). preflight holds the rule on made-up races
 (`_margin_rule`), every race on file against a second hand and the design's
 measure (`_margins_on_file`), the page and its script in node
 (`_elections_margins_page`) and a built site's pages against the data

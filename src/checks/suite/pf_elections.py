@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.56
+# GRANITE_VERSION: 2026-11-16.57
 """
 preflight's checks of members-elect and election results.
 
@@ -1517,6 +1517,97 @@ def _margin_rule(EM, EN):
     return "ok", ("R+1.3 and its 20, R+0.7 over R and its 17, I/D+4.0, R+0.1 half up, 5.0 in 5 to 10, "
                   "a write-in first out, a tie for first out of two parties, Unopposed thrice, Tied, "
                   "no seat count twice, a primary's +9.7, the ids and the order, each as worked by hand")
+
+
+@check("build", "a tie for the last seat is said only where the record shows one -- a seat count, and the "
+       "count at the last seat shared -- by election_margin.tied, which every card and row asks: a race "
+       "the results leave unmarked with no seat count (Strafford's commissioners of 2016-2022) says none, "
+       "nor does an unmarked race that is not level, and 2022's Strafford 8, 970 to 970, keeps it",
+       needs=("election_margin", "build_elections", "build_member_elections"))
+def _tie_only_on_record(EM, BE, BMEL):
+    """The owner's report of 27 November 2026, from the live site: Strafford County Commissioner
+    cards of 2016-2022 on town pages said "Tied for the last seat" of every candidate, where
+    nobody tied. The offices' results print no number of seats for those four races, so the
+    reader keeps the count and marks no one elected -- every "elected" null, which is also how
+    a results file writes a tie -- and each card read the null. Held here, with the real figures:
+
+    - election_margin.tied: the 2022 commissioners (six candidates, no seat count) and the 2018
+      (five) name nobody; 2022's Strafford 8, Walker and Grassie at 970 each for one seat, names
+      both; of two seats with 50, 40 and 40 the two at 40 and not the winner; an unmarked race
+      that is not level, an unopposed one and a contested one name nobody; and two level where
+      the results mark one elected (a special election's page names its winner) name nobody;
+    - a race card (build_elections.race_card, the elections page's and a member's tab's): the
+      tie's two chips and no check mark; no chip on an unmarked race that is not level;
+    - a row's result (build_member_elections.result_of): "tie" for the tie, and for an unmarked
+      candidate in a race that is no tie neither "tie" nor "lost";
+    - on the files, where collected/ has them: in every House, Senate and other office's race
+      with a seat count, the candidates the results leave unmarked are exactly those tied() names,
+      so no card of the elections pages moved; and every race with no seat count is unmarked
+      throughout and names nobody. (_town_tie_only_on_record holds a town page's card.)"""
+    def race(seats, *cands):
+        return {"seats": seats, "floterial": False, "towns": ["Alpha"], "scatter": 0, "candidates": [
+            {"name": n, "party": p, "votes": v, "write_in": False, "elected": e} for n, p, v, e in cands]}
+    comm22 = race(None, ("Cullen", "r", 20710, None), ("Otterson", "r", 19533, None), ("DeLemus", "r", 21183, None),
+                  ("Rollo", "d", 28832, None), ("Maglaras", "d", 29970, None), ("Watson", "d", 28569, None))
+    comm18 = race(None, ("Lachance", "r", 20571, None), ("Mayberry", "r", 19254, None),
+                  ("Maglaras", "d/r", 43543, None), ("Rollo", "d", 26730, None), ("Watson", "d", 26384, None))
+    str8 = race(1, ("Walker", "r", 970, None), ("Grassie", "d", 970, None))
+    unmarked = race(1, ("Ann Up", "d", 60, None), ("Bo Down", "r", 40, None))
+    got = {
+        "the 2022 commissioners": EM.tied(comm22), "the 2018 commissioners": EM.tied(comm18),
+        "Strafford 8": EM.tied(str8),
+        "two seats": EM.tied(race(2, ("A", "r", 50, True), ("B", "d", 40, None), ("C", "r", 40, None))),
+        "unmarked, not level": EM.tied(unmarked),
+        "unopposed": EM.tied(race(3, ("A", "d", 9, None), ("B", "d", 9, None), ("C", "d", 9, None))),
+        "contested": EM.tied(race(1, ("A", "d", 9, True), ("B", "r", 8, False))),
+        "level, one marked elected": EM.tied(race(1, ("A", "d", 9, True), ("B", "r", 9, False)))}
+    want = dict.fromkeys(got, frozenset())
+    want.update({"Strafford 8": {"Walker", "Grassie"}, "two seats": {"B", "C"}})
+    assert got == want, f"election_margin.tied: {got}"
+
+    def card(key, r):
+        return BE.race_card(key, r, {"seats": r["seats"], "elected": []}, {}, {}, "2022-11-08", anchor=False)
+    chip = '<span class="chip">Tied for the last seat</span>'
+    tie = card("H|Strafford|8", str8)
+    assert tie.count(chip) == 2 and 'class="er-ck"' not in tie and '<span class="chip er-mg">Tied</span>' in tie, (
+        f"Strafford 8's tie is not drawn as one: {tie}")
+    plain = card("H|Strafford|9", unmarked)
+    assert "Tied" not in plain and 'class="er-ck"' not in plain, (
+        f"a race the results leave unmarked, 60 to 40, is drawn as a tie: {plain}")
+    me = {"seats": 1, "elected": [], "not_final": 0}
+    rows = {name: BMEL.race_row("2022-11-08", key, r, me, c, False, frozenset())["r"]
+            for key, r in (("H|Strafford|8", str8), ("H|Strafford|9", unmarked))
+            for c in r["candidates"] for name in [c["name"]]}
+    assert rows == {"Walker": "tie", "Grassie": "tie", "Ann Up": "open", "Bo Down": "open"}, (
+        f"a row's result, the tie's and an unmarked race's that is none: {rows}")
+    files = sorted(p for p in (_paths.ROOT / "collected").glob("election_*.json")
+                   if re.fullmatch(r"election_(?:offices_)?\d{4}\.json", p.name))
+    ties, bare, n = [], [], 0
+    for p in files:
+        doc = json.loads(p.read_text(encoding="utf-8"))
+        for key, r in doc["races"].items():
+            n += 1
+            nulls = {c["name"] for c in r["candidates"] if c.get("elected") is None}
+            named = EM.tied(r)
+            if isinstance(r.get("seats"), int):
+                assert named == nulls, (
+                    f"{p.name} {key}: the results leave {sorted(nulls)} unmarked and the rule ties {sorted(named)}")
+                if named:
+                    ties.append(f"{doc['election'][:4]} {key}")
+            else:
+                assert not named and nulls == {c["name"] for c in r["candidates"]}, (
+                    f"{p.name} {key}: no seat count, and tied() names {sorted(named)} or a candidate is marked")
+                bare.append(f"{doc['election'][:4]} {key}")
+    said = ("the commissioners of 2022 and 2018 name nobody and Strafford 8's 970 to 970 both; two seats, an "
+            "unmarked race not level, an unopposed one and a marked winner each as worked; the card's two chips "
+            "and none; the row's tie and Result not final")
+    if not files:
+        return "ok", said + "; no results in this checkout to hold the rule to"
+    if any(f"{y} county-commissioner|Strafford" in bare for y in (2016, 2018, 2020, 2022)):
+        assert "2022 H|Strafford|8" in ties, f"the ties on file are {ties}, without 2022's Strafford 8"
+    return "ok", said + (f"; on file {n:,} races: {len(ties)} tie(s) ({', '.join(ties) or 'none'}), each the "
+                         f"results' own unmarked candidates, and {len(bare)} with no seat count "
+                         f"({', '.join(bare) or 'none'}), which name nobody")
 
 
 # The design's own measure of the 1,765 general races on file for 2016-2026 (proposal.md

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-19.6
+# GRANITE_VERSION: 2026-11-19.7
 """
 A town page's Elections tab (the owner, 19 November 2026: "Town pages should
 also have an elections tab organized by election and year which should
@@ -51,9 +51,18 @@ county offices.
 
 WHO WON IS THE RACE'S, NEVER THE TOWN'S. A check mark in a column of its own
 marks the race's winner as the elections page decides it (members_elect for the
-House and the Senate; the offices file's most votes, a tie unsettled, for the
-rest), and a special primary's nominee; the town's own leader is only the top
-row. The card is the elections page's in all three of the owner's decisions of
+House and the Senate; the offices file's most votes for the rest), and a
+special primary's nominee; the town's own leader is only the top row.
+
+A TIE IS SAID ONLY WHERE THE RECORD SHOWS ONE (27 November 2026): "Tied for the
+last seat" after a name is election_margin.tied's answer for the whole race --
+a seat count, and the count at the last seat shared -- as on the elections
+page, never a candidate the results leave unmarked. Strafford's commissioners
+of 2016-2022, elected at large from a file that prints no number of seats, are
+unmarked, every one ("elected": null), and are no tie: their card marks no
+winner and says no tie. (It read the null as a tie on 57 cards until then.)
+
+The card is the elections page's in all three of the owner's decisions of
 25 November 2026, which are the site's: the mark in place of the chips that
 said Won the race and Nominated (build_elections.mark), an incumbent's
 asterisk inside the name's chip with "* Incumbent" under each list that shows
@@ -96,6 +105,7 @@ from collections import defaultdict
 import build_elections as BE
 import build_members_elect as BME
 import components as C
+import election_margin as EM
 import state_settings as ST
 
 E = C.esc
@@ -281,7 +291,8 @@ class Ledger:
      "races": [race, ...]} and each race
     {"key", "name", "seats", "href", "not_final", "recount", "page" (a
      special's Secretary of State page), "cands": [{"name", "party", "votes",
-     "write_in", "won": True|False|None, "most" (a special primary's nominee),
+     "write_in", "won": True|False, "tied" (tied for the last seat, by
+     election_margin.tied), "most" (a special primary's nominee),
      "slug", "inc" (an incumbent)}], "scatter", "margin" and "winner" (the
      whole race's margin, build_elections.margin_of, and its last winner's name;
      a House, Senate or special race's only)}."""
@@ -326,24 +337,28 @@ def sort_elections(elections):
     return out
 
 
-def _cands(race_cands, votes, won_of, slug_of, inc=frozenset()):
+def _cands(race_cands, votes, won_of, slug_of, inc=frozenset(), tied=frozenset()):
     """The town's rows of a race: each candidate the town's rows count, with
-    the town's votes, the race's outcome (won_of), a member's page (slug_of)
-    and whether the candidate is an incumbent (`inc`, same_name of each)."""
+    the town's votes, the race's outcome (won_of), a member's page (slug_of),
+    whether the candidate is an incumbent (`inc`, same_name of each) and
+    whether they are tied for the last seat (`tied`, the names
+    election_margin.tied gives for the whole race)."""
     out = []
     for c in race_cands:
         if c["name"] not in votes:
             continue
         out.append({"name": c["name"], "party": str(c.get("party") or ""),
                     "votes": votes[c["name"]], "write_in": bool(c.get("write_in")),
-                    "won": won_of(c), "slug": slug_of(c), "inc": BE.same_name(c["name"]) in inc})
+                    "won": won_of(c), "tied": c["name"] in tied, "slug": slug_of(c),
+                    "inc": BE.same_name(c["name"]) in inc})
     out.sort(key=lambda c: (-c["votes"], c["name"]))
     return out
 
 
 def add_house_senate(ledger, year, rows, results, races_me, hand, links, held_of, inc_of=None):
     """The State House and Senate races of one general election, each town's
-    own counts from its rows (read_town_rows), the outcome members_elect's.
+    own counts from its rows (read_town_rows), the outcome members_elect's and
+    a tie election_margin.tied's, of the whole race.
     `inc_of` gives a race's incumbents (same_name of each, the elections page's
     build_member_elections.incumbents); none are marked without it. Each race
     carries the whole race's margin (build_elections.margin_of, the one rule),
@@ -359,6 +374,7 @@ def add_house_senate(ledger, year, rows, results, races_me, hand, links, held_of
         # The whole race's, from its results, never the town's rows.
         m = None if held else BE.margin_of(key, race, day, hand)
         drawn = {e["n"]: e for e in me.get("elected") or []}
+        tied = EM.tied(race)
         by_page = defaultdict(lambda: defaultdict(int))
         for (printed, spelt), counts in places.items():
             p = ledger.page(printed, spelt, f"{year} town rows")
@@ -370,8 +386,6 @@ def add_house_senate(ledger, year, rows, results, races_me, hand, links, held_of
             if p[1] != "0" and year < WARDS_SINCE:
                 continue
             def won_of(c, drawn=drawn):
-                if c.get("elected") is None:
-                    return None
                 return BME.reading_order(c["name"]) in drawn
 
             def slug_of(c, drawn=drawn, key=key):
@@ -382,7 +396,7 @@ def add_house_senate(ledger, year, rows, results, races_me, hand, links, held_of
                     return e["e"]
                 return links.get((day, "general", "", key, c["name"]), "")
             cands = _cands([c for c in race["candidates"]
-                            if BME.reading_order(c["name"]) not in held], votes, won_of, slug_of, inc)
+                            if BME.reading_order(c["name"]) not in held], votes, won_of, slug_of, inc, tied)
             if not cands:
                 continue
             ledger.election(p, day, "general")["races"].append({
@@ -404,10 +418,15 @@ def race_anchor(key):
 def add_offices(ledger, year, doc, final):
     """Every other office of one general election, each town's own counts
     from the race's place rows; the winner the file's most votes, shown as
-    won only once the election's results are final (`final`)."""
+    won only once the election's results are final (`final`), and a tie for
+    the last seat said only then and only where the whole race is one
+    (election_margin.tied). A race the file prints no number of seats for
+    (Strafford's commissioners at large, 2016-2022: every "elected" null)
+    marks no winner and is no tie."""
     day = doc["election"]
     for key, race in (doc.get("races") or {}).items():
         cols = office_columns(race)
+        tied = EM.tied(race) if final else frozenset()
         by_page = defaultdict(lambda: defaultdict(int))
         for row in race.get("places") or []:
             p = ledger.page(row[1], "", f"{year} {key.split('|')[0]}")
@@ -421,8 +440,8 @@ def add_offices(ledger, year, doc, final):
             if p[1] != "0" and year < WARDS_SINCE:
                 continue
             cands = _cands(race["candidates"], votes,
-                           lambda c: (None if c.get("elected") is None else bool(c["elected"]))
-                           if final else False, lambda c: "")
+                           lambda c: final and c.get("elected") is True, lambda c: "",
+                           tied=tied)
             if not cands:
                 continue
             ledger.election(p, day, "general")["races"].append({
@@ -605,8 +624,9 @@ def cand_rows(race, primary=False):
     THE RESULT IS THE ELECTIONS PAGE'S CHECK MARK (build_elections.mark), in
     the row's first cell, the race's own: Elected on a winner of the whole
     race ("won"), Nominated on a special primary's nominee ("most"); a row it
-    does not mark keeps the cell, empty. A tie for the last seat keeps its
-    chip after the name, as there. An incumbent ("inc", a House or Senate
+    does not mark keeps the cell, empty. A tie for the last seat ("tied",
+    election_margin.tied's answer for the whole race) keeps its chip after
+    the name, as there. An incumbent ("inc", a House or Senate
     race's) has the asterisk inside the name's chip, after the party."""
     cands = race["cands"]
     seats = race.get("seats") or 0
@@ -629,7 +649,7 @@ def cand_rows(race, primary=False):
         out.append('<li class="er-row"><span class="er-ckc">' + (BE.mark(kind) if kind else "")
                    + '</span><span class="er-who">' + chip
                    + (' <span class="er-wi">write-in</span>' if c.get("write_in") else "")
-                   + (" " + C.chip("Tied for the last seat") if not primary and c.get("won") is None else "")
+                   + (" " + C.chip("Tied for the last seat") if not primary and c.get("tied") else "")
                    + f'</span><span class="er-n">{c["votes"]:,}{share}</span>'
                    f'<span class="er-b" aria-hidden="true"><i class="er-{bar}" '
                    f'style="width:{100 * c["votes"] / top:.1f}%"></i></span></li>')

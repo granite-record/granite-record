@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-10.22
+# GRANITE_VERSION: 2026-11-10.23
 """
 Each member's Elections tab: the general elections on file in which the member
 is recorded, newest first (the owner's design of 10 November 2026,
@@ -181,6 +181,7 @@ import build_date
 import build_elections as BE
 import build_lsrs as BL
 import build_members_elect as BME
+import election_margin as EM
 import key_dates as KD
 import state_settings as ST
 
@@ -357,15 +358,20 @@ def rank_of(race, cand, held):
     return 1 + sum(1 for c in shown if c["votes"] > cand["votes"]), len(shown)
 
 
-def result_of(cand, me, drawn):
+def result_of(cand, me, drawn, race):
     """won | lost | tie | open, in the elections page's meaning: Elected only
-    where members_elect draws the winner; a tie is a tie; a race with any seat
-    not final reads Result not final for the rest."""
-    if cand.get("elected") is None:
+    where members_elect draws the winner; a tie only where the record shows one
+    (election_margin.tied: the race's seat count, and its count at the last seat
+    shared), as the race's card says it; a race with any seat not final reads
+    Result not final for the rest. A candidate the results leave unmarked
+    ("elected": null) in a race that is no tie -- none is in a House or Senate
+    file -- is not said to have lost: the record cannot say, so Result not
+    final."""
+    if cand["name"] in EM.tied(race):
         return "tie"
-    if cand["elected"] is True:
+    if cand.get("elected") is True:
         return "won" if drawn else "open"
-    return "open" if me.get("not_final") else "lost"
+    return "open" if me.get("not_final") or cand.get("elected") is None else "lost"
 
 
 def race_row(election, key, race, me, cand, drawn, held):
@@ -378,7 +384,7 @@ def race_row(election, key, race, me, cand, drawn, held):
     the race. A member's tab draws it (app.js electionRow), and so does a new
     member-elect's provisional page (build_elect_pages)."""
     seats = race["seats"]
-    row = {"d": election, "k": key, "a": BE.race_id(key), "r": result_of(cand, me, drawn),
+    row = {"d": election, "k": key, "a": BE.race_id(key), "r": result_of(cand, me, drawn, race),
            "v": cand["votes"], "s": seats}
     if race.get("floterial"):
         row["fl"] = 1

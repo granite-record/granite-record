@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-07.27
+# GRANITE_VERSION: 2026-11-07.28
 """
 The official results of each general election on file, one page each, under
 Officials (docs/design/elections/DESIGN.md and BUILD_PLAN.md; the owner's
@@ -384,7 +384,9 @@ def candidate_rows(race, elected_names, held=frozenset(), mine=None, primary=Fal
     member's Elections tab) the reader's leaders, "nominated": true -- as many
     as the race has seats -- are marked Nominated (the owner's word, 20
     November 2026; until then "Most votes"), and nothing is Elected. A tie for
-    the last seat keeps its chip after the name.
+    the last seat keeps its chip after the name, where the record shows one:
+    election_margin.tied, the race's seat count and its count at the last seat
+    shared, never a candidate the results merely leave unmarked.
 
     AN INCUMBENT (`inc`, same_name of each, build_member_elections.incumbents:
     a certain match who held a seat of the race's chamber on election day) has
@@ -408,11 +410,12 @@ def candidate_rows(race, elected_names, held=frozenset(), mine=None, primary=Fal
     counted = sum(c["votes"] for c in race["candidates"]) + (
         scatter + int(race.get("other_votes") or 0) if race["seats"] == 1 or unopposed else 0)
     one = not held
+    level = frozenset() if primary else EM.tied(race)
     out = []
     for c in cands:
         p = letters(c["party"])
         won = elected_names.get(same_name(c["name"]))
-        tied = c.get("elected") is None and not primary
+        tied = c["name"] in level
         most = primary and c.get("nominated") is True
         chipm = {"party_code": p if len(p) == 1 else "X",
                  "display_full": f'{c["name"]} ({p})' if p else c["name"],

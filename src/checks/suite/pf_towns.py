@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.8
+# GRANITE_VERSION: 2026-11-16.9
 """
 preflight's checks of towns, districts and the map.
 
@@ -3592,8 +3592,8 @@ def _town_election_cards(TE, BE):
                         lambda k: frozenset({"Hal Kept"}) if k == "H|Grafton|14" else frozenset(),
                         lambda k: frozenset({"Bo Win"}) if k == "H|Grafton|12" else frozenset())
     TE.add_offices(ledger, 2024, {"election": day, "races": {"governor": {
-        "seats": 1, "candidates": [{"name": "Lu Gov", "party": "r", "elected": True},
-                                   {"name": "Mo Town", "party": "d", "elected": False}],
+        "seats": 1, "candidates": [{"name": "Lu Gov", "party": "r", "votes": 400000, "elected": True},
+                                   {"name": "Mo Town", "party": "d", "votes": 300000, "elected": False}],
         "columns": ["Lu Gov, r", "Mo Town, d"], "places": [["Grafton", "Lyme", [120, 880]]]}}}, True)
     sp = {"keys": {"results": "H|Grafton|12"}, "term": "2025-2026", "election": "2025-04-08", "stage": "general",
           "seats": 1}
@@ -3680,6 +3680,132 @@ def _town_election_cards(TE, BE):
                   "(R)* inside the chip and \"* Incumbent\" once under the general; \"The whole race: Bo Win won by "
                   "5 votes\" where the town gave him 100 to 900, the last seat's and a race not final's too, none "
                   "held back or for Governor; the special's sentence as the tab's, its primary's nominee Nominated")
+
+
+@check("build", "a town page's race card says \"Tied for the last seat\" only where the whole race is a tie on "
+                "the record -- a seat count, and the count at the last seat shared (election_margin.tied): "
+                "Strafford's commissioners of 2016-2022, whose results print no number of seats and mark no "
+                "one, say none and mark no winner, and 2022's Strafford 8, 970 to 970, keeps it",
+       needs=("town_elections", "build_members_elect", "election_margin"))
+def _town_tie_only_on_record(TE, BME, EM):
+    """The owner's report of 27 November 2026, from the live site: on town pages' Elections tabs the
+    Strafford County Commissioner cards of 2016-2022 said "Tied for the last seat" after every
+    name, where nobody tied. Those four races were elected at large from files that print no
+    number of seats, so the offices' reader keeps the count and marks no one elected (every
+    "elected" null, "seats" null), and the card read the null as a tie: 57 cards on 27 town and
+    ward pages. Held, through the module's own add_offices and add_house_senate:
+
+    - the 2022 commissioners as collected/election_offices_2022.json has them, with Barrington's
+      own row: six rows with Barrington's counts, no chip, no check mark;
+    - 2024's Strafford district 1, which has a seat: its winner checked, no chip;
+    - an office's race that is a tie on the record (one seat, two level, both unmarked): two
+      chips once the results are final, none before, as it always was;
+    - 2022's Strafford 8, Rochester Ward 4, Walker and Grassie at 970 each: two chips, no mark;
+    - on the files, where collected/ has them: on every page, every general race's chips are on
+      exactly the candidates election_margin.tied names for the whole race; every card of a race
+      with no seat count says none and checks nobody; and the tie on file keeps its two."""
+    chip = '<span class="chip">Tied for the last seat</span>'
+    day = "2022-11-08"
+
+    def cand(name, party, votes, elected):
+        return {"name": name, "party": party, "votes": votes, "write_in": False, "elected": elected}
+    comm = {"seats": None, "county": "Strafford", "district": None, "candidates": [
+        cand("Cullen", "r", 20710, None), cand("Otterson", "r", 19533, None), cand("DeLemus", "r", 21183, None),
+        cand("Rollo", "d", 28832, None), cand("Maglaras", "d", 29970, None), cand("Watson", "d", 28569, None)],
+        "columns": ["Cullen, r", "Otterson, r", "DeLemus, r", "Rollo, d", "Maglaras, d", "Watson, d",
+                    "write_ins_scattered"],
+        "places": [["Strafford", "Barrington", [1978, 1933, 2044, 2232, 2311, 2248, None]]]}
+    one = {"seats": 1, "county": "Strafford", "district": 1, "candidates": [
+        cand("Tim Fontneau", "d", 10589, False), cand("Joe Pitre", "r", 11901, True)],
+        "columns": ["Tim Fontneau, d", "Joe Pitre, r"], "places": [["Strafford", "Barrington", [2100, 2500]]]}
+    level = {"seats": 1, "county": "Strafford", "candidates": [cand("Ann Even", "d", 500, None),
+                                                              cand("Bo Even", "r", 500, None)],
+             "columns": ["Ann Even, d", "Bo Even, r"], "places": [["Strafford", "Barrington", [40, 50]]]}
+    doc = {"election": day, "races": {"county-commissioner|Strafford": comm,
+                                      "county-commissioner|Strafford|1": one, "sheriff|Strafford": level}}
+    table = {"Barrington": {"0": {}}, "Rochester": {"4": {}}}
+
+    def cards(final):
+        ledger = TE.Ledger(table)
+        TE.add_offices(ledger, 2022, doc, final)
+        res = {"election": day, "races": {"H|Strafford|8": {"seats": 1, "floterial": False, "candidates": [
+            cand("Walker", "r", 970, None), cand("Grassie", "d", 970, None)]}}}
+        TE.add_house_senate(ledger, 2022, {"H|Strafford|8": {("Rochester Ward 4", ""): {"Walker": 970, "Grassie": 970}}},
+                            res, {"H|Strafford|8": {"seats": 1, "elected": [], "not_final": 1}}, {}, {},
+                            lambda k: frozenset())
+        out = {}
+        for page in (("Barrington", "0"), ("Rochester", "4")):
+            for e in ledger.for_page(*page):
+                for r in e["races"]:
+                    out[r["name"]] = (TE.race_card(r), r)
+        return out
+    got = cards(True)
+    assert set(got) == {"Strafford County Commissioner", "Strafford County Commissioner, District 1",
+                        "Strafford County Sheriff", "State House, Strafford 8"}, f"the made-up cards: {sorted(got)}"
+    at_large, race = got["Strafford County Commissioner"]
+    rows = re.findall(r'<li class="er-row">(.*?)</li>', at_large, re.S)
+    assert [c["votes"] for c in race["cands"]] == [2311, 2248, 2232, 2044, 1978, 1933] and len(rows) == 6, (
+        f"the commissioners' rows are not Barrington's six: {race['cands']}")
+    assert "Tied" not in at_large and 'class="er-ck"' not in at_large, (
+        f"Strafford's commissioners at large, whose results print no number of seats: {at_large}")
+    assert not any(c["won"] or c["tied"] for c in race["cands"]), f"a commissioner at large is marked: {race['cands']}"
+    district = got["Strafford County Commissioner, District 1"][0]
+    assert district.count('class="er-ck"') == 1 and "Tied" not in district, f"a race with a seat: {district}"
+    for name in ("Strafford County Sheriff", "State House, Strafford 8"):
+        assert got[name][0].count(chip) == 2 and 'class="er-ck"' not in got[name][0], (
+            f"{name}, a tie on the record, does not say so of its two: {got[name][0]}")
+    early = cards(False)
+    assert "Tied" not in early["Strafford County Sheriff"][0] and "Tied" not in early["Strafford County Commissioner"][0], (
+        "an office's race says a tie before its results are final")
+    said = ("the 2022 commissioners at large drawn with Barrington's six counts, no tie and no winner; a district "
+            "with a seat checked; a level race of one seat and Strafford 8's 970 to 970 each two chips, an "
+            "office's only once final")
+    w = _te_world(TE, BME)
+    if w is None:
+        return "ok", said + "; no results in this checkout to hold the pages to"
+    ledger, _rows, offices, results = w
+    whole = {}
+    for res in results.values():
+        for k, r in res["races"].items():
+            whole[(res["election"], TE.house_name(k, r.get("floterial")))] = r
+    for off in offices.values():
+        for k, r in off["races"].items():
+            whole[(off["election"], TE.office_name(k, r))] = r
+    bad, n, with_chip, bare = [], 0, {}, {}
+    for town, wards in ledger.places.wards.items():
+        for ward in wards:
+            for e in ledger.for_page(town, ward):
+                if e["stage"] != "general":
+                    continue
+                for r in e["races"]:
+                    n += 1
+                    race = whole[(e["day"], r["name"])]
+                    level = EM.tied(race)
+                    want = [c["name"] for c in r["cands"] if c["name"] in level]
+                    card = TE.race_card(r)
+                    lis = re.findall(r'<li class="er-row">(.*?)</li>', card, re.S)
+                    drawn = [c["name"] for c, li in zip(r["cands"], lis) if chip in li]
+                    where = f"{town} {ward} {e['day']} {r['name']}"
+                    if drawn != want or card.count(chip) != len(want):
+                        bad.append(f"{where}: the card says a tie of {drawn}, the record of {want}")
+                    if drawn:
+                        with_chip[(e["day"][:4], r["name"])] = with_chip.get((e["day"][:4], r["name"]), 0) + 1
+                    if not isinstance(race.get("seats"), int):
+                        bare[(e["day"][:4], r["name"])] = bare.get((e["day"][:4], r["name"]), 0) + 1
+                        if "Tied" in card or 'class="er-ck"' in card:
+                            bad.append(f"{where}: no seat count on file, and its card says a tie or a winner")
+    assert not bad, f"{len(bad)} card(s) say a tie the record does not show, or miss one: " + "; ".join(bad[:6])
+    for y in (2016, 2018, 2020, 2022):
+        if y in offices and "county-commissioner|Strafford" in offices[y]["races"]:
+            assert bare.get((str(y), "Strafford County Commissioner")), (
+                f"{y}'s Strafford commissioners at large are on no page, so the real case is not held: {sorted(bare)}")
+    if 2022 in results and "H|Strafford|8" in results[2022]["races"]:
+        assert with_chip.get(("2022", "State House, Strafford 8")), (
+            f"2022's Strafford 8, 970 to 970, lost its chips; the cards that say a tie: {sorted(with_chip)}")
+    return "ok", said + (f"; on the files {n:,} general races on the pages: a tie said on {sum(with_chip.values())} "
+                         f"card(s) ({', '.join(f'{y} {nm}' for y, nm in sorted(with_chip)) or 'none'}), each the "
+                         f"record's, and none on the {sum(bare.values())} cards of a race with no seat count "
+                         f"({', '.join(sorted({y for y, _n in bare}))})")
 
 
 @check("build", "the Officials page's seven tabs say their short names, in both languages, over "

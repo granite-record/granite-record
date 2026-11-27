@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-19.2
+# GRANITE_VERSION: 2026-11-19.3
 """
 The margin of a race, defined once (the elections display design of 19 November 2026,
 reports/elections2-design/proposal.md section 2, approved in full by the owner that day).
@@ -13,6 +13,7 @@ two of them can disagree.
     EM.band(m)        # "u5", "5-10", "10-20", "20", "unopposed", or "" (no seat count)
     EM.flip(m)        # 20: the votes that would have changed the result
     EM.ordered(race)  # the candidates most votes first: the last winner is [seats - 1]
+    EM.tied(race)     # the names tied for the last seat; none unless the status is "tie"
 
 THE RULE. The last winner is the candidate placed at the race's seat count by votes; the
 first out is the next one (for one seat, the winner and the runner-up). The points are the
@@ -38,9 +39,10 @@ THE STATUS (`status`):
   unopposed   no more candidates than seats; scattered write-ins are not opposition.
               Label "Unopposed", no number
   tie         the last winner and the first out have the same count. Label "Tied", no
-              number
+              number; tied() names who is on that count, and a card says "Tied for the
+              last seat" of them and of nobody else
   no_seats    the file prints no seat count (Strafford's at-large commissioners,
-              2016-2022), so there is no last seat. No margin at all
+              2016-2022), so there is no last seat. No margin at all, and no tie
 
 Figures only: nothing here, and no word built from it, says "close", "safe" or
 "competitive". Standard library and entities.py's ids only; reads no file.
@@ -136,6 +138,34 @@ def margin(race, contest=None, primary=False):
     if not primary and letters(a.get("party")) and outs == {letters(a.get("party"))}:
         out["over"] = letters(a.get("party"))
     return out
+
+
+def tied(race):
+    """The candidates tied for the last seat, each by the name the results print, or none.
+
+    A TIE IS SAID ONLY WHERE THE RECORD SHOWS ONE (27 November 2026): the race has a seat
+    count, more candidates than seats, and the count at the last seat is shared with the
+    first out -- margin()'s status "tie", the one rule. Then everyone on that count is tied,
+    the last winner's side of the cut and the first out's alike. Where the results
+    themselves mark one of them elected (a special election's page names its winner), the
+    record shows a winner and no tie.
+
+    A race the file prints no seat count for (no_seats) has no last seat to tie for.
+    Strafford's at-large commissioners of 2016-2022 are that: the offices' reader keeps the
+    count and marks no one elected, every candidate's "elected" null, which is also how a
+    results file writes a tie. A card that read the null drew "Tied for the last seat" on
+    all of them, on 57 cards of 27 town pages. So every card and row that says a tie asks
+    here, and none reads the null: build_elections.candidate_rows (the elections page and
+    a member's Elections tab), town_elections.cand_rows (a town page) and
+    build_member_elections.result_of (a row's result). `race` is a general's or a
+    special's; a primary's card says no tie."""
+    if margin(race)["status"] != "tie":
+        return frozenset()
+    cut = ordered(race)[race["seats"] - 1]["votes"]
+    level = [c for c in race["candidates"] if c["votes"] == cut]
+    if any(c.get("elected") is True for c in level):
+        return frozenset()
+    return frozenset(c["name"] for c in level)
 
 
 def words(m):
