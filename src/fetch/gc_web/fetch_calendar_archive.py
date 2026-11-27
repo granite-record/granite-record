@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-08.17
+# GRANITE_VERSION: 2026-09-08.18
 """
 Thirty years of calendars and journals, a night at a time.
 

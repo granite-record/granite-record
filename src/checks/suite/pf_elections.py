@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.55
+# GRANITE_VERSION: 2026-11-16.56
 """
 preflight's checks of members-elect and election results.
 
