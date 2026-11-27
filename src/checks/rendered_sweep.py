@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-08.9
+# GRANITE_VERSION: 2026-10-08.10
 """
 The rendered sweep: a built site measured as a reader's browser draws it.
 
@@ -121,11 +121,13 @@ PAGES = [
     {"name": "member-votes", "path": "legislator/joe-alexander-hills-29.html",
      "dir": "legislator", "steps": [{"tab": "^Votes"}],
      "why": "a member's Votes tab: the table of every roll call"},
-    # THE LEGISLATORS PAGE IS OFFICIALS (Polish 3, decision 127), in five
-    # tabs: My Town with the district map, the roster in its three
-    # arrangements, and the three tabs of officials.json's people.
+    # THE LEGISLATORS PAGE IS OFFICIALS (Polish 3, decision 127), in tabs. It
+    # opens on the Overview, where My Town was until 21 November 2026: the
+    # "Find your town" box and the district map among its blocks. Then the
+    # roster in its three arrangements, and the tabs of officials.json's
+    # people.
     {"name": "officials-town", "path": "officials.html",
-     "why": "My Town: the town finder and the district map"},
+     "why": "the Overview, as the page opens: the Find your town box and the district map"},
     {"name": "officials-last", "path": "officials.html",
      "steps": [{"click": "#tab-legislators"}, {"click": "#tab-last"}]},
     {"name": "officials-county", "path": "officials.html",

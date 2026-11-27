@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.49
+# GRANITE_VERSION: 2026-11-16.50
 """
 preflight's checks of the pages the builders write, the shell, exports, feeds and the built site read back.
 
@@ -14867,9 +14867,10 @@ def _town_leads_to_its_page():
 
 
 @check("frontend", "the guides' evidence says where a town's representatives are shown now: on the "
-       "town's own page, which the Officials page's \"Find your town\" box leads to, and not in My Town",
-       needs=("guides",))
-def _guides_say_where_a_town_is_shown(G):
+       "town's own page, which the Officials page's \"Find your town\" box leads to, and not in My Town; "
+       "and no guide promises a page here for an office this site has no page for",
+       needs=("guides", "build_town_pages"))
+def _guides_say_where_a_town_is_shown(G, BT):
     """Two guides send a reader to their town for the people who represent it
     (How to Contact Your Legislators, Who to Contact About an Issue), and each
     rests that on a claim about this site, on the Officials page
@@ -14882,7 +14883,25 @@ def _guides_say_where_a_town_is_shown(G):
     Fails if a guide's claim about this site says again that My Town shows,
     names or lists anybody; if either guide loses its claim that the
     Officials page's box leads to the town's own page, or stops linking that
-    page; or if the claim is dated before the page came to work so."""
+    page; or if the claim is dated before the page came to work so.
+
+    AND NO GUIDE PROMISES A PAGE HERE FOR AN OFFICE THAT HAS NONE (27
+    November 2026). Who to Contact's first step ended "each with a page
+    here", of everyone from the state representatives to the members of
+    Congress, and only the legislators have one: a town's page names its
+    Executive Councilor, the Governor, its US Representative and the US
+    Senators with their own official sites, because this site has no page
+    for any of them (build_town_pages.office_block). The sentence ends at
+    "your members of Congress." now, and its Spanish with it. Held three
+    ways. office_block still links such a holder to their own site and to no
+    page of this one: the day it links a page here, a guide may say so, and
+    this says which office to take out of the rule. No sentence of any guide
+    promises one of those offices a page here: "a page here" or "a page on
+    this site" in a sentence that names one, or "the Governor's page here".
+    Whose page it is, where the words say ("a bill's page here", "a member's
+    page here"), is not the office's, so a sentence may name the Governor
+    and a bill's page. And the step's Spanish is a draft of the sentence the
+    guide says now, without the clause."""
     stale = [(g["slug"], c["says"][:70]) for g in G.GUIDES for c in g["claims"]
              if str(c["source"]).startswith("/") and re.search(r"\bMy Town (shows|names|lists)\b", c["says"])]
     assert not stale, ("a guide's claim about this site says My Town shows a town's representatives, and "
@@ -14901,9 +14920,54 @@ def _guides_say_where_a_town_is_shown(G):
         linked = [u for s in g["steps"] for _l, u in s["actions"]] + [u for _l, u in g["sources"]]
         assert any(u.split("#")[0] == "/officials.html" for u in linked), (
             f"{slug} no longer links the Officials page, which its claim rests on")
+    # THE OFFICES THIS SITE HAS NO PAGE FOR, each with the card a town's page
+    # draws it in and the words a guide names it by. As the page draws them:
+    # the holder's name leads to their own official site, and nothing in the
+    # block leads to a page of this site.
+    no_page = {"council": ("Executive Council", r"Executive Councill?ors?|Executive Council"),
+               "governor": ("Governor", r"Governor"),
+               "us_house": ("US House", r"US representatives?|Congress"),
+               "us_senate": ("", r"US senators?|Congress")}
+    for office, (title, _names) in no_page.items():
+        block = BT.office_block(title, {"name": "Pat Example", "party": "D",
+                                        "official_url": "https://example.gov/pat"}, "", office=office)
+        hrefs = re.findall(r'href="([^"]*)"', block)
+        here = [h for h in hrefs if not re.match(r"(?:https?://|tel:|mailto:)", h)]
+        assert "https://example.gov/pat" in hrefs and not here, (
+            f"a town's page links {here or 'nothing'} for the holder of {office}, not their own official "
+            "site alone. If this site has a page for that office now, a guide may say so: take the office "
+            "out of this check's no_page, and look again at Who to Contact's first step")
+    offices = re.compile(r"\b(?:" + "|".join(n for _t, n in no_page.values()) + r")\b", re.I)
+    promise = re.compile(r"((?:\S+\s+){0,3})(\S+)\s+(?:own\s+)?pages?\s+(?:here|on this site)\b", re.I)
+    loose = []
+    for g in G.GUIDES:
+        for key, en, _where in G.page_words(g["slug"]):
+            plain = re.sub(r"\bU\.S\.", "US", re.sub(r"<[^>]+>", "", en))
+            for s in re.split(r"(?<=[.!?])\s+", plain):
+                for m in promise.finditer(s):
+                    # "a bill's page here" is the bill's; "a page here" is whoever the sentence names.
+                    whose = m.group(1) + m.group(2) if re.search(r"(?:&rsquo;|’|')s?$", m.group(2)) else s
+                    if offices.search(whose):
+                        loose.append((key, s[:110]))
+    assert not loose, ("a guide promises a page here for an office this site has no page for (the "
+                       f"Executive Council, the Governor, Congress): {loose}")
+    key = "guide.who-to-contact.choose-your-town-to-see-everyone"
+    said = {k: en for k, en, _w in G.page_words("who-to-contact")}.get(key)
+    assert said and "members of Congress" in said, (
+        f"Who to Contact no longer has its sentence {key}, which sends a reader to their town for "
+        "everyone who represents it: if it was reworded, hold the new one here")
+    import i18n
+    e = i18n.catalog("es")["strings"].get(key) or {}
+    assert e.get("en") == said and e.get("es"), (
+        f"the Spanish of {key} is not a draft of the sentence the guide says now, {said!r}")
+    assert not re.search(r"p[aá]gina en este sitio", e["es"]), (
+        f"the Spanish of {key} still promises each of them a page on this site: {e['es']!r}")
     return "ok", ("2 guides rest where a town's representatives are shown on the Officials page's box and "
                   "the town's own page, as looked at on or after 27 November 2026; no claim says My Town "
-                  "shows them")
+                  f"shows them; and no sentence of the {len(G.GUIDES)} guides promises a page here for the "
+                  "Executive Council, the Governor or Congress, whose holders a town's page links to "
+                  "their own sites: Who to Contact's first step ends at \"your members of Congress.\", "
+                  "in Spanish too")
 
 
 _TOWN_PANEL_TITLE_JS = r"""
