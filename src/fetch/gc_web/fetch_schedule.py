@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-08.12
+# GRANITE_VERSION: 2026-09-08.14
 """
 What each committee is meeting about next, and which bills at what time.
 
@@ -113,7 +113,7 @@ BILL = re.compile(r"\b(HB|SB|CACR|HR|SR|HCR|SCR)\s*0*(\d{1,4})\b", re.I)
 TIME12 = re.compile(r"^(\d{1,2}):(\d{2})\s*([AP])M$", re.I)
 
 
-def get(url, timeout=45, tries=3, delay=3.0, headers=None):
+def get(url, timeout=45, tries=3, delay=10.0, headers=None):
     """One request, with the retry this server has taught us it needs:
     (page, None, None), or (None, what went wrong, refusal.classify's kind).
 
@@ -135,7 +135,7 @@ def get(url, timeout=45, tries=3, delay=3.0, headers=None):
             if kind in ("refused", "dropped"):
                 break
             if n + 1 < tries:
-                time.sleep(delay * (n + 2))
+                time.sleep(GC.pause(delay * (n + 2)))
     return None, last, kind
 
 
@@ -223,8 +223,9 @@ def main():
     ap.add_argument("--reparse", action="store_true",
                     help="rebuild from schedule_pages/, no network")
     ap.add_argument("--limit", type=int, default=400)
-    ap.add_argument("--delay", type=float, default=8.0,
-                    help="seconds between event pages (default 8)")
+    ap.add_argument("--delay", type=GC.seconds(), default=10.0,
+                    help="seconds between requests (default 10; never under the Host's "
+                         f"floor, {GC.floor():g})")
     ap.add_argument("--out", default="schedule.json")
     a = ap.parse_args()
     refusal.check("The schedule fetch")
@@ -290,6 +291,10 @@ def main():
             html = path.read_text(encoding="utf-8", errors="replace")
             cached += 1
         else:
+            # A PAUSE BEFORE EACH EVENT PAGE (27 November 2026), where it was
+            # after each one that came: the first followed the list of events
+            # with no pause, and so did the page after one that failed.
+            time.sleep(GC.pause(a.delay))
             html, err, kind = get(rec["url"], delay=a.delay)
             if err:
                 failed += 1
@@ -314,7 +319,6 @@ def main():
             run = 0
             path.write_text(html, encoding="utf-8")
             fetched += 1
-            time.sleep(a.delay)
         det, bills = parse_event(html)
         rec["details"], rec["bills"] = det, bills
         if fetched and fetched % 10 == 0:

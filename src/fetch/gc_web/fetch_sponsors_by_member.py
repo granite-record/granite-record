@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-10.8
+# GRANITE_VERSION: 2026-09-10.10
 """Who sponsored what, asked one legislator at a time instead of one bill at a time.
 
     python3 src/fetch/gc_web/fetch_sponsors_by_member.py --plan        # no network at all
@@ -290,7 +290,8 @@ def fetch_member(mid, mode, form, delay):
     """
     if page_path(mid, mode).exists():
         return "cached", form, ""
-    time.sleep(delay * random.uniform(0.75, 1.25) if delay else 0)
+    if delay:
+        time.sleep(GC.pause(delay * random.uniform(0.75, 1.25)))
     # A refusal another process met while this one slept is a refusal here
     # too -- so this is asked AFTER the sleep, directly before the request.
     if refusal.MARK.exists():
@@ -568,7 +569,9 @@ def main():
                     help="fetch this many members, both modes, and score them")
     ap.add_argument("--budget", type=int, default=0,
                     help="stop after this many requests")
-    ap.add_argument("--delay", type=float, default=15.0)
+    ap.add_argument("--delay", type=GC.seconds(), default=15.0,
+                    help="seconds between requests, jittered a quarter either way "
+                         f"(default 15; never under the Host's floor, {GC.floor():g})")
     ap.add_argument("--stop-refused", type=int, default=2)
     ap.add_argument("--parse", action="store_true",
                     help="read what is saved and report; no network")
@@ -639,6 +642,9 @@ def main():
             if what == "stale":
                 print("  tokens stale; reloading the form")
                 spent += 1
+                # The reload is a request like any other, a moment after the
+                # post that failed: it waits this run's pause (27 November 2026).
+                time.sleep(GC.pause(a.delay))
                 try:
                     form = tokens(get(URL))
                 except Exception as e:

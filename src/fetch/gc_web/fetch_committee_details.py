@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-07.13
+# GRANITE_VERSION: 2026-09-07.14
 """
 Each committee's own page: the clerk, the staff, and what the committee is for.
 
@@ -25,7 +25,9 @@ committee's name says what it is called, not what is sent to it.
 
 THE COST
 
-One request per committee, 41 of them, 1.5 seconds apart -- about a minute.
+One request per committee, 41 of them, 10 seconds apart -- about seven
+minutes (the Host's floor for the General Court's web server, the owner's
+pace of 25 November 2026; 1.5 seconds and about a minute until then).
 That is the whole reason it is a separate script from fetch_committees.py,
 which costs two requests and is run often.
 
@@ -285,7 +287,9 @@ def main():
     ap.add_argument("--raw", action="store_true",
                     help="keep each page, so a parser that matched nothing "
                          "can be fixed against the real thing")
-    ap.add_argument("--delay", type=float, default=1.5)
+    ap.add_argument("--delay", type=GC.seconds(), default=10.0,
+                    help="seconds between committee pages (default 10; never under the "
+                         f"Host's floor, {GC.floor():g})")
     a = ap.parse_args()
     # Every committee's address is gc.nh.gov's, read from committees.json, so
     # a standing refusal stops this as it stops every General Court fetch --
@@ -355,7 +359,7 @@ def main():
                       "38 more requests at a server that is refusing.\n"
                       "python3 netcheck.py says what kind of refusal it is.")
                 break
-            time.sleep(a.delay)
+            time.sleep(GC.pause(a.delay))
             continue
         if refusal.classify(body=page) == "refused":
             refused = f"the firewall's block page, with a 200, on {url}"
@@ -403,7 +407,7 @@ def main():
                 print(f"        the page no longer names its {', '.join(gone)}: "
                       "taken off")
         if i + 1 < len(todo):
-            time.sleep(a.delay)
+            time.sleep(GC.pause(a.delay))
 
     if refused:
         refusal.note("fetch_committee_details", refused)

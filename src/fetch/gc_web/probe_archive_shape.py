@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-07.9
+# GRANITE_VERSION: 2026-09-07.10
 """
 How the General Court's record changes shape as you go back through it.
 
@@ -175,7 +175,9 @@ def main():
     ap.add_argument("--limit", type=int, default=8,
                     help="hard cap on requests, so a wrong assumption cannot "
                          "become an unbounded crawl")
-    ap.add_argument("--delay", type=float, default=2.0)
+    ap.add_argument("--delay", type=GC.seconds(), default=10.0,
+                    help="seconds between requests (default 10; never under the Host's "
+                         f"floor, {GC.floor():g})")
     ap.add_argument("--timeout", type=float, default=60.0)
     ap.add_argument("--report", action="store_true",
                     help="read what is already on disk and say nothing to the "
@@ -222,7 +224,7 @@ def main():
                   "Raise --limit to continue; nothing already on disk is "
                   "asked for again.")
             break
-        time.sleep(a.delay)
+        time.sleep(GC.pause(a.delay))
         html_text, err = get(sample_url(y, bill, lsr), a.timeout)
         fetched += 1
         # A REFUSAL IS RECORDED AND ENDS THE PROBE (7 October 2026): one, the

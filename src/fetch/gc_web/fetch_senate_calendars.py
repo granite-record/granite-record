@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-08.6
+# GRANITE_VERSION: 2026-09-08.8
 """
 The Senate's calendars, for the veto messages the House's do not carry.
 
@@ -90,7 +90,8 @@ def write_atomically(path, data):
 
 def pause(delay):
     """Wait, then check nobody has been refused while we waited."""
-    time.sleep(delay * random.uniform(0.75, 1.25) if delay else 0)
+    if delay:
+        time.sleep(GC.pause(delay * random.uniform(0.75, 1.25)))
     if refusal.MARK.exists():
         return "archive/refused.json is on file"
     if HOLD is not None and not HOLD.still():
@@ -98,7 +99,7 @@ def pause(delay):
     return ""
 
 
-def calendar_urls(year, delay=2.0):
+def calendar_urls(year, delay=20.0):
     """{number: url} for every Senate calendar of one year, from the index."""
     def fetch(data=None):
         req = urllib.request.Request(
@@ -125,7 +126,7 @@ def calendar_urls(year, delay=2.0):
         fields[SEL_YEAR] = str(year)
         fields["__EVENTTARGET"] = SEL_YEAR
         fields["__EVENTARGUMENT"] = ""
-        time.sleep(delay)
+        time.sleep(GC.pause(delay))
         page = fetch(urllib.parse.urlencode(fields).encode())
         docs = _options(page, SEL_DOC)
 
@@ -158,7 +159,9 @@ def main():
     ap.add_argument("--year", required=True)
     # 20 seconds, not 2.5. This is the address that has blocked this project
     # twice, and the lane's other fetchers ask it every 20-25 seconds.
-    ap.add_argument("--delay", type=float, default=20.0)
+    ap.add_argument("--delay", type=GC.seconds(), default=20.0,
+                    help="seconds between requests, jittered a quarter either way "
+                         f"(default 20; never under the Host's floor, {GC.floor():g})")
     ap.add_argument("--budget", type=int, default=0,
                     help="stop after this many requests, so a run always ends")
     ap.add_argument("--stop-refused", type=int, default=2,
@@ -222,7 +225,9 @@ def _run(a, cache):
         if local.exists():
             already += 1
         else:
-            why = pause(a.delay if spent else 0)
+            # Before the first document as before every other (27 November
+            # 2026): the list was asked of this server a moment ago.
+            why = pause(a.delay)
             if why:
                 print(f"\nStopping: {why}. The record on file is left as it is.")
                 break

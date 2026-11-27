@@ -138,6 +138,14 @@ tail -f logs/gc_lane.log                # the lane; each step logs to logs/gc_<t
 `rest.py SECONDS label` is a pause the lane can run as a step, so the
 address sees bounded runs with an hour between them rather than one crawl.
 
+Whatever a queue line says, no step asks the General Court's web server
+more often than once every 10 seconds: the owner's pace of 25 November
+2026, which every fetcher takes from the Host (`src/lib/hosts.py`). A line
+written with a smaller `--delay` -- the bill-text lines of September ran at
+5 -- is raised to 10 when it runs, and its log says so. No line is
+rewritten for it: the lane matches finished lines by their exact text, and
+a rewritten line would run again.
+
 Started 11 September with the person's leave for that absence: the
 2015-2016 docket, then bill text 2017-2024 in 800-request runs. What is
 queued is in `gc_lane.queue`, with the reasoning beside each line.

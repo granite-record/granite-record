@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.31
+# GRANITE_VERSION: 2026-09-04.33
 """
 The text of each bill, as text rather than as a link to a PDF.
 
@@ -165,8 +165,8 @@ def hms(secs):
 class Ticker:
     """A line that moves, so a slow run cannot be mistaken for a stuck one.
 
-    A fetch that pauses four seconds between requests and reports every
-    hundredth of them says nothing for seven minutes at a time. There is no way
+    A fetch that pauses ten seconds between requests and reports every
+    hundredth of them says nothing for seventeen minutes at a time. There is no way
     to tell that from a hang, and the difference matters at one in the morning.
 
     So: one line, rewritten after every request, carrying the count, the share
@@ -219,7 +219,9 @@ def get(url, timeout=60, tries=5):
     refusal.classify's reading of the failure.
 
     Two seconds then four is the right shape for a blip and the wrong one for
-    a busy server, so a failure is asked again after 3, 9, 27 then 60 seconds.
+    a busy server, so a failure was asked again after 3, 9, 27 then 60
+    seconds; under the Host's floor, which no pause goes below, that is 10,
+    10, 27 then 60.
 
     NOT A REFUSAL (7 October 2026). A reset was waited out the same way, as
     another fetch holding the connection budget, and a 403 asked five times;
@@ -244,7 +246,7 @@ def get(url, timeout=60, tries=5):
             if kind in ("refused", "dropped"):
                 return None, None, f"{type(e).__name__}: {e}", kind
             if i < tries - 1:
-                time.sleep(min(60, 3 ** (i + 1)) + random.uniform(0, 1.5))
+                time.sleep(GC.pause(min(60, 3 ** (i + 1)) + random.uniform(0, 1.5)))
     return None, None, last, "failed"
 
 
@@ -513,10 +515,15 @@ def embed_check(url, timeout=120):
     ASP.NET handlers do -- one GET is made and abandoned after a kilobyte.
     """
     print(f"asking about {url}\n")
-    drops = 0
+    drops = asked = 0
 
     def ask(u, method):
-        nonlocal drops
+        nonlocal drops, asked
+        # Its two or three requests go to one server, one after another: each
+        # but the first waits the Host's floor (27 November 2026; none waited).
+        if asked:
+            time.sleep(GC.floor())
+        asked += 1
         GC.before(u)
         t0 = time.time()
         req = urllib.request.Request(u, headers=UA, method=method)
@@ -654,11 +661,14 @@ def main():
                     help="fetch again even if cached; a bill's text changes "
                          "when it is amended")
     ap.add_argument("--limit", type=int, default=0)
-    ap.add_argument("--delay", type=float, default=0.6)
+    ap.add_argument("--delay", type=GC.seconds(), default=10.0,
+                    help="seconds between requests (default 10; never under the Host's "
+                         f"floor, {GC.floor():g})")
     ap.add_argument("--gentle", action="store_true",
-                    help="for running unattended: 4s between requests, backs "
-                         "off when the server slows, stops on a run of "
-                         "failures. Resumable, so stopping costs only time.")
+                    help="for running unattended: a page that fails is asked twice, "
+                         "not five times. Every run waits longer when the server "
+                         "slows and stops on a run of failures; it is resumable, so "
+                         "stopping costs only time.")
     ap.add_argument("--stop-after", type=int, default=6,
                     help="consecutive failures before giving up")
     ap.add_argument("--max-minutes", type=float, default=0,
@@ -731,8 +741,6 @@ def main():
 
     out, fetched, cached, failed, thin = {}, 0, 0, [], []
     every = max(1, min(100, len(todo) // 20))
-    if a.gentle and a.delay < 4:
-        a.delay = 4.0
     gov = Gentle(a.delay, a.stop_after)
     tick = Ticker(len(todo), every)
     started = time.time()
@@ -774,7 +782,7 @@ def main():
                 stopped = gov.failed(str(err)[:40])
                 if stopped:
                     break
-                time.sleep(gov.delay)
+                time.sleep(GC.pause(gov.delay))
                 continue
             note = gov.ok(took)
             if note:
@@ -783,7 +791,7 @@ def main():
             f.parent.mkdir(parents=True, exist_ok=True)
             f.write_text(html, encoding="utf-8")
             fetched += 1
-            time.sleep(gov.delay)
+            time.sleep(GC.pause(gov.delay))
         if a.max_minutes and (time.time() - started) / 60 >= a.max_minutes:
             stopped = f"reached the {a.max_minutes:g} minute limit"
             break

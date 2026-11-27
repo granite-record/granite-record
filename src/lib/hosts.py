@@ -1,31 +1,49 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-21.4
+# GRANITE_VERSION: 2026-11-21.5
 """
 One Host per server: the rules a fetcher asks it under, as data.
 
     import hosts
     GC = hosts.host("gc_web")             # the General Court's web server
     GC.gap("documents")                   # 15.0: seconds between two requests of that use
-    GC.wait("documents", a.delay)         # one pause, jittered as the table says
+    GC.wait("documents", a.delay)         # one pause, jittered as the table says, never under the floor
+    GC.floor()                            # 10.0: the least seconds between two requests of this host
+    GC.pause(a.delay)                     # a script's own pause, raised to the floor
+    GC.seconds()                          # argparse's type for --delay: a person's seconds, raised to it
     GC.begin(url, "who", allowed)         # after refusal.check(): this run's flag, and a note ahead
     GC.before(url)                        # before each request: the same, with this run's flag
     why = GC.closed(url)                  # "" or why not, for a fetcher that saves before it stops
     hosts.add_flag(ap)                    # --on-a-session-day, for one run a person decides on
 
 WHERE THE RULES ARE. The state's sources declaration (src/sources/<state>.json,
-named by state_settings.json's abbreviation) gives each host its "paces" and
-its "guards" (the sources design's step 4; the owner's answers to its
-questions 7 and 8, 16 November 2026). This module reads them and nothing else
-of the declaration, so a piece declared wrong never stops a fetch.
+named by state_settings.json's abbreviation) gives each host its "floor", its
+"paces" and its "guards" (the sources design's step 4; the owner's answers to
+its questions 7 and 8, 16 November 2026, and her pace of 25 November). This
+module reads them and nothing else of the declaration, so a piece declared
+wrong never stops a fetch.
 
+  floor   the least seconds between two requests of the host, whatever is
+          asked: the owner's rule of 25 November 2026 that every request to
+          the General Court's web server waits at least 10 seconds after the
+          one before it ("Yes, at least 10"). A row of the table may state
+          its own, and one does: the weekly's committee pages, 5. Nothing
+          here answers less: wait() and pause() raise what they are handed
+          to it, a person's --delay under it is raised and said (seconds()),
+          and a table whose row could pause for less -- its gap times the
+          low end of its jitter -- is a declaration with a problem
+          (problems()), which no fetcher starts under.
   paces   one row a use: the paths it asks, the seconds between two requests
           (gap) and the jitter they are multiplied by (none, or [low, high]
-          for random.uniform), and the scripts that take it. The rows are the
-          night's and the weekly's paces exactly as they were in code on
-          21 November 2026, written as a table, and one row more, the pause
-          fetch_archive_bills had not taken between its two bs2016 requests
-          (15 s, the slowest any script took for that path); a script takes its default
-          from its row, and a person may still pass --delay for one run.
+          for random.uniform), and the scripts that take it. The rows were
+          the night's and the weekly's paces as the code held them on
+          21 November 2026, and one row more, the pause fetch_archive_bills
+          had not taken between its two bs2016 requests (15 s, the slowest
+          any script took for that path). Since the floor (27 November 2026)
+          the export, the requests' page and the calendars' lists wait 10 s
+          where they waited 4 and 5, jittered upward only, and the committee
+          pages 5 where they waited 2; the rows at 15 s are as they were. A
+          script takes its default from its row, and a person may still pass
+          --delay for one run, down to the floor and no further.
   guards  a rule that refuses a path at certain times: today one, the owner's
           rule that bill_status/legacy/bs2016/ is not asked on a session day
           -- weekdays from 7 a.m. to 7 p.m. in the state's time zone, from
@@ -34,7 +52,12 @@ of the declaration, so a piece declared wrong never stops a fetch.
           one standing request, made a rule of the code).
 
 WHAT IT DOES NOT DO. It makes no request: each fetcher keeps its own request
-code, its parsing and its outputs (wrap-only). It does not replace
+code, its parsing and its outputs (wrap-only). It does not sleep, and it does
+not know when a script last asked: wait() and pause() answer seconds, and the
+script sleeps them where its own code pauses. The scripts the table does not
+name keep their own pace, a number in each (--delay), and hand every pause
+through pause(); preflight holds that no script that asks the General Court's
+web server sleeps any other way (_host_pace_floor). It does not replace
 refusal.check(), which every fetcher still calls straight after its
 arguments, nor archive/.lock or GitHub's night window (refusal.py): a Host is
 asked after those, before each request.
@@ -118,13 +141,25 @@ def declared_hosts(path=None):
     return _READ[p]
 
 
+def _is_seconds(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and x > 0
+
+
 def problems(hosts_):
-    """What is wrong with the paces and guards of a declaration's hosts, as
-    sentences; [] for nothing. sources.problems() reports these too."""
+    """What is wrong with the floor, the paces and the guards of a
+    declaration's hosts, as sentences; [] for nothing. sources.problems()
+    reports these too."""
     out = []
     for name, h in (hosts_ or {}).items():
         if not isinstance(h, dict):
             continue
+        floor = h.get("floor")
+        if floor is not None and not _is_seconds(floor):
+            out.append(f"host {name}: its floor is not seconds: {floor!r}")
+            floor = None
+        elif floor is None and h.get("paces"):
+            out.append(f"host {name}: it has paces and states no floor, the least seconds "
+                       "between two of its requests")
         uses = set()
         for r in h.get("paces") or []:
             u = r.get("use") if isinstance(r, dict) else None
@@ -135,11 +170,21 @@ def problems(hosts_):
                 out.append(f"host {name}: two paces are {u}")
             uses.add(u)
             g, j = r.get("gap"), r.get("jitter", "missing")
-            if not (isinstance(g, (int, float)) and not isinstance(g, bool) and g > 0):
+            jittered = j is None or (isinstance(j, list) and len(j) == 2 and all(
+                isinstance(x, (int, float)) and not isinstance(x, bool) for x in j) and 0 < j[0] <= j[1])
+            if not _is_seconds(g):
                 out.append(f"host {name}: pace {u}'s gap is not seconds: {g!r}")
-            if not (j is None or (isinstance(j, list) and len(j) == 2 and all(
-                    isinstance(x, (int, float)) and not isinstance(x, bool) for x in j) and 0 < j[0] <= j[1])):
+            if not jittered:
                 out.append(f"host {name}: pace {u}'s jitter is not none or [low, high]: {j!r}")
+            # Its own floor, where it states one (the committee pages), else the
+            # host's; and no pause of the row under it: the gap at the low end
+            # of its jitter.
+            own = r.get("floor", floor)
+            if "floor" in r and not _is_seconds(own):
+                out.append(f"host {name}: pace {u}'s floor is not seconds: {own!r}")
+            elif _is_seconds(g) and jittered and own is not None and g * (j[0] if j else 1) < own:
+                out.append(f"host {name}: pace {u} could pause {g * (j[0] if j else 1):g} s, under "
+                           f"its floor of {own:g} s")
             if not (isinstance(r.get("paths"), list) and all(isinstance(x, str) for x in r["paths"])
                     and (r["paths"] or r.get("where"))):
                 out.append(f"host {name}: pace {u} names neither its paths nor where it asks")
@@ -167,12 +212,15 @@ def problems(hosts_):
 
 
 class Host:
-    """One server's rules: its names, its paces and its guards."""
+    """One server's rules: its names, its floor, its paces and its guards."""
 
     def __init__(self, name, spec):
         self.name = name
         self.spec = spec
         self.names = tuple(n.lower() for n in spec.get("names") or ())
+        # The least seconds between two of its requests; 0 for a host that
+        # declares none (only the General Court's web server does).
+        self.least = float(spec.get("floor") or 0.0)
         self.paces = {r["use"]: r for r in spec.get("paces") or []}
         self.guards = list(spec.get("guards") or [])
         # This run's: whether a person passed the guards' flag, and who is asking
@@ -195,13 +243,51 @@ class Host:
         j = self.row(use).get("jitter")
         return tuple(j) if j else None
 
+    def floor(self, use=None):
+        """The least seconds between two requests: the host's floor, or the
+        row's own where `use` names a row that states one (the weekly's
+        committee pages)."""
+        if use is not None:
+            own = self.row(use).get("floor")
+            if own is not None:
+                return float(own)
+        return self.least
+
     def wait(self, use, gap=None):
         """The seconds of one pause of `use`: `gap` (a person's --delay, or the
-        table's) times random.uniform(low, high) where the row jitters. The
-        caller sleeps, with its own clock, so a test's clock stays its own."""
+        table's) times random.uniform(low, high) where the row jitters, and
+        never under the floor, whatever `gap` is. The caller sleeps, with its
+        own clock, so a test's clock stays its own."""
         g = self.gap(use) if gap is None else gap
         j = self.jitter(use)
-        return g * random.uniform(*j) if j else g
+        return max(self.floor(use), g * random.uniform(*j) if j else g)
+
+    def pause(self, seconds, use=None):
+        """The seconds of one pause a script chose for itself -- its own
+        --delay, a backoff after a failure, a governor's delay, a jitter of
+        its own -- raised to the floor (the host's, or the row's own where
+        `use` names one). For the scripts that keep their own pace: the
+        number stays theirs, and it is never under the rule. The caller
+        sleeps, as for wait()."""
+        return max(self.floor(use), float(seconds))
+
+    def seconds(self, use=None):
+        """argparse's `type` for a pause flag (--delay): the seconds a person
+        asks for, raised to the floor -- and said, once, on stderr -- where
+        they ask for less, so that what a run prints of its pace and what it
+        multiplies for a backoff are the seconds it waits. A flag that lets
+        a person choose a pause never goes below the rule."""
+        least, what = self.floor(use), self.spec.get("what") or self.name
+
+        def seconds(text):
+            s = float(text)
+            if not s >= least:
+                print(f"\nNote: a pause of {s:g} s is under the floor of {least:g} s between two "
+                      f"requests to {what}: this run waits {least:g} s.\n",
+                      file=sys.stderr, flush=True)
+                return least
+            return s
+        return seconds
 
     # ---- guards ---------------------------------------------------------
     def path_of(self, url):

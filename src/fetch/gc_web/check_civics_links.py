@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-08.10
+# GRANITE_VERSION: 2026-09-08.12
 """
 Do the civics pages' source links actually go anywhere?
 
@@ -94,6 +94,11 @@ def ask(url, timeout=30):
     GC.before(url)
     met = 0
     for method in ("HEAD", "GET"):
+        if method == "GET" and GC.path_of(url) is not None:
+            # The GET after a HEAD that failed is a second request to the
+            # General Court's web server, a moment after the first: it waits
+            # the Host's floor like any other (27 November 2026).
+            time.sleep(GC.floor())
         try:
             req = urllib.request.Request(url, headers=UA, method=method)
             with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -124,7 +129,9 @@ def general_court(url):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--list", action="store_true")
-    ap.add_argument("--delay", type=float, default=10.0)
+    ap.add_argument("--delay", type=GC.seconds(), default=10.0,
+                    help="seconds between links (default 10; never under the Host's floor "
+                         f"for the General Court's web server, {GC.floor():g})")
     a = ap.parse_args()
 
     ls = links()
@@ -168,7 +175,7 @@ def main():
                           "server that is saying no.")
                     break
         if i < len(ls):
-            time.sleep(a.delay)
+            time.sleep(GC.pause(a.delay))
 
     print(f"\n{sum(n for c, n in codes.items() if c and 200 <= c < 400)} of "
           f"{len(ls)} answered")

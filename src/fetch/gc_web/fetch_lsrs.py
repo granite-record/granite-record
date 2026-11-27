@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-18.12
+# GRANITE_VERSION: 2026-09-18.14
 """
 Next session's bill requests, before any of them is a bill.
 
@@ -37,7 +37,9 @@ filenames that did not exist. A guessed URL that 404s is exactly that
 behaviour. If the link is not on the page, this says so and stops, which is a
 report a person can act on rather than a probe somebody else has to absorb.
 
-Two requests, a pause between them, and it identifies itself.
+Two requests, and a third for the page of every request (below), a pause of
+ten seconds before each, the first among them (the Host's pace for this
+page, src/lib/hosts.py), and it identifies itself.
 
 GITHUB'S NIGHTLY RUNS IT NOW (30 September 2026). nightly.take_lsrs() runs it
 every night, keeps the list whole, and lsrs.json is the night's file in the
@@ -757,7 +759,7 @@ def drain_texts(a, held):
                     stopped = "two in a row"
                     print("\nTwo in a row. Stopping.")
                     break
-                time.sleep(120 if kind == "dropped" else a.delay * 3)
+                time.sleep(GC.pause(120 if kind == "dropped" else a.delay * 3))
                 continue
             run = 0
             TEXTS.mkdir(parents=True, exist_ok=True)
@@ -820,8 +822,9 @@ def main():
                     help="the text of each request PDF fetched, beside it; touches no network")
     ap.add_argument("--budget", type=int, default=TEXT_BUDGET,
                     help=f"(--texts) texts this run, then stop (default {TEXT_BUDGET})")
-    ap.add_argument("--delay", type=float, default=TEXT_PAUSE,
-                    help=f"(--texts) seconds between requests, jittered (default {TEXT_PAUSE:g})")
+    ap.add_argument("--delay", type=GC.seconds("lsr_texts"), default=TEXT_PAUSE,
+                    help=f"(--texts) seconds between requests, jittered (default {TEXT_PAUSE:g}; "
+                         f"never under the Host's floor, {GC.floor('lsr_texts'):g})")
     ap.add_argument("--night", action="store_true",
                     help="(--texts) the night's: a pause before the first request as well")
     hosts.add_flag(ap)
@@ -859,6 +862,12 @@ def main():
             return drain_texts(a, held)
 
     print(f"asking {SEARCH} for the page that offers the file")
+    # A PAUSE BEFORE THE FIRST REQUEST TOO (27 November 2026), as the listing
+    # of calendars and journals waits before its own. The night asks this
+    # server for the day's files before it comes here, and on a night its
+    # database steps are held or skipped, a moment before. This cannot know
+    # what asked before it, so it always waits.
+    time.sleep(GC.wait("lsr_list", PAUSE))
     body, enc = get(SEARCH)
     html = body.decode(enc, "replace")
     RAW_PAGE.parent.mkdir(parents=True, exist_ok=True)

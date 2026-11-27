@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.12
+# GRANITE_VERSION: 2026-09-04.14
 """
 Every standing committee, from the two pages that list them.
 
@@ -212,8 +212,9 @@ def main():
                     help="also save each page, so a parser that "
                          "matched nothing can be fixed against "
                          "the real thing")
-    ap.add_argument("--delay", type=float, default=GC.gap("committees"),
-                    help=f"seconds after each list (default {GC.gap('committees'):g}, the Host's pace)")
+    ap.add_argument("--delay", type=GC.seconds("committees"), default=GC.gap("committees"),
+                    help=f"seconds after each list (default {GC.gap('committees'):g}, the Host's pace; "
+                         f"never under its floor for these two pages, {GC.floor('committees'):g})")
     a = ap.parse_args()
     # GitHub's weekly job owns committees.json once the laptop has stood down.
     refusal.stand_down("The committee pages fetch", "GitHub's weekly job takes "
@@ -241,6 +242,9 @@ def main():
                 print("  Refused. Recorded in the refusal file; nothing more is "
                       "asked, and every fetch now waits for a person.")
                 sys.exit(2)
+            # A pause after this list too (27 November 2026): the pause is after
+            # each list that came, and the next was asked the moment this failed.
+            time.sleep(GC.wait("committees", a.delay))
             continue
         if refusal.classify(body=page[:4000]) == "refused":
             refusal.note("fetch_committees", "the firewall's block page, served as 200")

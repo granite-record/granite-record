@@ -523,14 +523,15 @@ part.
 
 **The Host** (21 November 2026; the sources design's step 4, the owner's
 answers 7 and 8). What the declaration's hosts give as data,
-`src/lib/hosts.py` reads: for gc.nh.gov its names, a pace table -- one row a
-use, with its paths, its seconds and its jitter, the night's and the
-weekly's exactly as the code held them that day (the export 4 s, the
-requests' page 5 s and their texts 15 s, the calendars' lists 5 s and their
-documents 15 s, the committee lists 2 s), which `snapshot_gencourt`,
+`src/lib/hosts.py` reads: for gc.nh.gov its names, its floor (the pace,
+below), a pace table -- one row a use, with its paths, its seconds and its
+jitter, the night's and the weekly's, which `snapshot_gencourt`,
 `fetch_lsrs`, `fetch_calendar_archive` and `fetch_committees` take as their
-defaults, and one row more, the 15 s `fetch_archive_bills` now pauses
-between its two bs2016 requests, where it had none -- and its guards. The one guard is the owner's rule that
+defaults (the export 10 s, the requests' page 10 s and their texts 15 s, the
+calendars' lists 10 s and their documents 15 s, the committee lists 5 s;
+until 27 November 2026 the code's of the 21st: 4, 5, 15, 5, 15 and 2), and
+one row more, the 15 s `fetch_archive_bills` pauses between its two bs2016
+requests, where it had none -- and its guards. The one guard is the owner's rule that
 `bill_status/legacy/bs2016/` is not asked on a session day: a weekday from
 7 a.m. to 7 p.m. in the state's time zone (`state_settings.utc_offset`),
 10 January to 30 June, on the laptop and on GitHub alike, unless a person
@@ -541,13 +542,53 @@ ask bs2016 ask `GC.before()` (or `GC.closed()`, saving first) before each
 request: a refusal is a clean stop, status `hosts.CLOSED` (6), said in one
 sentence, never mid-request. The Host makes no request; each fetcher keeps
 its own request code and parsing. The laptop's other scripts keep their
-own paces until the owner settles one pace a path: on that day they
-disagreed (bs2016 at 0, 0.6, 1, 2 and 15 s; the calendars at 0.7, 2, 3 and
-20 s), and `_host_routes` lists them. `_host_session_days`, `_host_paces`
-and `_host_routes` (pf_sources.py) hold the rule on a fake clock and a fake
-transport, the table to the paces of before, and every fetcher to the
-Host; preflight judges the Host at a Saturday's hour
-(`GRANITE_HOST_CLOCK_UTC`), so no check passes or fails by the day it runs.
+own pace, a number in each (`--delay`), and `_host_routes` lists them: on
+21 November they disagreed on one path's (bs2016 at 0, 0.6, 1, 2 and 15 s;
+the calendars at 0.7, 2, 3 and 20 s), and moving them onto the table is a
+later step. `_host_session_days`, `_host_paces` and `_host_routes`
+(pf_sources.py) hold the rule on a fake clock and a fake transport, the
+table to the owner's pace, and every fetcher to the Host; preflight judges
+the Host at a Saturday's hour (`GRANITE_HOST_CLOCK_UTC`), so no check
+passes or fails by the day it runs.
+
+**The pace** (27 November 2026; the owner's answer of 25 November, "Yes, at
+least 10"). Every request to the General Court's web server waits at least
+10 seconds after the one before it. The one exception is the weekly's two
+committee lists, 5, where they waited 2 ("maybe some can be as low as 5
+seconds"); a pace that was already 10 or more is as it was. The number is
+the host's `floor` in the declaration (and a `floor` of its own on the
+committee lists' row), and the Host holds it wherever seconds pass through
+it: `wait()`, a row's pause, and `pause()`, a script's own, never answer
+less, whatever they are handed; `seconds()`, the type every `--delay` is
+read by, raises what a person passes under it and says so, so a lane line
+written with `--delay 5` runs, and prints, 10; and a table whose row could
+pause under its floor -- its gap at the low end of its jitter, which is why
+a row at the floor jitters upward only -- is a declaration no fetcher
+starts under. A script that keeps its own pace kept its number where it
+was at 10 or more and has 10 where it had less (bill text 0.6, the
+journals' lists 0.7, the status, member, session and roll-call pages 1,
+each committee's own page 1.5, the House calendars' list and the archive
+probe 2, the schedule 8, `netcheck` 3), sleeps only seconds the Host has
+floored, the retries after a failure among them, and pauses where one
+request followed another with none: the calendars after their list, one
+chamber's list after the other's, a GET after a HEAD that was refused, a
+form reloaded after a post that failed, a probe's requests in a row. Two
+checks hold it. `_host_pace_floor` reads the table and
+every script found by the address it asks, as the refusal check finds
+them and `netcheck.py` with them, so a fetcher written tomorrow is held
+without being listed: no sleep whose seconds are not the Host's or a
+number at or over the floor, no `--delay` the Host does not read, no
+script that asks and never pauses. `_host_pace_driven` runs each script's
+`main()` on a fake transport and a clock that waits for nothing, down its
+retries and from one item to the next, and adds up the seconds slept
+between two requests. The join between two scripts in one run is held
+where the night has one: each of its steps after the export -- the bill
+requests' page, the listing, the documents and the requests' texts --
+waits as long before its first request, since none can know what asked
+before it. Nothing holds a join the code does not make itself: two
+scripts a person starts one after the other, or `build_all`'s network
+steps in a row. The Host answers seconds; it does not know when the
+server was last asked.
 
 **The checks of the night's own build.** `preflight.py --code` runs beside the
 night (before it fetched or built, until 16 November 2026), never on a built

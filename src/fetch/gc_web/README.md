@@ -12,6 +12,18 @@ outside this folder does. Every script records a refusal it meets with
 (`fetch_archive_bills`, `resolve_members`) is the path IT asked be requested
 lightly on session days.
 
+Every request waits at least 10 seconds after the one before it, the
+weekly's two committee lists 5 (the owner's pace, 25 November 2026;
+`src/lib/hosts.py`'s floor). So a script here sleeps only seconds the Host
+has floored -- `time.sleep(GC.wait(use, a.delay))` where the pace table
+names it, `time.sleep(GC.pause(seconds))` where it keeps its own -- reads
+its `--delay` with `type=GC.seconds()`, which raises a smaller number to
+the floor and says so, and pauses before every request that follows
+another, a retry and the first document after a list among them. preflight
+reads the first two off every script it finds by the address it asks, and
+that it pauses at all (`_host_pace_floor`), and drives each script on fake
+answers for the third (`_host_pace_driven`).
+
 Run by: the night (`snapshot_gencourt`, `fetch_lsrs`,
 `fetch_calendar_archive --listing`, and since 16 November 2026
 `fetch_calendar_archive --night` for the documents the list names and the kit

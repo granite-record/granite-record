@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.12
+# GRANITE_VERSION: 2026-09-04.13
 """
 Pull each member's own page on gencourt: photo, district, towns, contact,
 committees and the position they hold on each.
@@ -187,7 +187,9 @@ def get(url, timeout=60, tries=5):
     refusal.classify's reading of the failure.
 
     Two seconds then four is the right shape for a blip and the wrong one for
-    a busy server, so a failure is asked again after 3, 9, 27 then 60 seconds.
+    a busy server, so a failure was asked again after 3, 9, 27 then 60
+    seconds; under the Host's floor, which no pause goes below, that is 10,
+    10, 27 then 60.
 
     NOT A REFUSAL (7 October 2026). A reset was waited out the same way, as
     another fetch holding the connection budget, and a 403 asked five times;
@@ -211,7 +213,7 @@ def get(url, timeout=60, tries=5):
             if kind in ("refused", "dropped"):
                 return None, f"{type(e).__name__}: {e}", kind
             if i < tries - 1:
-                time.sleep(min(60, 3 ** (i + 1)) + random.uniform(0, 1.5))
+                time.sleep(GC.pause(min(60, 3 ** (i + 1)) + random.uniform(0, 1.5)))
     return None, last, "failed"
 
 
@@ -375,7 +377,9 @@ def main():
     ap.add_argument("--cache", default="member_pages")
     ap.add_argument("--probe", help="one member id, fetch and print, write nothing")
     ap.add_argument("--limit", type=int, default=0)
-    ap.add_argument("--delay", type=float, default=1.0)
+    ap.add_argument("--delay", type=GC.seconds(), default=10.0,
+                    help="seconds between member pages (default 10; never under the "
+                         f"Host's floor, {GC.floor():g})")
     ap.add_argument("--reparse", action="store_true",
                     help="re-run the parser over cached pages, no network")
     a = ap.parse_args()
@@ -433,7 +437,7 @@ def main():
             if not url:
                 failed += 1
                 continue
-            time.sleep(a.delay)
+            time.sleep(GC.pause(a.delay))
             html, err, kind = get(url)
             if html is None:
                 print(f"  {mid}: {err if isinstance(err, str) else type(err).__name__}")

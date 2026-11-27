@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.11
+# GRANITE_VERSION: 2026-09-04.12
 """
 Put names to the members who voted but are missing from legislators.txt.
 
@@ -89,7 +89,9 @@ def main():
     ap.add_argument("--dir", default=".")
     ap.add_argument("--session", required=True)
     ap.add_argument("--out", default="former_members.json")
-    ap.add_argument("--delay", type=float, default=1.0)
+    ap.add_argument("--delay", type=GC.seconds(), default=10.0,
+                    help="seconds between requests (default 10; never under the Host's "
+                         f"floor, {GC.floor():g})")
     ap.add_argument("--cache", default="rc_pages",
                     help="fetched pages are kept here, so raising --max-requests "
                          "continues where it left off without re-fetching")
@@ -297,7 +299,7 @@ def main():
                 cached += 1
             else:
               try:
-                time.sleep(a.delay)
+                time.sleep(GC.pause(a.delay))
                 tried += 1
                 html = ask(BASE + "rc_yeahnay.aspx?" + q)
               except Exception as e:                 # noqa: BLE001
@@ -394,7 +396,7 @@ def main():
                     cached += 1
                 else:
                     try:
-                        time.sleep(a.delay)
+                        time.sleep(GC.pause(a.delay))
                         tried += 1
                         html = ask(BASE + "rc_yeahnay.aspx?" + q)
                     except Exception:                # noqa: BLE001

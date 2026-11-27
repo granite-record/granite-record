@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-10.10
+# GRANITE_VERSION: 2026-09-10.11
 """The party of everyone who voted before 2017, from one roll call a chamber a year.
 
     python3 src/fetch/gc_web/fetch_rollcall_parties.py --plan     # which votes, no network
@@ -160,7 +160,8 @@ def fetch(year, body, vs, delay):
     p = page_path(year, body, vs)
     if p.exists():
         return "cached"
-    time.sleep(delay)
+    if delay:
+        time.sleep(GC.pause(delay))
     url = URL.format(year=year, vs=vs, body=body)
     GC.before(url)
     try:
@@ -403,7 +404,9 @@ def main():
     ap.add_argument("--budget", type=int, default=0)
     ap.add_argument("--each", type=int, default=1,
                     help="roll calls per (year, chamber)")
-    ap.add_argument("--delay", type=float, default=15.0)
+    ap.add_argument("--delay", type=GC.seconds(), default=15.0,
+                    help="seconds between requests (default 15; never under the Host's "
+                         f"floor, {GC.floor():g})")
     ap.add_argument("--parse", action="store_true")
     ap.add_argument("--solve", action="store_true",
                     help="pin the printed rows the join misses; no network")

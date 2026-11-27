@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.113
+# GRANITE_VERSION: 2026-09-04.114
 """
 The nightly run. Fetch the day's bulk files, rebuild, check, compile what
 readers reported and what changed -- and publish only if told to.
@@ -16,7 +16,8 @@ WHAT IT ASKS THE GENERAL COURT FOR
 
 First the day's bulk files: snapshot_gencourt.py opens the Dynamic Data
 Files page once, which rebuilds them, and takes its thirteen files and
-Members.txt, a few seconds apart. They are enough to notice what a day
+Members.txt, ten seconds or a little more apart (src/lib/hosts.py's pace
+for the General Court's web server). They are enough to notice what a day
 changed -- Docket.txt drives the build, and a newly scheduled hearing, a
 status change, a referral, a roll call and a new sponsor all arrive through it
 -- and they are the one fetch that cannot be done later, because the files are
@@ -475,7 +476,7 @@ GitHub's night only, with the day's files, under the same lock:
 
   what                fetch_calendar_archive.py --listing asks each chamber's
                       index page for its calendars and its journals of the
-                      newest year: four requests, a few seconds apart and as
+                      newest year: four requests, ten seconds apart and as
                       long before the first, and eight while two years' lists
                       can both still grow (its docstring says when). No
                       document is downloaded by the listing itself: the next

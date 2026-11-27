@@ -77,10 +77,14 @@ Shared by every stage:
   its shape checked; preflight holds it to the code, and the night writes its
   lines of its sources from it, and a line for each piece it does not ask,
   dated by the reader the declaration gives it (`last_changed`);
-- `hosts`: one Host per server, its paces and its guards as the
-  declaration's data (`src/sources/nh.json`'s hosts): the seconds and jitter
+- `hosts`: one Host per server, its floor, its paces and its guards as the
+  declaration's data (`src/sources/nh.json`'s hosts): the least seconds
+  between two requests to the General Court's web server, 10, and 5 for the
+  weekly's committee lists (the owner's pace of 25 November 2026), which
+  nothing it answers goes under (`floor`; `pause`, for a script's own
+  seconds; `seconds`, the type a `--delay` is read by); the seconds and jitter
   of each use the night and the weekly ask, which those fetchers take as
-  their defaults (`gap`, `wait`), and the guards a fetcher asks after
+  their defaults (`gap`, `wait`); and the guards a fetcher asks after
   `refusal.check()` and before each request (`begin`, `before`,
   `closed`) -- today the owner's rule that `bill_status/legacy/bs2016/` is
   not asked on a session day unless a person passes `--on-a-session-day`

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.12
+# GRANITE_VERSION: 2026-09-04.14
 """
 Find the journal and calendar PDFs so docket citations become links.
 
@@ -119,7 +119,7 @@ class Refused(Exception):
     time this is raised, and nothing more is asked."""
 
 
-def journal_urls(chamber, letter, year, delay=2.0):
+def journal_urls(chamber, letter, year, delay=10.0):
     """{number: url} for one chamber's journals in one year, from the index."""
     index = BASE.format(chamber=chamber)
 
@@ -171,7 +171,7 @@ def journal_urls(chamber, letter, year, delay=2.0):
     fields[SEL_YEAR] = str(year)
     fields["__EVENTTARGET"] = SEL_KIND
     fields["__EVENTARGUMENT"] = ""
-    time.sleep(delay)
+    time.sleep(GC.pause(delay))
     page = fetch(urllib.parse.urlencode(fields).encode())
     docs = _options(page, SEL_DOC)
 
@@ -183,7 +183,7 @@ def journal_urls(chamber, letter, year, delay=2.0):
         fields[SEL_YEAR] = str(year)
         fields["__EVENTTARGET"] = SEL_YEAR
         fields["__EVENTARGUMENT"] = ""
-        time.sleep(delay)
+        time.sleep(GC.pause(delay))
         page = fetch(urllib.parse.urlencode(fields).encode())
         docs = _options(page, SEL_DOC)
 
@@ -225,7 +225,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--year", required=True)
     ap.add_argument("--out", default="journals.json")
-    ap.add_argument("--delay", type=float, default=0.7)
+    ap.add_argument("--delay", type=GC.seconds(), default=10.0,
+                    help="seconds between requests (default 10; never under the Host's "
+                         f"floor, {GC.floor():g})")
     a = ap.parse_args()
     refusal.check("The journals fetch")
     GC.begin(BASE, "The journals fetch")
@@ -237,7 +239,14 @@ def main():
 
     failed, counts = [], {}
     refused, drops = False, 0
+    asked = False
     for body, chamber, letter in (("H", "house", "H"), ("S", "senate", "S")):
+        if asked:
+            # The Senate's list is on the server the House's was just asked
+            # of: its first request waits like any other (27 November 2026;
+            # it left the moment the House's list was read, or had failed).
+            time.sleep(GC.pause(a.delay))
+        asked = True
         try:
             urls = journal_urls(chamber, letter, a.year, a.delay)
         except Refused as e:

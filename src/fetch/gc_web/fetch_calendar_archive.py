@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-08.18
+# GRANITE_VERSION: 2026-09-08.20
 """
 Thirty years of calendars and journals, a night at a time.
 
@@ -424,10 +424,16 @@ def save_queue(rows):
         write_rows(fetched_file(), mine)
 
 
-def discover(chamber, kind, years=None, delay=3.0):
-    """Ask one index what it has. One request to load, one per year to switch."""
+def discover(chamber, kind, years=None, delay=GC.gap("documents")):
+    """Ask one index what it has. One request to load, one per year to switch,
+    `delay` seconds apart (the documents' pace, unjittered; never under the
+    Host's floor)."""
     index, kindval, folder, outdir, prefix = SOURCES[(chamber, kind)]
     print(f"  {chamber} {kind}: reading {index}")
+    # A PAUSE BEFORE THE INDEX TOO (27 November 2026). --discover reads one
+    # index after another, and each one's first request left the moment the
+    # last one's had come. This cannot know what asked before it, so it waits.
+    time.sleep(GC.pause(delay))
     page = _page(index)
     listed = [v for v, _ in _options(page, SEL_YEAR) if v.isdigit()]
     if not listed:
@@ -450,7 +456,7 @@ def discover(chamber, kind, years=None, delay=3.0):
         fields[SEL_YEAR] = y
         fields["__EVENTTARGET"] = SEL_YEAR
         fields["__EVENTARGUMENT"] = ""
-        time.sleep(delay)
+        time.sleep(GC.pause(delay))
         try:
             page = _page(index, urllib.parse.urlencode(fields).encode())
         except Exception as e:                          # noqa: BLE001
@@ -1018,10 +1024,11 @@ def main():
     ap.add_argument("--to", dest="last", type=int, default=9999)
     ap.add_argument("--budget", type=int, default=150,
                     help="requests this run, then stop (default 150)")
-    ap.add_argument("--delay", type=float, default=GC.gap("documents"),
+    ap.add_argument("--delay", type=GC.seconds("documents"), default=GC.gap("documents"),
                     help=f"seconds between requests (default {GC.gap('documents'):g}, the Host's "
                          "pace for the documents). Jittered as its table says, a quarter "
-                         "either way, so a run does not arrive on a metronome.")
+                         "either way, so a run does not arrive on a metronome, and never "
+                         f"under the Host's floor, {GC.floor('documents'):g}.")
     ap.add_argument("--night", action="store_true",
                     help="the nightly's drain (nightly.take_document_files): one "
                          "pause before the first request as well, because the night "
@@ -1231,7 +1238,7 @@ def drain(rows, chambers, kinds, years, a, held):
                     print("\nTwo in a row. Stopping. netcheck.py says why "
                           "without making it worse.")
                     break
-                cool = 120 if kind == "dropped" else a.delay * 3
+                cool = GC.pause(120 if kind == "dropped" else a.delay * 3)
                 print(f"      waiting {cool:.0f}s before the next one",
                       flush=True)
                 time.sleep(cool)

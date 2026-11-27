@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.10
+# GRANITE_VERSION: 2026-09-04.11
 """
 Read the calendar list instead of guessing at it.
 
@@ -114,6 +114,7 @@ import _paths  # noqa: E402,F401
 import argparse
 import html
 import re
+import time
 import urllib.parse
 import urllib.request
 import hosts
@@ -294,6 +295,9 @@ def post(page, changes, target, label, raw_name=None, url=URL):
     fields["__EVENTARGUMENT"] = ""
     shown = ", ".join(f"{k}={v}" for k, v in changes.items())
     print(f"\n  posting {shown} ...")
+    # A postback follows the request that gave it its page: it waits the
+    # Host's floor for this server (27 November 2026; there was no pause).
+    time.sleep(GC.floor())
     try:
         out = get(url, urllib.parse.urlencode(fields).encode())
     except Exception as e:
