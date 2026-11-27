@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-11.74
+# GRANITE_VERSION: 2026-10-11.75
 """
 The how-to guides: their words, their sources, and what each was checked
 against. Read by build_civics.py, which draws them on the Resources hub's
@@ -6298,8 +6298,14 @@ LANDLORD = guide(
     "What New Hampshire law asks of a landlord: security deposits, entering the home, repairs "
     "and minimum standards, ending a tenancy, and the only lawful way to evict, through the "
     "district court.",
+    # TWO SENTENCES, NOT ONE ACROSS A COLON (the language sweep of 9 November
+    # 2026, item 26, fix-first; the owner, 25 November: "Yes, fix those."). The
+    # sweep's "can end a tenancy only with" is left out, as its own claim check
+    # asked: RSA 540:2 says a landlord "may terminate any tenancy by giving ...
+    # a notice in writing", and says "only" of the reasons on restricted
+    # property, not of the notice.
     "A New Hampshire landlord ends a tenancy with a written eviction notice and, if the tenant "
-    "stays, a case in the circuit court&rsquo;s district division: changing the locks, shutting "
+    "stays, a case in the circuit court&rsquo;s district division. Changing the locks, shutting "
     "off a utility or removing a tenant&rsquo;s belongings is against the law. Most landlords "
     "may hold a security deposit of no more than one month&rsquo;s rent or $100, whichever is "
     "more, and must return it within 30 days of the end of the tenancy, with an itemized list "

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.14
+# GRANITE_VERSION: 2026-11-16.15
 """
 preflight's checks of Learn, the guides, civics and the numbers pages.
 
@@ -5348,6 +5348,18 @@ _SWEEP_FIX_FIRST = (
      ("You may attend", "the Senate&rsquo;s rules require one on every bill sent to a committee",
       "In practice a hearing never starts before the time in its notice, and often starts later"),
      ("Usted puede asistir", "el reglamento del Senado exige una", "En la práctica")),
+    # Two ideas across a colon. The sweep's "can end a tenancy only with" is not
+    # here: RSA 540:2 does not say "only" of the notice, and its claim check said
+    # to leave it out then.
+    ("landlord-duties",
+     "a case in the circuit court&rsquo;s district division: changing the locks",
+     "a case in the circuit court&rsquo;s district division. Changing the locks, shutting off a "
+     "utility or removing a tenant&rsquo;s belongings is against the law.",
+     ("A New Hampshire landlord ends a tenancy with a written eviction notice",
+      "no more than one month&rsquo;s rent or $100, whichever is more",
+      "within 30 days of the end of the tenancy",
+      "only for emergency repairs or with a court order"),
+     ("un aviso de desalojo por escrito", "$100", "30 días", "es ilegal")),
 )
 
 
