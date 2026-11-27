@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.15
+# GRANITE_VERSION: 2026-11-16.16
 """
 preflight's checks of Learn, the guides, civics and the numbers pages.
 
@@ -5360,6 +5360,16 @@ _SWEEP_FIX_FIRST = (
       "within 30 days of the end of the tenancy",
       "only for emergency repairs or with a court order"),
      ("un aviso de desalojo por escrito", "$100", "30 días", "es ilegal")),
+    # When, then where: the filing period and its two months, then who takes the filing.
+    ("run-for-office",
+     "in a filing period of about ten days in a state election year, in June through 2026 and in "
+     "March from 2028: with the Secretary of State",
+     "during a filing period of about ten days in the election year (in June through 2026, in "
+     "March from 2028). File with the Secretary of State for most offices, or with your town or "
+     "city clerk if you are running for state representative.",
+     ("about ten days", "in June through 2026", "in March from 2028",
+      "You pay a fee the law sets, or file petitions signed by voters of your party instead"),
+     ("unos diez días", "en junio hasta 2026", "en marzo a partir de 2028", "Secretaría de Estado")),
 )
 
 

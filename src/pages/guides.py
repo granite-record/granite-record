@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-11.75
+# GRANITE_VERSION: 2026-10-11.76
 """
 The how-to guides: their words, their sources, and what each was checked
 against. Read by build_civics.py, which draws them on the Resources hub's
@@ -3114,9 +3114,13 @@ RUN = guide(
     "run-for-office", "How to Run for Office in New Hampshire",
     "Filing to run for elected office in New Hampshire, from governor to town and city offices, "
     "step by step: who files where, the filing period, the fee or petitions, and who is eligible.",
+    # WHEN, THEN WHERE (the language sweep of 9 November 2026, item 20,
+    # fix-first; the owner, 25 November: "Yes, fix those."): one sentence ran
+    # the filing period, its two months and the two offices together. The
+    # months and their years are as they were.
     "To run in a party primary for a state, federal or county office, you file a declaration of "
-    "candidacy in a filing period of about ten days in a state election year, in June through "
-    "2026 and in March from 2028: with the "
+    "candidacy during a filing period of about ten days in the election year (in June through "
+    "2026, in March from 2028). File with the "
     "Secretary of State for most offices, or with your town or city clerk if you are running for "
     "state representative. You pay a fee the law sets, or file petitions signed by voters of your "
     "party instead. Town and city offices are filed with your town or city clerk, on dates of "
