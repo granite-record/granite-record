@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.31
+# GRANITE_VERSION: 2026-11-16.32
 """
 preflight's checks of Learn, the guides, civics and the numbers pages.
 
@@ -5781,6 +5781,39 @@ _GUIDE_ADDITIONS = (
         "These answers only apply to your federal rights.",
         "Check with your State Insurance Department")),),
      (("6-month", "https://www.medicare.gov/health-drug-plans/medigap/ready-to-buy/when"),)),
+    ("heating-and-electric-help", "who qualifies for fuel assistance, and when the program closes",
+     ("Is my income low enough for fuel assistance, and when does the program close?",
+      "One of the five community action agencies, the Community Action Program for Belknap and "
+      "Merrimack Counties, prints an income eligibility table on its page, which it gives as 60 "
+      "percent of New Hampshire&rsquo;s state median income, in guidelines updated on May 28, 2026:",
+      "Income eligibility for fuel assistance, as the Community Action Program for Belknap and "
+      "Merrimack Counties lists it (its page, November 27, 2026; guidelines updated May 28, 2026)",
+      "On November 27, 2026 the same page also had this line: &ldquo;Income Guidelines: Up to 200% "
+      "FPG, higher guidelines if funding allows.&rdquo; These are one agency&rsquo;s figures, so "
+      "ask your own agency what applies to your household.",
+      "That page says the program closes each year on April 30, when unused benefits expire, and "
+      "that an applicant who was denied may reapply at any time up until April 30."),
+     (("https://capbm.org/Fuel-Assistance-Program",
+       ("as it read on November 27, 2026",
+        "Income Guidelines: Up to 200% FPG, higher guidelines if funding allows.",
+        "1 $ 4,059 $ 48,713", "6 $ 10,305 $ 123,657",
+        "* 60% of New Hampshire State Median Income guidelines updated on May 28, 2026",
+        "Program closes each year on April 30, at which time unused benefits expire.",
+        "Denied applicants may reapply at any time up until April 30.")),),
+     (("60 percent", "https://capbm.org/Fuel-Assistance-Program"),
+      ("200%", "https://capbm.org/Fuel-Assistance-Program"),
+      ("$4,059", "https://capbm.org/Fuel-Assistance-Program"),
+      ("$48,713", "https://capbm.org/Fuel-Assistance-Program"),
+      ("$5,309", "https://capbm.org/Fuel-Assistance-Program"),
+      ("$63,702", "https://capbm.org/Fuel-Assistance-Program"),
+      ("$6,558", "https://capbm.org/Fuel-Assistance-Program"),
+      ("$78,691", "https://capbm.org/Fuel-Assistance-Program"),
+      ("$7,807", "https://capbm.org/Fuel-Assistance-Program"),
+      ("$93,680", "https://capbm.org/Fuel-Assistance-Program"),
+      ("$9,056", "https://capbm.org/Fuel-Assistance-Program"),
+      ("$108,668", "https://capbm.org/Fuel-Assistance-Program"),
+      ("$10,305", "https://capbm.org/Fuel-Assistance-Program"),
+      ("$123,657", "https://capbm.org/Fuel-Assistance-Program"))),
 )
 
 

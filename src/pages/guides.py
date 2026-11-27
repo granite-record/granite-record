@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-11.89
+# GRANITE_VERSION: 2026-10-11.90
 """
 The how-to guides: their words, their sources, and what each was checked
 against. Read by build_civics.py, which draws them on the Resources hub's
@@ -963,8 +963,26 @@ PUBLIC_RECORD = guide(
 # this whole list": the Department of Energy runs it and community action
 # agencies deliver it. From the Department's Fuel Assistance and Community
 # Action Agencies pages, read 12 October 2026. The benefit range is the
-# Department's and is given with the day it was read.
+# Department's, and the guide links its page for it rather than print it.
+#
+# WHO QUALIFIES, AND WHEN THE PROGRAM CLOSES (GAPS_READ). The guide had
+# neither. The Department's page on eligibility refuses this machine, so the
+# gap pass read the page of one of the five agencies, the Community Action
+# Program for Belknap and Merrimack Counties, and the manager session read it
+# again that day. Its income table is printed as that agency's, with the day
+# the page dates its guidelines (May 28, 2026) in the table's caption, each
+# amount a dated figure (fig's when). TWO THINGS ON THE PAGE DO NOT AGREE ON
+# THEIR FACE: the table, which it gives as 60 percent of the state median
+# income, and its line "Income Guidelines: Up to 200% FPG, higher guidelines
+# if funding allows." The guide prints both as the page has them, the second
+# quoted and dated by the day it was read, and reconciles nothing: it tells
+# the reader to ask the agency. NO OPENING DATE IS PRINTED. The page gives
+# two; a search summary credited the Department with another, and the
+# Department's page has not been read. The close of the program and the day
+# a denied applicant may reapply until are that page's too, and said as its.
+# The page does not say which heating season the table is for.
 # ---------------------------------------------------------------------------
+CAPBM_FUEL = "https://capbm.org/Fuel-Assistance-Program"
 DOE_FUEL = "https://www.energy.nh.gov/fap"
 DOE_CAA = "https://www.energy.nh.gov/consumers/help-energy-and-utility-bills/community-action-agencies"
 NH211 = "https://www.211nh.org/"
@@ -1017,6 +1035,7 @@ ENERGY = guide(
           "delivery of fuel, delay a shut-off notice, or point you to other help.</p>")],
     [("Fuel Assistance Program (Department of Energy)", DOE_FUEL),
      ("Community action agencies (Department of Energy)", DOE_CAA),
+     ("Fuel Assistance Program (Community Action Program Belknap-Merrimack Counties)", CAPBM_FUEL),
      ("Department of Energy, RSA 12-P", "/laws/12-p")],
     ["12-P"],
     [claim("FAP is New Hampshire's arm of federal LIHEAP; the Department administers it and "
@@ -1055,9 +1074,43 @@ ENERGY = guide(
            "Specialists, available 24 hours, 365 days a year, by phone, email or text, for "
            "housing, utilities, food, mental health and more; dial 211 or 1-866-444-4211; 911 "
            "for emergencies; 988 for suicide and crisis help.", "https://211nh.org/",
-           "2026-10-24")]
+           "2026-10-24"),
+     # One agency's page, in the sentences found on it word for word (GAPS_READ).
+     claim("Fuel Assistance Program, the page of the Community Action Program Belknap-Merrimack "
+           "Counties, one of the community action agencies, as it read on November 27, 2026. In "
+           "sight on arriving: \"Income Guidelines: Up to 200% FPG, higher guidelines if funding "
+           "allows.\"; \"Geographic Area: Belknap and Merrimack Counties\"; \"Denied applicants "
+           "may reapply at any time up until April 30.\"; \"Program closes each year on April 30, "
+           "at which time unused benefits expire.\" Behind its \"View Income Eligibility\" "
+           "control, a table headed \"People in Household\", \"Monthly Gross Income\" and "
+           "\"Annual Gross Income\", whose rows run \"1 $ 4,059 $ 48,713\", \"2 $ 5,309 $ "
+           "63,702\", \"3 $ 6,558 $ 78,691\", \"4 $ 7,807 $ 93,680\", \"5 $ 9,056 $ 108,668\", "
+           "\"6 $ 10,305 $ 123,657\"; \"For Households of 7 or more please call your local Area "
+           "Resource Center.\"; and \"* 60% of New Hampshire State Median Income guidelines "
+           "updated on May 28, 2026\". The page also gives opening dates, which the guide does "
+           "not print, and does not say which heating season the table is for.",
+           CAPBM_FUEL, GAPS_READ)]
     + help_claims("nheasy", "adrc"),
     more=civics.faq(
+        ("Is my income low enough for fuel assistance, and when does the program close?",
+         "<p>One of the five community action agencies, the Community Action Program for "
+         "Belknap and Merrimack Counties, prints an income eligibility table on its page, "
+         "which it gives as 60 percent of New Hampshire&rsquo;s state median income, in "
+         "guidelines updated on May 28, 2026:</p>"
+         + table("Income eligibility for fuel assistance, as the Community Action Program for "
+                 "Belknap and Merrimack Counties lists it (its page, November 27, 2026; guidelines "
+                 "updated May 28, 2026)",
+                 ["People in household", "Gross income a month", "Gross income a year"],
+                 [["1", "$4,059", "$48,713"], ["2", "$5,309", "$63,702"],
+                  ["3", "$6,558", "$78,691"], ["4", "$7,807", "$93,680"],
+                  ["5", "$9,056", "$108,668"], ["6", "$10,305", "$123,657"]])
+         + "<p>For a household of 7 or more, that page says to call your local Area Resource "
+         "Center. On November 27, 2026 the same page also had this line: &ldquo;Income "
+         "Guidelines: Up to 200% FPG, higher guidelines if funding allows.&rdquo; These are one "
+         "agency&rsquo;s figures, so ask your own agency what applies to your household.</p>"
+         "<p>That page says the program closes each year on April 30, when unused benefits "
+         "expire, and that an applicant who was denied may reapply at any time up until April "
+         "30.</p>"),
         ("What if I cannot get to an office?",
          "<p>Ask about an interview at home or by phone, or a mail-in application.</p>"),
         ("Do I have to pay fuel assistance back?",
@@ -1082,7 +1135,17 @@ ENERGY = guide(
          + helps("nheasy", "adrc"),
     see=[("How to apply for food or health assistance", "/guides/food-and-health-assistance.html"),
          ("How to prepare for storms, power outages and other emergencies",
-          "/guides/storms-and-emergencies.html")])
+          "/guides/storms-and-emergencies.html")],
+    # One agency's income table, each amount beside the day its page dates the
+    # guidelines; and its other income line, by the day the page was read.
+    figures=[fig("60 percent", CAPBM_FUEL, "* 60% of New Hampshire State Median Income guidelines "
+                 "updated on May 28, 2026", when="May 28, 2026"),
+             fig("200%", CAPBM_FUEL, "Income Guidelines: Up to 200% FPG, higher guidelines if "
+                 "funding allows.", when="November 27, 2026")]
+    + [fig(amount, CAPBM_FUEL, row, when="May 28, 2026")
+       for row in ("1 $ 4,059 $ 48,713", "2 $ 5,309 $ 63,702", "3 $ 6,558 $ 78,691",
+                   "4 $ 7,807 $ 93,680", "5 $ 9,056 $ 108,668", "6 $ 10,305 $ 123,657")
+       for amount in ("$" + row.split(" $ ")[1], "$" + row.split(" $ ")[2])])
 
 
 # ---------------------------------------------------------------------------

@@ -7390,6 +7390,11 @@
    "es": "Busque su agencia de acción comunitaria",
    "state": "draft"
   },
+  "guide.heating-and-electric-help.for-a-household-of-7-or": {
+   "en": "For a household of 7 or more, that page says to call your local Area Resource Center. On November 27, 2026 the same page also had this line: &ldquo;Income Guidelines: Up to 200% FPG, higher guidelines if funding allows.&rdquo; These are one agency&rsquo;s figures, so ask your own agency what applies to your household.",
+   "es": "Para un hogar de 7 personas o más, esa página dice que llame a su Area Resource Center (centro de recursos de la zona) local. El 27 de noviembre de 2026 la misma página también tenía esta línea: &ldquo;<span lang=\"en\">Income Guidelines: Up to 200% FPG, higher guidelines if funding allows.</span>&rdquo; Estas cifras son de una sola agencia, así que pregunte a la suya qué se aplica a su hogar.",
+   "state": "draft"
+  },
   "guide.heating-and-electric-help.for-help-with-other-benefits-and": {
    "en": "For help with other benefits, and someone to talk them through with:",
    "es": "Para recibir ayuda con otros beneficios, y alguien que se los explique paso a paso:",
@@ -7410,9 +7415,24 @@
    "es": "Programa de Ayuda para Combustible",
    "state": "draft"
   },
+  "guide.heating-and-electric-help.fuel-assistance-program-community-action": {
+   "en": "Fuel Assistance Program (Community Action Program Belknap-Merrimack Counties)",
+   "es": "Programa de Ayuda para Combustible (Community Action Program de los condados de Belknap y Merrimack)",
+   "state": "draft"
+  },
   "guide.heating-and-electric-help.fuel-assistance-program-department-of": {
    "en": "Fuel Assistance Program (Department of Energy)",
    "es": "Programa de Ayuda para Combustible (Departamento de Energía)",
+   "state": "draft"
+  },
+  "guide.heating-and-electric-help.gross-income-a-month": {
+   "en": "Gross income a month",
+   "es": "Ingreso bruto al mes",
+   "state": "draft"
+  },
+  "guide.heating-and-electric-help.gross-income-a-year": {
+   "en": "Gross income a year",
+   "es": "Ingreso bruto al año",
    "state": "draft"
   },
   "guide.heating-and-electric-help.hillsborough-and-rockingham": {
@@ -7443,6 +7463,16 @@
   "guide.heating-and-electric-help.in-a-heating-emergency": {
    "en": "In a heating emergency",
    "es": "En una emergencia de calefacción",
+   "state": "draft"
+  },
+  "guide.heating-and-electric-help.income-eligibility-for-fuel-assistance": {
+   "en": "Income eligibility for fuel assistance, as the Community Action Program for Belknap and Merrimack Counties lists it (its page, November 27, 2026; guidelines updated May 28, 2026)",
+   "es": "Requisitos de ingresos para la ayuda para combustible, según los publica el Community Action Program de los condados de Belknap y Merrimack (su página, 27 de noviembre de 2026; pautas actualizadas el 28 de mayo de 2026)",
+   "state": "draft"
+  },
+  "guide.heating-and-electric-help.is-my-income-low-enough-for": {
+   "en": "Is my income low enough for fuel assistance, and when does the program close?",
+   "es": "¿Son mis ingresos lo bastante bajos para la ayuda para combustible, y cuándo cierra el programa?",
    "state": "draft"
   },
   "guide.heating-and-electric-help.keene-603-352-7512-claremont-603": {
@@ -7485,6 +7515,16 @@
    "es": "No. Es una subvención, no un préstamo, y no cuenta como ingreso cuando solicita otras ayudas.",
    "state": "draft"
   },
+  "guide.heating-and-electric-help.one-of-the-five-community-action": {
+   "en": "One of the five community action agencies, the Community Action Program for Belknap and Merrimack Counties, prints an income eligibility table on its page, which it gives as 60 percent of New Hampshire&rsquo;s state median income, in guidelines updated on May 28, 2026:",
+   "es": "Una de las cinco agencias de acción comunitaria, el Community Action Program de los condados de Belknap y Merrimack, publica en su página una tabla de requisitos de ingresos, que presenta como el 60 por ciento del ingreso medio estatal de New Hampshire, en pautas actualizadas el 28 de mayo de 2026:",
+   "state": "draft"
+  },
+  "guide.heating-and-electric-help.people-in-household": {
+   "en": "People in household",
+   "es": "Personas en el hogar",
+   "state": "draft"
+  },
   "guide.heating-and-electric-help.phone": {
    "en": "Phone",
    "es": "Teléfono",
@@ -7503,6 +7543,11 @@
   "guide.heating-and-electric-help.strafford": {
    "en": "Strafford",
    "es": "Strafford",
+   "state": "draft"
+  },
+  "guide.heating-and-electric-help.that-page-says-the-program-closes": {
+   "en": "That page says the program closes each year on April 30, when unused benefits expire, and that an applicant who was denied may reapply at any time up until April 30.",
+   "es": "Esa página dice que el programa cierra cada año el 30 de abril, cuando vencen los beneficios no usados, y que un solicitante al que se le negó la ayuda puede volver a solicitarla en cualquier momento hasta el 30 de abril.",
    "state": "draft"
   },
   "guide.heating-and-electric-help.the-amount-depends-on-household-income": {

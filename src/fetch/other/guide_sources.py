@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-11.28
+# GRANITE_VERSION: 2026-10-11.29
 """
 The official pages the how-to guides cite, onto this disk, to check them by.
 
@@ -327,6 +327,13 @@ OTHER = {
     "medicare_answers": [
         "https://www.medicare.gov/basics/costs/medicare-costs/avoid-penalties",
         "https://www.medicare.gov/health-drug-plans/medigap/ready-to-buy/when",
+    ],
+    # One community action agency's own page on fuel assistance (Belknap and
+    # Merrimack Counties), for the heating guide: its income table and the
+    # day the program closes, each printed as that agency's. The Department
+    # of Energy's page on eligibility refuses this machine.
+    "fuel_assistance": [
+        "https://capbm.org/Fuel-Assistance-Program",
     ],
     # THE FEDERAL REAL ID PAGE AND ONE CITY'S FILING PAGE, which the person named
     # as sources for the guides of 17 October 2026 and which were read that day:
