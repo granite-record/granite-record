@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.339
+# GRANITE_VERSION: 2026-09-05.340
 """
 Generate the faceted site from real General Court data.
 
@@ -2534,26 +2534,34 @@ def sponsors_merged(D, bills):
     _n = TS.merge_into(sponsors)
     if _n:
         print(f"  sponsors: {_n:,} bills named on their own text (text_sponsors.json)")
-    # 2023-2024 FROM THE GENERAL COURT'S OWN SPONSOR RECORD, where each bill's printed
-    # sponsor line agrees with it, and as the page prints it where they do not. The
-    # bill status page this term's list came from left Steve Shurtleff off 29 bills and
-    # made him nobody's prime sponsor, and carried no link for 5,900 of its names;
-    # past_sponsors.py says what was measured against what. After merge_into, whose
-    # page lists it takes for the bills that disagree; before seat_into, which dates the
-    # seats on the record's rows as it did on the status page's.
+    # 2023-2024 FROM THE GENERAL COURT'S OWN SPONSOR RECORD, on every bill the record
+    # lists: where a bill's printed sponsor line and the record disagree, the record wins
+    # (the owner, 25 November 2026; until then such a bill was published as its page
+    # prints it). Which term takes the record's list is past_sponsors.MERGED's to say, and
+    # nothing here chooses. The bill status page this term's list came from left Steve
+    # Shurtleff off 29 bills and made him nobody's prime sponsor, and carried no link for
+    # 5,900 of its names; past_sponsors.py says what was measured against what. Before
+    # seat_into, which dates the seats on the record's rows from each bill's printed line,
+    # as it did on the status page's.
     # AND EVERY OTHER PAST TERM FILLED FROM IT, never replaced: a bill with no
     # sponsor from the database's files, the status pages or its own text takes
-    # the record's list (past_sponsors.filled), and a bill with any keeps it.
+    # the record's list (past_sponsors.filled), and a bill with any keeps it; so this
+    # comes after text_sponsors.merge_into, which gives a bill its own text's.
     _ps = PSP.merge_into(sponsors)
     if _ps:
         print(f"  sponsors: 2023-2024 from the General Court's sponsor record on "
-              f"{_ps['record']:,} bills, as the page prints them on {_ps['page']:,}"
-              + (f"; {_ps['differs, and no page list to publish']:,} kept the status "
-                 "page's, having no page list to take"
-                 if _ps['differs, and no page list to publish'] else "")
+              f"{_ps['record']:,} bills, {_ps['differs']:,} of them over another list on "
+              "the bill's printed line"
               + f"; {_ps['filled']:,} bills of the other past terms, which no other "
                 "source names a sponsor for, filled from it"
               + " (past_sponsors.json)")
+        if _ps["no list"]:
+            # Not silent: a file written before the record won holds no list for a bill
+            # whose page differs, and merge() leaves such a bill the list it had.
+            print(f"  WARNING: sponsors: {_ps['no list']:,} bill(s) of 2023-2024 have no "
+                  "list in past_sponsors.json and keep the list they had, which is not the "
+                  "General Court's sponsor record. The file is older than the rule: run "
+                  "python3 src/parse/past_sponsors.py --apply.")
     elif (PSP.PAST / "_manifest.json").exists():
         # Not silent: the dump is here and the file made from it is not, so 2023-2024
         # is being built from the status page the record corrects.

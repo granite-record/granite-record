@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.103
+# GRANITE_VERSION: 2026-09-05.104
 """
 Run the whole pipeline in the right order.
 
@@ -578,9 +578,11 @@ def plan(a):
                   "sponsor record, straight from the dump, to place a senator "
                   "printed as Rep. and to name a bill whose line names nobody"),
 
-        # AFTER text_sponsors: a 2023-2024 bill whose sponsor record and printed
-        # line disagree is published as the page prints it, and merge_into takes
-        # that list out of the text_sponsors.json this step's predecessor wrote.
+        # AFTER text_sponsors: a bill of another past term is given the record's
+        # list to fill with only where the text_sponsors.json this step's
+        # predecessor wrote names nobody for it. A 2023-2024 bill takes the
+        # record's list whether or not its printed line agrees (the owner,
+        # 25 November 2026: the record wins), and nothing from that file.
         # BEFORE build_site_v2 and build_exports, which both call
         # past_sponsors.merge_into so the page and the download agree. No
         # network: the dump fetch_past_db.py made, the legislators table, the

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-26.8
+# GRANITE_VERSION: 2026-09-26.9
 """
 Who the General Court's own sponsor record says put their name to each bill.
 
@@ -75,8 +75,45 @@ is today's. Before 1999 a row has no party either -- no roll call of the term ex
 take one from -- and is linked only where its number is one a later roll call was cast
 under.
 
-A BILL WHERE THE RECORD AND THE PRINT DISAGREE is published as the page prints it: the
-sponsors text_sponsors.py read off that bill's text. --check names every one.
+A BILL WHERE THE RECORD AND THE PRINT DISAGREE TAKES THE RECORD'S LIST (the owner, 25
+November 2026: "The record wins"). Until then it was published as the page prints it, from
+the sponsors text_sponsors.py read off that bill's text. So in MERGED the record decides
+who a bill's sponsors are, which of them is prime, and their order -- the prime, then the
+record's own sequence -- and the printed line gives each sponsor it names their seat and
+decides nothing else. A sponsor the record marks withdrawn is not listed, as a sponsor who
+has not signed off is not in the sitting term's sponsor files; on the bills of 2023-2024
+they are the same rows, 2,168 of them beside 10,346 that signed. The verdict is kept --
+whether the bill prints the record's live sponsors and nobody else, its prime first -- and
+--check names every bill that differs by it; the order after the prime is no part of it.
+
+WHAT DIFFERED, measured on 27 November 2026 on the 1,938 saved pages of 2023-2024: 20
+bills in who, none in the prime, one in the order alone. On 18 bills the record lists
+sponsors the bill does not print, 20 names, every one of them on the bill status page's
+list too. On two, 2024 HB 1067 and HB 1084, the bill prints three names the record marks
+withdrawn. 2023 HB 10, one of the 18, also prints Rep. Hoell, for whom the record has no
+row, where the record lists Mark Alliegro. And HB 110 (LSR 2024-0085) prints its six
+sponsors in another order than the record's: the record numbers Rep. Layon fourth and the
+bill prints Rep. Layon last. The four bills whose prime the record numbers second (2023 CACR 7
+and HB 50, 2024 HB 1562 and HB 1711) print the prime first and the rest in the record's
+sequence, which is the order published.
+
+WHO THE UNPRINTED ARE, AND A QUESTION LEFT OPEN. Fifteen of those 20 names, on 14 of the
+18 bills, are ten members of the 2021-2022 House under whose numbers no ballot was cast in
+2023-2024: Reps. Alliegro, Blasek, Cote, Green, Laflamme, Mayville, Nelson, G. Sanborn,
+Umberger and Wuelper. The Secretary of State's results for November 2022
+(collected/election_2022.json) print five of them losing a House race (Alliegro, Blasek,
+Mayville, Umberger, Wuelper), no House candidate of the surname and party in the county
+of four more (Green, Laflamme, Nelson, G. Sanborn), and Rep. Cote elected: no ballot
+was cast under Rep. Cote's number in the term of that election. Why the record lists them
+is not known: that they signed the request before that election is a guess, and the
+record dates none of these rows. The other five names are of members who sat that term:
+Reps. Harriott-Gathright and W. Thomas, and Sens. Gendreau, Perkins Kwoka and Watters.
+THE RECORD LISTS ALL TWENTY, AND SO DOES THIS FILE: the record wins, and nothing here
+overrides it. The sitting term's build does leave such a row out
+(build_data.sponsors_from_files: a member the roster does not hold is a sponsor of the
+term's bills only where they cast a ballot in the term). Whether 2023-2024 should is the
+owner's to decide and is not decided here; verdict() says which rows they are, and --check
+counts them.
 
 WHAT A PUBLISHED ROW SAYS (records). The name, party and link are those of the status
 page's row for the same member where one pairs. The party of a row none pairs with is the
@@ -124,7 +161,11 @@ ROSTER = Path("data/legislators.json")
 PAST_MEMBERS = Path("past_members.json")
 OUT = Path("past_sponsors.json")
 SOURCE = "General Court sponsor record"
-# The terms whose published sponsor lists are this record's, over the list the site had.
+# The terms whose published sponsor lists are this record's, over the list the site had
+# and, where the two disagree, over the bill's printed sponsor line (the owner, 25 November
+# 2026, for 2023-2024 alone: whether another term takes the record's list is its own
+# question). THE ONE RULE OF WHICH SOURCE WINS FOR A TERM: build() publishes the record's
+# list for every bill of a term named here, and merge() takes nothing else for it.
 # Every other past term is FILLED: the record's list for a bill no other source names a
 # sponsor for, and for no other bill (see the module docstring).
 MERGED = ("2023-2024",)
@@ -478,13 +519,21 @@ def verdict(rows, pieces, people, term, others=None):
 
     state is "agrees" when every live row is printed, every printed sponsor is a live row,
     and the record's prime sponsor is the first name printed; else "differs", and the notes
-    say why. tally counts the three parts of that for the bar --check reports."""
+    say why. tally counts the three parts of that for the bar --check reports.
+
+    AND IT SAYS WHICH UNPRINTED SPONSORS CAST NO BALLOT THAT TERM (the module docstring's
+    "WHO THE UNPRINTED ARE"), in the note and in the tally, where `people` holds any
+    ballots to tell by. It is said for a person to read; the list published is the
+    record's either way."""
     live = [r for r in rows if not r["withdrawn"]]
     pairs, lone_rows, lone_pieces, twice = pair(live, pieces, people, term, others)
+    absent = {id(r) for r in lone_rows
+              if people.bodies and not people.voted_chamber(r["employee"], term)}
     why = []
     for r in lone_rows:
         why.append(f"the record lists {r['employee']} ({people.site_name(r['employee']) or 'no name'})"
-                   ", and the page prints nobody it can be")
+                   ", and the page prints nobody it can be"
+                   + ("; no ballot was cast under the number that term" if id(r) in absent else ""))
     for i in lone_pieces:
         why.append(f"the page prints {pieces[i]['printed']!r}, and the record lists nobody it can be")
     primes = [r for r in live if r["prime"]]
@@ -498,7 +547,8 @@ def verdict(rows, pieces, people, term, others=None):
     tally = Counter({"live": len(live), "live printed": len(live) - len(lone_rows),
                      "printed": len(pieces) - len(twice),
                      "printed live": len(pieces) - len(twice) - len(lone_pieces),
-                     "prime printed first": int(first)})
+                     "prime printed first": int(first),
+                     "not printed, no ballot that term": len(absent)})
     if why:
         return "differs", pairs, why, tally
     notes = [f"{r['employee']} printed as {pieces[i]['printed']!r}; the site names the number "
@@ -537,9 +587,13 @@ def _db_pairs(rows, db, people):
 def records(rows, db, people, term, pieces=None, pairs=None):
     """The published list: data/sponsors.json's shape, one record per live row.
 
-    In the order the page prints them where there is a page (the record's prime is the
-    first printed, or the bill would not be here), else the record's own order with the
-    prime first.
+    IN THE RECORD'S OWN ORDER, the prime first and then its sequence, with a page or
+    without one (the owner, 25 November 2026: where the record and the printed line
+    disagree, the record wins). `pairs` (verdict's) says which printed sponsor each row
+    is, and gives the row that sponsor's printed seat and nothing else: a row the bill
+    does not print has none, and a printed sponsor the record does not list live is not
+    in the list. Until then a bill with a page took the order its page prints, which is
+    this order on every bill of 2023-2024 that prints the record's people but HB 110.
 
     THE CHAMBER IS THE ONE THE BILL PRINTS, then the one the member voted in that term, and
     the status page's last -- for a resolution with no page, the ballots' first. The status
@@ -553,12 +607,9 @@ def records(rows, db, people, term, pieces=None, pairs=None):
     Merr 15)", with the seat the bill prints, and no seat where there is no page, because a
     label states the seat held when the record was made. Of the rows the status page left
     off, 26 of Shurtleff's and 4 of Kimberly Abare's were published with no party at all."""
-    live = [r for r in rows if not r["withdrawn"]]
+    live = sorted((r for r in rows if not r["withdrawn"]),
+                  key=lambda r: (not r["prime"], r["sequence"]))
     printed = {id(r): (i, how) for r, i, how in (pairs or ())}
-    if printed:
-        live.sort(key=lambda r: printed[id(r)][0])
-    else:
-        live.sort(key=lambda r: (not r["prime"], r["sequence"]))
     have = _db_pairs(live, db or [], people)
     out = []
     for n, r in enumerate(live):
@@ -653,6 +704,11 @@ def build(bills, sponsors, people, joined, terms=MERGED, line_of=None, named=Non
     names read off each bill's own text). `current` is the term the session's own files
     describe, which is never filled.
 
+    A BILL OF A MERGED TERM PUBLISHES THE RECORD'S LIST WHATEVER ITS VERDICT (the owner, 25
+    November 2026). The verdict ("page": "agrees", "differs" or "no page", with "why") says
+    whether the bill's printed line names the same people with the same prime, for --check
+    and for the count the build prints; it no longer chooses the list.
+
     `line_of(term, bill, record)` gives the bill's printed sponsor line, or None where it
     has no page; page_line reads the saved pages, and preflight's fixtures stand in."""
     line_of = line_of or page_line
@@ -688,8 +744,7 @@ def build(bills, sponsors, people, joined, terms=MERGED, line_of=None, named=Non
                     state, pairs, why, tally = verdict(v["rows"], pieces, people, term, others)
                     e["page"], e["why"], e["printed"] = state, why, line
                     e["tally"] = dict(tally)
-                    if state == "agrees":
-                        e["publish"] = records(v["rows"], db, people, term, pieces, pairs)
+                    e["publish"] = records(v["rows"], db, people, term, pieces, pairs)
             elif term != current and live \
                     and not (sponsors.get(term) or {}).get(bid) \
                     and not (named.get(term) or {}).get(bid):
@@ -708,10 +763,18 @@ def _load(path, default):
         return default
 
 
-def merge(sponsors, doc, printed, terms=MERGED, fill=True):
+def merge(sponsors, doc, terms=MERGED, fill=True):
     """Give each bill of `terms` the list the record publishes for it, and (`fill`) each
     bill of any other term that has no sponsor the list the record fills it with; see
-    merge_into."""
+    merge_into.
+
+    THE RECORD'S LIST AND NO OTHER, FOR A BILL OF `terms` (the owner, 25 November 2026).
+    Until then a bill whose record and printed line disagree took the sponsors read off
+    its page, and this took a third argument, those lists. The Counter says how many bills
+    took the record's ("record"); how many of them print another list on their page
+    ("differs"); and how many the file holds nothing to publish for ("no list"), which
+    keep the list they had: a file written before that day holds none for a bill that
+    differs, and build_site_v2 says so."""
     got = Counter()
     for term in terms:
         have = sponsors.setdefault(term, {})
@@ -719,13 +782,10 @@ def merge(sponsors, doc, printed, terms=MERGED, fill=True):
             if e.get("publish"):
                 have[bid] = [dict(r) for r in e["publish"]]
                 got["record"] += 1
-            elif e.get("page") == "differs":
-                page = (printed.get(term) or {}).get(bid)
-                if page:
-                    have[bid] = [dict(r) for r in page]
-                    got["page"] += 1
-                else:
-                    got["differs, and no page list to publish"] += 1
+                if e.get("page") == "differs":
+                    got["differs"] += 1
+            else:
+                got["no list"] += 1
     if not fill:
         return got
     # NEVER OVER A LIST. A bill of another term takes the record's only while it has
@@ -740,24 +800,25 @@ def merge(sponsors, doc, printed, terms=MERGED, fill=True):
     return got
 
 
-def merge_into(sponsors, path=OUT, text=TS.OUT, terms=MERGED):
+def merge_into(sponsors, path=OUT, terms=MERGED):
     """Give each bill of `terms` the list this record publishes for it, and each bill of
     any other past term that still has no sponsor the record's list.
 
-    IN `terms`: where the record agrees with the printed page -- or there is no page to
-    hold it to -- the record's list. Where they disagree, the sponsors text_sponsors.py
-    read off the page, from `text`; with no such list the bill keeps what it had.
+    IN `terms`: the record's list, whether the bill's printed page agrees with it, differs
+    or is not there to hold it to (the owner, 25 November 2026: where they disagree, the
+    record wins). A bill the file holds no list for keeps what it had.
 
     IN EVERY OTHER TERM: the record's list for a bill `sponsors` names nobody for, and
     nothing for a bill it names anybody for. Called after text_sponsors.merge_into, so a
     bill whose text names its sponsors has them by then.
 
-    Returns a Counter of how many bills took which ({"record": n, "page": n, "filled":
-    n}); absent the file, nothing happens and the Counter is empty."""
+    Returns a Counter of how many bills took which ({"record": n, "differs": n of those
+    whose page prints another list, "no list": n, "filled": n}); absent the file, nothing
+    happens and the Counter is empty."""
     doc = _load(path, None)
     if not isinstance(doc, dict):
         return Counter()
-    return merge(sponsors, doc, _load(text, {}), terms)
+    return merge(sponsors, doc, terms)
 
 
 # ------------------------------------------------------------------ reporting
@@ -768,9 +829,10 @@ def _name_key(name):
                                if TS.letters(w) not in SUFFIXES))
 
 
-def check(doc, sponsors, printed=None, terms=MERGED):
+def check(doc, sponsors, terms=MERGED):
     """The bar, every exception to it, and what the merge changes. Returns the number of
-    bills that differ."""
+    bills that differ: each publishes the record's list, and is named here with the line
+    its page prints beside it."""
     differ = 0
     for term in terms:
         rows = doc.get(term) or {}
@@ -782,6 +844,8 @@ def check(doc, sponsors, printed=None, terms=MERGED):
               f"{c['agrees'] + c['differs']:,} with a saved page")
         print("  THE BAR, against the saved pages:")
         print(f"    live sponsors of the record that the page prints  {t['live printed']:>6,} of {t['live']:,}")
+        print(f"      of those it does not print, with no ballot cast under their number that "
+              f"term: {t['not printed, no ballot that term']:,} of {t['live'] - t['live printed']:,}")
         print(f"    printed sponsors that are live in the record      {t['printed live']:>6,} of {t['printed']:,}")
         print(f"    bills whose prime the page prints first           {t['prime printed first']:>6,} of "
               f"{c['agrees'] + c['differs']:,}")
@@ -795,10 +859,14 @@ def check(doc, sponsors, printed=None, terms=MERGED):
                 print(x)
         bad = [(b, e) for b, e in sorted(rows.items()) if e.get("page") == "differs"]
         differ += len(bad)
-        print(f"  EXCEPTIONS, published as the page prints them: {len(bad)}")
+        print(f"  EXCEPTIONS, whose page prints another list than the record's, which is "
+              f"published: {len(bad)}")
         for bid, e in bad:
             print(f"    {bid} (LSR {e['lsr']}): " + "; ".join(e["why"]))
             print(f"        printed: {e.get('printed')}")
+            print("        published: " + ("; ".join(
+                (r.get("name") or "no name") + (" (prime)" if r.get("prime") else "")
+                for r in e.get("publish") or ()) or "nothing, in a file older than the rule"))
         none = sorted(b for b, e in rows.items() if e.get("page") == "no page")
         if none:
             print(f"  no saved page, published from the record unchecked: {len(none)}: "
@@ -806,12 +874,12 @@ def check(doc, sponsors, printed=None, terms=MERGED):
         # What the merge changes against the list the site had.
         before = sponsors.get(term) or {}
         after = {term: {b: list(v) for b, v in before.items()}}
-        took = merge(after, doc, printed or {}, (term,), fill=False)
+        took = merge(after, doc, (term,), fill=False)
         after = after[term]
-        print(f"  published: {took['record']:,} bills from the record, {took['page']:,} as "
-              f"their page prints them"
-              + (f", {took['differs, and no page list to publish']:,} left as they were "
-                 "(no page list on disk)" if took['differs, and no page list to publish'] else ""))
+        print(f"  published: {took['record']:,} bills from the record, {took['differs']:,} of "
+              "them over another list on their page"
+              + (f", {took['no list']:,} left as they were (this file holds no list for "
+                 "them)" if took['no list'] else ""))
         ch = Counter()
         for bid in sorted(set(before) | set(after)):
             old, new = before.get(bid) or [], after.get(bid) or []
@@ -880,12 +948,12 @@ def main():
     n_fill = sum(1 for t in doc.values() for e in t.values() if e.get("fill"))
     print(f"  {n_fill:,} bills of the terms outside {', '.join(MERGED)} have no sponsor "
           "from any other source and take the record's")
-    differ = check(doc, sponsors, _load(TS.OUT, {})) if a.check else 0
+    differ = check(doc, sponsors) if a.check else 0
     if a.apply:
         OUT.write_text(json.dumps(doc, indent=1), encoding="utf-8")
         print(f"\nwritten {OUT}")
-    # A bill the record and its page disagree on is published as the page prints it and
-    # is not a failure; --check exits non-zero so a person reading it sees there are some.
+    # A bill the record and its page disagree on takes the record's list and is not a
+    # failure; --check exits non-zero so a person reading it sees there are some.
     return 1 if a.check and differ else 0
 
 
