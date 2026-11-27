@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.46
+# GRANITE_VERSION: 2026-11-16.47
 """
 preflight's checks of the pages the builders write, the shell, exports, feeds and the built site read back.
 
@@ -14975,6 +14975,146 @@ def _officials_overview_elect_labels(OV):
                   "days where the record has an elect; Re-elected November 3, 2026 beside three "
                   "holders, nothing for a re-election naming another or with no day, and nothing "
                   "without the key; the same in Spanish")
+
+
+@check("frontend", "a town's page says who holds an office next as the Officials overview does: the "
+       "same words from the same reading of the record, under the Executive Councilor, the US "
+       "Representative, each US Senator and the Governor, a successor's row gone on the same day",
+       needs=("officials_overview", "build_town_pages", "build_members_elect"))
+def _town_page_says_who_is_next(OV, BT, BME):
+    """The owner approved these lines for the header's town panel on 21
+    November 2026 ("Elect and re-elected is fine") and asked on 25 November
+    that choosing a town lead to the town's own page instead; a reader who
+    chooses a town must not learn less than the panel told them. So a town
+    page's Representatives tab says of the Executive Council, the US House,
+    the US Senate and the Governor what the Officials overview says of them,
+    by the overview's own function (officials_overview.office_next, from
+    office_facts) and worded nowhere else: "Re-elected <day>" under a holder
+    the hand file says was re-elected, and under a holder whose successor is
+    not yet in office the overview's own row, "<office>-elect; takes office
+    <day>", carrying data-until for that day.
+
+    Over a hand file of ten offices -- an elect in each of the four kinds,
+    re-elections, a re-election naming somebody else, one with no day, a
+    successor who is the holder, and a record that says neither -- and five
+    towns that between them sit in every district. For every office on each
+    page: the holder's row carries exactly what office_next gives the
+    overview to say beside the holder, or no line; the row after it is
+    exactly the row office_next gives the overview to draw under them, with
+    the day they take office in data-until, or there is none; and the
+    overview's own blocks (executive, federal), drawn from the same file,
+    hold that same row and those same words. No page draws a line the
+    record does not give, nor any on its State House or Senate card. Read
+    on the day a successor takes office (build_members_elect.officials_on),
+    the successor is the holder and the row and the predecessor are gone.
+    app.css sets the row under its holder, and leaves it to the one rule
+    that keeps what retires on a day gone. Fails if a line leaves the page,
+    is worded apart from the overview, is drawn where the record says
+    nothing, or outlives its day."""
+    import html as _h
+    again = {"election": "2026-11-03", "votes": 1, "votes_cast": 2, "source_url": "https://x"}
+
+    def elect(name, day, party="D"):
+        return {"name": name, "party": party, "takes_office": day}
+    off = {"governor": {"name": "K. Holder", "party": "R", "official_url": "https://gov.example.org/",
+                        "reelected": {**again, "name": "K. Holder"}},
+           "council": {"districts": {
+               "1": {"name": "J. Kenney", "party": "R", "elect": elect("L. Bay", "2027-01-06")},
+               "2": {"name": "K. Hill", "party": "D", "reelected": {**again, "name": "K. Hill"}},
+               "3": {"name": "J. Stevens", "party": "R", "reelected": {**again, "name": "Somebody Else"}},
+               "4": {"name": "J. Stephen", "party": "R",
+                     "reelected": {**again, "name": "J. Stephen", "election": ""}},
+               "5": {"name": "D. Wheeler", "party": "R", "elect": elect("D. Wheeler", "2027-01-06", "R")}}},
+           "us_house": {"districts": {
+               "1": {"name": "C. Pappas", "party": "D", "elect": elect("S. Shaheen", "2027-01-03")},
+               "2": {"name": "M. Goodlander", "party": "D", "reelected": {**again, "name": "M. Goodlander"}}}},
+           "us_senate": {"seats": [
+               {"name": "J. Shaheen", "party": "D", "elect": elect("N. Senator", "2027-01-03")},
+               {"name": "M. Hassan", "party": "D"}]}}
+    overview = OV.executive(off, "en") + OV.federal(off, "en")
+    row_of = re.compile(r'<li class="(offrow(?: [a-z]+)*|ovnext)"([^>]*)>(.*?)</li>', re.S)
+    drawn = {"under": 0, "beside": 0}
+    given = {"under": 0, "beside": 0}
+    for ec, cd in (("1", "1"), ("2", "2"), ("3", "1"), ("4", "2"), ("5", "1")):
+        cards = BT.representatives_sections({"council": int(ec), "congress": int(cd), "house": []}, [], off)
+        seen = set()
+        for card in cards:
+            title = re.search(r'<h3 class="twnh">(.*?)</h3>', card, re.S).group(1)
+            if title.startswith("Executive Council"):
+                recs = [(off["council"]["districts"][ec], "council")]
+            elif title == "Governor":
+                recs = [(off["governor"], "governor")]
+            elif title.startswith("US House"):
+                recs = [(off["us_house"]["districts"][cd], "us_house")]
+            elif title == "US Senate":
+                recs = [(r, "us_senate") for r in off["us_senate"]["seats"]]
+            else:
+                assert "ovnext" not in card and "offheld" not in card and "Re-elected" not in card, (
+                    f"the {title} card of a town page says who holds an office next: those are the "
+                    "members-elect file's, drawn by elect_parts")
+                continue
+            seen.add(recs[0][1])
+            rows = row_of.findall(card)
+            for rec, office in recs:
+                where = f"district {ec}/{cd}, {title}, {rec['name']}"
+                beside, under = OV.office_next(rec, office, "en")
+                facts = OV.office_facts(rec)
+                given["beside"] += bool(facts.get("reelected"))
+                given["under"] += bool(facts.get("elect"))
+                assert rows, f"{where}: the page draws no row for the holder"
+                cls, _attrs, inner = rows.pop(0)
+                assert cls.startswith("offrow") and _h.escape(rec["name"]) in inner, (
+                    f"{where}: the holder's row is {inner[:120]!r}")
+                seat = re.search(r'<span class="offseat">(.*?)</span>', inner, re.S)
+                said = seat.group(1) if seat else ""
+                assert said == beside, (
+                    f"{where}: beside the holder the page says {said!r}, where the overview says {beside!r}")
+                drawn["beside"] += bool(said)
+                if beside:
+                    assert beside + "</span>" in overview, (
+                        f"{where}: the overview's own block does not say {beside!r}")
+                assert (cls == "offrow offheld") == bool(under), (
+                    f"{where}: the holder's row is marked {cls!r} where the record "
+                    f"{'names a' if under else 'names no'} successor")
+                if not under:
+                    assert not rows or rows[0][0] != "ovnext", (
+                        f"{where}: a successor's row is drawn where the record names none")
+                    continue
+                assert rows and rows[0][0] == "ovnext", f"{where}: no successor's row under the holder"
+                cls, attrs, inner = rows.pop(0)
+                got = f'<li class="{cls}"{attrs}>{inner}</li>'
+                assert got == under, (
+                    f"{where}: under the holder the page draws {got!r}, not the overview's own row {under!r}")
+                assert attrs == f' data-until="{rec["elect"]["takes_office"]}"', (
+                    f"{where}: the successor's row is not gone on the day they take office: {attrs!r}")
+                assert under in overview, f"{where}: the overview's own block does not draw {under!r}"
+                drawn["under"] += 1
+            assert not rows, f"district {ec}/{cd}, {title}: rows nobody's record gives: {rows}"
+        assert seen == {"council", "governor", "us_house", "us_senate"}, (
+            f"district {ec}/{cd}: the page has no card for {sorted({'council', 'governor', 'us_house', 'us_senate'} - seen)}")
+    assert drawn == given and drawn["under"] >= 9 and drawn["beside"] >= 8, (
+        f"the five pages drew {drawn}, where their records give {given}")
+    # ON THE DAY: the successor is the holder, and nothing says they are to come.
+    on = BME.officials_on(off, "2027-01-06")
+    page = "".join(BT.representatives_sections({"council": 1, "congress": 1, "house": []}, [], on))
+    for new, old in (("L. Bay", "J. Kenney"), ("S. Shaheen", "C. Pappas"), ("N. Senator", "J. Shaheen")):
+        assert new in page and old not in page, f"on the day {new} takes office the page still draws {old}"
+    assert "ovnext" not in page and "offheld" not in page and "takes office" not in page, (
+        "on the day, a town page still says a successor is to take office")
+    assert page.count("Re-elected November 3, 2026") == 1, (
+        "on the day, the Governor's re-election is no longer said, or another's is")
+    css = _source("src/pages/app.css")
+    assert re.search(r"\n\.offlist \.ovnext\{[^}]*display:flex[^}]*padding:[^;}]*var\(--sp-7\)", css) \
+        and "\n.offrow.offheld{border-bottom:0" in css, (
+            "app.css no longer sets a successor's row under its holder on a town page")
+    assert "\n[data-until][hidden]{display:none!important}" in css, (
+        "app.css no longer keeps what retires on a day gone: the successor's row is a flex row, which "
+        "the hidden attribute alone does not hide")
+    return "ok", (f"on five pages across every district, {drawn['under']} successors' rows and "
+                  f"{drawn['beside']} re-elections, each the overview's own words and row from "
+                  "office_next, in the overview's blocks too, the row gone on the day they take office; "
+                  "nothing where the record says nothing, on the State House or Senate card, or on the "
+                  "day itself")
 
 
 @check("build", "the Members-elect tab draws each chamber's members-elect and no \"Serving now\" bar "

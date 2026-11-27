@@ -1,4 +1,4 @@
-/* GRANITE_VERSION: 2026-09-07.431 */
+/* GRANITE_VERSION: 2026-09-07.432 */
 /* ONE STYLESHEET FOR EVERY PAGE (23 October 2026). Every page of the site
    links this file, /app.css: the record pages shell.page() makes from
    bills.html, and the five build_pages.py writes -- the home page, Officials,
@@ -4700,6 +4700,22 @@ margin-top:var(--sp-1)}
 gap:var(--sp-1) var(--sp-7);align-items:baseline;padding:var(--sp-4) 0;
 border-bottom:1px solid var(--rule);font-size:var(--t-ui);line-height:1.55}
 .offrow:last-child{border-bottom:0}
+/* WHO HOLDS AN OFFICE NEXT, UNDER ITS HOLDER (27 November 2026;
+   build_town_pages.office_block). The Officials overview's own row
+   (officials_overview.office_next, .ovnext) set under the Executive
+   Councilor, the US Representative, the US Senator or the Governor it
+   follows, as the overview sets it: indented, the chip and then the line in
+   the quieter ink. No rule parts a holder (.offheld) from who follows them,
+   so the two read as one; the rule comes after the pair. The row carries
+   data-until, and WHAT RETIRES ON A DAY STAYS GONE, near the head of this
+   file, keeps it gone from that day though it is a flex row here. */
+.offrow.offheld{border-bottom:0;padding-bottom:var(--sp-2)}
+.offlist .ovnext{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-5);
+padding:0 0 var(--sp-4) var(--sp-7);border-bottom:1px solid var(--rule);font-size:var(--t-ui);
+line-height:1.55}
+.offlist .ovnext:last-child{border-bottom:0}
+.offlist .ovnext .mchip{margin:0}
+.offlist .ovnext .k{color:var(--ink-2);font-size:var(--t-sm)}
 /* ONE TOWN, SEVERAL POLLING PLACES. Eight towns are one page here and several
    voting wards on the Secretary of State's list, so the page cannot know
    which ward a reader is in. The count goes on the line and the addresses go

@@ -3319,14 +3319,18 @@ holds an office; preflight's `_officials_one_reader` reads the code for it,
 and `_officials_successor` holds the switch on a made-up file. Until that day
 the Officials overview draws a successor under the holder as "<office>-elect;
 takes office <day>", and a holder whose `reelected` names them as re-elected,
-from one reading of the record, `officials_overview.office_facts`. (The
-header's town panel said the same of the Council, the US House, the US Senate
-and the Governor, from a fourth item on each office in `places.json`, from 21
-November 2026 until choosing a town came to lead to the town's own page, the
-owner's word of 25 November; the panel is the town picker alone now, and
-`places.json`'s offices are the Council's and the US House's as they were,
-`build_town_pages.district_offices`. A town's page names each holder and does
-not say who is next.) The day is never
+from one reading of the record, `officials_overview.office_facts`. A town's
+page says the same of the Council, the US House, the US Senate and the
+Governor, on its Representatives tab: `build_town_pages.office_block` asks the
+overview's own function, `officials_overview.office_next`, and sets "Re-elected
+<day>" under the holder and the overview's own row under them, which carries
+`data-until` and is gone on the day the successor takes office, as the
+overview's is (27 November 2026; `_town_page_says_who_is_next` holds the page
+to the overview). (The header's town panel said it too, from a fourth item on
+each office in `places.json`, from 21 November 2026 until choosing a town came
+to lead to the town's own page, the owner's word of 25 November; the panel is
+the town picker alone now, and `places.json`'s offices are the Council's and
+the US House's as they were, `build_town_pages.district_offices`.) The day is never
 worked out: nothing on this disk states it for every office. From a week after
 a general election, a `_checked` dated before that week was out is one of
 preflight's reminders, `_officials_rechecked`. The home page's old "Who holds

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-20.5
+# GRANITE_VERSION: 2026-11-20.6
 """
 The Officials overview: the page the Officials section opens on (the owner's
 choice of draft A, 21 November 2026; the mock is the helpers' draft-a.html).
@@ -104,8 +104,10 @@ def office_facts(rec):
     has one: a nonpartisan office's successor has none); {} where it says neither.
     A re-election with no day, or naming somebody other than the holder, says
     nothing: the page says only what the record says. office_next draws it on the
-    overview (the owner, 21 November 2026: "Elect and re-elected is fine"). The
-    header's town panel drew it too, from places.json, until choosing a town came
+    overview (the owner, 21 November 2026: "Elect and re-elected is fine"), and
+    a town's page asks office_next for the same lines under each of these
+    offices' holders (build_town_pages.office_block, 27 November 2026). The
+    header's town panel drew them, from places.json, until choosing a town came
     to lead to the town's own page (25 November 2026)."""
     rec = rec or {}
     holder = (rec.get("name") or "").strip()
@@ -129,7 +131,11 @@ def office_next(rec, office, lang="en"):
     office's record, from office_facts: "Re-elected November 3, 2026" where
     its `reelected` names the holder; the successor's own row, "<office>-elect;
     takes office <day>", where its `elect` names somebody else; ("", "") where
-    it says neither."""
+    it says neither. THE ONE WORDING OF BOTH: the overview's lists draw them
+    (holder_row), and a town's page sets the same two under the holder on its
+    Representatives tab (build_town_pages.office_block), so the two pages
+    cannot come to say it differently (preflight's
+    _town_page_says_who_is_next)."""
     got = office_facts(rec)
     beside = ""
     if got.get("reelected"):
