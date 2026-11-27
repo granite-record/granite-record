@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.20
+# GRANITE_VERSION: 2026-11-16.21
 """
 preflight's checks of Learn, the guides, civics and the numbers pages.
 
@@ -5459,6 +5459,87 @@ def _sweep_fix_first(G, civics, i18n):
     return "ok", (f"{len(_SWEEP_FIX_FIRST)} rewordings in place, their old words gone, "
                   f"{sum(len(r[3]) for r in _SWEEP_FIX_FIRST)} claims and dates kept, each in "
                   "Spanish too")
+
+
+# THE ANSWERS ADDED TO THE GUIDES ON 27 NOVEMBER 2026 (guides.GAPS_READ). A row
+# is one of them: its guide; the question it answers; words the guide must
+# say, each within one paragraph; the claims it rests on, (source, words the
+# claim records its source as saying), each read that day; and the figures of
+# it the guide declares, (as printed, what it rests on), so that the build
+# goes on reading a statute's figure in the statute table.
+_GUIDE_ADDITIONS = (
+    ("car-insurance", "what its three terms mean, where the glance first uses them",
+     ("<b>financial responsibility</b> requirements (the law&rsquo;s term for being able to pay "
+      "for injuries, deaths and damage to property)",
+      "<b>uninsured motorist</b> coverage (which protects you when a driver with no insurance, or "
+      "a hit-and-run driver, injures you)",
+      "medical payments coverage (for the reasonable medical costs of the driver and passengers "
+      "hurt in a crash in your car)"),
+     (("RSA 264:20", ("proof of ability to respond in damages",)),
+      ("RSA 264:15", ("for the protection of persons insured thereunder",
+                      "uninsured motor vehicles, and hit-and-run vehicles")),
+      ("RSA 264:16", ("for reasonable medical costs incurred", "by the driver and passengers"))),
+     ()),
+)
+
+
+def _numbers(words):
+    """The numbers a piece of a page prints, its markup and addresses off."""
+    import html as _h
+    return Counter(re.findall(r"\d+(?:[.,]\d+)*", _h.unescape(re.sub(r"<[^>]+>", " ", words or ""))))
+
+
+@check("build", "the researched answers added to the guides on 27 November 2026 hold: each is on "
+       "its page, rests on claims read that day at its source, declares its figures so that a "
+       "change in the law shows, and is in Spanish number for number", needs=("guides", "i18n"))
+def _guide_additions(G, i18n):
+    """The gap pass of 9 November 2026 found about sixty questions the guides
+    left a reader with and researched seventeen; the owner, asked on 25
+    November whether to add them, "each re-checked against its source first":
+    "Yes, all 17." Sixteen went in on 27 November (guides.GAPS_READ; the
+    seventeenth, what a ranking member is, waits for the House's own rules on
+    paper). A guide tells people what the law requires of them, so an answer
+    is held four ways here. Its words are on the page. Each claim it rests on
+    is among the guide's claims, read that day, recording its source's own
+    words. Each of its figures is a fig() of the guide, so _guides_gate holds
+    it to its claim and the build to the statute table every night. And each
+    paragraph that carries it has Spanish drafted from the English it says
+    now, printing every number the English prints. Fails if an answer, a
+    claim, a figure or a number in the Spanish goes missing."""
+    es = json.loads(_source("src/pages/lang/es.json"))["strings"]
+    by = {g["slug"]: g for g in G.GUIDES}
+    assert G.GAPS_READ == "2026-11-27", f"the day the answers were re-read moved to {G.GAPS_READ}"
+    bad, paragraphs = [], 0
+    for slug, what, says, claims, figs in _GUIDE_ADDITIONS:
+        g = by.get(slug)
+        if g is None:
+            bad.append(f"no guide {slug}")
+            continue
+        flat = i18n.norm(G.text(g))
+        bad += [f"{slug} no longer says {s[:70]!r} ({what})" for s in says if i18n.norm(s) not in flat]
+        for source, words in claims:
+            if not any(c["source"] == source and c["checked"] == G.GAPS_READ
+                       and all(w in c["says"] for w in words) for c in g["claims"]):
+                bad.append(f"{slug}: no claim on {source} read {G.GAPS_READ} records "
+                           f"{words[0][:60]!r} ({what})")
+        for text, ref in figs:
+            if not any(f["text"] == text and f["ref"] == ref for f in g.get("figures") or []):
+                bad.append(f"{slug}: {text} is not a figure the guide declares on {ref} ({what})")
+        for key, en, _where in G.page_words(slug):
+            if not any(i18n.norm(s) in en for s in says):
+                continue
+            paragraphs += 1
+            e = es.get(key) or {}
+            if e.get("en") != en or not e.get("es"):
+                bad.append(f"{slug}: {key} has no Spanish drafted from the words the page says now")
+                continue
+            lost = _numbers(en) - _numbers(e["es"])
+            if lost:
+                bad.append(f"{slug}: {key}'s Spanish does not print {sorted(lost)}, as its English does")
+    assert not bad, "; ".join(bad[:8])
+    return "ok", (f"{len(_GUIDE_ADDITIONS)} answers on their pages, {sum(len(r[3]) for r in _GUIDE_ADDITIONS)} "
+                  f"claims read {G.GAPS_READ}, {sum(len(r[4]) for r in _GUIDE_ADDITIONS)} figures declared, "
+                  f"{paragraphs} paragraphs in Spanish number for number")
 
 
 @check("frontend", "the pages that tell CACR 13's vote read true the day after it: the county "

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-11.78
+# GRANITE_VERSION: 2026-10-11.79
 """
 The how-to guides: their words, their sources, and what each was checked
 against. Read by build_civics.py, which draws them on the Resources hub's
@@ -409,6 +409,19 @@ CHECKED = "2026-10-12"   # the day the person read these pages and sent them
 # The day the statutes under the guides' counts were read in the table (COUNT),
 # for the claims added then to cite them.
 COUNTED = "2026-10-23"
+# THE ANSWERS TO THE GUIDES' GAPS (27 November 2026). The gap pass of 9
+# November 2026 researched seventeen questions the guides left a reader with;
+# the owner, asked on 25 November whether to add them, "each re-checked
+# against its source first": "Yes, all 17." This is the day of that re-check.
+# A statute was read word for word in the site's own copy (db/NH_RSA.psv, the
+# file of 26 October 2026), and its figures are fig()s the build goes on
+# reading there; a web page's sentences are the ones the manager session found
+# on the page that day, in a browser, by a search of the page's own text, and
+# a claim on one quotes them. One question was held back, "What is a ranking
+# member?" in the hearing guide: its only source defines the term for the
+# U.S. House, and the New Hampshire House's own rules are the General Court's
+# page, which nothing here opens, so it waits for the owner's printout.
+GAPS_READ = "2026-11-27"
 
 # COURT ORDERS NO GUIDE MAY DESCRIBE AS IN FORCE (23 October 2026), each by
 # the date a guide would name it by, with what stayed it. The How to Vote note
@@ -9745,15 +9758,25 @@ CAR_INSURANCE = guide(
     "Whether New Hampshire requires car insurance, when a driver must prove they can pay for a "
     "crash, the least a car insurance policy here must cover, uninsured motorist coverage, and "
     "what to do if your insurer cancels your policy.",
+    # THREE TERMS, EACH GLOSSED WHERE A READER FIRST MEETS IT (GAPS_READ): the
+    # glance used "financial responsibility", "uninsured motorist coverage"
+    # and "medical payments coverage" bare, and the steps explain them further
+    # down. Each gloss is its statute's meaning in plain words (RSA 264:20,
+    # 264:15, 264:16, the claims dated GAPS_READ), the second in the words the
+    # policy step already uses. The amounts are not repeated in the glosses:
+    # the glance's last sentence and the first step give them.
     "New Hampshire law does not require you to carry car insurance, but you must be able to "
-    "pay enough to meet its <b>financial responsibility</b> requirements if you cause an "
+    "pay enough to meet its <b>financial responsibility</b> requirements (the law&rsquo;s term "
+    "for being able to pay for injuries, deaths and damage to property) if you cause an "
     "accident, or your driving privileges may be suspended. After a crash you were in without "
     "insurance, or after certain convictions, the state can suspend "
     "your license and registration until you file <b>proof of financial responsibility</b>, "
     "usually an insurance company&rsquo;s certificate. A motor vehicle liability policy here "
     "must cover at least $25,000 for injury to one person, $50,000 for one accident, and "
-    "$25,000 for damage to property, and must include <b>uninsured motorist</b> coverage, and "
-    "on a private passenger car medical payments coverage.",
+    "$25,000 for damage to property, and must include <b>uninsured motorist</b> coverage "
+    "(which protects you when a driver with no insurance, or a hit-and-run driver, injures "
+    "you), and on a private passenger car medical payments coverage (for the reasonable "
+    "medical costs of the driver and passengers hurt in a crash in your car).",
     [ask("Do you have car insurance?",
          [("Yes", "Your policy carries at least the state&rsquo;s minimums and uninsured motorist "
                   "coverage."),
@@ -9907,6 +9930,20 @@ CAR_INSURANCE = guide(
            "injuries; not any commercial policy insuring more than 4 automobiles; the insured "
            "may claim under medical payments or health insurance or both, "
            "without duplicate payment.", "RSA 264:16", INS_LAW_READ),
+     # The three sections again, for the glance's glosses, in their own words.
+     claim("\"Proof of financial responsibility shall mean proof of ability to respond in "
+           "damages for any liability thereafter incurred, as a result of accidents which occur "
+           "in New Hampshire, arising out of the ownership, maintenance, control, or use of a "
+           "motor vehicle, trailer, or semi-trailer\", in amounts it sets \"because of bodily "
+           "injury or death\" and \"because of injury to and destruction of property\".",
+           "RSA 264:20", GAPS_READ),
+     claim("The coverage is \"for the protection of persons insured thereunder who are legally "
+           "entitled to recover damages from owners or drivers of uninsured motor vehicles, and "
+           "hit-and-run vehicles because of bodily injury, sickness, or disease, including death "
+           "resulting therefrom\".", "RSA 264:15", GAPS_READ),
+     claim("Medical payments coverage is \"for reasonable medical costs incurred as a result of "
+           "injuries sustained in an accident involving the insured vehicle by the driver and "
+           "passengers in said vehicle\".", "RSA 264:16", GAPS_READ),
      # RSA 263:17's third route, "emancipated by marriage", is not printed: RSA 457:4
      # makes any marriage of a person under 18 void (the person, 26 October 2026,
      # pointed out that New Hampshire bans child marriage).
