@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-11.87
+# GRANITE_VERSION: 2026-10-11.88
 """
 The how-to guides: their words, their sources, and what each was checked
 against. Read by build_civics.py, which draws them on the Resources hub's
@@ -15,7 +15,10 @@ govern every guide here:
     well, link to it and write one orienting sentence."
   * "Never publish eligibility math. No income thresholds, no benefit
     amounts, no deadlines stated as fact without a link to the source that
-    sets them."
+    sets them." (Two kinds of figure are printed all the same, each held to
+    its source: one a statute sets, since 12 October 2026, and one a page
+    gives for a year, dated, since 27 November 2026. fig() and the notes
+    above it say how.)
 
 And the caution on position: describe how to apply, never whether a program
 is good, who expanded it, or who voted for it. The bills that touch a guide
@@ -99,7 +102,8 @@ def claim(says, source, checked=None):
 # table every build -- the weekly takes the table fresh from the General
 # Court's database -- and holds the guide back, naming the figure, the day
 # the law stops saying them. A figure from an agency's page, which no table
-# checks, is still never printed: the guide links the page.
+# checks, is printed only as a dated figure (A FIGURE A PAGE GIVES FOR A
+# YEAR, below); any other is linked, never printed.
 FIGURE = re.compile(r"\$\s?\d+(?:,\d{3})*(?:\.\d+)?|\d+(?:\.\d+)?\s?%")
 
 # A COUNT IS A FIGURE TOO (23 October 2026, approved by the person that day).
@@ -133,12 +137,45 @@ COUNT = re.compile(
     r"|\baged?" + _SP + _N + r"(?![\w,-]*\d)", re.I)
 
 
-def fig(text, ref, says):
+# A FIGURE A PAGE GIVES FOR A YEAR (27 November 2026). The gap pass of 9
+# November researched what Medicare's Part A and Part B cost and what a
+# household may earn and still get fuel assistance; the owner, asked on 25
+# November whether to add its answers, each re-checked against its source
+# first: "Yes, all 17." Neither figure is a statute's -- Medicare's are set
+# each year, the income table is a community action agency's -- so the rule
+# above left both as links, and a reader who came for the number left without
+# it. A dollar amount or percentage may now rest on a checked claim of the
+# guide on a page, as a count may, as a DATED figure, on three conditions that
+# fig_faults holds:
+#   * its fig() says `when`: the year the page gives the figure for ("2026"),
+#     or the day the page dates it ("May 28, 2026"), or, where the page dates
+#     nothing, the day it was read;
+#   * the claim that records the figure records that year or day with it; and
+#   * every paragraph of the guide that prints the figure prints the year or
+#     day too (a table counts as one paragraph, its caption with its cells).
+# So the sentence says what the page gave for that year, which stays true when
+# the amount changes, and no such figure is ever printed as the standing
+# amount. WHAT THIS DOES NOT DO: nothing on this disk reads the page again, so
+# a dated figure is as good as its claim's day, like a count on a page, and it
+# is the guide's notice that it may be out of date (STALE_DAYS) that tells a
+# reader so. A statute's figure carries no `when`: the table is read at every
+# build. And whose figure it is goes in the sentence where the page is not the
+# body that sets it (the income table is one agency's, and says so).
+WHEN = re.compile(r"\d{4}|(?:January|February|March|April|May|June|July|August|September|October|"
+                  r"November|December) \d{1,2}, \d{4}")
+
+
+def fig(text, ref, says, when=None):
     """`text` as the guide prints it ("$15"), the section that sets it
     ("RSA 5-C:10") and words of that section that state it ("the sum of $15").
     A count may instead name a claim of the guide's own as `ref`: a record()
-    claim's citation, or an agency page's address (COUNT says which)."""
-    return {"text": text, "ref": ref, "says": says}
+    claim's citation, or an agency page's address (COUNT says which). `when`
+    makes it a dated figure, a page's figure for a year (above): the year, or
+    the day, as the guide prints it beside the figure."""
+    f = {"text": text, "ref": ref, "says": says}
+    if when:
+        f["when"] = when
+    return f
 
 
 def _flat(s):
@@ -236,28 +273,86 @@ def unsourced_contacts(g):
     return sorted(set(out))
 
 
+_TABLE = re.compile(r"<table\b.*?</table>", re.S | re.I)
+_BLOCK = re.compile(r"</?(?:p|li|ul|ol|div|h[1-6]|details|summary|figure|figcaption|blockquote)\b[^>]*>",
+                    re.I)
+
+
+def paragraphs(g):
+    """The guide's words a paragraph at a time, markup off, as a reader meets
+    them: the glance; each box, question and answer of the diagram; each
+    step's heading and title, each paragraph and list item of its words, its
+    note and its buttons; each question and each paragraph of its answer; and
+    a table whole, its caption with its cells, since a caption speaks for
+    every row under it."""
+    bits = [g["glance"], g["more"]]
+    for node in g["flow"]:
+        bits.append(node[1])
+        if node[0] == "ask":
+            bits += [f"{a} {b}" for a, b in node[2]]
+    for s_ in g["steps"]:
+        bits += [s_.get("part", ""), s_["title"], s_["text"], s_["note"]]
+        bits += [label for label, _u in s_["actions"]]
+    out = []
+    for b in bits:
+        b = b or ""
+        for piece in _BLOCK.split(_TABLE.sub("</p>", b)) + _TABLE.findall(b):
+            p = _flat(_plain(piece)).strip()
+            if p:
+                out.append(p)
+    return out
+
+
+def _prints(paragraph, figure):
+    """Whether a paragraph prints the figure itself, not a longer number that
+    holds it ("$283" is not in "$2,830" or "$283.50")."""
+    return re.search(r"(?<![\d$,.])" + re.escape(_flat(figure)) + r"(?!\d|[,.]\d)", paragraph) is not None
+
+
 def fig_faults(g):
     """What is wrong with the guide's figures that needs no statute table: a
-    figure whose number its words do not state, a dollar amount or
-    percentage resting on anything but a statute, and a count resting on a
-    claim of the guide that does not say it. The statute's own words are
-    build_civics.guide_ready's to find."""
-    faults = []
+    figure whose number its words do not state; a dollar amount or
+    percentage resting on anything but a statute and not dated; a count, or
+    a dated figure, resting on a claim of the guide that does not say it; and
+    a dated figure whose claim does not record its year or day, or that a
+    paragraph of the guide prints without it (A FIGURE A PAGE GIVES FOR A
+    YEAR, above fig). The statute's own words are build_civics.guide_ready's
+    to find."""
+    faults, paras = [], None
     for f in g.get("figures") or []:
         nums = re.findall(r"\d+(?:[,.]\d+)*", f["text"])
         if not nums or not all(n in f["says"] for n in nums):
             faults.append(f"the figure {f['text']} is not a number its words state: {f['says']!r}")
-        if f["ref"].startswith("RSA "):
+        when = f.get("when")
+        if when and not WHEN.fullmatch(when):
+            faults.append(f"{f['text']} is dated {when!r}, which is neither a year nor a day")
             continue
-        if FIGURE.search(f["text"]):
+        if f["ref"].startswith("RSA "):
+            if when:
+                faults.append(f"{f['text']} rests on {f['ref']} and is dated {when}: a statute's "
+                              "figure is read in the statute table at every build and carries no date")
+            continue
+        if FIGURE.search(f["text"]) and not when:
             faults.append(f"{f['text']} rests on {f['ref']}: a dollar amount or percentage rests on a "
-                          "statute or is not printed")
+                          "statute, or says the year its page gives it for (fig's when), or is not "
+                          "printed")
             continue
         on = [c for c in g["claims"] if c["source"] == f["ref"] and c["checked"]
               and not c.get("observed") and (c.get("path") or c["source"].startswith("https://"))]
-        if not any(_flat(f["says"]) in _flat(w) for c in on for w in (c.get("words") or [c["says"]])):
+        said = [_flat(w) for c in on for w in (c.get("words") or [c["says"]])]
+        if not any(_flat(f["says"]) in w for w in said):
             faults.append(f"{f['text']} rests on {f['ref']}, and no checked claim of the guide on it "
                           f"says {f['says']!r}")
+            continue
+        if when:
+            if not any(_flat(f["says"]) in w and when in w for w in said):
+                faults.append(f"{f['text']} is dated {when}, and the claim on {f['ref']} that states "
+                              f"it does not record {when}")
+            paras = paragraphs(g) if paras is None else paras
+            bare = [p for p in paras if _prints(p, f["text"]) and when not in p]
+            if bare:
+                faults.append(f"{f['text']} is printed without {when}, the year or day its page "
+                              f"gives it for: {bare[0][:90]!r}")
     return faults
 
 

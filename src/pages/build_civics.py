@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-08.99
+# GRANITE_VERSION: 2026-09-08.100
 """
 The civics section: a hub and one page per topic, in order.
 
@@ -1942,6 +1942,9 @@ def guide_ready(g, fetched, chapters, sections=None):
         return "prints a figure no statute it cites is checked for: " + ", ".join(loose)
     # A COUNT ON A CLAIM OF THE GUIDE'S OWN (guides.COUNT, 23 October 2026):
     # its words are the claim's, not a section's, and fig_faults holds them.
+    # A dollar amount or percentage a page gives for a year too, since 27
+    # November 2026: fig_faults holds it to its claim, and to the year or day
+    # printed beside it in every paragraph that prints it (guides.fig's when).
     wrong = G.fig_faults(g)
     if wrong:
         return "a figure does not rest on what it cites: " + wrong[0]

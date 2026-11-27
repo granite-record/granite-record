@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.29
+# GRANITE_VERSION: 2026-11-16.30
 """
 preflight's checks of Learn, the guides, civics and the numbers pages.
 
@@ -2343,7 +2343,21 @@ def _guide_counts(BC, G, RSA):
     what it passes over, a count left undeclared, a statute that stops saying
     it, an agency claim that never said it, a dollar amount on an agency's
     page, and a count on the Constitution as nh.gov printed it, which is now
-    one of the documents a claim may rest on (guides.RECORD_HOMES)."""
+    one of the documents a claim may rest on (guides.RECORD_HOMES).
+
+    A FIGURE A PAGE GIVES FOR A YEAR (27 November 2026). The owner's yes to
+    the gap pass's answers, 25 November, took in two figures no statute sets:
+    what Medicare's Part A and Part B cost, and the income table one
+    community action agency prints for fuel assistance. guides.fig takes a
+    `when` for such a figure, and the rule is run here on the same made
+    guide: a dollar amount on a page passes only dated, with its claim
+    recording the figure and its year and every paragraph that prints it
+    printing the year; undated it is refused as before; and a date on a
+    statute's figure, a `when` that is no year or day, a claim without the
+    year, and a paragraph without it are each a fault. A table is one
+    paragraph, its caption's date holding for its cells. And the sheet a
+    reader checks a guide by (src/checks/fact_sheet.py) prints a dated
+    figure's year beside its words, and none beside a statute's."""
     found = lambda s: [G._flat(m.group(0)) for m in G.COUNT.finditer(s)]   # noqa: E731
     for s, want in (("Within 5 business days, it must answer.", ["5 business days"]),
                     ("closes 6 to 13 days before it", ["6 to 13 days"]),
@@ -2399,6 +2413,45 @@ def _guide_counts(BC, G, RSA):
                       "rests on a statute")):
         got = G.fig_faults(bad)
         assert got and why in got[0] and ready(bad), f"a figure that should fail with {why!r} gave {got}"
+    # A FIGURE A PAGE GIVES FOR A YEAR: dated, recorded with its year, printed with it.
+    costs = G.claim("The page, under \"What you pay in 2099:\", the row Premium: \"$10.50 each "
+                    "month ($11 in 2100)\".", url, "2099-01-01")
+    row = "$10.50 each month ($11 in 2100)"
+    dated = one("<p>The page gave a premium of $10.50 a month for 2099, and $11 for 2100.</p>",
+                [G.fig("$10.50", url, row, when="2099"), G.fig("$11", url, row, when="2100")], [costs])
+    assert G.fig_faults(dated) == [] and ready(dated) == "", (
+        f"a dated figure its claim records, printed with its year, was faulted: {G.fig_faults(dated)}")
+    assert dated["figures"][0] == {"text": "$10.50", "ref": url, "says": row, "when": "2099"} \
+        and "when" not in G.fig("$15", "RSA 91-A:4", "a fee of $15"), "fig() does not keep when as given"
+    cells = G.table("What the page gave for 2099", ["Kind", "Each month"], [["Premium", "$10.50"]])
+    tabled = one("<p>What it costs:</p>" + cells, [G.fig("$10.50", url, row, when="2099")], [costs])
+    assert G.fig_faults(tabled) == [], (
+        f"a table's cell was not read with its caption's year: {G.fig_faults(tabled)}")
+    # The reader's sheet says the year beside a dated figure, and nothing beside a statute's.
+    import fact_sheet as FS
+    assert f"- $10.50 | {url} | {row} | for 2099\n" in FS.guide_sheet(dated), (
+        "the fact sheet does not print a dated figure's year beside its words")
+    undated = one("<p>The fee is $15.</p>", [G.fig("$15", "RSA 91-A:4", "a fee of $15")])
+    assert "- $15 | RSA 91-A:4 | a fee of $15\n" in FS.guide_sheet(undated), (
+        "the fact sheet prints a year beside a figure that has none")
+    for bad, why in (
+            (one("<p>The premium is $10.50 a month.</p>", [G.fig("$10.50", url, row, when="2099")], [costs]),
+             "is printed without 2099"),
+            (one("<p>For 2099 it was $10.50.</p><p>You pay $10.50 each month.</p>",
+                 [G.fig("$10.50", url, row, when="2099")], [costs]), "is printed without 2099"),
+            (one("<p>The page gave $10.50 a month for 2098.</p>", [G.fig("$10.50", url, row, when="2098")],
+                 [costs]), "does not record 2098"),
+            (one("<p>The page gave $12 a month for 2099.</p>",
+                 [G.fig("$12", url, "$12 each month", when="2099")], [costs]), "no checked claim"),
+            (one("<p>The page gave $10.50 a month this year.</p>",
+                 [G.fig("$10.50", url, row, when="this year")], [costs]), "neither a year nor a day"),
+            (one("<p>The fee is $15 in 2099.</p>", [G.fig("$15", "RSA 91-A:4", "a fee of $15", when="2099")]),
+             "carries no date")):
+        got = G.fig_faults(bad)
+        assert got and why in got[0] and ready(bad), f"a dated figure that should fail with {why!r} gave {got}"
+    assert G._prints("it was $283 then", "$283") and not G._prints("it was $2,830 then", "$283") \
+        and not G._prints("it was $283.50 then", "$283") and G._prints("($283 in 2099)", "$283"), (
+            "a figure is found inside a longer number, or missed in brackets")
     # THE CONSTITUTION, AS A RECORD (guides.RECORD_HOMES): its saved page is
     # read for the words, a count on it is held to them, and words it does
     # not print are a fault.
@@ -2415,8 +2468,11 @@ def _guide_counts(BC, G, RSA):
     assert "does not say" in "".join(G.claim_faults(dict(con, claims=[wrong]))[0]), \
         "words the Constitution does not print were found in it"
     counted = sum(1 for g in G.GUIDES for f in g.get("figures") or [] if not G.FIGURE.search(f["text"]))
+    dated_now = sum(1 for g in G.GUIDES for f in g.get("figures") or [] if f.get("when"))
     return "ok", (f"{counted} counts declared across the guides; COUNT finds what a law counts in and "
-                  "passes over dates, times, phone and form numbers; each kind of resting place holds")
+                  "passes over dates, times, phone and form numbers; each kind of resting place holds; "
+                  f"a page's figure for a year passes only dated, recorded and printed with its year "
+                  f"({dated_now} in the guides)")
 
 
 @check("frontend", "the How-To tab's search answers a reader's own words: \"how to get updated "
@@ -2533,12 +2589,15 @@ def _guides_gate(BC, G, GS, RSA, S):
         words = G.text(g)
         # A FIGURE ONLY AS A STATUTE STATES IT (the person, 12 October 2026:
         # "Allow figures set by statute and have a way to check to make sure
-        # the costs are up to date"). Any other dollar or percentage figure is
-        # linked, never printed; each declared one rests on a section the
-        # guide cites, and build_civics.guide_ready finds its words in the
-        # statute table at every build.
+        # the costs are up to date"), OR AS A PAGE GIVES IT FOR A YEAR (27
+        # November 2026, guides.fig's when). Any other dollar or percentage
+        # figure is linked, never printed; each declared one rests on a
+        # section the guide cites, whose words build_civics.guide_ready finds
+        # in the statute table at every build, or, dated, on a claim that
+        # records it with its year (fig_faults, below).
         assert not G.unbacked(g), \
-            f"{g['slug']} prints {G.unbacked(g)}, which no statute it cites is checked for; link the source instead"
+            (f"{g['slug']} prints {G.unbacked(g)}, which no figure of it declares: a statute's, or a "
+             "page's for a year; or link the source instead")
         # A count may rest on a claim of the guide's own (guides.COUNT, 23
         # October 2026), whose words must then be that claim's.
         assert not G.fig_faults(g), f"{g['slug']}: " + "; ".join(G.fig_faults(g)[:2])

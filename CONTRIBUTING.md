@@ -585,7 +585,11 @@ what the law requires of them, so they say nothing a source on hand does not.
    true it sounds.
 5. A dollar amount or a percentage is a `fig()` on an RSA section, which the
    build finds in the statute table every night; a count ("30 days") is a
-   `fig()` on a section or a read claim. A phone number, email, office
+   `fig()` on a section or a read claim. A dollar amount or percentage that
+   no statute sets is printed only as a page's figure for a year, with the
+   maintainer's word: a `fig(..., when="2026")` on the claim that records it,
+   the year (or the day the page dates it) in every paragraph that prints
+   it, and whose figure it is in the sentence. A phone number, email, office
    hours, street address or date is in the words of one of the guide's
    claims (`guides.unsourced_contacts`). Preflight fails otherwise.
 6. The Spanish in the same commit: every piece changed has its

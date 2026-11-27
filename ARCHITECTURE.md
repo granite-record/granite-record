@@ -2470,8 +2470,16 @@ marked, for a person to read, and is never the night's. A check older than
 `guides.STALE_DAYS` puts a notice above the guide. Statute claims are checked
 against the table on disk; agency claims against the pages
 `src/fetch/other/guide_sources.py` saves on the laptop, because the state's
-web host refuses data centres. `_guides_gate` holds it, and refuses a dollar
-or percentage figure in a guide.
+web host refuses data centres. `_guides_gate` holds it, and holds every
+figure a guide prints to where it rests (`guides.fig`): a dollar amount, a
+percentage or a count a statute sets, to that section's words, which the
+build finds in the statute table every night; a count an agency's page
+gives, to the claim that records the page; and, since 27 November 2026, a
+dollar amount or percentage a page gives for a year (Medicare's costs, one
+agency's income table), as a dated figure -- its `when` is the year or day,
+the claim records it with the figure, and every paragraph that prints the
+figure prints the year (`guides.fig_faults`). Any other figure is linked,
+never printed.
 
 The four legislature guides of 17 October 2026 add three more kinds of
 claim. A `record()` claim names a General Court document on this disk -- a

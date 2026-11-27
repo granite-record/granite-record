@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-26.2
+# GRANITE_VERSION: 2026-10-26.3
 """
 A How-To guide's or a Learn page's every word, beside its evidence: for a
 person, or an assistant, checking that the page says nothing its sources do
@@ -81,7 +81,9 @@ def guide_sheet(g):
             "## WHERE THIS COMES FROM"] + [f"- {a} -> {u}" for a, u in g["sources"]]
     out += ["", "## SEE ALSO"] + [f"- {a} -> {u}" for a, u in g["see"]]
     out += ["", "## FIGURES (as printed | the section or claim | its words)"]
-    out += [f"- {f['text']} | {f['ref']} | {f['says']}" for f in g.get("figures") or []]
+    # A dated figure (guides.fig's when) says the year or day its page gives it for.
+    out += [f"- {f['text']} | {f['ref']} | {f['says']}" + (f" | for {f['when']}" if f.get("when") else "")
+            for f in g.get("figures") or []]
     out += ["", "## CLAIMS LEDGER ([day read] source :: what it was recorded as saying)"]
     for c in g["claims"]:
         extra = f" | its words: {c['words']}" if c.get("words") else ""
