@@ -1696,6 +1696,20 @@ hidden, because their script opens a panel from an address, and `find.js`'s
 `rowMount` keeps the row's mark on the panel that is open. A new page joins a
 section by a line in `ROWS` and its words in `row_words` (and `lang/es.json`).
 
+**Choosing a town leads to the town's own page** (the owner, 25 November 2026).
+The header's town button, in Settings, and the Officials overview's "Find your
+town" box are `find.js`'s (`ytMount`, `ytFindMount`). A town chosen in either is
+remembered in the browser (`gr-town`: its slug and nothing else) and its page
+opened, at the address `places.json` gives it (`ytGo`). With a town remembered
+the button leads straight to that page, and "Change your town", under it, opens
+the picker, which keeps the town or forgets it. The picker is the header's panel:
+the box, its list, the address lookup. From 21 November until that word it also
+listed a remembered town's officials over the page ("My Town"); those are on the
+town's page. A town chosen from a guide's or a Learn page's own box fills that
+box and leaves the reader on the page. A town's page is in English only, so both
+languages lead to the same address. `_town_leads_to_its_page` and
+`_town_finder_words` hold it.
+
 ## What is structurally wrong
 
 Ranked by what it has actually cost, not by how it looks on paper.
@@ -2547,8 +2561,11 @@ components, `elect_now`, `elect_race`, `elect_block` and `elect_line`, in
 `data-elect`: under each district's race on a town page's Representatives
 tab and its Senate card, with "Serving now" over the sitting members; in
 `places.json`, as `elect` (the races) and `e` on each place (its own race
-keys), which `find.js` draws in the town panel's list of a town's officials
-(the My Town card until 21 November 2026); as the Officials page's
+keys), which no page's script draws any more -- `find.js` drew them in the My
+Town card and then in the header's town panel, until the owner's word of 25
+November 2026 that choosing a town lead to the town's own page, which draws
+the same races itself; they stay in the file as `DATA.md` publishes them, and
+`build_entities` reads each race's district from them; as the Officials page's
 Members-Elect tab, laid out as the Legislators tab is (the Senate and then
 the House, by last name or by county), each member-elect the person chip with
 one word beside it -- Returning, Incumbent, New chamber, New or Prior service
@@ -3266,10 +3283,14 @@ holds an office; preflight's `_officials_one_reader` reads the code for it,
 and `_officials_successor` holds the switch on a made-up file. Until that day
 the Officials overview draws a successor under the holder as "<office>-elect;
 takes office <day>", and a holder whose `reelected` names them as re-elected,
-from one reading of the record, `officials_overview.office_facts`; the town
-panel says the same of the Council, the US House, the US Senate and the
-Governor, from the fourth item `build_town_pages.panel_offices` gives an
-office in `places.json` (`_town_panel_elect_lines`). The day is never
+from one reading of the record, `officials_overview.office_facts`. (The
+header's town panel said the same of the Council, the US House, the US Senate
+and the Governor, from a fourth item on each office in `places.json`, from 21
+November 2026 until choosing a town came to lead to the town's own page, the
+owner's word of 25 November; the panel is the town picker alone now, and
+`places.json`'s offices are the Council's and the US House's as they were,
+`build_town_pages.district_offices`. A town's page names each holder and does
+not say who is next.) The day is never
 worked out: nothing on this disk states it for every office. From a week after
 a general election, a `_checked` dated before that week was out is one of
 preflight's reminders, `_officials_rechecked`. The home page's old "Who holds

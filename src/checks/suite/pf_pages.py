@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.45
+# GRANITE_VERSION: 2026-11-16.46
 """
 preflight's checks of the pages the builders write, the shell, exports, feeds and the built site read back.
 
@@ -13832,8 +13832,9 @@ def _legislators_page_tabs():
     beside it) and County Officials -- the strip and the switching script the
     town pages' (F5, 7 October 2026), as the page's two tabs were. And since
     the owner's choice of draft A, 21 November 2026, the Overview first, in
-    the place of My Town, which became the town panel its "Find your town"
-    box opens (find.js).
+    the place of My Town, which became the header's town panel (find.js);
+    the Overview's "Find your town" box leads to a town's own page
+    (_town_finder_words).
 
     Read off the fixture's built page: one strip, written hidden for the
     script to show, with the six in that order, each panel under its own
@@ -13946,8 +13947,11 @@ def _legislators_page_tabs():
 # THE OFFICIALS OVERVIEW'S TOWN BOX (find.js ytFindMount) in node against
 # dom_stub.js, over a few places: the box made a combobox by comboWire, the
 # one wiring the address box has too, drawing the bill filters' list
-# (.qoffers, .qoffer); typed into, arrowed, chosen; and the page opened as
-# /officials?town=X and as #my-town.
+# (.qoffers, .qoffer); typed into, arrowed, chosen and submitted; Show my
+# officials pressed; and the page opened as /officials?town=X and as
+# #my-town, with a town remembered and with none. Each case says where the
+# reader was taken (the address the script went to), the town then
+# remembered, and what the picker was opened with.
 _TOWN_BOX_JS = r"""
 require("./stub.js");
 const fs = require("fs"), vm = require("vm");
@@ -13982,7 +13986,10 @@ try { vm.runInThisContext(fs.readFileSync("./find.js", "utf8"), {filename: "find
 catch (e) { console.log("LOAD " + e.message); process.exit(1); }
 document.createElement = t => { const e = kept(t); made.push(e); return e; };
 const ticks = async () => { for (let i = 0; i < 30; i++) await new Promise(r => setImmediate(r)); };
-async function page(search, ask) {
+const HERE = "https://x/officials";
+// One load of the Officials page: its query, whether the old tab's address
+// asked for My Town (GR_TOWN_ASK), and the town remembered on the device.
+async function page(search, ask, town) {
   const box = kept(), form = kept("form"), inp = kept("input"), go = kept("button");
   box.dataset = {};
   box.querySelector = s => s === "form" ? form : s === "#ovq" ? inp : null;
@@ -13990,15 +13997,19 @@ async function page(search, ask) {
   inp.disabled = true; go.disabled = true;
   const byId = {ovtown: box};
   document.getElementById = id => byId[id] || create("div");
-  location.search = search || "";
+  location.search = search || ""; location.href = HERE;
+  saved.length = 0; if (town) saved.push(town);
   window.GR_TOWN_ASK = ask ? 1 : 0;
   const opened = [];
-  F.YT.open = change => opened.push([change, F.YT.ask]);
+  F.YT.ask = "";
+  F.YT.open = () => opened.push(F.YT.ask);
   made.length = 0;
   F.ytFindMount();
   await ticks();
   const list = made.find(e => e.tagName === "ul");
-  return {box, form, inp, go, list, opened};
+  const end = () => ({went: location.href === HERE ? null : location.href,
+    saved: saved.length ? saved[saved.length - 1] : null, opened: opened.slice()});
+  return {box, form, inp, go, list, end};
 }
 (async () => {
   await F.ytLoad();
@@ -14006,10 +14017,10 @@ async function page(search, ask) {
   for (const q of ["dover", "ham", "con"]) out.rows[q] = F.ytRows(q).map(p => p.n);
   const g = await page("");
   const inp = g.inp, list = g.list;
-  out.mount = {role: inp.getAttribute("role"), auto: inp.getAttribute("aria-autocomplete"),
+  out.mount = Object.assign(g.end(), {role: inp.getAttribute("role"), auto: inp.getAttribute("aria-autocomplete"),
     controls: inp.getAttribute("aria-controls"), expanded: inp.getAttribute("aria-expanded"),
     enabled: !inp.disabled && !g.go.disabled, listRole: list && list.getAttribute("role"),
-    listClass: list && list.className, listId: list && list.id, opened: g.opened.length};
+    listClass: list && list.className, listId: list && list.id});
   inp.value = "con"; inp.fire("input"); await ticks();
   out.typed = {html: list.innerHTML, hidden: list.hidden, expanded: inp.getAttribute("aria-expanded")};
   const key = k => { const e = {key: k, prevented: 0, preventDefault(){ this.prevented++; },
@@ -14017,20 +14028,37 @@ async function page(search, ask) {
   key("ArrowDown");
   out.down = {active: inp.getAttribute("aria-activedescendant"), html: list.innerHTML};
   const en = key("Enter"); await ticks();
-  out.enter = {prevented: en.prevented, saved: saved.slice(-1)[0], opened: g.opened.slice(-1)[0] || null,
-    hidden: list.hidden, expanded: inp.getAttribute("aria-expanded")};
-  const asked = await page("?town=Concord");
-  out.town = asked.opened;
-  const hashed = await page("", true);
-  out.hash = hashed.opened;
+  out.enter = Object.assign(g.end(), {prevented: en.prevented, hidden: list.hidden,
+    expanded: inp.getAttribute("aria-expanded")});
+  // Show my officials, or Return with no place chosen: the one place the
+  // box names, or the picker with what was typed.
+  const one = await page("");
+  one.inp.value = "Jackson"; one.form.fire("submit"); await ticks();
+  out.named = one.end();
+  const many = await page("");
+  many.inp.value = "Dover"; many.form.fire("submit"); await ticks();
+  out.unnamed = many.end();
+  // The addresses that ask for a town.
+  out.town = (await page("?town=Concord")).end();
+  out.hash = (await page("", true)).end();
+  out.hashMine = (await page("", true, "durham")).end();
+  // With a town remembered, Show my officials beside its name; and a press
+  // anywhere else in the box, which is nobody's.
+  const press = on => ({target: {closest: s => on && s === "[data-ytshow]" ? {} : null}});
+  const mine = await page("", false, "durham");
+  mine.box.fire("click", press(true)); await ticks();
+  out.show = mine.end();
+  const idle = await page("", false, "durham");
+  idle.box.fire("click", press(false)); await ticks();
+  out.idle = idle.end();
   console.log("@@" + JSON.stringify(out));
 })().catch(e => { console.log("RUN " + e.message); process.exit(1); });
 """
 
 
 @check("frontend", "the Officials overview's town box is the site's own suggestion list -- the "
-       "filters' .qoffers, wired by the combobox the address box uses -- and a town asked for "
-       "by the address opens the town panel")
+       "filters' .qoffers, wired by the combobox the address box uses -- and choosing a town in "
+       "it leads to the town's own page")
 def _town_finder_words():
     """The owner, 21 November 2026, on draft A of the Officials overview:
     "Make the dropdown for the town search use the same format as other
@@ -14043,15 +14071,31 @@ def _town_finder_words():
     controlling a listbox of class qoffers, and enabled once mounted;
     "con" lists Concord's wards as role=option .qoffer rows and opens it;
     ArrowDown names the first in aria-activedescendant and marks it
-    aria-selected; Enter saves that place (gr-town) and opens the town
-    panel on its officials, and shuts the list. The places are the panel's
-    own (ytRows), matched from the start of a word, so "dover" is not
-    Andover and "ham" not Durham (the audit of 25 October 2026, M4). And
-    /officials?town=Concord -- where the site search's row for a city and
-    the old /town/<city> pages lead -- opens the panel with Concord typed in
-    its box, its wards listed; #my-town, the old tab, opens it as well
-    (GR_TOWN_ASK, OFFICIALS_HASH_JS). Fails if the box goes back to a
-    datalist or a list of its own, or the address stops asking."""
+    aria-selected. The places are the picker's own (ytRows), matched from
+    the start of a word, so "dover" is not Andover and "ham" not Durham (the
+    audit of 25 October 2026, M4).
+
+    AND WHERE CHOOSING LEADS (the owner, 25 November 2026, of the panel that
+    listed the town's officials over the page: "The format doesn't work well
+    opening over the top of the search bar. I'd rather it take you to the
+    individual town's page once you select it."). Enter on a place
+    remembers it (gr-town), shuts the list and goes to the address
+    places.json gives the town, /town/<it>, and opens nothing over the
+    page. Show my officials with the one place the box names does the same;
+    with a word that names no one place (Dover, of two wards) it remembers
+    nothing and opens the picker with the word typed in. With a town
+    remembered, Show my officials beside its name goes to that town's page,
+    and a press elsewhere in the box does nothing. /officials?town=Concord
+    -- where the site search's row for a city and the old /town/<city>
+    pages lead -- opens the picker with Concord typed in; #my-town, the old
+    tab (GR_TOWN_ASK, OFFICIALS_HASH_JS), opens the picker where no town is
+    remembered, and where one is opens nothing and goes nowhere: the box
+    names the town. A TOWN'S PAGE IS IN ENGLISH ONLY, so the Spanish
+    overview leads to the same address, as every link to an English-only
+    page does; the day i18n.PAGES gives a language a town page, this says
+    so. Fails if the box goes back to a datalist or a list of its own, if
+    choosing a town opens anything over the page or leads anywhere but its
+    page, or an address stops asking."""
     if not shutil.which("node"):
         return "skip", "node is not installed"
     src = _source("src/pages/find.js")
@@ -14065,6 +14109,13 @@ def _town_finder_words():
         "the address box no longer goes through comboWire, so the two boxes are two lists")
     assert ".qoffers{" in _source("src/pages/app.css") and 'list.className="qoffers"' in _source(
         "src/pages/app.js"), "the filters' list is no longer .qoffers in app.js and app.css"
+    import i18n
+    theirs = sorted(c for c, pages in i18n.PAGES.items() if any(p.startswith("town/") for p in pages))
+    assert not theirs, (
+        f"i18n.PAGES now gives {theirs} a town page: find.js's ytGo leads to places.json's address, "
+        "the English page, in every language. Confirm that a reader who wants that language is "
+        "taken on to it (chrome.lang_head sends them where the English page names data-alt-<code>), "
+        "then say so here")
     root = Path(tempfile.mkdtemp())
     try:
         (root / "stub.js").write_text(_source("tests/dom_stub.js"), encoding="utf-8")
@@ -14083,7 +14134,7 @@ def _town_finder_words():
     m = got["mount"]
     assert m == {"role": "combobox", "auto": "list", "controls": "ovq-offers", "expanded": "false",
                  "enabled": True, "listRole": "listbox", "listClass": "qoffers", "listId": "ovq-offers",
-                 "opened": 0}, f"the town box as mounted: {m}"
+                 "went": None, "saved": None, "opened": []}, f"the town box as mounted: {m}"
     ty = got["typed"]
     opts = re.findall(r'<li role="option" class="qoffer" id="ovq-offers-(\d)" data-i="\d" '
                       r'aria-selected="(true|false)"><span>([^<]+)</span>', ty["html"])
@@ -14093,14 +14144,30 @@ def _town_finder_words():
     assert d["active"] == "ovq-offers-0" and 'id="ovq-offers-0" data-i="0" aria-selected="true"' in d["html"], (
         f"ArrowDown did not move to the first place: {d['active']}")
     e = got["enter"]
-    assert e["prevented"] and e.get("saved") == "concord-ward-1" and e["opened"] == [False, ""] \
-        and e["hidden"] and e["expanded"] == "false", f"Enter on a place: {e}"
-    assert got["town"] == [[True, "Concord"]], (
-        f"/officials?town=Concord opened the panel as {got['town']}, not with Concord in its box")
-    assert got["hash"] == [[False, ""]], f"#my-town opened the panel as {got['hash']}"
+    assert e["prevented"] and e["hidden"] and e["expanded"] == "false", f"Enter on a place: {e}"
+    assert (e["saved"], e["went"], e["opened"]) == ("concord-ward-1", "/town/concord-ward-1", []), (
+        f"Enter on Concord Ward 1 remembered {e['saved']!r}, went to {e['went']!r} and opened the picker "
+        f"{len(e['opened'])} time(s): choosing a town leads to its own page, /town/concord-ward-1, and "
+        "opens nothing over this one")
+
+    def came_to(case, went, saved, opened, why):
+        g = got[case]
+        assert g == {"went": went, "saved": saved, "opened": opened}, (
+            f"{why}: went to {g['went']!r}, remembered {g['saved']!r}, the picker opened with "
+            f"{g['opened']}; not {went!r}, {saved!r} and {opened}")
+    came_to("named", "/town/jackson", "jackson", [],
+            "Show my officials with Jackson typed, the one place of that name")
+    came_to("unnamed", None, None, ["Dover"], "Show my officials with Dover typed, which names two wards")
+    came_to("town", None, None, ["Concord"], "/officials?town=Concord")
+    came_to("hash", None, None, [""], "#my-town with no town remembered")
+    came_to("hashMine", None, "durham", [], "#my-town with Durham remembered")
+    came_to("show", "/town/durham", "durham", [], "Show my officials beside the remembered town's name")
+    came_to("idle", None, "durham", [], "a press elsewhere in the box")
     return "ok", ("the town box is a combobox of the filters' .qoffers list through comboWire, as the "
-                  "address box is; 'con' lists Concord's wards, ArrowDown and Enter choose and open the "
-                  "panel; 'dover' is not Andover; ?town=Concord and #my-town open the panel")
+                  "address box is; 'con' lists Concord's wards, 'dover' is not Andover; Enter on a place, "
+                  "and Show my officials with one place named, remember it and go to /town/<it>, opening "
+                  "nothing; with one remembered Show my officials goes to its page; ?town=Concord opens "
+                  "the picker with it typed, #my-town the picker only where no town is remembered")
 
 
 _LEG_SEARCH_JS = r"""
@@ -14282,35 +14349,24 @@ def _legislators_search():
                   "chambers apart as the roster's chips; Return opens the member's page")
 
 
-_TOWN_PANEL_JS = r"""
+_TOWN_VOTE_JS = r"""
 require("./stub.js");
 const fs = require("fs"), vm = require("vm");
 const D = JSON.parse(fs.readFileSync("./places.json", "utf8"));
-if (fs.existsSync("./words.json")) {
-  window.GR_WORDS = JSON.parse(fs.readFileSync("./words.json", "utf8")); window.GR_LANG = "es"; }
-let saved = "";
-globalThis.localStorage = {getItem(k){ return k === "gr-town" ? saved : null; }, setItem(){}, removeItem(){}};
 let F;
 try { vm.runInThisContext(fs.readFileSync("./find.js", "utf8"), {filename: "find.js"});
-      F = vm.runInThisContext("({YT, ytDraw, ytVote})"); }
+      F = vm.runInThisContext("({YT, ytVote})"); }
 catch (e) { console.log("LOAD " + e.message); process.exit(1); }
-F.YT.data = D; F.YT.by = {}; D.places.forEach(p => { F.YT.by[p.s] = p; });
-const out = document.createElement("div"), panel = document.createElement("div");
-panel.dataset = {};
-panel.querySelector = s => s === "#ytbody" ? out : null;
-out.querySelector = () => null;
-document.getElementById = id => id === "ytpanel" ? panel : document.createElement("div");
-const o = {panel: {}, slot: {}};
-for (const p of D.places) {
-  saved = p.s; F.ytDraw(); o.panel[p.s] = out.innerHTML; o.slot[p.s] = F.ytVote(p);
-}
+F.YT.data = D;
+const o = {};
+for (const p of D.places) o[p.s] = F.ytVote(p);
 console.log("@@" + JSON.stringify(o));
 """
 
-# FOUR PLACES FOR THE TOWN PANEL: a town that votes in one place, a city's
-# ward, a town that votes by ward, and a place with no polling place on the
-# Secretary of State's list; each with its clerk, whom the panel leaves out.
-_TOWN_PANEL_PLACES = {
+# FOUR PLACES FOR WHERE A PLACE VOTES: a town that votes in one place, a
+# city's ward, a town that votes by ward, and a place with no polling place
+# on the Secretary of State's list; each with its clerk.
+_TOWN_VOTE_PLACES = {
     "places": [
         {"s": "jackson", "n": "Jackson", "t": "Jackson", "u": "/town/jackson", "co": "Carroll",
          "h": [["Carroll", "2", 0]], "sd": 3, "ec": 1, "cd": 1, "m": [],
@@ -14331,169 +14387,350 @@ _TOWN_PANEL_PLACES = {
     "people": {}, "offices": {}}
 
 
-def _town_panel_drawn(places=None, words=None):
-    """{"panel": {slug: html}, "slot": {slug: html}}: find.js's town panel
-    (ytDraw) for each place of `places` (_TOWN_PANEL_PLACES by default) saved
-    in turn, and the Learn pages' "vote" slot's ytVote of it, drawn in node
-    with components.js first as every page loads it; in Spanish, with
-    `words` its GR_WORDS, where they are given. None without node."""
+@check("frontend", "a guide's town box says where the place votes, its hours and its clerk")
+def _town_slot_where_you_vote():
+    """The "vote" slot a guide or a Learn page carries for the reader's own
+    town (find.js ytSlots; How to Vote's is guides.py's) says where the place
+    votes from places.json, drawn by ytVote. Drawn in node for four places: a
+    town voting in one place says "Where you vote", the place and its hours,
+    the day of the last election, and its Town clerk with the phone and the
+    email as links; a city's ward its own polling place and its City clerk;
+    a town voting by ward each ward's place and hours; a place with none on
+    the Secretary of State's list says so and that the clerk is who to ask,
+    and names the clerk. Fails if a line leaves the slot.
+
+    ytVote had a second reader from 21 to 25 November 2026: the header's
+    town panel, which listed a remembered town's officials and, under them,
+    where it votes without the clerk (the owner: "The pop up can keep the
+    clerk out but where you vote can stay"); this check held that then.
+    Choosing a town leads to the town's own page now, whose How to Vote tab
+    has all of it (_town_leads_to_its_page), and the slot is ytVote's one
+    reader."""
     if not shutil.which("node"):
-        return None
+        return "skip", "node is not installed"
     root = Path(tempfile.mkdtemp())
     try:
         (root / "stub.js").write_text(_source("tests/dom_stub.js"), encoding="utf-8")
         (root / "find.js").write_text(_with_components(_source("src/pages/find.js")), encoding="utf-8")
-        (root / "places.json").write_text(json.dumps(places or _TOWN_PANEL_PLACES), encoding="utf-8")
-        if words:
-            (root / "words.json").write_text(json.dumps(words, ensure_ascii=False), encoding="utf-8")
-        (root / "go.js").write_text(_TOWN_PANEL_JS, encoding="utf-8")
-        r = _run(["node", "go.js"], cwd=root, capture_output=True, text=True, encoding="utf-8",
-                 timeout=60)
+        (root / "places.json").write_text(json.dumps(_TOWN_VOTE_PLACES), encoding="utf-8")
+        (root / "go.js").write_text(_TOWN_VOTE_JS, encoding="utf-8")
+        r = _run(["node", "go.js"], cwd=root, capture_output=True, text=True, encoding="utf-8", timeout=60)
     finally:
         shutil.rmtree(root, ignore_errors=True)
     said = (r.stdout + r.stderr).strip()
     assert r.returncode == 0 and "@@" in r.stdout, f"node go.js: {said[-300:]}"
-    return json.loads(r.stdout.rsplit("@@", 1)[1])
-
-
-@check("frontend", "the town panel says where the place votes, under its officials, and leaves the "
-       "clerk out")
-def _town_panel_where_you_vote():
-    """The owner, 21 November 2026: "The pop up can keep the clerk out but
-    where you vote can stay." The town panel (find.js ytDraw) had dropped
-    how to vote with the clerk when it became the short list of a town's
-    officials; "Where you vote" comes back under the list, from places.json
-    as the panel drew it before (ytVote, with `panel`), and the clerk stays
-    on the town's page. Drawn in node for four places: a town voting in one
-    place says "Where you vote", the place and its hours, and the day of the
-    last election; a city's ward its own polling place; a town voting by
-    ward each ward's; a place with none on the list says so without sending
-    the reader to the clerk. In none is the clerk's name, phone, email or
-    the words "Town clerk" or "City clerk"; and the Learn pages' slot, which
-    draws ytVote whole, still names the clerk. Fails if the vote leaves the
-    panel again or the clerk comes into it."""
-    got = _town_panel_drawn()
-    if got is None:
-        return "skip", "node is not installed"
-    pan, slot = got["panel"], got["slot"]
-    for s, want in (("jackson", ["Where you vote", "Whitney Community Center",
-                                 "Polls open 8:00 AM - 7:00 PM", "Last election: November 3, 2026"]),
-                    ("concord-ward-4", ["Where you vote", "Green Street Community Center"]),
+    slot = json.loads(r.stdout.rsplit("@@", 1)[1])
+    for s, want in (("jackson", ["Where you vote", "Whitney Community Center", "Polls open 8:00 AM - 7:00 PM",
+                                 "Last election: November 3, 2026", "Town clerk</span>Kay Clerkson",
+                                 '<a href="tel:6035550101">603-555-0101</a>',
+                                 '<a href="mailto:clerk@jackson.example">clerk@jackson.example</a>']),
+                    ("concord-ward-4", ["Where you vote", "Green Street Community Center",
+                                        "Polls open 7:00 AM - 7:00 PM", "City clerk</span>Jan Wardclerk"]),
                     ("derry", ["Derry votes in 2 places, by ward", "<b>Ward 1</b> West Running Brook School",
-                               "<b>Ward 2</b> Gilbert H. Hood School"]),
-                    ("nopoll", ["has no polling place recorded for Nopoll."])):
-        h = pan[s]
-        assert '<div class="ytvote">' in h, f"{s}'s panel has no Where you vote"
-        vote = h[h.index('<div class="ytvote">'):]
+                               "<b>Ward 2</b> Gilbert H. Hood School", "7:00 AM - 8:00 PM",
+                               "Town clerk</span>Tina Townclerk"]),
+                    ("nopoll", ["has no polling place recorded for Nopoll. The clerk is who to ask.",
+                                "Town clerk</span>Ned Noclerk"])):
         for w in want:
-            assert w in vote, f"{s}'s panel does not say {w!r} where it says where to vote"
-        assert h.index('class="ytgrid"') < h.index('<div class="ytvote">') < h.index('class="ytfoot"'), (
-            f"{s}'s Where you vote is not between its officials and the way to its page")
-    for s, p in ((p["s"], p) for p in _TOWN_PANEL_PLACES["places"]):
-        for w in [p["clerk"], p.get("phone"), p.get("email"), "Town clerk", "City clerk",
-                  "The clerk is who to ask", "ytclerk"]:
-            assert not w or w not in pan[s], f"{s}'s panel names the clerk ({w!r})"
-        assert p["clerk"] in slot[s], f"the Learn pages' vote slot no longer names {s}'s clerk"
-    return "ok", ("Where you vote under the officials for a town, a ward, a town by ward and a place "
-                  "with none on the list; no clerk's name, phone, email or title in any panel, and the "
-                  "Learn pages' slot still names the clerk")
+            assert w in slot[s], f"the vote slot for {s} does not say {w!r}: {slot[s][:300]}"
+    assert "Where you vote" not in slot["nopoll"] and "Where you vote" not in slot["derry"], (
+        "a place with no single polling place is given one")
+    return "ok", ("Where you vote, the hours and the last election for a town and a ward, each ward's place "
+                  "for a town voting by ward, and a place with none on the list saying so; the clerk named "
+                  "in all four, with the phone and email as links")
 
 
-@check("frontend", "the town panel names an office's successor and a re-elected holder as the "
-       "overview does, for the Executive Council, the US House, the US Senate and the Governor",
-       needs=("officials_overview",))
-def _town_panel_elect_lines(OV):
-    """The owner, 21 November 2026: "Elect and re-elected is fine." The town
-    panel (find.js ytSeats) draws, for the Executive Council, the US House,
-    the US Senate and the Governor, what the Officials overview draws of them:
-    a successor not yet in office under the holder, "<office>-elect; takes
-    office <day>", gone from that day by the reader's clock, and a holder the
-    hand file says was re-elected, "Re-elected <day>" -- from the same
-    reading of the record, officials_overview.office_facts, which
-    build_town_pages.panel_offices puts into places.json's offices, and in
-    the overview's own words (of.ov.*).
+# THE HEADER'S TOWN BUTTON AND ITS PICKER (find.js ytMount) in node against
+# dom_stub.js: mounted, then worked as a reader works it -- the button
+# pressed with no town remembered, a town chosen, the button pressed again,
+# Change your town, Keep and Forget it, a town chosen from a guide's own box
+# and on the town's own page, and a remembered town this site has no page
+# for. Each step says where the reader was taken, what is remembered,
+# whether the panel is open and what it holds, and what the two controls
+# tell a screen reader. The elements the script makes keep their attributes
+# and classes, and hand back the same child for the same selector, so what
+# ytDraw wrote can be read.
+_TOWN_PICKER_JS = r"""
+require("./stub.js");
+const fs = require("fs"), vm = require("vm");
+const WORDS = JSON.parse(fs.readFileSync("./words.json", "utf8"));
+const P = {places: [
+  {s: "durham", n: "Durham", t: "Durham", co: "Strafford", u: "/town/durham", h: [["Strafford", 10, 0]],
+   sd: 21, ec: 2, cd: 1, m: ["ann-abbot-straf-10", "bea-brook-sd-21"], e: ["H|Strafford|10"],
+   poll: "Oyster River High School", hours: "7:00 AM - 7:00 PM", clerk: "Rae Clerk"},
+  {s: "jackson", n: "Jackson", t: "Jackson", co: "Carroll", u: "/town/jackson", h: [["Carroll", 2, 0]],
+   sd: 3, ec: 1, cd: 2, m: []},
+  {s: "dover-ward-1", n: "Dover, Ward 1", t: "Dover", co: "Strafford", u: "/town/dover-ward-1", h: [], m: []}],
+  people: {"ann-abbot-straf-10": ["Rep. Ann Abbot (D - Straf 10)", "D"],
+           "bea-brook-sd-21": ["Sen. Bea Brook (D - SD21)", "D"]},
+  offices: {ec: {"2": ["Kay Hill", "D", "https://c/2"]}, cd: {"1": ["Cy Pappas", "D", "https://h/1"]}},
+  elect: {election: "2026-11-03", takes_office: "2026-12-02", until: "2026-12-03",
+          races: {"H|Strafford|10": {seats: 1, elected: [{n: "Dee Elect", p: "D"}]}}}};
+globalThis.fetch = async () => ({ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(P))});
+globalThis.dispatchEvent = () => true;
+globalThis.CustomEvent = globalThis.CustomEvent || class { constructor(t, o) { this.detail = o && o.detail; } };
+let stored = null;
+globalThis.localStorage = {getItem(k){ return k === "gr-town" ? stored : null; },
+  setItem(k, v){ if (k === "gr-town") stored = v; }, removeItem(k){ if (k === "gr-town") stored = null; }};
+const create = document.createElement.bind(document);
+const made = [];
+function kept(tag) {
+  const e = create(tag || "div"), at = {}, cls = new Set(), kids = {};
+  e.setAttribute = (k, v) => { at[k] = String(v); };
+  e.getAttribute = k => (k in at ? at[k] : null);
+  e.removeAttribute = k => { delete at[k]; };
+  e.classList = {add: c => cls.add(c), remove: c => cls.delete(c), contains: c => cls.has(c),
+    toggle: (c, on) => { (on === undefined ? !cls.has(c) : on) ? cls.add(c) : cls.delete(c); }};
+  e.querySelector = s => (kids[s] = kids[s] || kept());
+  e.kid = s => kids[s];
+  e.appendChild = c => { c.heldBy = e; };
+  made.push(e);
+  return e;
+}
+let F;
+try { vm.runInThisContext(fs.readFileSync("./find.js", "utf8"), {filename: "find.js"});
+      F = vm.runInThisContext("({YT, ytMount, gone: {ytSeats: typeof ytSeats, ytHolder: typeof ytHolder, "
+        + "ytElect: typeof ytElect, ytChip: typeof ytChip, ytInDistrict: typeof ytInDistrict}})"); }
+catch (e) { console.log("LOAD " + e.message); process.exit(1); }
+document.createElement = kept;
+const bar = kept(), nav = kept("nav"), drop = kept();
+const docOn = {};
+document.addEventListener = (t, f) => { (docOn[t] = docOn[t] || []).push(f); };
+document.querySelector = s => s === "nav.top .in" ? bar : s === "nav.top" ? nav : null;
+document.querySelectorAll = () => [];
+const byId = id => made.find(e => e.id === id) || null;
+document.getElementById = id => id === "navdrop" ? drop
+  : ["ytbtn", "ytchg", "ytpanel", "setbtn", "navset"].includes(id) ? byId(id) : null;
+const ticks = async () => { for (let i = 0; i < 30; i++) await new Promise(r => setImmediate(r)); };
+const HERE = "https://x/bills.html";
+const at = path => { location.pathname = path; location.href = HERE; };
+// A press on a button inside the panel, and a press somewhere in the page:
+// on a control that opens the picker (.ytopen), in a guide's own box or not.
+const inPanel = t => ({target: {closest: s => s === "button" ? t : null}});
+const press = slot => docOn.click.forEach(f => f({preventDefault(){}, stopPropagation(){},
+  target: {closest: s => s === ".ytopen" ? {closest: q => q === ".yt[data-yt]" ? slot || null : null} : null}}));
+async function mount() {
+  made.length = 0; made.push(bar, nav, drop);
+  for (const k in docOn) delete docOn[k];
+  stored = null;
+  F.ytMount();
+  await ticks();
+  const btn = byId("ytbtn"), chg = byId("ytchg"), panel = byId("ytpanel");
+  const body = () => (panel.kid("#ytbody") || {}).innerHTML || "";
+  const now = () => ({open: !panel.hidden, went: location.href === HERE ? null : location.href, stored,
+    role: btn.getAttribute("role"), expanded: btn.getAttribute("aria-expanded"),
+    controls: btn.getAttribute("aria-controls"), word: (btn.kid(".ytword") || {}).textContent,
+    change: !chg || chg.hidden ? null : {word: chg.textContent, expanded: chg.getAttribute("aria-expanded"),
+      controls: chg.getAttribute("aria-controls"), cls: chg.className,
+      inSettings: (chg.heldBy || {}).id === "navset" && (btn.heldBy || {}).id === "navset"},
+    body: panel.hidden ? null : body()});
+  return {btn, chg, panel, now};
+}
+(async () => {
+  const out = {gone: F.gone};
+  window.GR_WORDS = {}; window.GR_LANG = "en";
+  let m = await mount();
+  at("/bills.html");
+  out.mounted = m.now();
+  m.btn.fire("click"); await ticks();
+  out.opened = m.now();
+  m.panel.fire("click", inPanel({dataset: {pick: "durham"}, id: ""})); await ticks();
+  out.picked = m.now();
+  at("/bills.html");
+  m.btn.fire("click"); await ticks();
+  out.again = m.now();
+  at("/bills.html");
+  press(); await ticks();
+  out.change = m.now();
+  m.panel.fire("click", inPanel({dataset: {}, id: "ytback"})); await ticks();
+  out.kept = m.now();
+  press(); await ticks();
+  m.panel.fire("click", inPanel({dataset: {pick: "jackson"}, id: ""})); await ticks();
+  out.changed = m.now();
+  // From a guide's own box: remembered, and the reader stays.
+  at("/guides/how-to-vote.html");
+  let focused = 0;
+  press({querySelector: () => ({focus(){ focused++; }})}); await ticks();
+  m.panel.fire("click", inPanel({dataset: {pick: "durham"}, id: ""})); await ticks();
+  out.stayed = Object.assign(m.now(), {focused});
+  // On the town's own page, with another remembered: the picker offers this
+  // page's town, and choosing it goes nowhere.
+  at("/town/jackson");
+  press(); await ticks();
+  out.here = m.now();
+  m.panel.fire("click", inPanel({dataset: {pick: "jackson"}, id: ""})); await ticks();
+  out.same = m.now();
+  // Forget it.
+  at("/bills.html");
+  press(); await ticks();
+  m.panel.fire("click", inPanel({dataset: {}, id: "ytforget"})); await ticks();
+  out.forgot = m.now();
+  // A town remembered that this site has no page for: the picker.
+  m = await mount();
+  at("/bills.html");
+  stored = "nowhere";
+  m.btn.fire("click"); await ticks();
+  out.stale = m.now();
+  // In Spanish, with a town remembered: the row's words and the picker's.
+  window.GR_WORDS = WORDS; window.GR_LANG = "es";
+  m = await mount();
+  at("/es/officials");
+  stored = "durham";
+  m.btn.fire("click"); await ticks();
+  out.esGo = m.now();
+  at("/es/officials");
+  press(); await ticks();
+  out.es = m.now();
+  console.log("@@" + JSON.stringify(out));
+})().catch(e => { console.log("RUN " + e.stack); process.exit(1); });
+"""
 
-    Over a hand file of ten offices: panel_offices gives a fourth item only
-    to the six whose record says so -- not to a re-election naming somebody
-    else or with no day, nor to a successor who is the holder -- and the
-    panel, drawn in node for two places in English and in Spanish (the
-    catalog's words), says beside or under each holder exactly the words
-    office_next gives the overview for that record, each successor's row
-    carrying data-until on their day. Fails if a line leaves the panel, says
-    other words than the overview, or appears where the record says none."""
-    import build_town_pages as BT
-    import html as _h
-    import i18n
 
-    def text(h):
-        return " ".join(_h.unescape(re.sub(r"<[^>]+>", " ", h)).split())
-    again = {"election": "2026-11-03", "votes": 1, "votes_cast": 2, "source_url": "https://x"}
-    off = {"governor": {"name": "G. Next", "party": "R",
-                        "elect": {"name": "G. Elect", "party": "D", "takes_office": "2027-01-07"}},
-           "council": {"districts": {
-               "1": {"name": "J. Kenney", "party": "R", "official_url": "https://c/1",
-                     "elect": {"name": "L. Bay", "party": "D", "takes_office": "2027-01-06"}},
-               "2": {"name": "K. Hill", "party": "D", "reelected": {**again, "name": "K. Hill"}},
-               "3": {"name": "J. Stevens", "party": "R", "reelected": {**again, "name": "Somebody Else"}},
-               "4": {"name": "J. Stephen", "party": "R", "reelected": {**again, "name": "J. Stephen",
-                                                                       "election": ""}},
-               "5": {"name": "D. Wheeler", "party": "R",
-                     "elect": {"name": "D. Wheeler", "party": "R", "takes_office": "2027-01-06"}}}},
-           "us_house": {"districts": {
-               "1": {"name": "C. Pappas", "party": "D",
-                     "elect": {"name": "S. Shaheen", "party": "D", "takes_office": "2027-01-03"}},
-               "2": {"name": "M. Goodlander", "party": "D", "reelected": {**again, "name": "M. Goodlander"}}}},
-           "us_senate": {"seats": [
-               {"name": "J. Shaheen", "party": "D",
-                "elect": {"name": "C. Pappas", "party": "D", "takes_office": "2027-01-03"}},
-               {"name": "M. Hassan", "party": "D"}]}}
-    offices = BT.panel_offices(off)
-    fourth = {(k, d): v[3] for k, o in offices.items() for d, v in o.items() if len(v) > 3}
-    assert fourth == {("ec", "1"): {"e": ["L. Bay", "D", "2027-01-06"]}, ("ec", "2"): {"r": "2026-11-03"},
-                      ("cd", "1"): {"e": ["S. Shaheen", "D", "2027-01-03"]}, ("cd", "2"): {"r": "2026-11-03"},
-                      ("us", "0"): {"e": ["C. Pappas", "D", "2027-01-03"]},
-                      ("gov", "0"): {"e": ["G. Elect", "D", "2027-01-07"]}}, (
-        f"places.json's offices say who holds them next as {fourth}")
-    recs = {("ec", d): (r, "council") for d, r in off["council"]["districts"].items()}
-    recs.update({("cd", d): (r, "us_house") for d, r in off["us_house"]["districts"].items()})
-    recs.update({("us", str(i)): (r, "us_senate") for i, r in enumerate(off["us_senate"]["seats"])})
-    recs[("gov", "0")] = (off["governor"], "governor")
-    places = {"places": [
-        {"s": "one", "n": "One", "t": "One", "u": "/town/one", "h": [], "ec": 1, "cd": 1, "m": []},
-        {"s": "two", "n": "Two", "t": "Two", "u": "/town/two", "h": [], "ec": 2, "cd": 2, "m": []}],
-        "people": {}, "offices": offices}
-    es = i18n.catalog("es")["strings"]
-    words = {k: v["es"] for k, v in es.items() if k.startswith(("of.ov.", "yt.")) and v.get("es")}
-    drawn = {"en": _town_panel_drawn(places), "es": _town_panel_drawn(places, words)}
-    if drawn["en"] is None:
+@check("frontend", "choosing a town leads to the town's own page -- from the header's button and its "
+       "picker, and straight there once one is remembered -- and nothing lists its officials over "
+       "the page any more")
+def _town_leads_to_its_page():
+    """The owner on the bench, 25 November 2026, of My Town, the panel that
+    listed a remembered town's officials over the page: "The format doesn't
+    work well opening over the top of the search bar. I'd rather it take you
+    to the individual town's page once you select it." The widget stays --
+    the header's town button, its box, its list of places, the address
+    lookup, the town remembered on the device (gr-town) -- and only where
+    choosing leads changes: to the address places.json gives the town,
+    /town/<it>. The Officials overview's box is _town_finder_words'.
+
+    find.js's ytMount, mounted in node and worked as a reader works it:
+      - no town remembered: the button says so to a screen reader
+        (aria-expanded, aria-controls) and opens the picker -- the box, the
+        address lookup, the line that it is saved in this browser only --
+        and no Change your town is shown;
+      - a town chosen there is remembered, the picker shut, and the reader
+        taken to its page;
+      - with one remembered the button is a link by its role, with no
+        aria-expanded, and a press goes straight to the town's page and
+        opens nothing; Change your town is shown under it, in Settings,
+        and opens the picker, which then offers Keep <town> and Forget it;
+        Keep shuts it and goes nowhere; another town chosen is remembered
+        and leads to its page;
+      - a town chosen from a guide's or a Learn page's own box (.yt) is
+        remembered and the reader stays on the page they were reading,
+        the focus put back in that box;
+      - on a town's own page the picker offers "Use <town>, this page's
+        town", and choosing it goes nowhere, the reader being there;
+      - Forget it remembers nothing, leaves the picker open, hides Change
+        your town and makes the button a button again;
+      - a remembered town this site has no page for opens the picker;
+      - on a Spanish page the button leads to the same address (a town's
+        page is in English only) and the row and the picker's words are the
+        catalog's.
+    AND NOTHING LISTS A TOWN'S OFFICIALS OVER THE PAGE: whenever the panel is
+    open, for a town with members, a member-elect, a councilor, a
+    representative in Congress and a polling place in places.json, it holds
+    the picker's box and none of their names, no office's name and no
+    polling place; find.js defines none of the functions that drew the list
+    (ytSeats, ytHolder, ytElect, ytChip, ytInDistrict), and app.css none of
+    its rules. Fails if choosing a town opens anything over the page or
+    leads anywhere but its page, if a remembered town cannot be changed or
+    forgotten from the header, or if the list comes back."""
+    if not shutil.which("node"):
         return "skip", "node is not installed"
-    for lang in ("en", "es"):
-        pan = drawn[lang]["panel"]
-        for slug, ec, cd in (("one", "1", "1"), ("two", "2", "2")):
-            h = pan[slug]
-            for key in (("ec", ec), ("cd", cd), ("us", "0"), ("us", "1"), ("gov", "0")):
-                rec, office = recs[key]
-                beside, row = OV.office_next(rec, office, lang)
-                if beside:
-                    assert f'<span class="ytk">{beside}</span>' in h, (
-                        f"{lang}: {slug}'s panel does not say {text(beside)!r} beside {rec['name']}")
-                if row:
-                    want = text(row[row.index('<span class="k">'):])
-                    took = rec["elect"]["takes_office"]
-                    rows = re.findall(r'<li class="ytnext" data-until="' + took + r'">(.*?)</li>', h)
-                    assert any(text(r).startswith(rec["elect"]["name"]) and text(r).endswith(want)
-                               for r in rows), (
-                        f"{lang}: {slug}'s panel does not draw {rec['elect']['name']} under "
-                        f"{rec['name']} as {want!r}, retiring on {took}")
-        one = text(pan["one"])
-        assert one.count("-elect" if lang == "en" else "electo") >= 4, f"{lang}: {one[:300]!r}"
-    t = text(drawn["en"]["panel"]["two"])
-    assert "Re-elected" in t and t.count("Re-elected") == 2, (
-        f"Two's panel says Re-elected other than for its council member and its representative: {t[:300]!r}")
-    return "ok", ("panel_offices carries a successor or a re-election only where the record names one; "
-                  "the panel says each in the overview's words, in English and in Spanish, for the "
-                  "Council, the US House, the US Senate and the Governor, a successor's row retiring on "
-                  "their day")
+    import i18n
+    es = i18n.catalog("es")["strings"]
+    keys = ("yt.change_town", "yt.keep", "yt.forget", "yt.yours", "yt.box", "yt.panel", "yt.title")
+    missing = [k for k in keys if not es.get(k, {}).get("es")]
+    assert not missing, f"lang/es.json has no Spanish for {missing}, which the town button and its picker say"
+    words = {k: v["es"] for k, v in es.items() if k.startswith(("yt.", "set.")) and v.get("es")}
+    src = _source("src/pages/find.js")
+    root = Path(tempfile.mkdtemp())
+    try:
+        (root / "stub.js").write_text(_source("tests/dom_stub.js"), encoding="utf-8")
+        (root / "find.js").write_text(_with_components(src), encoding="utf-8")
+        (root / "words.json").write_text(json.dumps(words, ensure_ascii=False), encoding="utf-8")
+        (root / "go.js").write_text(_TOWN_PICKER_JS, encoding="utf-8")
+        r = _run(["node", "go.js"], cwd=root, capture_output=True, text=True, encoding="utf-8", timeout=60)
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    said = (r.stdout + r.stderr).strip()
+    assert r.returncode == 0 and "@@" in r.stdout, f"node go.js: {said[-400:]}"
+    got = json.loads(r.stdout.rsplit("@@", 1)[1])
+
+    def step(name, **want):
+        g = got[name]
+        wrong = {k: g.get(k) for k, v in want.items() if g.get(k) != v}
+        assert not wrong, f"{name}: {wrong}, not {({k: want[k] for k in wrong})}"
+        return g
+    a_button = {"role": None, "controls": "ytpanel", "change": None}
+    a_link = {"role": "link", "expanded": None, "controls": None}
+    # NO TOWN REMEMBERED: the button opens the picker.
+    step("mounted", open=False, went=None, stored=None, expanded="false", word="Choose your town", **a_button)
+    g = step("opened", open=True, went=None, stored=None, expanded="true", **a_button)
+    for need in ('id="ytq"', 'id="ytaddr"', "Saved in this browser only."):
+        assert need in g["body"], f"the picker, opened from the button, lacks {need!r}"
+    assert 'id="ytback"' not in g["body"] and 'id="ytforget"' not in g["body"], (
+        "the picker offers to keep or forget a town where none is remembered")
+    # A TOWN CHOSEN: remembered, shut, and on to its page.
+    g = step("picked", open=False, went="/town/durham", stored="durham", word="Your town: Durham", **a_link)
+    change = {"word": "Change your town", "expanded": "false", "controls": "ytpanel",
+              "cls": "ytchg ytopen", "inSettings": True}
+    assert g["change"] == change, f"with a town remembered, Change your town is {g['change']}"
+    # ONE REMEMBERED: the button goes straight to its page.
+    step("again", open=False, went="/town/durham", stored="durham", **a_link)
+    # CHANGE YOUR TOWN opens the picker, which keeps or forgets.
+    g = step("change", open=True, went=None, stored="durham", **a_link)
+    assert g["change"] == dict(change, expanded="true"), f"Change your town, pressed, is {g['change']}"
+    for need in ('id="ytq"', 'id="ytback">Keep Durham</button>', 'id="ytforget">Forget it</button>'):
+        assert need in g["body"], f"the picker, opened to change the town, lacks {need!r}"
+    step("kept", open=False, went=None, stored="durham")
+    step("changed", open=False, went="/town/jackson", stored="jackson", word="Your town: Jackson")
+    # FROM A GUIDE'S OWN BOX the reader stays, and on a town's own page too.
+    g = step("stayed", open=False, went=None, stored="durham")
+    assert g["focused"] == 1, "a town chosen from a guide's box does not put the focus back in that box"
+    g = step("here", open=True, went=None, stored="durham")
+    assert 'data-pick="jackson">Use Jackson, this page&rsquo;s town</button>' in g["body"], (
+        "on Jackson's page, with Durham remembered, the picker does not offer this page's town")
+    step("same", open=False, went=None, stored="jackson")
+    # FORGET IT, and a town with no page.
+    g = step("forgot", open=True, went=None, stored=None, expanded="true", word="Choose your town", **a_button)
+    assert 'id="ytq"' in g["body"] and 'id="ytback"' not in g["body"], "Forget it does not leave the bare picker"
+    step("stale", open=True, went=None, stored="nowhere", **a_button)
+    # IN SPANISH: the same address, the catalog's words.
+    step("esGo", open=False, went="/town/durham", stored="durham")
+    g = step("es", open=True, went=None, stored="durham")
+    assert g["change"]["word"] == es["yt.change_town"]["es"], (
+        f"the Spanish row says {g['change']['word']!r}, not the catalog's {es['yt.change_town']['es']!r}")
+    for k, vals in (("yt.keep", {"place": "Durham"}), ("yt.forget", {})):
+        said = i18n.fill(es[k]["es"], vals)
+        assert f">{said}</button>" in g["body"], f"the Spanish picker does not say {said!r}"
+    # NOTHING LISTS A TOWN'S OFFICIALS OVER THE PAGE.
+    bodies = {k: got[k]["body"] for k in ("opened", "change", "here", "forgot", "stale", "es") if got[k]["body"]}
+    assert len(bodies) == 6, f"the panel was open in {sorted(bodies)} only"
+    for k, body in bodies.items():
+        assert 'id="ytq"' in body, f"{k}: the open panel is not the picker"
+        for w in ("Ann Abbot", "Bea Brook", "Dee Elect", "Kay Hill", "Cy Pappas", "Oyster River", "Rae Clerk",
+                  "State House", "State Senate", "Executive Council", "US House", "Governor",
+                  "ytseat", "ytnow", "ytgrid", "ytvote", "ytgo", "data-elect"):
+            assert w not in body, f"{k}: the open panel names {w!r}; a town's officials are on its own page"
+    assert set(got["gone"].values()) == {"undefined"}, (
+        f"find.js still defines what drew the list of a town's officials: {got['gone']}")
+    # AND NO PAGE ASKS FOR IT: no builder or script of the pages writes the
+    # slot that drew the list in a page (data-yt="seats", the My Town card's
+    # until 20 November 2026) or names what drew it.
+    asks = [p.as_posix() for p in sorted(Path("src/pages").rglob("*"))
+            if p.suffix in (".py", ".js", ".html") and re.search(r'data-yt=\\?"seats|ytSeats', _source(p))]
+    assert not asks, f"these still ask for the list of a town's officials over a page: {asks}"
+    css = _source("src/pages/app.css")
+    left = [s for s in (".ytnow", ".ytseat", ".ytgrid", ".ytoff", ".ytfoot", ".ytgo", ".ytvote", ".ytnext")
+            if re.search(re.escape(s) + r"[ ,{.:>]", css)]
+    assert not left, f"app.css still dresses the list of a town's officials: {left}"
+    assert ".navset .ytchg[hidden]{display:none}" in css, (
+        "app.css draws Change your town while it is hidden: its row's display outranks the attribute, "
+        "so it would show with no town remembered")
+    return "ok", ("the button opens the picker with no town remembered; a town chosen is remembered and "
+                  "its page opened; with one remembered the button, a link by role, goes straight to "
+                  "/town/<it>, and Change your town under it opens the picker with Keep and Forget it; a "
+                  "guide's own box and a town's own page keep the reader where they are; a town with no "
+                  "page opens the picker; Spanish leads to the same address in the catalog's words; and "
+                  "the open panel names no official in any of 6 cases, find.js and app.css without the list")
 
 
 _TOWN_PANEL_TITLE_JS = r"""
@@ -14535,7 +14772,9 @@ def _town_panel_title():
     header's button opens (find.js ytMount) is headed "My Town" -- the name
     the Officials page's tab had until the panel took its place -- and a
     screen reader names the region so; the button that opens it says "Your
-    town", or the town once one is saved, as before. In Spanish, "Mi
+    town", or the town once one is saved, as before. (The panel is the
+    town picker alone since 25 November 2026, under the same name:
+    _town_leads_to_its_page.) In Spanish, "Mi
     municipio", the word the site gave My Town, and the button "Su
     municipio". Mounted in node in both languages, the Spanish words the
     catalog's. Fails if the heading or the region's name goes back to "Your

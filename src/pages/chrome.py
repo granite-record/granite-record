@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-23.20
+# GRANITE_VERSION: 2026-10-23.21
 """
 The frame every page shares, written once: the head's fonts, icons, share
 card, theme script and stylesheet; the header and its sections; the footer;
@@ -137,9 +137,9 @@ ROWS = {
     # The tabs Officials has today, in the order of the hub the owner asked
     # for on 7 November (Legislative, Executive, Judicial, Federal, County),
     # the Overview first, the page the section opens on, in My Town's place
-    # (the owner's choice of draft A, 21 November 2026: My Town is the town
-    # panel now, opened from the Overview and the header); and Elections,
-    # whose own trail says Officials (the owner, 20 November).
+    # (the owner's choice of draft A, 21 November 2026; a town chosen on the
+    # Overview or from the header leads to its own page, 25 November); and
+    # Elections, whose own trail says Officials (the owner, 20 November).
     "officials.html": (("overview", "officials.html"),
                        ("legislators", "officials.html#legislators"),
                        ("members-elect", "officials.html#members-elect"),

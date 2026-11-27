@@ -1,9 +1,11 @@
 (function(){
   var OLD={"#towns":"#overview","#my-town":"#overview","#statewide":"#executive"};
-  // MY TOWN IS A POP-UP NOW (the owner, 21 November 2026): the page opens on
-  // the Overview, and an address that named the old tab -- a guide's "Find
-  // your town", a bookmark, the old page's #towns -- opens the Overview with
-  // the town panel open over it. find.js reads GR_TOWN_ASK and opens it.
+  // MY TOWN IS NO TAB (the owner, 21 November 2026): the page opens on the
+  // Overview, and an address that named the old tab -- a guide's "Find your
+  // town", a bookmark, the old page's #towns -- opens the Overview. find.js
+  // reads GR_TOWN_ASK: with no town remembered it opens the town picker over
+  // it; with one, the Overview's box names the town and leads to its page
+  // (the owner, 25 November 2026).
   var ASK={"#towns":1,"#my-town":1};
   // THE MEMBERS-ELECT, ONCE THEY ARE GONE (the owner, 7 November 2026): from
   // the build of 2 December the tab and its panel are not drawn at all, and

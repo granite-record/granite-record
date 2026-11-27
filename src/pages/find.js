@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-09-16.77
+// GRANITE_VERSION: 2026-09-16.78
 /* FIND ANYTHING, FROM THE HEADER (16 September, asked for in these words:
    "a search icon in the header that lets you search for anything including
    legislators, committees, towns, and bills ... searching Litchfield would
@@ -1763,8 +1763,21 @@ document.addEventListener("click",function(e){
    EVERY FACT IS places.json's, which build_town_pages writes from the data
    the town's own page prints, so the header cannot name a different
    district, member or polling place from that page. Fetched the first time
-   it is needed -- on a page with a town saved, or when the panel opens. */
-const YT={key:"gr-town",data:null,loading:null,ask:"",open:null};
+   it is needed -- on a page with a town saved, or when the picker opens.
+
+   CHOOSING A TOWN LEADS TO ITS OWN PAGE (the owner, 25 November 2026, of My
+   Town, the panel that listed a remembered town's officials over the page:
+   "The format doesn't work well opening over the top of the search bar. I'd
+   rather it take you to the individual town's page once you select it.").
+   The panel is the picker and nothing else now -- the box, its list, the
+   address lookup -- and a town chosen in it, or in the Officials overview's
+   box, is remembered and its page opened (ytGo); with a town remembered the
+   header's button leads straight there, and Change your town, under it,
+   opens the picker. What the panel listed of a town -- who holds each
+   seat, where it votes -- is on the town's page. A town chosen from a Learn
+   page's or a guide's own box fills that box and leaves the reader on the
+   page (ytMount, YT.stay). */
+const YT={key:"gr-town",data:null,loading:null,ask:"",open:null,stay:null};
 function ytGet(){try{return localStorage.getItem(YT.key)||"";}catch(e){return "";}}
 function ytSave(s){
   try{s?localStorage.setItem(YT.key,s):localStorage.removeItem(YT.key);}catch(e){}
@@ -1781,6 +1794,18 @@ function ytLoad(){
 const _ynorm=s=>String(s||"").toLowerCase().normalize("NFKD")
   .replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim();
 function ytPlace(){return YT.by&&YT.by[ytGet()]||null;}
+// The town whose page this is, by its address ("concord-ward-4"), or "".
+function ytHere(){return (location.pathname.match(/^\/town\/([a-z0-9-]+?)(?:\.html)?$/)||[])[1]||"";}
+/* A TOWN'S OWN PAGE, WHERE CHOOSING IT LEADS: the address places.json gives
+   it ("u", /town/<its address>), the one form a link to a town's page
+   takes. IN EITHER LANGUAGE THE SAME ADDRESS: a town's page is in English
+   only (i18n.PAGES), so a page in another language leads to it as every
+   link to an English-only page does, and the day a town's page has another
+   language the head's own script takes a reader who wants it on from here
+   (chrome.lang_head, data-alt-<code>). */
+function ytGo(p){
+  if(p&&p.u)location.href=p.u;
+}
 // "Merrimack districts 18 and 29 (floterial)", in the words the town's page
 // uses in its first line.
 function ytDistricts(p){
@@ -1801,19 +1826,15 @@ function ytPeople(p){
     return `<li><span class="mchip p-${_fesc(w[1]||"X")}" translate="no"><a href="/legislator/${_fesc(s)}">${_fesc(w[0])}</a></span></li>`;
   }).join("")+"</ul>";
 }
-// `panel`: the town panel's (the owner, 21 November 2026: "The pop up can
-// keep the clerk out but where you vote can stay"): where the place votes,
-// and no clerk -- neither the clerk's row nor the note's sending a reader
-// to them. The Learn pages' slot draws it whole.
-function ytVote(p,panel){
+// Where the place votes and who its clerk is, for the Learn pages' "vote"
+// slot (ytSlots).
+function ytVote(p){
   const out=[];
   if(p.poll)out.push(`<p class="ytpoll"><span class="ytlbl">${tr("yt.where_vote","Where you vote")}</span>${_fesc(p.poll)}${p.hours?`<span class="ythrs">${tr("yt.polls_open","Polls open {hours}",{hours:_fesc(p.hours)})}</span>`:""}</p>`);
   if(p.wards)out.push(`<p class="ytlbl">${tr("yt.by_ward","{town} votes in {n} places, by ward",{town:_fesc(p.t),n:p.wards.length})}</p><ul class="ytwards">`
     +p.wards.map(w=>`<li><b>${tr("yt.ward","Ward {n}",{n:_fesc(w[0])})}</b> ${_fesc(w[1])}${w[2]?` <span class="ythrs">${_fesc(w[2])}</span>`:""}</li>`).join("")+"</ul>");
-  if(!p.poll&&!p.wards)out.push(`<p class="ytnote">${panel
-    ?tr("yt.no_poll_here","The Secretary of State&rsquo;s list has no polling place recorded for {place}.",{place:_fesc(p.n)})
-    :tr("yt.no_poll","The Secretary of State&rsquo;s list has no polling place recorded for {place}. The clerk is who to ask.",{place:_fesc(p.n)})}</p>`);
-  if(p.clerk&&!panel)out.push(`<p class="ytclerk"><span class="ytlbl">${p.c?tr("yt.city_clerk","City clerk"):tr("yt.town_clerk","Town clerk")}</span>${_fesc(p.clerk)}`
+  if(!p.poll&&!p.wards)out.push(`<p class="ytnote">${tr("yt.no_poll","The Secretary of State&rsquo;s list has no polling place recorded for {place}. The clerk is who to ask.",{place:_fesc(p.n)})}</p>`);
+  if(p.clerk)out.push(`<p class="ytclerk"><span class="ytlbl">${p.c?tr("yt.city_clerk","City clerk"):tr("yt.town_clerk","Town clerk")}</span>${_fesc(p.clerk)}`
     +(p.phone?` &middot; <a href="tel:${_fesc(p.phone.replace(/[^0-9+]/g,""))}">${_fesc(p.phone)}</a>`:"")
     +(p.email?` &middot; <a href="mailto:${_fesc(p.email)}">${_fesc(p.email)}</a>`:"")+"</p>");
   if(p.when)out.push(`<p class="ytwhen">${_fesc(p.when)}</p>`);
@@ -1834,7 +1855,7 @@ function ytMark(p){
     +"{display:inline-block;margin-left:.375rem;padding:0 .375rem;border-radius:999px;white-space:nowrap;"
     +"font:600 .75rem/1.5 var(--sans);letter-spacing:.02em;text-transform:none;"
     +"text-decoration:none;background:var(--pine-soft);color:var(--pine);vertical-align:.08em}"
-    +".ytpanel a::after,.yt a::after{content:none !important}"
+    +".yt a::after{content:none !important}"
     // AMONG THE MEMBERS-ELECT, ONLY ONE RE-ELECTED TO THEIR OWN SEAT (the
     // owner, 7 November 2026): "Charles Foote (R) Your rep" among Derry's
     // winners is right; "Jim Creighton (R) Your rep" under Antrim's Senate
@@ -1857,121 +1878,10 @@ function ytMark(p){
 // THE LEARN PAGES' SLOTS: <div class="yt" data-yt="reps|vote|county|town">,
 // written by the builders where an example from the reader's own town
 // belongs. With no town saved, each offers the picker.
-// THE TOWN'S OFFICIALS, IN THE TOWN PANEL (the owner's choice of draft A of
-// the Officials overview, 21 November 2026; until then the My Town tab's
-// card, the person's choice A of 14 October 2026): with a town saved, the
-// panel opens on who represents it -- each seat and who holds it, its State
-// House district and any floterial over it each a row of its own, then the
-// State Senate, the Executive Council, the US House, the US Senate and the
-// Governor -- and then the way to the town's own page.
-// One person, one chip: the name, and the party and district in the chip's
-// tag, which app.css keeps whole (.mtag), as the roster draws it.
-// `after` is markup after the chip in its item, `attrs` the item's own.
-function ytChip(name,party,href,out,after,attrs){
-  const s=String(name||""),i=s.lastIndexOf(" (");
-  const nm=i>0&&s.endsWith(")")?`${_fesc(s.slice(0,i))} <span class="mtag">${_fesc(s.slice(i+1))}</span>`:_fesc(s);
-  const a=href?`<a href="${_fesc(href)}"${out?' target="_blank" rel="noopener"':""}>${nm}</a>`:nm;
-  return `<li${attrs||""}><span class="mchip p-${_fesc(party||"X")}" translate="no">${a}</span>${after||""}</li>`;
-}
-/* WHO HOLDS AN OFFICE NEXT, AS THE OVERVIEW SAYS IT (the owner, 21 November
-   2026: "Elect and re-elected is fine"). An office of places.json's
-   "offices" -- the Executive Council ("ec"), the US House ("cd"), the US
-   Senate ("us") and the Governor ("gov") -- is [name, party, its site] and,
-   where the hand file says so (build_town_pages.panel_offices, from
-   officials_overview.office_facts), a fourth item: "r", the day the holder
-   was re-elected, said beside them, and "e", the successor not yet in office,
-   [name, party, the day they take office], drawn under the holder as
-   "<office>-elect; takes office <day>" and gone from that day by the
-   reader's clock (untilAttrs). The overview's words, through the same keys. */
-function ytElectTitle(k){
-  if(k==="gov")return tr("of.ov.elect.governor","Governor-elect");
-  if(k==="ec")return tr("of.ov.elect.council","Executive Councilor-elect");
-  if(k==="us")return tr("of.ov.elect.us_senate","US Senator-elect");
-  return tr("of.ov.elect.us_house","US Representative-elect");
-}
-function ytHolder(k,o){
-  const lang=typeof window!=="undefined"?window.GR_LANG:undefined, f=o[3]||{};
-  const label=(n,p)=>p&&/^[A-Z]$/.test(p)?`${n} (${p})`:n;
-  const again=f.r?`<span class="ytk">${tr("of.ov.reelected","Re-elected {day}",{day:_fesc(dateWords(f.r,"full",lang))})}</span>`:"";
-  let h=ytChip(label(o[0],o[1]),o[1],o[2],true,again);
-  if(f.e&&f.e[0])h+=ytChip(label(f.e[0],f.e[1]),f.e[1],"",false,
-    `<span class="ytk">${tr("of.ov.elect_takes","{office}; takes office {day}",
-      {office:_fesc(ytElectTitle(k)),day:_fesc(dateWords(f.e[2],"full",lang))})}</span>`,
-    ` class="ytnext"${untilAttrs(f.e[2],null)}`);
-  return h;
-}
-/* WHO NOVEMBER'S ELECTION SENT, IN THE CARD (the person's decisions of 16
-   October 2026): between the election and the day after Organization Day a
-   place's "e"
-   names its races in places.json's "elect", and the State House and Senate
-   seats draw them under the sitting members, with "Serving now" over those,
-   in components.js's electBlock and electNow -- the town page's own block,
-   with untilAttrs, handed no day so that the behaviour judges it by the
-   reader's clock. The House seat can be two districts, a floterial over a
-   town's own, so where it is each race says which. Outside those weeks
-   there is no "e" and the card is what it was. */
-function ytElect(p,chamber,only){
-  const E=typeof electBlock==="function"&&YT.data&&YT.data.elect||null;
-  const keys=E?(p.e||[]).filter(k=>k.charAt(0)===chamber&&E.races&&E.races[k]
-    &&(only==null||k===only)):[];
-  if(!keys.length)return ["",""];
-  const say=k=>{const x=(p.h||[]).find(h=>"H|"+h[0]+"|"+h[1]===k);
-    return x?`${x[0]} ${x[1]}${x[2]?" ("+tr("yt.floterial","floterial")+")":""}`:k;};
-  // Retired on the file's "until", the day after Organization Day; the day
-  // they take office is the one the block prints.
-  return [electNow(E.until,null),
-    electBlock(keys.map(k=>[keys.length>1?say(k):"",E.races[k]]),E.election,E.takes_office,null,
-      typeof window!=="undefined"?window.GR_LANG:undefined,E.until)];
-}
-// A House member's district, read off their page's address as the roster
-// writes it ("anita-burroughs-carr-2": Carroll 2), so each of a town's House
-// districts lists its own members; the Senate's are "-sd-N".
-function ytInDistrict(s,h){
-  const m=/-([a-z]+)-(\d+)$/.exec(String(s));
-  return !!m&&m[1]!=="sd"&&m[2]===String(h[1])&&_ynorm(h[0]).replace(/ /g,"").startsWith(m[1]);
-}
-function ytSeats(p){
-  // In the page's language (tr; the Your Town card in Spanish, 25 October
-  // 2026), the people's, places' and districts' names as the record has them.
-  const ppl=(YT.data&&YT.data.people)||{},off=(YT.data&&YT.data.offices)||{};
-  const reps=(p.m||[]).filter(s=>!/-sd-\d+$/.test(s)),sens=(p.m||[]).filter(s=>/-sd-\d+$/.test(s));
-  const who=list=>`<ul class="ytppl">${list.map(s=>{const w=ppl[s]||[s,""];return ytChip(w[0],w[1],"/legislator/"+s);}).join("")}</ul>`;
-  const seat=(office,where,body,race)=>`<div class="ytseat"${race?` data-race="${_fesc(race)}"`:""}><p class="ytoff">${office}${where?`<span>${_fesc(where)}</span>`:""}</p>${body}</div>`;
-  const named=(k,d)=>{const o=(off[k]||{})[String(d)];
-    return o&&o[0]?`<ul class="ytppl">${ytHolder(k,o)}</ul>`:`<p class="ytnote">${tr("yt.not_on_file","Not on file.")}</p>`;};
-  const all=k=>{const o=off[k]||{},ks=Object.keys(o).sort();
-    return ks.length?`<ul class="ytppl">${ks.map(d=>ytHolder(k,o[d])).join("")}</ul>`:"";};
-  const district=d=>tr("yt.district","District {d}",{d});
-  const hs=p.h||[];
-  // Each House district a row: its own members, and any member the address
-  // cannot place under the first, so nobody is left out.
-  const placed=new Set();
-  const by=hs.map(h=>{const ms=reps.filter(s=>ytInDistrict(s,h));ms.forEach(s=>placed.add(s));return ms;});
-  if(by.length)by[0]=by[0].concat(reps.filter(s=>!placed.has(s)));
-  const seats=[];
-  hs.forEach((h,i)=>{
-    const race="H|"+h[0]+"|"+h[1],eh=ytElect(p,"H",race);
-    seats.push(seat(tr("yt.seat_house","State House"),
-      `${h[0]} ${h[1]}${h[2]?" ("+tr("yt.floterial","floterial")+")":""}`,
-      eh[0]+(by[i].length?who(by[i]):`<p class="ytnote">${tr("yt.no_member","No sitting member on file.")}</p>`)+eh[1],
-      race));
-  });
-  if(p.sd){const es=ytElect(p,"S");
-    seats.push(seat(tr("yt.seat_senate","State Senate"),district(p.sd),
-      es[0]+(sens.length?who(sens):`<p class="ytnote">${tr("yt.no_senator","No sitting senator on file.")}</p>`)+es[1],
-      "S|"+p.sd));}
-  if(p.ec)seats.push(seat(tr("yt.seat_council","Executive Council"),district(p.ec),named("ec",p.ec)));
-  if(p.cd)seats.push(seat(tr("yt.seat_us_house","US House"),district(p.cd),named("cd",p.cd)));
-  const us=all("us"),gov=all("gov");
-  if(us)seats.push(seat(tr("yt.seat_us_senate","US Senate"),"",us));
-  if(gov)seats.push(seat(tr("yt.seat_governor","Governor"),"",gov));
-  return `<div class="ytstop"><h3 class="ytname">${_fesc(p.n)}</h3>`
-    +(p.co?`<p class="ytsub">${tr("yt.in_county","In {county} County.",{county:_fesc(p.co)})}</p>`:"")+`</div>`
-    +`<div class="ytgrid">${seats.join("")}</div>`;
-}
 function ytSlots(p){
-  // The Officials overview's box: the town's name and the way to its
-  // officials once there is one, the box to find it while there is none.
+  // The Officials overview's box: the town's name and the way to its page
+  // once there is one (Show my officials), the box to find it while there
+  // is none.
   const fb=document.getElementById("ovtown");
   if(fb){
     const form=fb.querySelector("form"),yours=fb.querySelector(".ovyours");
@@ -2002,6 +1912,20 @@ function ytSlots(p){
     el.hidden=false;
   });
 }
+/* WHAT THE HEADER'S TWO CONTROLS ARE, SAID TO A SCREEN READER. With no town
+   remembered the town button opens the picker, and says so (aria-expanded,
+   aria-controls); "Change your town" is not shown. With one remembered the
+   button is the way to the town's page -- a link, by its role -- and
+   "Change your town", shown under it, is what opens the picker. */
+function ytRoles(p){
+  const btn=document.getElementById("ytbtn"),chg=document.getElementById("ytchg");
+  const panel=document.getElementById("ytpanel"),open=panel&&!panel.hidden?"true":"false";
+  if(btn){
+    if(p){btn.setAttribute("role","link");btn.removeAttribute("aria-expanded");btn.removeAttribute("aria-controls");}
+    else{btn.removeAttribute("role");btn.setAttribute("aria-controls","ytpanel");btn.setAttribute("aria-expanded",open);}
+  }
+  if(chg){chg.hidden=!p;chg.setAttribute("aria-expanded",p?open:"false");}
+}
 function ytApply(){
   const s=ytGet(),btn=document.getElementById("ytbtn");
   const done=()=>{
@@ -2014,7 +1938,7 @@ function ytApply(){
       btn.title=said;
       btn.classList.toggle("is-set",!!p);
     }
-    ytMark(p);ytSlots(p);
+    ytRoles(p);ytMark(p);ytSlots(p);
     const panel=document.getElementById("ytpanel");
     if(panel&&!panel.hidden)ytDraw();
     // The map on Officials goes to it (LEGFIND_JS's own event).
@@ -2299,50 +2223,40 @@ function ytDraw(){
   const panel=document.getElementById("ytpanel");if(!panel)return;
   const out=panel.querySelector("#ytbody");
   const p=ytPlace();
-  const here=(location.pathname.match(/^\/town\/([a-z0-9-]+?)(?:\.html)?$/)||[])[1];
-  const herep=here&&YT.by&&YT.by[here];
-  let h="";
-  if(p&&!panel.dataset.changing){
-    // THE SHORT LIST OF THE TOWN'S OFFICIALS, THEN ITS PAGE (the owner's
-    // choice of draft A, 21 November 2026), for everything else -- the
-    // clerk, the town's own officials -- which the page has. And where the
-    // place votes, under the list (her word of the same day: "The pop up can
-    // keep the clerk out but where you vote can stay"), from places.json as
-    // the panel drew it before, with no clerk (ytVote's panel).
-    h+=`<div class="ytnow">`+ytSeats(p)+`<div class="ytvote">${ytVote(p,true)}</div>`
-      +`<div class="ytfoot"><a class="ytgo" href="${_fesc(p.u)}">${tr("yt.open_page","Open {place}&rsquo;s page",{place:_fesc(p.n)})}</a>`
-      +'<button type="button" class="ytbtn2" id="ytchange">'+tr("yt.choose_another","Choose another town")+'</button>'
-      +'<button type="button" class="ytbtn2 ytquiet" id="ytforget">'+tr("yt.forget","Forget it")+'</button>'
-      +`<p class="ytnote">${tr("yt.marked","Your representatives are marked on Legislators.")}</p></div></div>`;
-  }else{
-    h+=(herep&&herep.s!==ytGet()?`<p class="ytthis"><button type="button" class="ytbtn2" data-pick="${_fesc(herep.s)}">${tr("yt.use_this","Use {place}, this page&rsquo;s town",{place:_fesc(herep.n)})}</button></p>`:"")
-      +'<div class="findbox"><label for="ytq" class="ytlbl2">'+tr("yt.box","Your town, or your city and ward")+'</label>'
-      +'<input id="ytq" type="search" autocomplete="off" placeholder="'+_fesc(tr("yt.box_hint","Town, or city and ward"))+'" aria-controls="ytout"></div>'
-      +'<p class="sr" id="ytqsay" role="status"></p><div class="ytout" id="ytout"></div>'
-      +'<details class="ytaddr" id="ytaddrbox"><summary>'+tr("yt.ward_unsure","Not sure what ward you&rsquo;re in? Enter your address to confirm.")+'</summary>'
-      // The browser offers the reader's saved address here (the owner, 24
-      // October 2026: "it's fine to enable address autofill if it's saved in
-      // their browser when they click on it"). The combobox pattern would
-      // keep it off, since its list can open over this one for a moment; what
-      // it fills is matched as if typed, and a street filled without its
-      // town (street-address is the street alone) is offered in each town
-      // that has it.
-      +'<form id="ytaform" class="ytaform"><label for="ytaddr" class="ytlbl2">'+tr("yt.addr","Street address and town")+'</label>'
-      +'<div class="ytarow"><input id="ytaddr" name="street-address" type="text" autocomplete="street-address" placeholder="'+_fesc(tr("yt.addr_hint","12 Main Street, Concord"))+'"'
-      +' role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ytalist">'
-      +'<button type="submit" class="ytbtn2">'+tr("yt.look_up","Look up")+'</button></div>'
-      +'<ul class="ytalist" id="ytalist" role="listbox" aria-label="'+_fesc(tr("yt.sugg","Suggested addresses"))+'" hidden></ul>'
-      +'<p class="sr" id="ytasay" role="status"></p></form>'
-      +'<div class="ytares" id="ytares" role="status"></div>'
-      // WHAT THIS SITE CAN SAY OF THE ADDRESS (the person, 25 October 2026:
-      // "I approve the privacy text update"). It said the address "is not
-      // kept anywhere", which is a claim about the Census Bureau's servers
-      // that nobody here can know; what is known is that ytGeocode's script
-      // tag goes from the browser to the Census and nothing here receives it.
-      // The Data page's Privacy in Detail says the same at more length.
-      +'<p class="ytpriv">'+tr("yt.addr_privacy","Suggestions come from this site&rsquo;s own list of New Hampshire streets and are matched in your browser, so this site sees only the first two letters of the street. The address you look up goes from your browser to the US Census Bureau&rsquo;s address lookup and never reaches this site. Only the town or ward it finds is saved.")+'</p></details>'
-      +(p?'<p class="ytacts"><button type="button" class="ytbtn2 ytquiet" id="ytback">'+tr("yt.keep","Keep {place}",{place:_fesc(p.n)})+"</button></p>":"");
-  }
+  const here=ytHere(),herep=here&&YT.by&&YT.by[here];
+  // THE PICKER, AND NOTHING ELSE (the owner, 25 November 2026). With a town
+  // remembered the panel listed its officials and where it votes, My Town,
+  // over the page; those are on the town's own page, which choosing a town
+  // leads to (ytGo). So this is the box, its list and the address lookup,
+  // and with a town remembered the way to keep it or to forget it.
+  let h=(herep&&herep.s!==ytGet()?`<p class="ytthis"><button type="button" class="ytbtn2" data-pick="${_fesc(herep.s)}">${tr("yt.use_this","Use {place}, this page&rsquo;s town",{place:_fesc(herep.n)})}</button></p>`:"")
+    +'<div class="findbox"><label for="ytq" class="ytlbl2">'+tr("yt.box","Your town, or your city and ward")+'</label>'
+    +'<input id="ytq" type="search" autocomplete="off" placeholder="'+_fesc(tr("yt.box_hint","Town, or city and ward"))+'" aria-controls="ytout"></div>'
+    +'<p class="sr" id="ytqsay" role="status"></p><div class="ytout" id="ytout"></div>'
+    +'<details class="ytaddr" id="ytaddrbox"><summary>'+tr("yt.ward_unsure","Not sure what ward you&rsquo;re in? Enter your address to confirm.")+'</summary>'
+    // The browser offers the reader's saved address here (the owner, 24
+    // October 2026: "it's fine to enable address autofill if it's saved in
+    // their browser when they click on it"). The combobox pattern would
+    // keep it off, since its list can open over this one for a moment; what
+    // it fills is matched as if typed, and a street filled without its
+    // town (street-address is the street alone) is offered in each town
+    // that has it.
+    +'<form id="ytaform" class="ytaform"><label for="ytaddr" class="ytlbl2">'+tr("yt.addr","Street address and town")+'</label>'
+    +'<div class="ytarow"><input id="ytaddr" name="street-address" type="text" autocomplete="street-address" placeholder="'+_fesc(tr("yt.addr_hint","12 Main Street, Concord"))+'"'
+    +' role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ytalist">'
+    +'<button type="submit" class="ytbtn2">'+tr("yt.look_up","Look up")+'</button></div>'
+    +'<ul class="ytalist" id="ytalist" role="listbox" aria-label="'+_fesc(tr("yt.sugg","Suggested addresses"))+'" hidden></ul>'
+    +'<p class="sr" id="ytasay" role="status"></p></form>'
+    +'<div class="ytares" id="ytares" role="status"></div>'
+    // WHAT THIS SITE CAN SAY OF THE ADDRESS (the person, 25 October 2026:
+    // "I approve the privacy text update"). It said the address "is not
+    // kept anywhere", which is a claim about the Census Bureau's servers
+    // that nobody here can know; what is known is that ytGeocode's script
+    // tag goes from the browser to the Census and nothing here receives it.
+    // The Data page's Privacy in Detail says the same at more length.
+    +'<p class="ytpriv">'+tr("yt.addr_privacy","Suggestions come from this site&rsquo;s own list of New Hampshire streets and are matched in your browser, so this site sees only the first two letters of the street. The address you look up goes from your browser to the US Census Bureau&rsquo;s address lookup and never reaches this site. Only the town or ward it finds is saved.")+'</p></details>'
+    +(p?'<p class="ytacts"><button type="button" class="ytbtn2 ytquiet" id="ytback">'+tr("yt.keep","Keep {place}",{place:_fesc(p.n)})+'</button>'
+      +'<button type="button" class="ytbtn2 ytquiet" id="ytforget">'+tr("yt.forget","Forget it")+'</button></p>':"");
   h+='<p class="ytpriv">'+tr("yt.privacy","Saved in this browser only. Nothing about it is sent to Granite Record.")+'</p>';
   out.innerHTML=h;
   const q=out.querySelector("#ytq");
@@ -2460,6 +2374,16 @@ function ytMount(){
   btn.id="ytbtn";btn.className="ytbtn";btn.type="button";
   btn.setAttribute("aria-expanded","false");btn.setAttribute("aria-controls","ytpanel");
   btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg><span class="ytword">'+tr("yt.title","Your town")+'</span>';
+  // CHANGE YOUR TOWN, UNDER THE TOWN ONCE ONE IS REMEMBERED (25 November
+  // 2026). The town's own row leads straight to its page then, so this is
+  // where Settings still lets a reader "select town or ward" (below): it
+  // opens the picker, as the Learn pages' own "Change your town" does and
+  // by the same handler (.ytopen), with the way to keep the town or forget
+  // it. Not shown while no town is remembered (ytRoles).
+  const chg=document.createElement("button");
+  chg.id="ytchg";chg.className="ytchg ytopen";chg.type="button";chg.hidden=true;
+  chg.setAttribute("aria-expanded","false");chg.setAttribute("aria-controls","ytpanel");
+  chg.textContent=tr("yt.change_town","Change your town");
   // SITE-WIDE SETTINGS, IN ONE PLACE (the person, 12 October 2026: "under
   // the hamburger menu on mobile like the light and dark mode is, or on
   // desktop maybe there's a setting icon that drops down to allow you to
@@ -2476,8 +2400,8 @@ function ytMount(){
   if(drop){
     if(th&&th.parentNode===drop)drop.insertBefore(set,th);else drop.appendChild(set);
     if(th)set.appendChild(th);
-    set.appendChild(btn);
-  }else bar.appendChild(btn);
+    set.appendChild(btn);set.appendChild(chg);
+  }else{bar.appendChild(btn);bar.appendChild(chg);}
   langMount(set);
   const gear=document.createElement("button");
   gear.id="setbtn";gear.className="setbtn";gear.type="button";
@@ -2517,7 +2441,8 @@ function ytMount(){
   // THE PANEL IS MY TOWN (the owner, 21 November 2026: "My Town is fine"),
   // the name the Officials page's tab had: its heading and the name a screen
   // reader gives the region. The button that opens it says "Your town", or
-  // the town, as before.
+  // the town, as before. It is the picker alone since 25 November 2026 --
+  // a remembered town's officials are on its own page -- under the same name.
   panel.setAttribute("role","region");panel.setAttribute("aria-label",tr("yt.panel","My Town"));
   panel.innerHTML='<div class="findin"><div class="findgrab" aria-hidden="true"></div>'
     +'<div class="yttop"><h2 class="ythead">'+tr("yt.panel","My Town")+'</h2>'
@@ -2526,43 +2451,72 @@ function ytMount(){
   nav.parentNode.insertBefore(scrim,nav.nextSibling);
   nav.parentNode.insertBefore(panel,scrim.nextSibling);
   const shut=()=>{
-    panel.hidden=true;scrim.hidden=true;delete panel.dataset.changing;
+    panel.hidden=true;scrim.hidden=true;YT.stay=null;
     document.documentElement.classList.remove("findopen");
-    btn.setAttribute("aria-expanded","false");
+    ytRoles(ytPlace());
   };
-  const open=(change)=>{
-    // Out of the menu or the settings dropdown it was chosen from.
+  // Out of the menu or the settings dropdown a control was chosen from: the
+  // picker opens over neither, and a page left with either open is the page
+  // Back would show (menuMount says the same of the menu's own links).
+  const fold=()=>{
     setShut();
     if(nav.classList.contains("open")){nav.classList.remove("open");
       const mb=document.getElementById("navmenu");if(mb)mb.setAttribute("aria-expanded","false");}
+  };
+  // `from`: the Learn page's or guide's own box (.yt) whose button asked.
+  // A town chosen for one fills that box, on the page the reader is
+  // reading; chosen from anywhere else it leads to the town's page.
+  const open=(from)=>{
+    fold();
     const fp=document.getElementById("findpanel");
     if(fp&&!fp.hidden)document.getElementById("findbtn").click();
     panel.hidden=false;scrim.hidden=false;
-    if(change)panel.dataset.changing="1";
+    YT.stay=from||null;
     document.documentElement.classList.add("findopen");
-    btn.setAttribute("aria-expanded","true");
+    ytRoles(ytPlace());
     ytLoad().then(()=>{ytDraw();
       YT.ask="";
-      const f=panel.querySelector("#ytq")||panel.querySelector(".ytgo");if(f)f.focus();
+      const f=panel.querySelector("#ytq");if(f)f.focus();
     },()=>{panel.querySelector("#ytbody").innerHTML='<p class="ytnote">'+tr("yt.no_list","The list of towns did not load. Try again in a moment.")+'</p>';});
   };
-  YT.open=open;
-  btn.addEventListener("click",()=>{panel.hidden?open():shut();});
+  YT.open=()=>open();
+  const go=p=>{fold();ytGo(p);};
+  // WITH A TOWN REMEMBERED THE BUTTON LEADS STRAIGHT TO ITS PAGE (25
+  // November 2026); with none, or one this site has no page for any more,
+  // it opens the picker. places.json is waited for only where a town is
+  // remembered and the file is not here yet.
+  btn.addEventListener("click",()=>{
+    if(!panel.hidden){shut();return;}
+    if(!ytGet()){open();return;}
+    ytLoad().then(()=>{const p=ytPlace();if(p)go(p);else open();},()=>open());
+  });
   panel.querySelector("#ytclose").addEventListener("click",()=>{shut();home().focus();});
   scrim.addEventListener("click",shut);
   if(fb)fb.addEventListener("click",()=>{if(!panel.hidden)shut();});
   panel.addEventListener("click",e=>{
     const t=e.target.closest("button");if(!t)return;
     e.stopPropagation();
-    if(t.dataset.pick){delete panel.dataset.changing;ytSave(t.dataset.pick);
-      const a=panel.querySelector(".ytgo");if(a)a.focus();}
-    else if(t.id==="ytchange"){panel.dataset.changing="1";ytDraw();const q=panel.querySelector("#ytq");if(q)q.focus();}
-    else if(t.id==="ytback"){delete panel.dataset.changing;ytDraw();}
-    else if(t.id==="ytforget"){delete panel.dataset.changing;ytSave("");const q=panel.querySelector("#ytq");if(q)q.focus();}
+    if(t.dataset.pick){
+      // A TOWN CHOSEN: remembered, the picker shut, and on to its page --
+      // unless a Learn page's box asked for it (YT.stay), which fills where
+      // it stands, or this page is the town's already.
+      const s=t.dataset.pick,stay=YT.stay;
+      ytSave(s);shut();
+      const p=YT.by&&YT.by[s];
+      if(p&&!stay&&ytHere()!==s){go(p);return;}
+      ytLoad().then(()=>{
+        const b=stay&&stay.querySelector&&stay.querySelector(".ytopen");(b||home()).focus();
+      },()=>{});
+    }
+    else if(t.id==="ytback"){shut();home().focus();}
+    else if(t.id==="ytforget"){
+      ytSave("");
+      ytLoad().then(()=>{const q=panel.querySelector("#ytq");if(q)q.focus();},()=>{});
+    }
   });
   document.addEventListener("click",e=>{
     const o=e.target.closest&&e.target.closest(".ytopen");
-    if(o){e.preventDefault();open(!!ytGet());return;}
+    if(o){e.preventDefault();open(o.closest(".yt[data-yt]"));return;}
     if(!panel.hidden&&!panel.contains(e.target)&&!btn.contains(e.target)&&e.target!==scrim)shut();
   });
   document.addEventListener("keydown",e=>{
@@ -2579,13 +2533,21 @@ function ytMount(){
    site's own (the owner: "Make the dropdown for the town search use the same
    format as other dropdowns on the site like filters and searchbars"): the
    bill filters' list, .qoffers and .qoffer, wired by comboWire, as the
-   address box is. Its places are ytRows', the panel's own list; choosing one
-   saves it, as the panel does, and opens the panel on its officials. Show
-   my officials, or Return with no place chosen, takes the one place the box
-   names, or opens the panel with what was typed in its box. And an address
-   that asks for a town -- ?town= and ?q= from the site search and the old
-   /town/<city> pages, #my-town and #towns from the old tab (GR_TOWN_ASK,
-   build_pages' OFFICIALS_HASH_JS) -- opens the panel with it typed in. */
+   address box is. Its places are ytRows', the picker's own list.
+
+   CHOOSING ONE LEADS TO ITS PAGE (the owner, 25 November 2026: "I'd rather
+   it take you to the individual town's page once you select it"; until then
+   it opened the panel on the town's officials, over this box). A place
+   chosen is remembered, as the picker remembers one, and its page opened
+   (ytGo). Show my officials, or Return with no place chosen, takes the one
+   place the box names, or opens the picker with what was typed in its box;
+   and with a town remembered, Show my officials beside its name leads to
+   its page and Change opens the picker. An address that asks for a town --
+   ?town= and ?q= from the site search and the old /town/<city> pages --
+   opens the picker with it typed in; #my-town and #towns, the old tab
+   (GR_TOWN_ASK, build_pages' OFFICIALS_HASH_JS), open the picker where no
+   town is remembered, and where one is leave the overview as it stands,
+   its box naming the town and leading to its page. */
 function ytFindMount(){
   const box=document.getElementById("ovtown");
   if(!box||!YT.open||box.dataset.on)return;
@@ -2600,7 +2562,7 @@ function ytFindMount(){
   inp.setAttribute("role","combobox");inp.setAttribute("aria-autocomplete","list");
   inp.setAttribute("aria-expanded","false");inp.setAttribute("aria-controls",list.id);
   inp.parentNode.appendChild(list);inp.parentNode.appendChild(say);
-  const show=s=>{ytSave(s);YT.open(false);};
+  const show=s=>{ytSave(s);ytGo(YT.by&&YT.by[s]);};
   const combo=comboWire(inp,list,say,{
     rows:v=>v.trim()?ytLoad().then(()=>ytRows(v),()=>[]):[],
     opt:(r,i,id,on)=>`<li role="option" class="qoffer" id="${id}" data-i="${i}" aria-selected="${on}">`
@@ -2615,15 +2577,25 @@ function ytFindMount(){
       const n=_ynorm(v),one=n?YT.data.places.filter(p=>_ynorm(p.n)===n):[];
       combo.shut();
       if(one.length===1){inp.value="";show(one[0].s);return;}
-      YT.ask=v;YT.open(true);
-    },()=>{YT.ask=v;YT.open(true);});
+      YT.ask=v;YT.open();
+    },()=>{YT.ask=v;YT.open();});
   });
   box.addEventListener("click",e=>{
     const t=e.target.closest&&e.target.closest("[data-ytshow]");
-    if(t){e.preventDefault();e.stopPropagation();YT.open(false);}
+    if(!t)return;
+    e.preventDefault();e.stopPropagation();
+    const p=ytPlace();
+    if(p)ytGo(p);else YT.open();
   });
   inp.disabled=false;
   const go=form.querySelector("button");if(go)go.disabled=false;
+  // The old tab's address, naming no town: the picker, unless a town is
+  // remembered, when the box above already names it and leads to its page.
+  const tab=()=>{
+    window.GR_TOWN_ASK=0;
+    const pick=()=>{YT.ask="";YT.open();};
+    ytLoad().then(()=>{if(!ytPlace())pick();},pick);
+  };
   const ask=()=>{
     const pr=new URLSearchParams(location.search);
     const v=(pr.get("town")||pr.get("q")||"").trim();
@@ -2634,11 +2606,11 @@ function ytFindMount(){
         const t=YT.data.places.find(p=>_ynorm(p.t)===_ynorm(pr.get("town")||""));
         if(t&&document.title.indexOf(t.t+" \u2014 ")!==0)document.title=t.t+" \u2014 "+document.title;
       },()=>{});
-    }
-    if(v||window.GR_TOWN_ASK){window.GR_TOWN_ASK=0;YT.ask=v;YT.open(!!v);}
+      window.GR_TOWN_ASK=0;YT.ask=v;YT.open();
+    }else if(window.GR_TOWN_ASK)tab();
   };
   ask();
-  addEventListener("hashchange",()=>{if(window.GR_TOWN_ASK){window.GR_TOWN_ASK=0;YT.ask="";YT.open(false);}});
+  addEventListener("hashchange",()=>{if(window.GR_TOWN_ASK)tab();});
 }
 ytMount();
 langNotice();

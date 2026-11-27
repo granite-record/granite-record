@@ -29007,11 +29007,6 @@
    "es": "Elija su municipio",
    "state": "draft"
   },
-  "yt.choose_another": {
-   "en": "Choose another town",
-   "es": "Elegir otro municipio",
-   "state": "draft"
-  },
   "yt.choose_see": {
    "en": "Choose your town or ward to see this for where you live.",
    "es": "Elija su municipio o su barrio electoral para ver esta información según donde vive.",
@@ -29047,11 +29042,6 @@
    "es": "Los funcionarios propios del condado están en <a href=\"{href}\">Funcionarios del condado</a>.",
    "state": "draft"
   },
-  "yt.district": {
-   "en": "District {d}",
-   "es": "Distrito {d}",
-   "state": "draft"
-  },
   "yt.every_seat": {
    "en": "Every seat, with how to reach each person, is on {link}.",
    "es": "Todos los escaños, con los datos de contacto de cada persona, están en {link}.",
@@ -29070,11 +29060,6 @@
   "yt.forget": {
    "en": "Forget it",
    "es": "Olvidarlo",
-   "state": "draft"
-  },
-  "yt.in_county": {
-   "en": "In {county} County.",
-   "es": "En el condado de {county}.",
    "state": "draft"
   },
   "yt.in_town": {
@@ -29117,11 +29102,6 @@
    "es": "Hacer de {place} mi municipio",
    "state": "draft"
   },
-  "yt.marked": {
-   "en": "Your representatives are marked on Legislators.",
-   "es": "Sus representantes aparecen marcados en Legisladores.",
-   "state": "draft"
-  },
   "yt.matched": {
    "en": "Matched: {addr}",
    "es": "Dirección encontrada: {addr}",
@@ -29142,11 +29122,6 @@
    "es": "La lista de municipios no se cargó. Vuelva a intentarlo en un momento.",
    "state": "draft"
   },
-  "yt.no_member": {
-   "en": "No sitting member on file.",
-   "es": "No hay ningún miembro en funciones registrado.",
-   "state": "draft"
-  },
   "yt.no_place": {
    "en": "No town or ward by that name.",
    "es": "No hay ningún municipio ni barrio electoral con ese nombre.",
@@ -29157,29 +29132,9 @@
    "es": "La lista de la Secretaría de Estado no tiene un lugar de votación registrado para {place}. El secretario de su municipio o ciudad se lo puede decir.",
    "state": "draft"
   },
-  "yt.no_poll_here": {
-   "en": "The Secretary of State&rsquo;s list has no polling place recorded for {place}.",
-   "es": "La lista de la Secretaría de Estado no tiene un lugar de votación registrado para {place}.",
-   "state": "draft"
-  },
-  "yt.no_senator": {
-   "en": "No sitting senator on file.",
-   "es": "No hay ningún senador en funciones registrado.",
-   "state": "draft"
-  },
-  "yt.not_on_file": {
-   "en": "Not on file.",
-   "es": "No registrado.",
-   "state": "draft"
-  },
   "yt.one_place": {
    "en": "1 place",
    "es": "1 lugar",
-   "state": "draft"
-  },
-  "yt.open_page": {
-   "en": "Open {place}&rsquo;s page",
-   "es": "Abrir la página de {place}",
    "state": "draft"
   },
   "yt.page_of": {
@@ -29210,36 +29165,6 @@
   "yt.reps_in": {
    "en": "{place} is represented in {districts}.",
    "es": "{place} está representado en {districts}.",
-   "state": "draft"
-  },
-  "yt.seat_council": {
-   "en": "Executive Council",
-   "es": "Consejo Ejecutivo",
-   "state": "draft"
-  },
-  "yt.seat_governor": {
-   "en": "Governor",
-   "es": "Gobernador",
-   "state": "draft"
-  },
-  "yt.seat_house": {
-   "en": "State House",
-   "es": "Cámara de Representantes estatal",
-   "state": "draft"
-  },
-  "yt.seat_senate": {
-   "en": "State Senate",
-   "es": "Senado estatal",
-   "state": "draft"
-  },
-  "yt.seat_us_house": {
-   "en": "US House",
-   "es": "Cámara de Representantes de EE. UU.",
-   "state": "draft"
-  },
-  "yt.seat_us_senate": {
-   "en": "US Senate",
-   "es": "Senado de EE. UU.",
    "state": "draft"
   },
   "yt.senate_d": {

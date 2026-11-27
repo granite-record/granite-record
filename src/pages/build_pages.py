@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.307
+# GRANITE_VERSION: 2026-09-04.308
 """
 Build the pages the navigation links to: legislators, town lookup, how it
 works, and about.
@@ -3011,12 +3011,14 @@ def officials_pages(out, legs, C):
     # with it, a panel's id is its address (/officials#federal), and the old
     # page's #towns opens My Town, as the old #statewide opens Executive
     # Branch (OFFICIALS_HASH_JS). Since 21 November 2026 the Overview is
-    # first in My Town's place, and #towns and #my-town open it with the
-    # town panel over it (below).
+    # first in My Town's place, and #towns and #my-town open it -- with the
+    # town picker over it where no town is remembered (find.js ytFindMount).
     import officials_tabs as OT
     # THE OVERVIEW, FIRST (the owner's choice of draft A, 21 November 2026):
     # the page the section opens on, in My Town's place, which became the
-    # town panel (find.js) that its "Find your town" box opens.
+    # header's town panel (find.js). Its "Find your town" box opened that
+    # panel on a town's officials until the owner's word of 25 November
+    # 2026; choosing a town there now leads to the town's own page.
     import officials_overview as OV
     # Through the file's one reader, which puts a successor in office on the
     # day the file gives (build_members_elect.read_officials, 23 October 2026).
