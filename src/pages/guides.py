@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-11.73
+# GRANITE_VERSION: 2026-10-11.87
 """
 The how-to guides: their words, their sources, and what each was checked
 against. Read by build_civics.py, which draws them on the Resources hub's
@@ -409,6 +409,19 @@ CHECKED = "2026-10-12"   # the day the person read these pages and sent them
 # The day the statutes under the guides' counts were read in the table (COUNT),
 # for the claims added then to cite them.
 COUNTED = "2026-10-23"
+# THE ANSWERS TO THE GUIDES' GAPS (27 November 2026). The gap pass of 9
+# November 2026 researched seventeen questions the guides left a reader with;
+# the owner, asked on 25 November whether to add them, "each re-checked
+# against its source first": "Yes, all 17." This is the day of that re-check.
+# A statute was read word for word in the site's own copy (db/NH_RSA.psv, the
+# file of 26 October 2026), and its figures are fig()s the build goes on
+# reading there; a web page's sentences are the ones the manager session found
+# on the page that day, in a browser, by a search of the page's own text, and
+# a claim on one quotes them. One question was held back, "What is a ranking
+# member?" in the hearing guide: its only source defines the term for the
+# U.S. House, and the New Hampshire House's own rules are the General Court's
+# page, which nothing here opens, so it waits for the owner's printout.
+GAPS_READ = "2026-11-27"
 
 # COURT ORDERS NO GUIDE MAY DESCRIBE AS IN FORCE (23 October 2026), each by
 # the date a guide would name it by, with what stayed it. The How to Vote note
@@ -466,8 +479,19 @@ VOTING = guide(
           "<li>at least 18 years old,</li><li>a United States citizen, and</li>"
           "<li>living in the town or city ward where you are registering.</li></ul>"
           "<p>There is no minimum time you must have lived there first.</p>"
+          # WHO THE GUIDE NEVER MENTIONED (GAPS_READ): a person with a felony
+          # sentence, here; a student, in the question on what living somewhere
+          # means; and a voter in the uniformed services or abroad, in the step
+          # on not going in person. Each is its statute's words made plain,
+          # the section read in the site's statute copy that day, and none
+          # says what the Secretary of State's pages were not read to say: not
+          # whether a person registers again after a sentence, and not where
+          # the federal post card form is had.
+          "<p>A person sentenced for a felony may not vote from the time of the sentence until "
+          "their final discharge, which the law defines as release from incarceration. A person "
+          "on probation or parole counts as finally discharged, and may vote.</p>"
           "<p>You can register as a Democrat, a Republican, or Undeclared.</p>",
-          law=["RSA 654:7, I"]),
+          law=["RSA 654:7, I", "RSA 607-A:2"]),
      step("Register with your clerk, or at the polls",
           "<p>You fill in a voter registration form, and you can do it in any of these ways:</p><ul>"
           "<li><b>Before the election</b>, at your town or city clerk&rsquo;s office in office "
@@ -547,13 +571,29 @@ VOTING = guide(
           "warning for election day in your town, and you are worried about traveling in it, or "
           "expect school or care to be canceled for those you look after, you may vote absentee "
           "at your clerk&rsquo;s office on the day before the election.</p>"
+          "<p>Absentee voting is also open to the voters the law calls UOCAVA voters, after the "
+          "federal Uniformed and Overseas Citizens Absentee Voting Act:</p><ul>"
+          "<li>an absent uniformed services voter, in any state election, in the New Hampshire "
+          "town or city that was their home just before their service;</li>"
+          "<li>a voter living outside the United States for a time, in the New Hampshire town "
+          "or city that was their home just before they left; and</li>"
+          "<li>a United States citizen whose home is now outside the United States, for federal "
+          "offices only, in the New Hampshire town or city that was their home, or their "
+          "parent&rsquo;s or legal guardian&rsquo;s, just before leaving the country.</li></ul>"
+          "<p>None of them may be registered to vote anywhere else in the United States, and the "
+          "two kinds of voter abroad need a valid passport or card of identity issued under the "
+          "authority of the U.S. Secretary of State. These voters may apply to register and for "
+          "an absentee ballot on one form, the federal official post card form. A ballot request "
+          "received on or after January 1 is good through December 31 of the same year, for the "
+          "state and town or city elections held in it.</p>"
           "<p>Send the absentee ballot application to your town or city clerk, not the state, "
           "with the proof of identity the form asks for. The deadline to ask by mail is noon the day before the election, and "
           "to ask and vote in person at the clerk&rsquo;s office, 5:00&nbsp;PM the day before. A "
           "mailed ballot must reach your clerk by 5:00&nbsp;PM on election day, so ask for it more "
           "than two weeks ahead.</p>",
           actions=[("Absentee ballots", SOS_ABSENTEE), ("Absentee ballot application", SOS_ABS_APP)],
-          law=["RSA 657:1", "RSA 657:4", "RSA 7:46"])],
+          law=["RSA 657:1", "RSA 657:4", "RSA 7:46", "RSA 654:3", "RSA 657:2", "RSA 654:20",
+               "RSA 657:19-a"])],
     [("Register to vote (Secretary of State)", SOS_REGISTER),
      ("Proof of voter registration qualifications (Secretary of State)", SOS_PROOF),
      ("Absentee ballots (Secretary of State)", SOS_ABSENTEE),
@@ -562,7 +602,8 @@ VOTING = guide(
      ("Town and city clerks (Secretary of State)", SOS_CLERKS),
      ("Voters and Checklists, RSA 654", "/laws/654"),
      ("Absentee Voting, RSA 657", "/laws/657"),
-     ("Election Procedure, RSA 659", "/laws/659")],
+     ("Election Procedure, RSA 659", "/laws/659"),
+     ("Uniform Act on Status of Convicted Persons, RSA 607-A", "/laws/607-a")],
     ["654", "657", "659", "7"],
     [claim("The lookup checks your registration and finds your polling place.", SOS_REGISTER, CHECKED),
      claim("You register where you are domiciled, so a move to a new town or ward means registering "
@@ -615,7 +656,46 @@ VOTING = guide(
      claim("The application's reasons include being confined in a penal institution for a "
            "misdemeanor or while awaiting trial.", "RSA 657:4", "2026-10-26"),
      claim("A participant in the Address Confidentiality Program who is otherwise qualified to "
-           "vote may apply as an absentee voter.", "RSA 7:46", "2026-10-26")],
+           "vote may apply as an absentee voter.", "RSA 7:46", "2026-10-26"),
+     # Three kinds of voter the guide did not mention, each section in its own words (GAPS_READ).
+     claim("\"A person sentenced for a felony, from the time of his or her sentence until his or "
+           "her final discharge, may not: (1) Vote in an election, but if execution of sentence "
+           "is suspended with or without the defendant being placed on probation or he or she is "
+           "paroled after commitment to imprisonment, the correctional facility shall provide "
+           "the offender written notice that he or she may vote during the period of the "
+           "suspension or parole\". Final discharge \"means the release of a prisoner from "
+           "incarceration. A person who is on probation or parole shall be considered to be "
+           "finally discharged for the purpose of this section.\"", "RSA 607-A:2", GAPS_READ),
+     claim("\"A student of any institution of learning may lawfully claim domicile for voting "
+           "purposes in the New Hampshire town or city in which he or she lives while attending "
+           "such institution of learning if such student's claim of domicile otherwise meets the "
+           "requirements of RSA 654:1, I.\"", "RSA 654:1", GAPS_READ),
+     claim("Headed \"Uniformed and Overseas Citizens Absentee Voting Act (UOCAVA) Voters.\" "
+           "\"An absent uniformed services voter\" has \"the right to vote absentee in any state "
+           "election in the town or city in New Hampshire in which he or she had his or her "
+           "domicile immediately prior to service\", provided \"He or she is not registered to "
+           "vote in any other state or election district of a state, or in any territory or "
+           "possession of the United States.\" \"An absent voter temporarily residing outside the "
+           "United States\" votes absentee \"in the town or city in New Hampshire in which he or "
+           "she had his or her domicile immediately prior to his or her departure\", provided, "
+           "too, \"He or she has a valid passport or card of identity issued under the authority "
+           "of the Secretary of State of the United States.\" \"Any United States citizen\" who \"is "
+           "domiciled outside the United States, shall have the right to register absentee and "
+           "to vote for federal offices in the town or city in New Hampshire in which he or she, "
+           "or a parent or legal guardian of said voter, had his or her domicile immediately "
+           "prior to his or her departure from the United States\", on the same two conditions.",
+           "RSA 654:3", GAPS_READ),
+     claim("An absent uniformed services voter \"may vote absentee at any state election in the "
+           "New Hampshire city or town which was his or her last home\"; a person \"temporarily "
+           "residing outside the United States may vote absentee in all state elections\"; a "
+           "person \"whose current domicile is outside the United States may vote absentee in "
+           "elections for federal offices only\".", "RSA 657:2", GAPS_READ),
+     claim("\"UOCAVA voters may apply to register to vote and apply for an absentee ballot using "
+           "the federal official post card form\".", "RSA 654:20", GAPS_READ),
+     claim("\"An absentee ballot request on this post card or in any other form received on or "
+           "after January 1 of each year shall be valid through December 31 of the same year for "
+           "all state and municipal elections to be held within that year, subject to the "
+           "request of the voter and the eligibility of the voter.\"", "RSA 657:19-a", GAPS_READ)],
     more=civics.faq(
         ("I moved within my town. Do I register again?",
          "<p>No. A move within the same town or ward is an address change, made on the same "
@@ -623,7 +703,10 @@ VOTING = guide(
         ("What does &ldquo;living there&rdquo; mean?",
          "<p>&ldquo;Living&rdquo; here is what the law calls your <em>domicile</em>: the one place "
          "you call home and take part in public life from. You can have only one, and there is "
-         "no minimum time you must have lived there first.</p>"),
+         "no minimum time you must have lived there first.</p>"
+         "<p>A student may claim the New Hampshire town or city where they live while attending "
+         "school as their domicile for voting, if the claim otherwise meets the law&rsquo;s "
+         'requirements for domicile (<a href="/laws/654#s1">RSA 654:1, I-a</a>).</p>'),
         ("What if I am in line to register when the polls close?",
          "<p>You may still register and vote.</p>"),
         ("What if I have no document showing where I live?",
@@ -1705,14 +1788,21 @@ HEARING = guide(
     "attend-a-hearing", "How to Attend and Speak at a Public Hearing",
     "Finding a bill's public hearing, going in person or watching it, and asking to speak, "
     "step by step, with what happens after.",
-    "Committees of the House and of the Senate hold public hearings on bills, and the "
-    "Senate&rsquo;s rules require one on every bill sent to a committee. You may attend and "
-    "testify. Find the hearing in the chamber&rsquo;s "
+    # THE ANSWER FIRST (the language sweep of 9 November 2026, its first
+    # fix-first item; the owner, 25 November: "Yes, fix those."). The glance
+    # opened on two sentences that steps 1 and 2 say. It opens now on what a
+    # reader may do, and keeps what the manager's notes on the sweep said to
+    # keep: "You may attend", the Senate's rule (a claim below), and "In
+    # practice" before the start time, which is observed and no rule.
+    "You may attend a committee&rsquo;s public hearing on a bill and speak. Find the hearing "
+    "in the chamber&rsquo;s "
     "calendar or on the bill&rsquo;s page here, go to the room the notice names or watch the "
     "live stream, and ask to speak when you arrive: on a pink card in the House, on the "
     "sign-up sheet in the committee room in the Senate. In practice a hearing never starts "
     "before the time in its notice, and often starts later. If you cannot go, you can sign "
-    "in online or send your position in writing instead.",
+    "in online or send your position in writing instead. Committees of the House and of the "
+    "Senate hold these hearings, and the Senate&rsquo;s rules require one on every bill sent "
+    "to a committee.",
     [box("Find the hearing: the committee, the room, the day, and the time for your bill."),
      ask("Can you go in person?",
          [("Yes", "Go to the room, and ask to speak: a pink card in the House, the sign-up sheet "
@@ -2500,6 +2590,36 @@ LICENSE = guide(
 # the state's set out in RSA 261:141 -- so the guide links the DMV's estimator
 # rather than print a figure.
 # ---------------------------------------------------------------------------
+# WHAT "EXEMPT FROM TITLING" MEANS (GAPS_READ), a Common Question of the two
+# guides whose own questions use the words and never said. RSA 261:3 lists the
+# vehicles for which "no certificate of title need be obtained". Three kinds a
+# reader is likely to own are named, after "Among them", because the section
+# lists more (a boat trailer of an older model year, special mobile equipment,
+# a nonresident's vehicle and others); its paragraph III is the voluntary
+# title. The section was last amended by 2026, 169:1, 2, effective August 18,
+# 2026, and the statute copy read holds that text. Its three numbers are
+# fig()s, so the build goes on finding them in the section and holds the
+# guide back, naming the number, the day the law stops saying them. The DMV's
+# own page on titles was not read: it refuses this machine.
+TITLE_EXEMPT = (
+    "What does &ldquo;exempt from titling&rdquo; mean?",
+    '<p>The law lists the vehicles that need no certificate of title (<a href="/laws/261#s3">RSA '
+    "261:3</a>). Among them are any motor vehicle whose model year is before 2000, except a "
+    "heavy truck or truck-tractor with a gross vehicle weight over 18,000 pounds; a trailer "
+    "with a gross weight under 3,001 pounds; and a snowmobile. You may still get a title for "
+    "such a vehicle, called a voluntary title.</p>")
+TITLE_EXEMPT_CLAIM = claim(
+    "\"No certificate of title need be obtained for\", among others: \"A snowmobile as defined in "
+    "RSA 259:102\"; \"Trailers with gross weight of less than 3,001 pounds\"; \"Any motor vehicle "
+    "whose manufacturer's model year is before the year 2000, except heavy trucks and "
+    "truck-tractors whose gross vehicle weight exceeds 18,000 pounds\". Paragraph III: \"For any "
+    "vehicle where a certificate of title need not be obtained pursuant to this section, a "
+    "person may obtain a voluntary title for such vehicle\".", "RSA 261:3", GAPS_READ)
+TITLE_EXEMPT_FIGS = [
+    fig("2000", "RSA 261:3", "manufacturer's model year is before the year 2000"),
+    fig("18,000 pounds", "RSA 261:3", "gross vehicle weight exceeds 18,000 pounds"),
+    fig("3,001 pounds", "RSA 261:3", "gross weight of less than 3,001 pounds")]
+
 CAR = guide(
     "register-a-car", "How to Register a Car",
     "Registering a vehicle in New Hampshire in its two parts, at your town or city clerk and then "
@@ -2579,8 +2699,10 @@ CAR = guide(
            "RSA 261:74-a", READ),
      claim("An individual's registration expires at the end of the month of the registrant's "
            "birthday, the first after issue or, for an original issued in the four months before "
-           "it, the second.", "RSA 261:62", READ)],
+           "it, the second.", "RSA 261:62", READ),
+     TITLE_EXEMPT_CLAIM],
     more=civics.faq(
+        TITLE_EXEMPT,
         ("My vehicle is exempt from titling. What do I bring?",
          "<p>If you bought it from a private seller: a bill of sale with the details the law "
          "lists, and proof of the vehicle identification number (VIN): the title or a copy, a past "
@@ -2601,7 +2723,7 @@ CAR = guide(
          f'<p class="g-acts"><a class="g-btn" href="{SOS_CLERKS}" target="_blank" rel="noopener">'
          "Find your town or city clerk</a></p>",
     see=[("New to New Hampshire: license, registration and voting", "/guides/new-to-new-hampshire.html")],
-    figures=[fig("60-day", DMV_REG, "the 60-day temporary plate page")])
+    figures=[fig("60-day", DMV_REG, "the 60-day temporary plate page")] + TITLE_EXEMPT_FIGS)
 
 
 # ---------------------------------------------------------------------------
@@ -2801,7 +2923,8 @@ NEW_RESIDENT = guide(
      claim("A licensed driver notifies the director in writing within 30 days of a change of "
            "legal name, permanent residence or mailing address.", "RSA 263:9", READ),
      claim("The supervisors' session for correcting the checklist, at which hearings close, is on "
-           "a day they designate 6 to 13 days before the election.", "RSA 654:27", COUNTED)],
+           "a day they designate 6 to 13 days before the election.", "RSA 654:27", COUNTED),
+     TITLE_EXEMPT_CLAIM],
     more=civics.faq(
         ("What shows that New Hampshire is my home?",
          "<p>Actions such as buying or leasing your main house or apartment, registering a "
@@ -2810,6 +2933,8 @@ NEW_RESIDENT = guide(
         ("Can I keep driving on my out-of-state license until then?",
          "<p>The DMV lists a few kinds of out-of-state license that are not valid for driving in "
          "New Hampshire, on its page about transferring a license.</p>"),
+        # The words the next question uses, said first (TITLE_EXEMPT, above How to Register a Car).
+        TITLE_EXEMPT,
         ("My vehicle is leased, financed or exempt from titling. What do I bring?",
          "<p>If the vehicle is leased, financed, or exempt from titling, bring your registration "
          "from the other state, the lease if there is one, your lender&rsquo;s name and address, "
@@ -2831,7 +2956,8 @@ NEW_RESIDENT = guide(
                                           "in which to register"),
              fig("60-day", DMV_NEW, "a 60-day paper temporary"),
              fig("6 to 13 days", "RSA 654:27", "6 to 13 days prior to the election"),
-             fig("30 days", "RSA 263:9", "notify the director in writing of such change within 30 days")])
+             fig("30 days", "RSA 263:9", "notify the director in writing of such change within 30 days")]
+    + TITLE_EXEMPT_FIGS)
 
 
 # ---------------------------------------------------------------------------
@@ -2980,10 +3106,24 @@ BENEFITS = guide(
 
 # ---------------------------------------------------------------------------
 # UNEMPLOYMENT. From New Hampshire Employment Security's File, Eligibility
-# and Appeals pages and RSA 282-A. The earnings a claim needs are on the
-# Eligibility page and are not printed (the plan: no eligibility math); the
-# appeal window is the statute's 14 calendar days, which NHES gives too.
+# and Appeals pages and RSA 282-A. The appeal window is the statute's 14
+# calendar days, which NHES gives too.
+#
+# THE AMOUNTS ARE THE STATUTE'S (GAPS_READ). Until then the earnings a claim
+# needs and what it pays were left to the Eligibility page (the plan: no
+# eligibility math), and a reader was told only that the page "gives the
+# amounts". RSA 282-A:25 sets them, in a schedule, and a figure a statute
+# sets may be printed (the person, 12 October 2026): the two-quarter test,
+# the schedule's first and last rows and the waiting week (RSA 282-A:31,
+# I(h)) are in the first step, each dollar a fig() the build reads in the
+# statute table every night, so a new schedule holds the guide back, naming
+# the figure, rather than leaving an old one printed. "26 weeks" is not said:
+# each row's maximum is 26 times its weekly amount, but that is arithmetic on
+# the table, not words of the law. And whether benefits are taxed is the
+# IRS's to say, for federal tax only: its Topic 418, in the sentences the
+# manager session found on the page that day.
 # ---------------------------------------------------------------------------
+IRS_TOPIC_418 = "https://www.irs.gov/taxtopics/tc418"
 NHES_FILE = "https://www.nhes.nh.gov/individuals/file-unemployment-benefits"
 NHES_ELIG = "https://www.nhes.nh.gov/individuals/unemployment-eligibility"
 NHES_APPEALS = "https://www.nhes.nh.gov/individuals/unemployment-appeals"
@@ -3011,9 +3151,18 @@ UNEMPLOYMENT = guide(
           "claims on time.</p>"
           "<p>You must also have earned enough in a base period, usually the first four of the "
           "last five completed calendar quarters before your claim; New Hampshire Employment "
-          "Security&rsquo;s eligibility page gives the amounts.</p>",
+          "Security&rsquo;s eligibility page gives the amounts.</p>"
+          "<p>The law&rsquo;s schedule goes by your annual earnings, which are your wages from "
+          "work in New Hampshire in the base period. You must have earned at least $1,400 in "
+          "each of 2 calendar quarters. The most you can be paid for a week runs from $32, on "
+          "annual earnings of at least $2,800, to $427, on annual earnings of at least $41,500. "
+          "The most a claim can pay over its benefit year, the one-year period that starts the "
+          "week you file your first claim, runs from $832 to $11,102 on the same schedule.</p>"
+          "<p>Before benefits are paid you serve a waiting period of one week of unemployment, "
+          "total or partial: a week you were otherwise eligible for, and for which no benefits "
+          "are paid. It does not reduce the most your claim can pay.</p>",
           actions=[("Unemployment eligibility", NHES_ELIG)],
-          law=["RSA 282-A:31, I", "RSA 282-A:2"]),
+          law=["RSA 282-A:31, I", "RSA 282-A:2", "RSA 282-A:25", "RSA 282-A:16", "RSA 282-A:4"]),
      step("Have these ready",
           "<ul><li>your Social Security number;</li>"
           "<li>if you are not a U.S. citizen, your alien registration number and its expiration "
@@ -3040,6 +3189,7 @@ UNEMPLOYMENT = guide(
     [("File for Unemployment Benefits (New Hampshire Employment Security)", NHES_FILE),
      ("Unemployment Eligibility (New Hampshire Employment Security)", NHES_ELIG),
      ("Unemployment Appeals (New Hampshire Employment Security)", NHES_APPEALS),
+     ("Topic no. 418, Unemployment compensation (Internal Revenue Service)", IRS_TOPIC_418),
      ("Unemployment Compensation, RSA 282-A", "/laws/282-a")],
     ["282-A"],
     # "What to have ready" names its 18 months since 23 October 2026, so the
@@ -3068,7 +3218,37 @@ UNEMPLOYMENT = guide(
            "completed quarters for one who does not qualify under it.", "RSA 282-A:2",
            "2026-10-26"),
      claim("An appeal received or postmarked within 14 calendar days after the determination was "
-           "mailed, extendable for sufficient grounds.", "RSA 282-A:48", READ)],
+           "mailed, extendable for sufficient grounds.", "RSA 282-A:48", READ),
+     # The amounts and the waiting week, each section in its own words (GAPS_READ).
+     claim("\"The maximum weekly benefit amount and maximum benefits payable to an eligible "
+           "individual ... shall be determined by the individual's annual earnings, of which in "
+           "each of 2 calendar quarters the individual must have earned not less than $1,400\". "
+           "The schedule's columns are annual earnings of not less than, maximum weekly benefit "
+           "amount and maximum benefits; its first row is \"$ 2,800 $ 32 $ 832\" and its last "
+           "\"41,500 427 11,102\".", "RSA 282-A:25", GAPS_READ),
+     claim("Annual earnings \"shall be the wages, to the nearest dollar, earned during each base "
+           "period from an employer by an individual in employment in New Hampshire\".",
+           "RSA 282-A:16", GAPS_READ),
+     claim("A benefit year \"means the one-year period beginning with the first day of the week "
+           "in which an individual files an initial claim for benefits and meets the earnings "
+           "requirements of RSA 282-A:25\".", "RSA 282-A:4", GAPS_READ),
+     claim("Eligible for a week only if \"the individual has served a waiting period of one week "
+           "of total or partial unemployment as defined in RSA 282-A:14\". \"No week may be "
+           "counted as a week of total or partial unemployment for the purpose of this "
+           "subparagraph: (1) If benefits have been paid with respect to that week\", nor "
+           "\"(3) Unless the individual was eligible for benefits with respect to that week\". "
+           "\"There shall be no corresponding reduction in the individual's maximum benefit "
+           "amount under RSA 282-A:25, I as a result of subparagraph (h).\"",
+           "RSA 282-A:31", GAPS_READ),
+     # The IRS's page, in the sentences found on it word for word that day.
+     claim("Topic no. 418, Unemployment compensation (the page's own line: \"Page Last Reviewed "
+           "or Updated: 24-Nov-2026\"): \"Generally, you must include in income all unemployment "
+           "compensation you receive.\" Under \"If you received unemployment compensation, "
+           "you:\", the list's items: \"Can choose to have federal income tax withheld from your "
+           "unemployment compensation.\", \"Refer to Form W-4V, Voluntary Withholding Request "
+           "and Tax withholding; or\" and \"May be required to make quarterly estimated tax "
+           "payments\". The page says nothing of New Hampshire's taxes.",
+           IRS_TOPIC_418, GAPS_READ)],
     more=civics.faq(
         ("Can I get unemployment if I work part-time?",
          "<p>Working part-time does not rule you out; working full-time does.</p>"
@@ -3077,7 +3257,13 @@ UNEMPLOYMENT = guide(
          "<p>School employees between terms are judged case by case.</p>"),
         ("What happens after I appeal?",
          "<p>After you appeal you will get an Appeal Request Notice, and the hearing is held by "
-         "an Appeal Tribunal chairperson.</p>"))
+         "an Appeal Tribunal chairperson.</p>"),
+        ("Are unemployment benefits taxed?",
+         "<p>For federal income tax, generally yes. The IRS says that generally you must include "
+         "in your income all the unemployment compensation you receive. You can choose to have "
+         "federal income tax withheld from your benefits, for which the IRS points to Form W-4V, "
+         "Voluntary Withholding Request, or you may be required to make quarterly estimated tax "
+         "payments.</p>"))
          + "<h2>Who Can Help</h2>"
          "<p>New Hampshire Employment Security&rsquo;s unemployment hotline, (603) 271-7700, "
          "answers questions on weekdays from 8:00&nbsp;AM to 4:30&nbsp;PM. Its NH Works offices help in "
@@ -3088,7 +3274,17 @@ UNEMPLOYMENT = guide(
          ("How to get help paying for child care", "/guides/child-care-scholarship.html")],
     figures=[fig("14 calendar days", "RSA 282-A:48",
                  "within 14 calendar days after the determination was mailed"),
-             fig("18 months", NHES_FILE, "from the last 18 months")])
+             fig("18 months", NHES_FILE, "from the last 18 months"),
+             # RSA 282-A:25's test and the first and last rows of its schedule, as the
+             # statute table prints them: "$ 2,800 $ 32 $ 832" is earnings, week, maximum.
+             fig("$1,400", "RSA 282-A:25", "must have earned not less than $1,400"),
+             fig("2 calendar quarters", "RSA 282-A:25", "in each of 2 calendar quarters"),
+             fig("$32", "RSA 282-A:25", "$ 2,800 $ 32 $ 832"),
+             fig("$2,800", "RSA 282-A:25", "$ 2,800 $ 32 $ 832"),
+             fig("$832", "RSA 282-A:25", "$ 2,800 $ 32 $ 832"),
+             fig("$427", "RSA 282-A:25", "41,500 427 11,102"),
+             fig("$41,500", "RSA 282-A:25", "41,500 427 11,102"),
+             fig("$11,102", "RSA 282-A:25", "41,500 427 11,102")])
 
 
 # ---------------------------------------------------------------------------
@@ -3107,9 +3303,13 @@ RUN = guide(
     "run-for-office", "How to Run for Office in New Hampshire",
     "Filing to run for elected office in New Hampshire, from governor to town and city offices, "
     "step by step: who files where, the filing period, the fee or petitions, and who is eligible.",
+    # WHEN, THEN WHERE (the language sweep of 9 November 2026, item 20,
+    # fix-first; the owner, 25 November: "Yes, fix those."): one sentence ran
+    # the filing period, its two months and the two offices together. The
+    # months and their years are as they were.
     "To run in a party primary for a state, federal or county office, you file a declaration of "
-    "candidacy in a filing period of about ten days in a state election year, in June through "
-    "2026 and in March from 2028: with the "
+    "candidacy during a filing period of about ten days in the election year (in June through "
+    "2026, in March from 2028). File with the "
     "Secretary of State for most offices, or with your town or city clerk if you are running for "
     "state representative. You pay a fee the law sets, or file petitions signed by voters of your "
     "party instead. Town and city offices are filed with your town or city clerk, on dates of "
@@ -4656,10 +4856,13 @@ TAX_BILL = guide(
     "Your town or city assesses your property at its market value as of April 1, and must "
     "revalue every property at least every fifth year. The voters and officials of your town, "
     "school district and county set their budgets, and the state works out the rate that raises "
+    # EACH DEADLINE BESIDE ITS OWN RELIEF (the language sweep of 9 November
+    # 2026, item 17, fix-first; the owner, 25 November: "Yes, fix those."): the
+    # sentence ran "for which you apply to your town by April 15, or a
+    # deferral, by March 1". The two dates and "may qualify" are as they were.
     "them. Your bill shows your assessment and four rates: town, local school, state education "
-    "and county. If the tax is hard to pay, you may qualify for an exemption or credit, for "
-    "which you apply to your town by April 15, or a deferral, by March 1 after the final "
-    "bill.",
+    "and county. If the tax is hard to pay, you may qualify for an exemption or credit (apply "
+    "to your town by April 15) or a deferral (apply by March 1 after the final bill).",
     [box("Your town assesses your property at its market value, as of April 1."),
      box("The budgets are voted; the state sets the rate that raises them."),
      box("Your bill shows your assessment and four rates: town, local school, state education "
@@ -4769,6 +4972,7 @@ TAX_BILL = guide(
      ("Inventory and appraisal, RSA 75", "/laws/75"),
      ("Apportionment, Assessment and Abatement of Taxes, RSA 76", "/laws/76"),
      ("Department of Revenue Administration, RSA 21-J", "/laws/21-j"),
+     ("Collection of Taxes, RSA 80", "/laws/80"),
      ("Town and city clerks (Secretary of State)", SOS_CLERKS)],
     ["72", "75", "76"],
     [claim("Property is appraised at its market value, its full and true value as it would be "
@@ -4846,8 +5050,78 @@ TAX_BILL = guide(
           "equalization ratio.", "/guides/property-tax-abatement.html", TAX_BILL_READ),
      ours("How to Get Property Tax Relief on a Low or Moderate Income explains the state's "
           "relief and its May 1 to June 30 filing period.", "/guides/property-tax-relief.html",
-          TAX_BILL_READ)],
+          TAX_BILL_READ),
+     # WHAT HAPPENS TO AN UNPAID BILL (GAPS_READ): the guide covered interest,
+     # deferral, exemptions and abatement, and never the lien. RSA 80:58-86 is
+     # the tax lien procedure, which applies where the municipality has
+     # adopted it (80:59), so the answer says that first. Each section in its
+     # own words. Not said, because not read: when after December 1 a
+     # collector executes a lien, and what a town that has not adopted the
+     # procedure does instead.
+     claim("\"The real estate of every person or corporation may be subject to the tax lien "
+           "procedure by the collector, in case all taxes against the owner shall not be paid in "
+           "full on or before December 1 next after its assessment, provided that the "
+           "municipality has adopted the provisions of RSA 80:58-86 in accordance with RSA "
+           "80:87.\"", "RSA 80:59", GAPS_READ),
+     claim("\"The collector shall give notice of the impending lien at least 30 days prior to the "
+           "execution of said lien. Notice shall be sent by certified or registered mail return "
+           "receipt requested\"; it states \"the date and time on which the last payment shall "
+           "be accepted, and the amount of the tax, interest, and costs to the date of executing "
+           "the tax lien\".", "RSA 80:60", GAPS_READ),
+     claim("\"An affidavit of the execution of the tax lien to the municipality, county or state "
+           "shall be delivered to the municipality by the tax collector on the day following "
+           "the last date for payment of taxes as stated in the notice given in RSA 80:60.\"",
+           "RSA 80:61", GAPS_READ),
+     claim("\"Any person with a legal interest in land subject to a real estate tax lien may "
+           "redeem the same by paying or tendering to the collector, at any time before a deed "
+           "thereof is given by the collector, the amount of the real estate lien, with interest "
+           "at 14 percent per annum upon the whole amount of the recorded lien from the date of "
+           "execution to the time of payment in full\", \"together with redemption costs and "
+           "costs for identifying and notifying the mortgagees, if any\".", "RSA 80:69",
+           GAPS_READ),
+     claim("A person with a legal interest \"may make partial payments in redemption to the "
+           "collector of taxes\"; \"If complete redemption is not made before a deed of the real "
+           "estate is given to the lienholder, the collector of taxes shall within 10 days "
+           "direct the selectmen to issue an order upon the town treasurer to refund to the "
+           "person making such partial payments or his heirs or assigns the sum so paid.\"",
+           "RSA 80:71", GAPS_READ),
+     claim("\"The collector, after 2 years from the execution of the real estate tax lien, shall "
+           "execute to the lienholder a deed of the land subject to the real estate tax lien and "
+           "not redeemed.\" But \"the collector shall not execute a deed of the real estate to a "
+           "municipality when the governing body of the municipality has notified the collector "
+           "that it shall not accept the deed\", and then \"the tax lien shall remain in effect "
+           "indefinitely\" and \"The taxpayer's right of redemption as provided by RSA 80:69 "
+           "shall likewise be extended indefinitely\".", "RSA 80:76", GAPS_READ),
+     claim("\"At least 30 days prior to executing the deed under RSA 80:76, the tax collector "
+           "shall notify the current owner of the property or his representative or executor, "
+           "by certified mail, return receipt requested, of the pending deeding.\"", "RSA 80:77",
+           GAPS_READ)]
+    + help_claims("legal_aid"),
     more=civics.faq(
+        ("What happens if I do not pay my property tax?",
+         "<p>In a town or city that has adopted the law&rsquo;s tax lien procedure, the tax "
+         "collector may place a lien on your property when a year&rsquo;s taxes are not paid in "
+         "full by December 1 after they were assessed "
+         '(<a href="/laws/80#s59">RSA 80:59</a>). From there the law sets three things:</p>'
+         "<ul><li><b>Notice.</b> The collector must send you notice of the coming lien at least "
+         "30 days before executing it, by certified or registered mail. The notice gives the "
+         "date and time the last payment will be accepted, and the tax, interest and costs owed "
+         '(<a href="/laws/80#s60">RSA 80:60</a>).</li>'
+         "<li><b>Redemption.</b> After the lien, anyone with a legal interest in the property "
+         "may redeem it at any time before the collector gives a deed, by paying the amount of "
+         "the lien with interest at 14 percent a year, and costs. You may pay in parts, and what "
+         "you paid is refunded if the property is deeded before you finish "
+         '(<a href="/laws/80#s69">RSA 80:69</a>, <a href="/laws/80#s71">80:71</a>).</li>'
+         "<li><b>The deed.</b> If the property is not redeemed, then after 2 years from the lien "
+         "the collector gives a deed to it to the lienholder: the town or city, the county or "
+         "the state the lien was executed to. If the town&rsquo;s governing body has told the "
+         "collector it will not accept the deed, the lien stays and you may still redeem. The "
+         "collector must notify you by certified mail at least 30 days before deeding "
+         '(<a href="/laws/80#s76">RSA 80:76</a>, <a href="/laws/80#s61">80:61</a>, '
+         '<a href="/laws/80#s77">80:77</a>).</li></ul>'
+         "<p>If you are falling behind, ask your tax collector what is owed and the last day to "
+         "pay it. Free legal aid takes cases of property tax deeding for those who qualify "
+         "(Who Can Help, below).</p>"),
         ("What is the equalization ratio?",
          "<p>Between revaluations, assessments can drift from what properties sell for, and a "
          "town&rsquo;s <em>equalization ratio</em> measures how far; the guide to appealing your "
@@ -4868,7 +5142,9 @@ TAX_BILL = guide(
          "about a bill, a payment or interest; the town clerk&rsquo;s office can tell you who "
          "yours is.</p>"
          f'<p class="g-acts"><a class="g-btn" href="{SOS_CLERKS}" target="_blank" rel="noopener">'
-         "Find your town or city clerk</a></p>",
+         "Find your town or city clerk</a></p>"
+         "<p>If a tax lien or a tax deed is what you face:</p>"
+         + helps("legal_aid"),
     see=[("How to appeal your property tax assessment", "/guides/property-tax-abatement.html"),
          ("Help paying property tax on a low or moderate income", "/guides/property-tax-relief.html"),
          ("Town meeting and local government", "/learn/local-government.html")],
@@ -4887,7 +5163,12 @@ TAX_BILL = guide(
              fig("$1,000", "RSA 72:28", "an amount from $51 up to $1,000"),
              fig("5 percent", "RSA 72:38-a", "annual interest at 5 percent"),
              fig("9 months", "RSA 72:38-a", "within 9 months of the date of death"),
-             fig("5 years", "RSA 72:37-b", "resident for at least 5 years")])
+             fig("5 years", "RSA 72:37-b", "resident for at least 5 years"),
+             # The tax lien procedure's notice, interest and wait, RSA 80.
+             fig("30 days", "RSA 80:60", "at least 30 days prior to the execution of said lien"),
+             fig("14 percent", "RSA 80:69", "interest at 14 percent per annum"),
+             fig("2 years", "RSA 80:76", "after 2 years from the execution of the real estate tax lien"),
+             fig("30 days", "RSA 80:77", "At least 30 days prior to executing the deed")])
 
 GUIDES += [TAX_BILL]
 
@@ -5336,6 +5617,15 @@ NHCADSV_SERVICES = "https://www.nhcadsv.org/support-services--programs.html"
 # The court's and the Attorney General's own pages, read in the PDFs the person
 # printed and sent on 24 October 2026.
 COURTS_PROTECT = "https://www.courts.nh.gov/self-help/restraining-orders"
+# 603 Legal Aid's self-help article on protective orders (GAPS_READ), for the
+# two things a reader of the order step was not told: how long an order lasts
+# and what happens when it is broken. The length and the extensions are RSA
+# 173-B:5's and the crime RSA 173-B:9's, each read in the statute copy that
+# day; the article's own are the advice on when to ask for an extension, which
+# the statute does not set and the guide gives as the article's, and to report
+# a violation. The courts' own page on extensions refuses this machine.
+LEGAL_AID_ORDERS = ("https://www.603legalaid.org/self-help-articles/domestic-violence/"
+                    "protective-orders/")
 DOJ_ACP = "https://www.doj.nh.gov/bureaus/office-victimwitness-assistance/address-confidentiality-program"
 
 VIOLENCE = guide(
@@ -5390,11 +5680,19 @@ VIOLENCE = guide(
           "business day ends, so go to a circuit court before then to ask for an order that "
           "lasts longer.</li>"
           "<li>The court holds a hearing within 30 days of the petition, or 10 days after the "
-          "other person is served, whichever is later.</li></ul>",
+          "other person is served, whichever is later.</li>"
+          "<li>An order the court makes after that hearing is for a fixed time, no longer than "
+          "one year. You can ask the court to extend it, showing good cause, and the other "
+          "person is told: the first extension is for one year, and each one after that may be "
+          "for up to 5 years. 603 Legal Aid advises asking at least fourteen days before the "
+          "order expires.</li>"
+          "<li>A willful violation of a protective order is a crime. The police must arrest a "
+          "person who violates one, and knowingly violating one is a class A misdemeanor. "
+          "Report any violation to the police.</li></ul>",
           actions=[("Orders of protection (Judicial Branch)", COURTS_PROTECT),
                    ("Legal help, from the Coalition", NHCADSV_LEGAL)],
-          law=["RSA 173-B:1", "RSA 173-B:2", "RSA 173-B:3", "RSA 173-B:4", "RSA 173-B:10",
-               "RSA 633:3-a"]),
+          law=["RSA 173-B:1", "RSA 173-B:2", "RSA 173-B:3", "RSA 173-B:4", "RSA 173-B:5",
+               "RSA 173-B:9", "RSA 173-B:10", "RSA 633:3-a"]),
      step("After a sexual assault: medical care",
           "<p>Going to a hospital is about your health and safety: you may have injuries you "
           "cannot see, or have been exposed to an infection or to pregnancy. Emergency "
@@ -5423,6 +5721,7 @@ VIOLENCE = guide(
      ("Legal and other resources (the Coalition)", NHCADSV_LEGAL),
      ("Services and programs (the Coalition)", NHCADSV_SERVICES),
      ("Orders of Protection and Restraining Orders (Judicial Branch)", COURTS_PROTECT),
+     ("Protective Orders (603 Legal Aid)", LEGAL_AID_ORDERS),
      ("Address Confidentiality Program (Attorney General)", DOJ_ACP),
      ("Protection of Persons from Domestic Violence, RSA 173-B", "/laws/173-b")],
     ["173-B"],
@@ -5484,6 +5783,26 @@ VIOLENCE = guide(
      claim("Officers give notice that a victim may ask for help with safety, an emergency "
            "telephonic order, retrieving toiletries, medication and clothing, being taken to a "
            "safe place, and an ambulance.", "RSA 173-B:10", DV_READ),
+     # How long an order lasts and what a violation is, each section in its own words,
+     # and 603 Legal Aid's article in the sentences found on it (GAPS_READ).
+     claim("\"Any order under this section shall be for a fixed period of time not to exceed one "
+           "year, but may be extended by order of the court upon a motion by the plaintiff, "
+           "showing good cause, with notice to the defendant, for one year after the expiration "
+           "of the first order and thereafter each extension may be for up to 5 years, upon the "
+           "request of the plaintiff and at the discretion of the court.\" Every order bears the "
+           "words \"A willful violation of this order is a crime, as well as contempt of court. "
+           "Violations of the protective provisions shall result in arrest and may result in "
+           "imprisonment.\"", "RSA 173-B:5", GAPS_READ),
+     claim("\"When the defendant violates either a temporary or permanent protective order "
+           "issued or enforced under this chapter, peace officers shall arrest the defendant and "
+           "ensure that the defendant is detained until arraignment\". \"A person shall be "
+           "guilty of a class A misdemeanor if such person knowingly violates a protective order "
+           "issued under this chapter\".", "RSA 173-B:9", GAPS_READ),
+     claim("Protective Orders, a self-help article: \"After eleven months, you may go back to "
+           "court and ask the judge to extend the protective orders if you still fear possible "
+           "abuse.\" \"You should do this at least fourteen days before the orders expire.\" "
+           "\"You should report any violations to the police.\" The fourteen days are the "
+           "article's advice; the statute sets no such day.", LEGAL_AID_ORDERS, GAPS_READ),
      claim("A victim of stalking may file a civil petition, with relief and procedures as under "
            "RSA 173-B.", "RSA 633:3-a", DV_READ),
      claim("Examinations of a victim of an alleged sexual offense are provided without charge; "
@@ -5543,6 +5862,7 @@ VIOLENCE = guide(
              fig("72 hours", NHCADSV_EXAMS, "within 72 hours"),
              fig("30 days", "RSA 173-B:3", "within 30 days of the filing of a petition"),
              fig("10 days", "RSA 173-B:3", "within 10 days of service of process"),
+             fig("5 years", "RSA 173-B:5", "each extension may be for up to 5 years"),
              fig("4 years", "RSA 7:43", "certified for 4 years"),
              fig("2 years", "RSA 21-M:8-h", "within 2 years of the crime")])
 
@@ -6291,8 +6611,14 @@ LANDLORD = guide(
     "What New Hampshire law asks of a landlord: security deposits, entering the home, repairs "
     "and minimum standards, ending a tenancy, and the only lawful way to evict, through the "
     "district court.",
+    # TWO SENTENCES, NOT ONE ACROSS A COLON (the language sweep of 9 November
+    # 2026, item 26, fix-first; the owner, 25 November: "Yes, fix those."). The
+    # sweep's "can end a tenancy only with" is left out, as its own claim check
+    # asked: RSA 540:2 says a landlord "may terminate any tenancy by giving ...
+    # a notice in writing", and says "only" of the reasons on restricted
+    # property, not of the notice.
     "A New Hampshire landlord ends a tenancy with a written eviction notice and, if the tenant "
-    "stays, a case in the circuit court&rsquo;s district division: changing the locks, shutting "
+    "stays, a case in the circuit court&rsquo;s district division. Changing the locks, shutting "
     "off a utility or removing a tenant&rsquo;s belongings is against the law. Most landlords "
     "may hold a security deposit of no more than one month&rsquo;s rent or $100, whichever is "
     "more, and must return it within 30 days of the end of the tenancy, with an itemized list "
@@ -6767,6 +7093,18 @@ GUIDES += [WEATHER]
 # Bureau's pages refuse this machine; their addresses come from a web search
 # and their claims wait for the person's printouts. The FTC's consumer pages
 # answer this machine with an empty page, so the guide does not cite them.
+#
+# TWO MORE QUESTIONS, EACH A CHAPTER OF THE LAW (GAPS_READ): what a debt
+# collector may not do (RSA 358-C, whose section 3 was read whole before the
+# acts to name were chosen: the ones about phone calls, language, the
+# workplace, force and false statements, said with each condition the section
+# puts on them), and a new vehicle whose defect its warranty repairs cannot
+# fix (RSA 357-D). The second chapter is not called the lemon law by its own
+# words, so the guide does not call it that; and its board's address, forms
+# and procedure are on a DMV page that refuses this machine, so the answer
+# says where the board is attached (RSA 357-D:5) and no more. One condition is
+# left out because its words on this disk do not parse: RSA 357-D:4, II, on a
+# consumer who has stopped loan or lease payments.
 # ---------------------------------------------------------------------------
 CP_READ = "2026-10-25"
 CP_AG_READ = "2026-10-26"            # the person's printouts of doj.nh.gov
@@ -6860,7 +7198,9 @@ CONSUMER = guide(
      ("File a Consumer Complaint (Attorney General)", AG_COMPLAINT),
      ("Regulation of Business Practices for Consumer Protection, RSA 358-A", "/laws/358-a"),
      ("Prizes and Gifts Act, RSA 358-O", "/laws/358-o"),
-     ("Retail Selling, RSA 361-B", "/laws/361-b")],
+     ("Retail Selling, RSA 361-B", "/laws/361-b"),
+     ("Unfair, Deceptive or Unreasonable Collection Practices, RSA 358-C", "/laws/358-c"),
+     ("New Motor Vehicle Arbitration, RSA 357-D", "/laws/357-d")],
     ["358-A", "358-O", "361-B"],
     [# The statutes, as the Laws pages print them, read on 25 October 2026.
      claim("Unlawful: any unfair or deceptive act or practice in trade or commerce, including "
@@ -6924,9 +7264,155 @@ CONSUMER = guide(
            "response in writing; not a formal legal process; can take time; does not guarantee "
            "a response or resolution; the Bureau cannot provide legal representation or advice; "
            "consider speaking to a private lawyer or seeking relief in small claims court.",
-           AG_COMPLAINT, CP_AG_READ)]
+           AG_COMPLAINT, CP_AG_READ),
+     # Debt collection, RSA 358-C, each section in its own words (GAPS_READ).
+     claim("A consumer \"means a natural person who seeks or acquires, or is offered property, "
+           "services or credit for personal, family or household purposes\"; a consumer "
+           "transaction: \"The term shall not include leases of real property.\"; a debt \"means "
+           "any obligation or alleged obligation arising out of a consumer transaction\".",
+           "RSA 358-C:1", GAPS_READ),
+     claim("\"No debt collector shall collect or attempt to collect a debt in an unfair, "
+           "deceptive or unreasonable manner as defined in this chapter.\"", "RSA 358-C:2",
+           GAPS_READ),
+     claim("Unfair, deceptive or unreasonable if the debt collector communicates \"By causing a "
+           "telephone to ring or engaging any person in telephone conversation repeatedly or "
+           "continuously or at unusual times or at times known to be inconvenient with the intent "
+           "to abuse, oppress or harass any person at the called number\"; \"By use of profane, "
+           "obscene or vulgar language that is intended to abuse the hearer or reader\"; \"At the "
+           "debtor's place of employment if said place is other than the debtor's residence\", "
+           "save that \"a debt collector may phone the debtor at his place of employment if he "
+           "is unable to contact the debtor at his residence, provided that: A. the debtor does "
+           "not inform the debt collector that he does not wish the debt collector to "
+           "communicate or attempt to communicate with him at his place of employment\" and "
+           "\"in no event shall the debt collector make more than one phone call per month to "
+           "the debtor at his place of employment unless the debtor affirmatively indicates in "
+           "writing that he desires the debt collector to call him at his place of employment\"; "
+           "or \"Uses or threatens the use of force or violence\"; or \"Makes any material false "
+           "representation or implication of the character, extent or amount of the debt, or of "
+           "its status in any legal proceeding\". The section lists more acts than these.",
+           "RSA 358-C:3", GAPS_READ),
+     claim("\"Any debt collector who violates the provisions of this chapter shall be liable in "
+           "any court of competent jurisdiction to the debtor for one of the following, "
+           "whichever is greater: (a) In an action brought by and on behalf of an individual "
+           "debtor only, the sum of $200 plus costs and reasonable attorney's fees for each "
+           "violation, or (b) For all damages proximately caused by the violation.\" Not liable "
+           "if the collector shows \"The violation was a result of a computation error in "
+           "billing and within 15 days of notification or discovery of said error the debt "
+           "collector notified the debtor of such error and corrected such error\" or \"The "
+           "violation was not intentional and resulted from a bona fide error or mistake "
+           "notwithstanding the maintenance of procedures reasonably adapted to avoid any such "
+           "error or mistake\".", "RSA 358-C:4", GAPS_READ),
+     # A new vehicle its warranty repairs cannot fix, RSA 357-D, the same way.
+     claim("\"New motor vehicle\" is one \"which is still under the manufacturer's express "
+           "warranty\"; a consumer is the purchaser or \"the lessee of a new motor vehicle\"; a "
+           "lease is \"for a term of 2 or more years\"; a nonconformity \"means a defect or "
+           "condition that substantially impairs the use, value or safety of a motor vehicle, "
+           "but does not include a defect or condition that results from an accident, abuse, "
+           "neglect, modification, or alteration of the motor vehicle by persons other than the "
+           "manufacturer or its authorized service agent\".", "RSA 357-D:2", GAPS_READ),
+     claim("\"If a new motor vehicle does not conform to all applicable express warranties and "
+           "the consumer reports the nonconformity to the manufacturer, its agent or authorized "
+           "dealer during the term of the warranty, the manufacturer shall cause whatever "
+           "repairs are necessary\"; they \"shall not refuse to provide a consumer with a "
+           "written repair order and shall provide to the consumer, each time the consumer's "
+           "vehicle is brought in for examination or repair of a defect, a written summary of "
+           "the complaint and a fully itemized statement indicating all work performed\". A "
+           "reasonable number of attempts is presumed if \"The same nonconformity as identified "
+           "in any written examination or repair order has been subject to repair at least 3 "
+           "times\" within the warranty \"and the same nonconformity continues to exist\", or "
+           "\"The vehicle is out of service by reason of repair of one or more nonconformities, "
+           "defects, or conditions for a cumulative total of 30 or more business days during "
+           "the term of the express warranty\"; \"The presumptions of this section shall only "
+           "apply to 3 attempts at repair evidenced by written examination or repair orders "
+           "undertaken by the same agent or authorized dealer, unless the consumer shows good "
+           "cause for taking the vehicle to a different agent or authorized dealer.\" Then the "
+           "manufacturer \"shall, at the option of the consumer within 30 days of the effective "
+           "date of the board's order, replace the motor vehicle with a new motor vehicle from "
+           "the same manufacturer, if available, of comparable worth\" or \"shall accept return "
+           "of the vehicle from the consumer and refund to the consumer the full purchase "
+           "price or to the lessee, in the case of leased vehicles, as provided in paragraph "
+           "IX\", under which \"The manufacturer shall provide to the lessee the aggregate "
+           "deposit and rental payments previously paid to the motor vehicle lessor by the "
+           "lessee, and incidental and consequential damages, if applicable, minus a reasonable "
+           "allowance for use.\" \"A reasonable allowance for use shall be that amount directly "
+           "attributable to use by the consumer prior to the first repair attempt\".",
+           "RSA 357-D:3", GAPS_READ),
+     claim("The consumer \"shall notify the manufacturer and lessor in writing, on forms to be "
+           "provided by the manufacturer\" with the notice of rights given \"at the time the new "
+           "motor vehicle is delivered\", and \"shall, in the notice, elect whether to use the "
+           "dispute settlement mechanism or the arbitration provisions established by the "
+           "manufacturer or to proceed under the New Hampshire new motor vehicle arbitration "
+           "board\"; the election \"shall preclude his recourse to the method not selected\". "
+           "\"A consumer who elects to proceed before the board shall pay a filing fee of $50\". "
+           "Arbitration \"shall be held within 40 days of receipt by the manufacturer or the "
+           "board and the manufacturer of the consumer's notice electing the remedy of "
+           "arbitration unless the consumer or the manufacturer has good cause for an extension "
+           "of time\". \"Within the 40-day period set forth in paragraph IV, the manufacturer "
+           "shall have one final opportunity to correct and repair the defect\".",
+           "RSA 357-D:4", GAPS_READ),
+     claim("\"The board shall be administratively attached to the department of safety\".",
+           "RSA 357-D:5", GAPS_READ),
+     claim("\"Any proceeding initiated under the provisions of this chapter shall be commenced "
+           "within one year following the later of: (a) The expiration of the express warranty "
+           "term; or (b) The manufacturer's final repair attempt of the nonconformity\".",
+           "RSA 357-D:11", GAPS_READ)]
     + help_claims("lawyer"),
     more=civics.faq(
+        ("What may a debt collector not do?",
+         "<p>New Hampshire law forbids collecting a consumer debt in an unfair, deceptive or "
+         'unreasonable way (<a href="/laws/358-c#s2">RSA 358-C:2</a>). A consumer debt is one '
+         "that comes from property, services or credit you got for personal, family or household "
+         'purposes; a lease of real estate is not covered (<a href="/laws/358-c#s1">RSA '
+         '358-C:1</a>). Among the acts the law lists (<a href="/laws/358-c#s3">RSA 358-C:3</a>), '
+         "a debt collector may not:</p>"
+         "<ul><li>phone you repeatedly, or at unusual times or times it knows are inconvenient, "
+         "with the intent to abuse, oppress or harass;</li>"
+         "<li>use profane, obscene or vulgar language meant to abuse you;</li>"
+         "<li>phone you at work unless it cannot reach you at home, and even then not after you "
+         "have told it not to, and not more than once a month unless you ask for it in "
+         "writing;</li>"
+         "<li>use or threaten force or violence; or</li>"
+         "<li>make a material false statement about the kind or amount of the debt, or about "
+         "where it stands in a court case.</li></ul>"
+         "<p>A collector who breaks the law is liable to you in court for $200 for each "
+         "violation, with costs and reasonable attorney&rsquo;s fees, in a suit you bring for "
+         "yourself alone, or for all the damages the violation caused, whichever is greater. It "
+         "is not liable if it shows that the violation was a billing computation error it told "
+         "you of and corrected within 15 days of learning of it, or was unintentional, a "
+         "good-faith mistake made in spite of procedures meant to avoid one "
+         '(<a href="/laws/358-c#s4">RSA 358-C:4</a>).</p>'),
+        ("What if my new car has a defect the dealer cannot fix?",
+         "<p>New Hampshire&rsquo;s new motor vehicle arbitration law covers a vehicle that is "
+         "still under the manufacturer&rsquo;s express warranty, bought, or leased for 2 years "
+         "or more, with a defect that substantially impairs its use, value or safety and that "
+         "did not come from an accident, abuse, neglect or someone else&rsquo;s alteration "
+         '(<a href="/laws/357-d#s2">RSA 357-D:2</a>). Report the defect to the manufacturer or '
+         "its dealer while the warranty runs. They may not refuse you a written repair order, "
+         "and each time you bring the vehicle in they must give you a written summary of your "
+         "complaint and an itemized statement of the work.</p>"
+         "<p>The law presumes the manufacturer has had a reasonable number of tries once the "
+         "same defect has been repaired at least 3 times under the warranty and is still there, "
+         "or the vehicle has been out of service for repairs for a total of 30 or more business "
+         "days during the warranty. The 3 attempts must be on written repair orders from the "
+         "same dealer, unless you show good cause for going to another "
+         '(<a href="/laws/357-d#s3">RSA 357-D:3</a>).</p>'
+         "<p>After that, you notify the manufacturer in writing, and the lessor too if the "
+         "vehicle is leased, on the manufacturer&rsquo;s form, which is to be given to you when "
+         "the vehicle is delivered. In the notice you choose either the manufacturer&rsquo;s own "
+         "dispute program or the New Hampshire New Motor Vehicle Arbitration Board, which is "
+         "attached to the Department of Safety. Choosing one rules out the other. Going to the "
+         "board costs you a filing fee of $50. The arbitration is held within 40 days after "
+         "your notice is received, unless there is good cause for more time, and in those days "
+         "the manufacturer has one final chance to repair the defect "
+         '(<a href="/laws/357-d#s4">RSA 357-D:4</a>, <a href="/laws/357-d#s5">357-D:5</a>).</p>'
+         "<p>If the board finds the manufacturer could not fix the defect after a reasonable "
+         "number of tries, you choose between a comparable new vehicle from the same "
+         "manufacturer, if one is available, and a refund: of the full purchase price or, if "
+         "you lease the vehicle, of the deposit and rental payments you have paid, figured with "
+         "a reasonable allowance for your use of the vehicle before the first repair attempt "
+         '(<a href="/laws/357-d#s3">RSA 357-D:3</a>). You must start within one year after the '
+         "warranty ends or the manufacturer&rsquo;s final repair attempt, whichever is later "
+         '(<a href="/laws/357-d#s11">RSA 357-D:11</a>).</p>'),
         ("What must a seller by mail, phone or online tell me?",
          "<p>A business that gives only a post office box, a mail drop or an answering "
          "service in its advertising must also give its legal name, the street address it "
@@ -6956,7 +7442,17 @@ CONSUMER = guide(
              fig("10 days", "RSA 358-O:3", "within 10 days of the representation"),
              fig("$250", "RSA 358-A:2", "a face value of $250 or less"),
              fig("$1,000", "RSA 358-A:10", "$1,000, whichever is greater"),
-             fig("3 years", "RSA 358-A:3", "more than 3 years prior")])
+             fig("3 years", "RSA 358-A:3", "more than 3 years prior"),
+             fig("$200", "RSA 358-C:4",
+                 "the sum of $200 plus costs and reasonable attorney's fees for each violation"),
+             fig("15 days", "RSA 358-C:4", "within 15 days of notification or discovery of said error"),
+             fig("2 years", "RSA 357-D:2", "for a term of 2 or more years"),
+             fig("3 times", "RSA 357-D:3", "subject to repair at least 3 times"),
+             fig("30 or more business days", "RSA 357-D:3",
+                 "cumulative total of 30 or more business days"),
+             fig("3 attempts", "RSA 357-D:3", "shall only apply to 3 attempts at repair"),
+             fig("$50", "RSA 357-D:4", "shall pay a filing fee of $50"),
+             fig("40 days", "RSA 357-D:4", "shall be held within 40 days of receipt")])
 
 GUIDES += [CONSUMER]
 
@@ -8667,12 +9163,20 @@ WHO_TO_CONTACT = guide(
     "who-to-contact", "Who to Contact About an Issue: Town, School, State or Federal",
     "Which office to contact about a problem or a law, from potholes and sidewalks to a state "
     "program or a federal agency, and how to find the people who hold it.",
+    # "IS X'S" THREE TIMES RUNNING (the language sweep of 9 November 2026, item
+    # 28, fix-first; the owner, 25 November: "Yes, fix those."): "A state
+    # program is the state agency's that runs it, and a state law or bill is
+    # your state representatives' and senator's ... is what your U.S.
+    # senators' and representative's offices help with". The two sentences
+    # say now where to start. The sweep's other note on this glance, to change
+    # "whoever runs the thing", is not on its fix-first list and waits for the
+    # owner's marks, as do the two sentences on towns and schools.
     "Start with whoever runs the thing. Town roads, sidewalks, trash and local rules are your town or "
     "city&rsquo;s: its departments, then the selectboard or city council. Schools are the school "
-    "board&rsquo;s. A state program is the state agency&rsquo;s that runs it, and a state law or "
-    "bill is your state representatives&rsquo; and senator&rsquo;s. A problem with a federal "
-    "agency, such as Social Security, veterans&rsquo; benefits or a passport, is what your U.S. "
-    "senators&rsquo; and representative&rsquo;s offices help with.",
+    "board&rsquo;s. For a state program, start with the state agency that runs it; for a state "
+    "law or bill, with your state representatives and senator. For a problem with a federal "
+    "agency, such as Social Security, veterans&rsquo; benefits or a passport, your U.S. "
+    "senators&rsquo; and representative&rsquo;s offices can help.",
     [ask("What is it about?",
          [("A road, a sidewalk, trash, a local rule", "Your town or city: the department, then "
            "the selectboard or city council."),
@@ -9491,7 +9995,8 @@ BOATING = guide(
      ("Boating safety education, RSA 270-D", "/laws/270-d"),
      ("Boat registration, RSA 270-E", "/laws/270-e"),
      ("The boat fee, RSA 72-A", "/laws/72-a"),
-     ("Boating, RSA 270", "/laws/270")],
+     ("Boating, RSA 270", "/laws/270"),
+     ("Alcohol or Drug Impairment, RSA 265-A", "/laws/265-a")],
     ["72-A", "270", "270-D", "270-E"],
     [claim("No person shall operate a motorized vessel with any type of power motor in excess of "
            "25 horsepower on the public waters of this state without first obtaining a "
@@ -9555,8 +10060,29 @@ BOATING = guide(
            "license, and the fees, for which call the DMV Boat Registration office at (603) "
            "227-4030; by drop box, at authorized boat agents, or by mail to the Concord DMV; "
            "registrations expire December 31 and the DMV mails renewal notices before then.",
-           DMV_BOATS, OUT_STATE_READ)],
+           DMV_BOATS, OUT_STATE_READ),
+     # ALCOHOL, WHICH THE GUIDE DID NOT MENTION (GAPS_READ): RSA 265-A:2, II is
+     # the boat's own paragraph, and 265-A:1 says what a boat and operating one
+     # are, which is why a canoe is one. Its two limits and its age are fig()s.
+     claim("\"No person shall operate or attempt to operate a boat while under the influence of "
+           "intoxicating liquor or a controlled drug, prescription drug, over-the-counter drug, "
+           "or any other chemical substance, natural or synthetic, which impairs a person's "
+           "ability to drive\", \"or while such person has an alcohol concentration of 0.08 or "
+           "more or in the case of persons under the age of 21, 0.02 or more\".", "RSA 265-A:2",
+           GAPS_READ),
+     claim("\"Boat\" \"means and includes every type of watercraft used or capable of being used "
+           "as a means of transportation on the water\"; to operate one \"means to drive, paddle, "
+           "row, or exercise control over any boat unless the boat is at anchor, docked, made "
+           "fast, or moored\".", "RSA 265-A:1", GAPS_READ)],
     more=civics.faq(
+        ("Is there an alcohol limit for operating a boat?",
+         "<p>Yes. The law forbids operating a boat, or trying to, while under the influence of "
+         "alcohol, or of a drug or other substance that impairs your ability to drive, a "
+         "prescription or over-the-counter drug included, or with an alcohol concentration of "
+         "0.08 or more, or 0.02 or more if you are under 21 "
+         '(<a href="/laws/265-a#s2">RSA 265-A:2</a>). A boat here is every type of watercraft, '
+         "and to operate one is to drive, paddle, row or control it, unless it is at anchor, "
+         'docked, made fast or moored (<a href="/laws/265-a#s1">RSA 265-A:1</a>).</p>'),
         ("Does a boating certificate from another state count?",
          "<p>A certificate from another state whose course meets New Hampshire&rsquo;s "
          "standard, or one from the U.S. Coast Guard Auxiliary, the U.S. Power Squadron, or an "
@@ -9583,7 +10109,10 @@ BOATING = guide(
              fig("$52", "RSA 270-E:5", "21.1 feet to 30 feet $52"),
              fig("$72", "RSA 270-E:5", "30.1 feet to 45 feet $72"),
              fig("$92", "RSA 270-E:5", "45.1 feet and over $92"),
-             fig("$5", "RSA 270-E:5", "there shall be $5 collected for each registration")])
+             fig("$5", "RSA 270-E:5", "there shall be $5 collected for each registration"),
+             fig("0.08", "RSA 265-A:2", "an alcohol concentration of 0.08 or more"),
+             fig("0.02", "RSA 265-A:2", "under the age of 21, 0.02 or more"),
+             fig("under 21", "RSA 265-A:2", "in the case of persons under the age of 21")])
 
 GUIDES += [BOATING]
 
@@ -9717,15 +10246,25 @@ CAR_INSURANCE = guide(
     "Whether New Hampshire requires car insurance, when a driver must prove they can pay for a "
     "crash, the least a car insurance policy here must cover, uninsured motorist coverage, and "
     "what to do if your insurer cancels your policy.",
+    # THREE TERMS, EACH GLOSSED WHERE A READER FIRST MEETS IT (GAPS_READ): the
+    # glance used "financial responsibility", "uninsured motorist coverage"
+    # and "medical payments coverage" bare, and the steps explain them further
+    # down. Each gloss is its statute's meaning in plain words (RSA 264:20,
+    # 264:15, 264:16, the claims dated GAPS_READ), the second in the words the
+    # policy step already uses. The amounts are not repeated in the glosses:
+    # the glance's last sentence and the first step give them.
     "New Hampshire law does not require you to carry car insurance, but you must be able to "
-    "pay enough to meet its <b>financial responsibility</b> requirements if you cause an "
+    "pay enough to meet its <b>financial responsibility</b> requirements (the law&rsquo;s term "
+    "for being able to pay for injuries, deaths and damage to property) if you cause an "
     "accident, or your driving privileges may be suspended. After a crash you were in without "
     "insurance, or after certain convictions, the state can suspend "
     "your license and registration until you file <b>proof of financial responsibility</b>, "
     "usually an insurance company&rsquo;s certificate. A motor vehicle liability policy here "
     "must cover at least $25,000 for injury to one person, $50,000 for one accident, and "
-    "$25,000 for damage to property, and must include <b>uninsured motorist</b> coverage, and "
-    "on a private passenger car medical payments coverage.",
+    "$25,000 for damage to property, and must include <b>uninsured motorist</b> coverage "
+    "(which protects you when a driver with no insurance, or a hit-and-run driver, injures "
+    "you), and on a private passenger car medical payments coverage (for the reasonable "
+    "medical costs of the driver and passengers hurt in a crash in your car).",
     [ask("Do you have car insurance?",
          [("Yes", "Your policy carries at least the state&rsquo;s minimums and uninsured motorist "
                   "coverage."),
@@ -9879,6 +10418,20 @@ CAR_INSURANCE = guide(
            "injuries; not any commercial policy insuring more than 4 automobiles; the insured "
            "may claim under medical payments or health insurance or both, "
            "without duplicate payment.", "RSA 264:16", INS_LAW_READ),
+     # The three sections again, for the glance's glosses, in their own words.
+     claim("\"Proof of financial responsibility shall mean proof of ability to respond in "
+           "damages for any liability thereafter incurred, as a result of accidents which occur "
+           "in New Hampshire, arising out of the ownership, maintenance, control, or use of a "
+           "motor vehicle, trailer, or semi-trailer\", in amounts it sets \"because of bodily "
+           "injury or death\" and \"because of injury to and destruction of property\".",
+           "RSA 264:20", GAPS_READ),
+     claim("The coverage is \"for the protection of persons insured thereunder who are legally "
+           "entitled to recover damages from owners or drivers of uninsured motor vehicles, and "
+           "hit-and-run vehicles because of bodily injury, sickness, or disease, including death "
+           "resulting therefrom\".", "RSA 264:15", GAPS_READ),
+     claim("Medical payments coverage is \"for reasonable medical costs incurred as a result of "
+           "injuries sustained in an accident involving the insured vehicle by the driver and "
+           "passengers in said vehicle\".", "RSA 264:16", GAPS_READ),
      # RSA 263:17's third route, "emancipated by marriage", is not printed: RSA 457:4
      # makes any marriage of a person under 18 void (the person, 26 October 2026,
      # pointed out that New Hampshire bans child marriage).

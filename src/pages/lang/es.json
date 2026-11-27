@@ -2793,11 +2793,6 @@
    "es": "¿Puede ir en persona?",
    "state": "draft"
   },
-  "guide.attend-a-hearing.committees-of-the-house-and-of": {
-   "en": "Committees of the House and of the Senate hold public hearings on bills, and the Senate&rsquo;s rules require one on every bill sent to a committee. You may attend and testify. Find the hearing in the chamber&rsquo;s calendar or on the bill&rsquo;s page here, go to the room the notice names or watch the live stream, and ask to speak when you arrive: on a pink card in the House, on the sign-up sheet in the committee room in the Senate. In practice a hearing never starts before the time in its notice, and often starts later. If you cannot go, you can sign in online or send your position in writing instead.",
-   "es": "Los comités de la Cámara y del Senado celebran audiencias públicas sobre los proyectos de ley, y el reglamento del Senado exige una para cada proyecto enviado a un comité. Usted puede asistir y testificar. Busque la audiencia en el calendario de la cámara o en la página del proyecto de ley en este sitio, vaya a la sala que indica el aviso o vea la transmisión en vivo, y pida la palabra al llegar: con una tarjeta rosada en la Cámara, en la hoja para anotarse de la sala del comité en el Senado. En la práctica, una audiencia nunca empieza antes de la hora del aviso, y a menudo empieza más tarde. Si no puede ir, puede inscribirse en línea o enviar su posición por escrito.",
-   "state": "draft"
-  },
   "guide.attend-a-hearing.common-questions": {
    "en": "Common Questions",
    "es": "Preguntas frecuentes",
@@ -3008,6 +3003,11 @@
    "es": "Sí",
    "state": "draft"
   },
+  "guide.attend-a-hearing.you-may-attend-a-committees-public": {
+   "en": "You may attend a committee&rsquo;s public hearing on a bill and speak. Find the hearing in the chamber&rsquo;s calendar or on the bill&rsquo;s page here, go to the room the notice names or watch the live stream, and ask to speak when you arrive: on a pink card in the House, on the sign-up sheet in the committee room in the Senate. In practice a hearing never starts before the time in its notice, and often starts later. If you cannot go, you can sign in online or send your position in writing instead. Committees of the House and of the Senate hold these hearings, and the Senate&rsquo;s rules require one on every bill sent to a committee.",
+   "es": "Usted puede asistir a la audiencia pública de un comité sobre un proyecto de ley y hablar en ella. Busque la audiencia en el calendario de la cámara o en la página del proyecto de ley en este sitio, vaya a la sala que indica el aviso o vea la transmisión en vivo, y pida la palabra al llegar: con una tarjeta rosada en la Cámara, en la hoja para anotarse de la sala del comité en el Senado. En la práctica, una audiencia nunca empieza antes de la hora del aviso, y a menudo empieza más tarde. Si no puede ir, puede inscribirse en línea o enviar su posición por escrito. Los comités de la Cámara y del Senado celebran estas audiencias, y el reglamento del Senado exige una para cada proyecto enviado a un comité.",
+   "state": "draft"
+  },
   "guide.boating.a-boat-with-any-motor-or": {
    "en": "A boat with any motor, or a sailboat 12 feet or longer",
    "es": "Una embarcación con cualquier motor, o un velero de 12 pies o más",
@@ -3031,6 +3031,11 @@
   "guide.boating.a-rowboat-or-canoe-with-no": {
    "en": "A rowboat or canoe with no motor, or a sailboat under 12 feet",
    "es": "Un bote de remos o una canoa sin motor, o un velero de menos de 12 pies",
+   "state": "draft"
+  },
+  "guide.boating.alcohol-or-drug-impairment-rsa-265": {
+   "en": "Alcohol or Drug Impairment, RSA 265-A",
+   "es": "Deterioro por alcohol o drogas, RSA 265-A",
    "state": "draft"
   },
   "guide.boating.an-agent-who-is-not-a": {
@@ -3141,6 +3146,11 @@
   "guide.boating.if-you-sell-the-boat-or": {
    "en": "If you sell the boat, or it is destroyed or abandoned, tell the DMV in writing within 15 days.",
    "es": "Si vende la embarcación, o si se destruye o se abandona, avise al DMV por escrito en un plazo de 15 días.",
+   "state": "draft"
+  },
+  "guide.boating.is-there-an-alcohol-limit-for": {
+   "en": "Is there an alcohol limit for operating a boat?",
+   "es": "¿Hay un límite de alcohol para manejar una embarcación?",
    "state": "draft"
   },
   "guide.boating.it-is-issued-from-age-16": {
@@ -3276,6 +3286,11 @@
   "guide.boating.yes-every-year": {
    "en": "Yes, every year.",
    "es": "Sí, cada año.",
+   "state": "draft"
+  },
+  "guide.boating.yes-the-law-forbids-operating-a": {
+   "en": "Yes. The law forbids operating a boat, or trying to, while under the influence of alcohol, or of a drug or other substance that impairs your ability to drive, a prescription or over-the-counter drug included, or with an alcohol concentration of 0.08 or more, or 0.02 or more if you are under 21 (<a href=\"/laws/265-a#s2\">RSA 265-A:2</a>). A boat here is every type of watercraft, and to operate one is to drive, paddle, row or control it, unless it is at anchor, docked, made fast or moored (<a href=\"/laws/265-a#s1\">RSA 265-A:1</a>).",
+   "es": "Sí. La ley prohíbe manejar una embarcación, o intentarlo, bajo la influencia del alcohol, o de una droga u otra sustancia que afecte su capacidad de conducir, incluidos los medicamentos recetados o de venta libre, o con una concentración de alcohol de 0.08 o más, o de 0.02 o más si usted tiene menos de 21 años (<a href=\"/laws/265-a#s2\">RSA 265-A:2</a>). Aquí una embarcación es todo tipo de nave acuática, y manejarla es conducirla, remarla o controlarla, a menos que esté anclada, atracada, amarrada o fondeada (<a href=\"/laws/265-a#s1\">RSA 265-A:1</a>).",
    "state": "draft"
   },
   "guide.boating.you-need-a-safe-boater-education": {
@@ -3759,8 +3774,8 @@
    "state": "draft"
   },
   "guide.car-insurance.new-hampshire-law-does-not-require": {
-   "en": "New Hampshire law does not require you to carry car insurance, but you must be able to pay enough to meet its <b>financial responsibility</b> requirements if you cause an accident, or your driving privileges may be suspended. After a crash you were in without insurance, or after certain convictions, the state can suspend your license and registration until you file <b>proof of financial responsibility</b>, usually an insurance company&rsquo;s certificate. A motor vehicle liability policy here must cover at least $25,000 for injury to one person, $50,000 for one accident, and $25,000 for damage to property, and must include <b>uninsured motorist</b> coverage, and on a private passenger car medical payments coverage.",
-   "es": "La ley de New Hampshire no le exige tener seguro de auto, pero usted debe poder pagar lo suficiente para cumplir sus requisitos de <b>responsabilidad financiera</b> si causa un accidente, o se le pueden suspender sus privilegios de conducir. Después de un choque en el que estuvo sin seguro, o después de ciertas condenas, el estado puede suspender su licencia y su registro hasta que presente una <b>prueba de responsabilidad financiera</b> (proof of financial responsibility), por lo general un certificado de una compañía de seguros. Una póliza de responsabilidad civil de vehículos motorizados aquí debe cubrir al menos $25,000 por lesiones a una persona, $50,000 por un accidente y $25,000 por daños a la propiedad, y debe incluir cobertura de <b>conductor sin seguro</b> (uninsured motorist) y, en un auto de pasajeros particular, de pagos médicos.",
+   "en": "New Hampshire law does not require you to carry car insurance, but you must be able to pay enough to meet its <b>financial responsibility</b> requirements (the law&rsquo;s term for being able to pay for injuries, deaths and damage to property) if you cause an accident, or your driving privileges may be suspended. After a crash you were in without insurance, or after certain convictions, the state can suspend your license and registration until you file <b>proof of financial responsibility</b>, usually an insurance company&rsquo;s certificate. A motor vehicle liability policy here must cover at least $25,000 for injury to one person, $50,000 for one accident, and $25,000 for damage to property, and must include <b>uninsured motorist</b> coverage (which protects you when a driver with no insurance, or a hit-and-run driver, injures you), and on a private passenger car medical payments coverage (for the reasonable medical costs of the driver and passengers hurt in a crash in your car).",
+   "es": "La ley de New Hampshire no le exige tener seguro de auto, pero usted debe poder pagar lo suficiente para cumplir sus requisitos de <b>responsabilidad financiera</b> (el término de la ley para poder pagar por lesiones, muertes y daños a la propiedad) si causa un accidente, o se le pueden suspender sus privilegios de conducir. Después de un choque en el que estuvo sin seguro, o después de ciertas condenas, el estado puede suspender su licencia y su registro hasta que presente una <b>prueba de responsabilidad financiera</b> (proof of financial responsibility), por lo general un certificado de una compañía de seguros. Una póliza de responsabilidad civil de vehículos motorizados aquí debe cubrir al menos $25,000 por lesiones a una persona, $50,000 por un accidente y $25,000 por daños a la propiedad, y debe incluir cobertura de <b>conductor sin seguro</b> (uninsured motorist), que le protege cuando un conductor sin seguro, o un conductor que se da a la fuga, le causa lesiones, y, en un auto de pasajeros particular, cobertura de pagos médicos (para los costos médicos razonables del conductor y de los pasajeros lesionados en un choque en su auto).",
    "state": "draft"
   },
   "guide.car-insurance.new-hampshire-law-does-not-require-2": {
@@ -4174,6 +4189,11 @@
    "es": "Una llamada o una carta dice que ganó un premio, a cambio de una cuota",
    "state": "draft"
   },
+  "guide.consumer-rights.a-collector-who-breaks-the-law": {
+   "en": "A collector who breaks the law is liable to you in court for $200 for each violation, with costs and reasonable attorney&rsquo;s fees, in a suit you bring for yourself alone, or for all the damages the violation caused, whichever is greater. It is not liable if it shows that the violation was a billing computation error it told you of and corrected within 15 days of learning of it, or was unintentional, a good-faith mistake made in spite of procedures meant to avoid one (<a href=\"/laws/358-c#s4\">RSA 358-C:4</a>).",
+   "es": "Un cobrador que viola la ley es responsable ante usted en un tribunal por $200 por cada violación, con las costas y los honorarios razonables de abogado, en una demanda que usted presente solo por cuenta propia, o por todos los daños que la violación causó, lo que sea mayor. No es responsable si demuestra que la violación fue un error de cálculo en la facturación del que le avisó y que corrigió en un plazo de 15 días desde que lo conoció, o que no fue intencional, sino un error de buena fe cometido a pesar de procedimientos destinados a evitarlo (<a href=\"/laws/358-c#s4\">RSA 358-C:4</a>).",
+   "state": "draft"
+  },
   "guide.consumer-rights.a-complaint-is-made-in-writing": {
    "en": "A complaint is made in writing, on the Bureau&rsquo;s consumer complaint form: online, after you create an account with the State for filing forms, or on the paper form, mailed or emailed. Give as much detail as you can, with every paper that bears on it, such as a car dealer&rsquo;s paperwork. An attorney reviews it and may send it to the business to answer in writing. It is not a formal legal process, it can take time, and it does not guarantee an answer or a resolution; the Bureau cannot represent you or give you legal advice. If you are not satisfied, consider a private lawyer or small claims court.",
    "es": "La queja se presenta por escrito, en el formulario de quejas del consumidor de la Oficina: en línea, después de crear una cuenta con el estado para presentar formularios, o en el formulario en papel, enviado por correo postal o electrónico. Dé todos los detalles que pueda, con cada documento relacionado, como los papeles de un concesionario de autos. Un abogado de la Oficina la revisa y puede enviarla a la empresa para que responda por escrito. No es un proceso legal formal, puede tardar y no garantiza una respuesta ni una solución; la Oficina no puede representarle ni darle asesoría legal. Si no queda satisfecho, considere hablar con un abogado privado o acudir al tribunal de reclamos menores.",
@@ -4212,6 +4232,11 @@
   "guide.consumer-rights.advertising-something-with-no-intent-to": {
    "en": "advertising something with no intent to sell it as advertised;",
    "es": "anunciar algo sin intención de venderlo como se anuncia;",
+   "state": "draft"
+  },
+  "guide.consumer-rights.after-that-you-notify-the-manufacturer": {
+   "en": "After that, you notify the manufacturer in writing, and the lessor too if the vehicle is leased, on the manufacturer&rsquo;s form, which is to be given to you when the vehicle is delivered. In the notice you choose either the manufacturer&rsquo;s own dispute program or the New Hampshire New Motor Vehicle Arbitration Board, which is attached to the Department of Safety. Choosing one rules out the other. Going to the board costs you a filing fee of $50. The arbitration is held within 40 days after your notice is received, unless there is good cause for more time, and in those days the manufacturer has one final chance to repair the defect (<a href=\"/laws/357-d#s4\">RSA 357-D:4</a>, <a href=\"/laws/357-d#s5\">357-D:5</a>).",
+   "es": "Después de eso, usted avisa al fabricante por escrito, y también al arrendador si el vehículo es arrendado, en el formulario del fabricante, que este debe darle cuando se le entrega el vehículo. En el aviso usted elige entre el programa de resolución de disputas del propio fabricante y la Junta de Arbitraje de Vehículos Motorizados Nuevos de New Hampshire (New Hampshire New Motor Vehicle Arbitration Board), que está adscrita al Departamento de Seguridad. Elegir uno descarta el otro. Acudir a la junta le cuesta una cuota de presentación de $50. El arbitraje se celebra en un plazo de 40 días desde que se recibe su aviso, a menos que haya una buena razón para más tiempo, y en esos días el fabricante tiene una última oportunidad de reparar el defecto (<a href=\"/laws/357-d#s4\">RSA 357-D:4</a>, <a href=\"/laws/357-d#s5\">357-D:5</a>).",
    "state": "draft"
   },
   "guide.consumer-rights.cancel-a-sale-made-at-your": {
@@ -4279,6 +4304,11 @@
    "es": "Si un vendedor le dice que ganó algo, con palabras como &ldquo;Felicidades&rdquo; o &ldquo;Usted ganó&rdquo;, la ley exige que el premio sea suyo sin ninguna obligación, entregado sin costo para usted dentro de los 10 días. Un &ldquo;premio&rdquo; que le pide pagar una cuota de manejo, de inscripción, de canje o de envío, o comprar algo primero, no es uno que la ley permita. No pague, y denúncielo (vea &ldquo;Presentar una queja ante el Fiscal General&rdquo;, más abajo).",
    "state": "draft"
   },
+  "guide.consumer-rights.if-the-board-finds-the-manufacturer": {
+   "en": "If the board finds the manufacturer could not fix the defect after a reasonable number of tries, you choose between a comparable new vehicle from the same manufacturer, if one is available, and a refund: of the full purchase price or, if you lease the vehicle, of the deposit and rental payments you have paid, figured with a reasonable allowance for your use of the vehicle before the first repair attempt (<a href=\"/laws/357-d#s3\">RSA 357-D:3</a>). You must start within one year after the warranty ends or the manufacturer&rsquo;s final repair attempt, whichever is later (<a href=\"/laws/357-d#s11\">RSA 357-D:11</a>).",
+   "es": "Si la junta determina que el fabricante no pudo reparar el defecto después de un número razonable de intentos, usted elige entre un vehículo nuevo comparable del mismo fabricante, si hay uno disponible, y un reembolso: del precio total de compra o, si usted arrienda el vehículo, del depósito y los pagos de arrendamiento que haya pagado, calculado con un descuento razonable por el uso que usted le dio al vehículo antes del primer intento de reparación (<a href=\"/laws/357-d#s3\">RSA 357-D:3</a>). Debe empezar en un plazo de un año después de que termine la garantía o del último intento de reparación del fabricante, lo que ocurra más tarde (<a href=\"/laws/357-d#s11\">RSA 357-D:11</a>).",
+   "state": "draft"
+  },
   "guide.consumer-rights.know-what-the-law-forbids": {
    "en": "Know what the law forbids",
    "es": "Sepa lo que la ley prohíbe",
@@ -4294,9 +4324,39 @@
    "es": "Cómo reconocer una estafa, cómo cancelar una venta hecha en su puerta, sus derechos con los certificados de regalo, y cómo presentar una queja ante el Fiscal General o llevar a una empresa a los tribunales en New Hampshire.",
    "state": "draft"
   },
+  "guide.consumer-rights.make-a-material-false-statement-about": {
+   "en": "make a material false statement about the kind or amount of the debt, or about where it stands in a court case.",
+   "es": "hacer una declaración falsa de importancia sobre el tipo o el monto de la deuda, o sobre su situación en un caso judicial.",
+   "state": "draft"
+  },
+  "guide.consumer-rights.new-hampshire-law-forbids-collecting-a": {
+   "en": "New Hampshire law forbids collecting a consumer debt in an unfair, deceptive or unreasonable way (<a href=\"/laws/358-c#s2\">RSA 358-C:2</a>). A consumer debt is one that comes from property, services or credit you got for personal, family or household purposes; a lease of real estate is not covered (<a href=\"/laws/358-c#s1\">RSA 358-C:1</a>). Among the acts the law lists (<a href=\"/laws/358-c#s3\">RSA 358-C:3</a>), a debt collector may not:",
+   "es": "La ley de New Hampshire prohíbe cobrar una deuda de consumo de una manera injusta, engañosa o irrazonable (<a href=\"/laws/358-c#s2\">RSA 358-C:2</a>). Una deuda de consumo es la que viene de bienes, servicios o crédito que usted obtuvo para fines personales, familiares o del hogar; un arrendamiento de bienes raíces no está cubierto (<a href=\"/laws/358-c#s1\">RSA 358-C:1</a>). Entre los actos que la ley enumera (<a href=\"/laws/358-c#s3\">RSA 358-C:3</a>), un cobrador de deudas no puede:",
+   "state": "draft"
+  },
   "guide.consumer-rights.new-hampshires-consumer-protection-act": {
    "en": "New Hampshire&rsquo;s Consumer Protection Act forbids unfair and deceptive business practices, and the Attorney General&rsquo;s Consumer Protection and Antitrust Bureau enforces it. If a seller came to your door, you can usually cancel the sale until midnight of the third business day after it. A prize you are told you have won must cost you nothing. If a business cheated you, you can complain to the Bureau, and you can take the business to court yourself.",
    "es": "La Ley de Protección al Consumidor de New Hampshire prohíbe las prácticas comerciales injustas y engañosas, y la Oficina de Protección al Consumidor y Antimonopolio del Fiscal General la hace cumplir. Si un vendedor vino a su puerta, por lo general puede cancelar la venta hasta la medianoche del tercer día hábil después de hacerla. Un premio que le dicen que ganó no debe costarle nada. Si una empresa lo estafó, puede presentar una queja ante la Oficina, y puede llevar a la empresa a los tribunales usted mismo.",
+   "state": "draft"
+  },
+  "guide.consumer-rights.new-hampshires-new-motor-vehicle": {
+   "en": "New Hampshire&rsquo;s new motor vehicle arbitration law covers a vehicle that is still under the manufacturer&rsquo;s express warranty, bought, or leased for 2 years or more, with a defect that substantially impairs its use, value or safety and that did not come from an accident, abuse, neglect or someone else&rsquo;s alteration (<a href=\"/laws/357-d#s2\">RSA 357-D:2</a>). Report the defect to the manufacturer or its dealer while the warranty runs. They may not refuse you a written repair order, and each time you bring the vehicle in they must give you a written summary of your complaint and an itemized statement of the work.",
+   "es": "La ley de arbitraje de vehículos motorizados nuevos de New Hampshire cubre un vehículo que sigue bajo la garantía expresa del fabricante, comprado, o arrendado por 2 años o más, con un defecto que afecta considerablemente su uso, su valor o su seguridad y que no provino de un accidente, de abuso, de descuido ni de una modificación hecha por otra persona (<a href=\"/laws/357-d#s2\">RSA 357-D:2</a>). Informe del defecto al fabricante o a su concesionario mientras la garantía esté vigente. No pueden negarle una orden de reparación por escrito, y cada vez que usted lleve el vehículo deben darle un resumen escrito de su queja y una cuenta detallada del trabajo hecho.",
+   "state": "draft"
+  },
+  "guide.consumer-rights.new-motor-vehicle-arbitration-rsa-357": {
+   "en": "New Motor Vehicle Arbitration, RSA 357-D",
+   "es": "Arbitraje de vehículos motorizados nuevos, RSA 357-D",
+   "state": "draft"
+  },
+  "guide.consumer-rights.phone-you-at-work-unless-it": {
+   "en": "phone you at work unless it cannot reach you at home, and even then not after you have told it not to, and not more than once a month unless you ask for it in writing;",
+   "es": "llamarle por teléfono al trabajo, a menos que no pueda comunicarse con usted en su casa; y aun entonces, no después de que usted le haya dicho que no lo haga, ni más de una vez al mes, a menos que usted lo pida por escrito;",
+   "state": "draft"
+  },
+  "guide.consumer-rights.phone-you-repeatedly-or-at-unusual": {
+   "en": "phone you repeatedly, or at unusual times or times it knows are inconvenient, with the intent to abuse, oppress or harass;",
+   "es": "llamarle por teléfono repetidamente, o a horas inusuales o que sabe que son inconvenientes, con la intención de abusar, oprimir o acosar;",
    "state": "draft"
   },
   "guide.consumer-rights.prizes-and-gifts-act-rsa-358": {
@@ -4344,6 +4404,11 @@
    "es": "La Ley de Protección al Consumidor prohíbe que una empresa use cualquier práctica injusta o engañosa. Entre los ejemplos que la ley enumera:",
    "state": "draft"
   },
+  "guide.consumer-rights.the-law-presumes-the-manufacturer-has": {
+   "en": "The law presumes the manufacturer has had a reasonable number of tries once the same defect has been repaired at least 3 times under the warranty and is still there, or the vehicle has been out of service for repairs for a total of 30 or more business days during the warranty. The 3 attempts must be on written repair orders from the same dealer, unless you show good cause for going to another (<a href=\"/laws/357-d#s3\">RSA 357-D:3</a>).",
+   "es": "La ley presume que el fabricante ha tenido un número razonable de intentos una vez que el mismo defecto se ha reparado al menos 3 veces bajo la garantía y sigue presente, o que el vehículo ha estado fuera de servicio por reparaciones un total de 30 o más días hábiles durante la garantía. Los 3 intentos deben constar en órdenes de reparación escritas del mismo concesionario, a menos que usted muestre una buena razón para ir a otro (<a href=\"/laws/357-d#s3\">RSA 357-D:3</a>).",
+   "state": "draft"
+  },
   "guide.consumer-rights.title": {
    "en": "Scams and Consumer Complaints: Your Rights as a Buyer",
    "es": "Estafas y quejas de consumidores: sus derechos como comprador",
@@ -4352,6 +4417,21 @@
   "guide.consumer-rights.to-cancel-mail-the-seller-a": {
    "en": "To cancel, mail the seller a written notice, preferably by certified or registered mail, or return the goods in person within that time. The seller must then return, within 15 days, everything you paid, any trade-in, and any note you signed. If the seller had already done work that changed your property, you get all your money back, or, if it can reasonably be done, you may ask instead for the property to be put back as it was. The seller must come for its goods or pay to have them returned, and once it has refunded you, you must let it have them back within the same 15 days. If it makes no effort to get them back within 90 days of the sale, they are yours.",
    "es": "Para cancelar, envíe al vendedor un aviso por escrito, de preferencia por correo certificado o registrado, o devuelva los productos en persona dentro de ese plazo. El vendedor debe devolverle entonces, dentro de los 15 días, todo lo que pagó, cualquier artículo entregado como parte de pago y cualquier pagaré que haya firmado. Si el vendedor ya había hecho un trabajo que modificó su propiedad, usted recupera todo su dinero, o, si se puede hacer razonablemente, puede pedir en su lugar que la propiedad quede como estaba. El vendedor debe ir a buscar sus productos o pagar su devolución, y una vez que le haya reembolsado, usted debe permitir que los recupere dentro de los mismos 15 días. Si no intenta recuperarlos dentro de los 90 días posteriores a la venta, pasan a ser suyos.",
+   "state": "draft"
+  },
+  "guide.consumer-rights.unfair-deceptive-or-unreasonable": {
+   "en": "Unfair, Deceptive or Unreasonable Collection Practices, RSA 358-C",
+   "es": "Prácticas de cobro injustas, engañosas o irrazonables, RSA 358-C",
+   "state": "draft"
+  },
+  "guide.consumer-rights.use-or-threaten-force-or-violence": {
+   "en": "use or threaten force or violence; or",
+   "es": "usar la fuerza o la violencia, o amenazar con usarlas; o",
+   "state": "draft"
+  },
+  "guide.consumer-rights.use-profane-obscene-or-vulgar-language": {
+   "en": "use profane, obscene or vulgar language meant to abuse you;",
+   "es": "usar lenguaje profano, obsceno o vulgar con la intención de abusar de usted;",
    "state": "draft"
   },
   "guide.consumer-rights.what-about-a-bank-an-insurance": {
@@ -4367,6 +4447,16 @@
   "guide.consumer-rights.what-happened": {
    "en": "What happened?",
    "es": "¿Qué pasó?",
+   "state": "draft"
+  },
+  "guide.consumer-rights.what-if-my-new-car-has": {
+   "en": "What if my new car has a defect the dealer cannot fix?",
+   "es": "¿Qué pasa si mi auto nuevo tiene un defecto que el concesionario no puede reparar?",
+   "state": "draft"
+  },
+  "guide.consumer-rights.what-may-a-debt-collector-not": {
+   "en": "What may a debt collector not do?",
+   "es": "¿Qué no puede hacer un cobrador de deudas?",
    "state": "draft"
   },
   "guide.consumer-rights.what-must-a-seller-by-mail": {
@@ -5139,6 +5229,11 @@
    "es": "Un plan de seguridad es un plan práctico para su propia situación: cómo evitar el peligro y qué hacer si está en peligro. Sirve mientras todavía está con alguien que lo maltrata, mientras se prepara para irse y después de haberse ido. Los agresores pueden vigilar llamadas y mensajes de texto o rastrear dónde está usted, así que un plan también cubre su teléfono y otra tecnología. Los consejeros de los centros de crisis ayudan a hacer o revisar un plan a cualquier hora.",
    "state": "draft"
   },
+  "guide.domestic-violence-help.a-willful-violation-of-a-protective": {
+   "en": "A willful violation of a protective order is a crime. The police must arrest a person who violates one, and knowingly violating one is a class A misdemeanor. Report any violation to the police.",
+   "es": "Violar a propósito una orden de protección es un delito. La policía debe arrestar a quien viole una, y violarla a sabiendas es un delito menor de clase A (class A misdemeanor). Denuncie cualquier violación a la policía.",
+   "state": "draft"
+  },
   "guide.domestic-violence-help.address-confidentiality-program-attorney": {
    "en": "Address Confidentiality Program (Attorney General)",
    "es": "Programa de Confidencialidad de Domicilio (Fiscal General)",
@@ -5157,6 +5252,11 @@
   "guide.domestic-violence-help.an-advocate-from-the-crisis-center": {
    "en": "An advocate from the crisis center can be with you, for free.",
    "es": "Un consejero del centro de crisis puede acompañarlo, gratis.",
+   "state": "draft"
+  },
+  "guide.domestic-violence-help.an-order-the-court-makes-after": {
+   "en": "An order the court makes after that hearing is for a fixed time, no longer than one year. You can ask the court to extend it, showing good cause, and the other person is told: the first extension is for one year, and each one after that may be for up to 5 years. 603 Legal Aid advises asking at least fourteen days before the order expires.",
+   "es": "Una orden que el tribunal dicta después de esa audiencia es por un tiempo fijo, de no más de un año. Usted puede pedirle al tribunal que la extienda, mostrando una buena razón, y se le avisa a la otra persona: la primera extensión es por un año, y cada una de las siguientes puede ser de hasta 5 años. 603 Legal Aid aconseja pedirla por lo menos catorce días antes de que la orden venza.",
    "state": "draft"
   },
   "guide.domestic-violence-help.ask-the-circuit-court-for-a": {
@@ -5358,6 +5458,11 @@
   "guide.domestic-violence-help.protection-of-persons-from-domestic": {
    "en": "Protection of Persons from Domestic Violence, RSA 173-B",
    "es": "Protección de las personas contra la violencia doméstica, RSA 173-B",
+   "state": "draft"
+  },
+  "guide.domestic-violence-help.protective-orders-603-legal-aid": {
+   "en": "Protective Orders (603 Legal Aid)",
+   "es": "Órdenes de protección (603 Legal Aid)",
    "state": "draft"
   },
   "guide.domestic-violence-help.reach-someone-now": {
@@ -5900,6 +6005,16 @@
    "es": "Apele en un plazo de 14 días calendario, como explica la determinación.",
    "state": "draft"
   },
+  "guide.file-for-unemployment.are-unemployment-benefits-taxed": {
+   "en": "Are unemployment benefits taxed?",
+   "es": "¿Pagan impuestos los beneficios de desempleo?",
+   "state": "draft"
+  },
+  "guide.file-for-unemployment.before-benefits-are-paid-you-serve": {
+   "en": "Before benefits are paid you serve a waiting period of one week of unemployment, total or partial: a week you were otherwise eligible for, and for which no benefits are paid. It does not reduce the most your claim can pay.",
+   "es": "Antes de que se paguen los beneficios, usted cumple un período de espera de una semana de desempleo, total o parcial: una semana por la que usted, por lo demás, reúne los requisitos y por la que no se pagan beneficios. Ese período no reduce lo máximo que puede pagar su solicitud.",
+   "state": "draft"
+  },
   "guide.file-for-unemployment.can-a-school-employee-get-unemployment": {
    "en": "Can a school employee get unemployment between terms?",
    "es": "¿Puede un empleado escolar recibir beneficios de desempleo entre períodos lectivos?",
@@ -5958,6 +6073,11 @@
   "guide.file-for-unemployment.file-your-claim-online-with-new": {
    "en": "File your claim online with New Hampshire Employment Security.",
    "es": "Presente su solicitud en línea ante New Hampshire Employment Security.",
+   "state": "draft"
+  },
+  "guide.file-for-unemployment.for-federal-income-tax-generally-yes": {
+   "en": "For federal income tax, generally yes. The IRS says that generally you must include in your income all the unemployment compensation you receive. You can choose to have federal income tax withheld from your benefits, for which the IRS points to Form W-4V, Voluntary Withholding Request, or you may be required to make quarterly estimated tax payments.",
+   "es": "Para el impuesto federal sobre la renta, por lo general sí. El IRS dice que, por lo general, usted debe incluir en sus ingresos toda la compensación por desempleo que reciba. Puede elegir que se le retenga el impuesto federal sobre la renta de sus beneficios, para lo cual el IRS remite al formulario W-4V, Voluntary Withholding Request (solicitud de retención voluntaria), o puede que tenga que hacer pagos trimestrales de impuestos estimados.",
    "state": "draft"
   },
   "guide.file-for-unemployment.have-these-ready": {
@@ -6035,6 +6155,11 @@
    "es": "A los empleados escolares entre períodos lectivos se les evalúa caso por caso.",
    "state": "draft"
   },
+  "guide.file-for-unemployment.the-laws-schedule-goes-by-your": {
+   "en": "The law&rsquo;s schedule goes by your annual earnings, which are your wages from work in New Hampshire in the base period. You must have earned at least $1,400 in each of 2 calendar quarters. The most you can be paid for a week runs from $32, on annual earnings of at least $2,800, to $427, on annual earnings of at least $41,500. The most a claim can pay over its benefit year, the one-year period that starts the week you file your first claim, runs from $832 to $11,102 on the same schedule.",
+   "es": "La tabla de la ley se rige por sus ingresos anuales (annual earnings), que son sus salarios por trabajo en New Hampshire durante el período base. Debe haber ganado al menos $1,400 en cada uno de 2 trimestres calendario. Lo máximo que se le puede pagar por una semana va de $32, con ingresos anuales de al menos $2,800, a $427, con ingresos anuales de al menos $41,500. Lo máximo que puede pagar una solicitud durante su año de beneficios, el período de un año que empieza la semana en que usted presenta su primera solicitud, va de $832 a $11,102 según la misma tabla.",
+   "state": "draft"
+  },
   "guide.file-for-unemployment.the-name-address-and-phone-number": {
    "en": "the name, address and phone number of every employer you worked for in the last 18 months;",
    "es": "el nombre, la dirección y el número de teléfono de cada empleador para el que trabajó en los últimos 18 meses;",
@@ -6043,6 +6168,11 @@
   "guide.file-for-unemployment.title": {
    "en": "How to File for Unemployment",
    "es": "Cómo solicitar beneficios por desempleo",
+   "state": "draft"
+  },
+  "guide.file-for-unemployment.topic-no-418-unemployment-compensation": {
+   "en": "Topic no. 418, Unemployment compensation (Internal Revenue Service)",
+   "es": "Tema n.º 418, Compensación por desempleo (Servicio de Impuestos Internos, IRS)",
    "state": "draft"
   },
   "guide.file-for-unemployment.unemployment-appeals": {
@@ -7976,6 +8106,11 @@
    "es": "Su póliza",
    "state": "draft"
   },
+  "guide.how-to-vote.a-person-sentenced-for-a-felony": {
+   "en": "A person sentenced for a felony may not vote from the time of the sentence until their final discharge, which the law defines as release from incarceration. A person on probation or parole counts as finally discharged, and may vote.",
+   "es": "Una persona sentenciada por un delito grave (felony) no puede votar desde el momento de la sentencia hasta su liberación definitiva (final discharge), que la ley define como la salida del encarcelamiento. Una persona en libertad a prueba (probation) o en libertad bajo palabra (parole) se considera liberada definitivamente, y puede votar.",
+   "state": "draft"
+  },
   "guide.how-to-vote.a-physical-disability-or-illness": {
    "en": "a physical disability or illness prevents it;",
    "es": "una discapacidad física o una enfermedad se lo impide;",
@@ -7986,9 +8121,24 @@
    "es": "una práctica religiosa se lo impide;",
    "state": "draft"
   },
+  "guide.how-to-vote.a-student-may-claim-the-new": {
+   "en": "A student may claim the New Hampshire town or city where they live while attending school as their domicile for voting, if the claim otherwise meets the law&rsquo;s requirements for domicile (<a href=\"/laws/654#s1\">RSA 654:1, I-a</a>).",
+   "es": "Un estudiante puede declarar como su domicilio para votar el municipio o la ciudad de New Hampshire donde vive mientras asiste a la escuela, si esa declaración cumple por lo demás los requisitos de la ley para el domicilio (<a href=\"/laws/654#s1\">RSA 654:1, I-a</a>).",
+   "state": "draft"
+  },
   "guide.how-to-vote.a-united-states-citizen-and": {
    "en": "a United States citizen, and",
    "es": "es ciudadano de los Estados Unidos, y",
+   "state": "draft"
+  },
+  "guide.how-to-vote.a-united-states-citizen-whose-home": {
+   "en": "a United States citizen whose home is now outside the United States, for federal offices only, in the New Hampshire town or city that was their home, or their parent&rsquo;s or legal guardian&rsquo;s, just before leaving the country.",
+   "es": "un ciudadano de los Estados Unidos cuyo hogar está ahora fuera de los Estados Unidos, solo para cargos federales, en el municipio o la ciudad de New Hampshire que era su hogar, o el de su padre, su madre o su tutor legal, justo antes de salir del país.",
+   "state": "draft"
+  },
+  "guide.how-to-vote.a-voter-living-outside-the-united": {
+   "en": "a voter living outside the United States for a time, in the New Hampshire town or city that was their home just before they left; and",
+   "es": "un votante que vive fuera de los Estados Unidos por un tiempo, en el municipio o la ciudad de New Hampshire que era su hogar justo antes de irse; y",
    "state": "draft"
   },
   "guide.how-to-vote.absentee-ballot-application": {
@@ -8006,6 +8156,11 @@
    "es": "Boletas de voto en ausencia (Secretaría de Estado)",
    "state": "draft"
   },
+  "guide.how-to-vote.absentee-voting-is-also-open-to": {
+   "en": "Absentee voting is also open to the voters the law calls UOCAVA voters, after the federal Uniformed and Overseas Citizens Absentee Voting Act:",
+   "es": "El voto en ausencia también está abierto a los votantes que la ley llama votantes UOCAVA, por la ley federal <span lang=\"en\">Uniformed and Overseas Citizens Absentee Voting Act</span> (ley de voto en ausencia de militares y ciudadanos en el extranjero):",
+   "state": "draft"
+  },
   "guide.how-to-vote.absentee-voting-rsa-657": {
    "en": "Absentee Voting, RSA 657",
    "es": "Voto en ausencia, RSA 657",
@@ -8014,6 +8169,11 @@
   "guide.how-to-vote.age-a-drivers-license-government-photo": {
    "en": "<b>Age:</b> a driver&rsquo;s license, government photo ID, or passport or passport card.",
    "es": "<b>Edad:</b> una licencia de conducir, una identificación del gobierno con foto, o un pasaporte o una tarjeta de pasaporte.",
+   "state": "draft"
+  },
+  "guide.how-to-vote.an-absent-uniformed-services-voter-in": {
+   "en": "an absent uniformed services voter, in any state election, in the New Hampshire town or city that was their home just before their service;",
+   "es": "un votante ausente de los servicios uniformados (absent uniformed services voter), en cualquier elección estatal, en el municipio o la ciudad de New Hampshire que era su hogar justo antes de su servicio;",
    "state": "draft"
   },
   "guide.how-to-vote.are-you-registered-to-vote-where": {
@@ -8176,6 +8336,11 @@
    "es": "No, o no estoy seguro",
    "state": "draft"
   },
+  "guide.how-to-vote.none-of-them-may-be-registered": {
+   "en": "None of them may be registered to vote anywhere else in the United States, and the two kinds of voter abroad need a valid passport or card of identity issued under the authority of the U.S. Secretary of State. These voters may apply to register and for an absentee ballot on one form, the federal official post card form. A ballot request received on or after January 1 is good through December 31 of the same year, for the state and town or city elections held in it.",
+   "es": "Ninguno de ellos puede estar inscrito para votar en ningún otro lugar de los Estados Unidos, y los dos tipos de votante en el extranjero necesitan un pasaporte válido o una tarjeta de identidad emitidos bajo la autoridad del Secretario de Estado de los Estados Unidos. Estos votantes pueden solicitar la inscripción y una boleta de voto en ausencia en un solo formulario, la tarjeta postal oficial federal (federal official post card form). Una solicitud de boleta recibida el 1 de enero o después es válida hasta el 31 de diciembre del mismo año, para las elecciones estatales y las de municipios y ciudades que se celebren en él.",
+   "state": "draft"
+  },
   "guide.how-to-vote.on-election-day-at-your-polling": {
    "en": "<b>On election day</b>, at your polling place. You register, then vote at that election.",
    "es": "<b>El día de la elección</b>, en su lugar de votación. Se inscribe y luego vota en esa elección.",
@@ -8254,6 +8419,11 @@
   "guide.how-to-vote.town-and-city-clerks-secretary-of": {
    "en": "Town and city clerks (Secretary of State)",
    "es": "Secretarios de municipios y ciudades (Secretaría de Estado)",
+   "state": "draft"
+  },
+  "guide.how-to-vote.uniform-act-on-status-of-convicted": {
+   "en": "Uniform Act on Status of Convicted Persons, RSA 607-A",
+   "es": "Ley uniforme sobre la situación de las personas condenadas, RSA 607-A",
    "state": "draft"
   },
   "guide.how-to-vote.vote": {
@@ -8687,8 +8857,8 @@
    "state": "draft"
   },
   "guide.landlord-duties.a-new-hampshire-landlord-ends-a": {
-   "en": "A New Hampshire landlord ends a tenancy with a written eviction notice and, if the tenant stays, a case in the circuit court&rsquo;s district division: changing the locks, shutting off a utility or removing a tenant&rsquo;s belongings is against the law. Most landlords may hold a security deposit of no more than one month&rsquo;s rent or $100, whichever is more, and must return it within 30 days of the end of the tenancy, with an itemized list of any deductions. You must keep the home free of the hazards the law lists, and you may enter without the tenant&rsquo;s consent only for emergency repairs or with a court order.",
-   "es": "En New Hampshire, un arrendador termina un arrendamiento con un aviso de desalojo por escrito y, si el inquilino se queda, con un caso en la división de distrito del tribunal de circuito: cambiar las cerraduras, cortar un servicio o sacar las pertenencias de un inquilino es ilegal. La mayoría de los arrendadores no pueden cobrar un depósito de garantía de más de un mes de renta o $100, lo que sea mayor, y deben devolverlo dentro de los 30 días del fin del arrendamiento, con una lista detallada de cualquier descuento. Usted debe mantener la vivienda libre de los peligros que la ley enumera, y solo puede entrar sin el consentimiento del inquilino para hacer reparaciones de emergencia o con una orden judicial.",
+   "en": "A New Hampshire landlord ends a tenancy with a written eviction notice and, if the tenant stays, a case in the circuit court&rsquo;s district division. Changing the locks, shutting off a utility or removing a tenant&rsquo;s belongings is against the law. Most landlords may hold a security deposit of no more than one month&rsquo;s rent or $100, whichever is more, and must return it within 30 days of the end of the tenancy, with an itemized list of any deductions. You must keep the home free of the hazards the law lists, and you may enter without the tenant&rsquo;s consent only for emergency repairs or with a court order.",
+   "es": "En New Hampshire, un arrendador termina un arrendamiento con un aviso de desalojo por escrito y, si el inquilino se queda, con un caso en la división de distrito del tribunal de circuito. Cambiar las cerraduras, cortar un servicio o sacar las pertenencias de un inquilino es ilegal. La mayoría de los arrendadores no pueden cobrar un depósito de garantía de más de un mes de renta o $100, lo que sea mayor, y deben devolverlo dentro de los 30 días del fin del arrendamiento, con una lista detallada de cualquier descuento. Usted debe mantener la vivienda libre de los peligros que la ley enumera, y solo puede entrar sin el consentimiento del inquilino para hacer reparaciones de emergencia o con una orden judicial.",
    "state": "draft"
   },
   "guide.landlord-duties.a-signed-receipt-stating-the-amount": {
@@ -10051,6 +10221,11 @@
    "es": "El DMV indica algunos tipos de licencias de otros estados que no son válidas para conducir en New Hampshire, en su página sobre el traspaso de una licencia.",
    "state": "draft"
   },
+  "guide.new-to-new-hampshire.the-law-lists-the-vehicles-that": {
+   "en": "The law lists the vehicles that need no certificate of title (<a href=\"/laws/261#s3\">RSA 261:3</a>). Among them are any motor vehicle whose model year is before 2000, except a heavy truck or truck-tractor with a gross vehicle weight over 18,000 pounds; a trailer with a gross weight under 3,001 pounds; and a snowmobile. You may still get a title for such a vehicle, called a voluntary title.",
+   "es": "La ley enumera los vehículos que no necesitan certificado de título (<a href=\"/laws/261#s3\">RSA 261:3</a>). Entre ellos están cualquier vehículo motorizado cuyo año de modelo sea anterior a 2000, excepto un camión pesado o un tractocamión con un peso bruto vehicular de más de 18,000 libras; un remolque con un peso bruto de menos de 3,001 libras; y una motonieve. Aun así, usted puede obtener un título para un vehículo de estos, llamado título voluntario (voluntary title).",
+   "state": "draft"
+  },
   "guide.new-to-new-hampshire.there-is-no-minimum-time-you": {
    "en": "There is no minimum time you must live here before registering. You can register with your town or city clerk, or at a session of the supervisors of the checklist, until registration closes 6 to 13 days before an election, on a date your supervisors set. You can also register at your polling place on election day. Bring proof of your identity, age, citizenship and domicile; How to Vote lists what counts.",
    "es": "No hay un tiempo mínimo que deba vivir aquí antes de inscribirse. Puede inscribirse con el secretario de su municipio o ciudad, o en una sesión de los supervisores del padrón electoral, hasta que la inscripción se cierre, entre 6 y 13 días antes de una elección, en una fecha que fijan sus supervisores. También puede inscribirse en su lugar de votación el día de la elección. Lleve pruebas de su identidad, edad, ciudadanía y domicilio; Cómo votar indica lo que se acepta.",
@@ -10074,6 +10249,11 @@
   "guide.new-to-new-hampshire.transfer-license-from-another-state": {
    "en": "Transfer License From Another State (Division of Motor Vehicles)",
    "es": "Traspasar una licencia de otro estado (División de Vehículos Motorizados)",
+   "state": "draft"
+  },
+  "guide.new-to-new-hampshire.what-does-exempt-from-titling-mean": {
+   "en": "What does &ldquo;exempt from titling&rdquo; mean?",
+   "es": "¿Qué significa &ldquo;exento de título&rdquo;?",
    "state": "draft"
   },
   "guide.new-to-new-hampshire.what-shows-that-new-hampshire-is": {
@@ -10791,6 +10971,11 @@
    "es": "$50 menos en el impuesto, o el crédito opcional del municipio, de $51 hasta $750 ($1,000 a partir del 1 de abril de 2027)",
    "state": "draft"
   },
+  "guide.property-tax-bill.603-legal-aid": {
+   "en": "603 Legal Aid",
+   "es": "603 Legal Aid",
+   "state": "draft"
+  },
   "guide.property-tax-bill.a-statement-on-tax-relief-on": {
    "en": "<b>A statement on tax relief</b>, on the bill or with it, at least as much as this: &ldquo;If you are elderly, disabled, blind, a veteran, or veteran&rsquo;s spouse, or are unable to pay taxes due to poverty or other good cause, you may be eligible for a tax exemption, credit, abatement, or deferral.&rdquo;",
    "es": "<b>Un aviso sobre el alivio fiscal</b>, en la factura o junto con ella, que diga por lo menos esto: &ldquo;Si usted es una persona mayor, tiene una discapacidad, es ciego, es veterano o cónyuge de un veterano, o no puede pagar los impuestos debido a la pobreza u otra causa justificada, puede reunir los requisitos para una exención, un crédito, una reducción o un aplazamiento del impuesto.&rdquo;",
@@ -10839,6 +11024,11 @@
   "guide.property-tax-bill.can-my-mortgage-lender-get-a": {
    "en": "Can my mortgage lender get a copy of my bill?",
    "es": "¿Puede mi prestamista hipotecario obtener una copia de mi factura?",
+   "state": "draft"
+  },
+  "guide.property-tax-bill.collection-of-taxes-rsa-80": {
+   "en": "Collection of Taxes, RSA 80",
+   "es": "Recaudación de impuestos, RSA 80",
    "state": "draft"
   },
   "guide.property-tax-bill.common-questions": {
@@ -10906,6 +11096,16 @@
    "es": "Cómo se hace el avalúo de su propiedad",
    "state": "draft"
   },
+  "guide.property-tax-bill.if-a-tax-lien-or-a": {
+   "en": "If a tax lien or a tax deed is what you face:",
+   "es": "Si lo que enfrenta es un gravamen fiscal o una escritura por impuestos:",
+   "state": "draft"
+  },
+  "guide.property-tax-bill.if-you-are-falling-behind-ask": {
+   "en": "If you are falling behind, ask your tax collector what is owed and the last day to pay it. Free legal aid takes cases of property tax deeding for those who qualify (Who Can Help, below).",
+   "es": "Si se está atrasando, pregunte a su recaudador de impuestos cuánto debe y cuál es el último día para pagarlo. Hay ayuda legal gratuita para casos de pérdida de la propiedad por impuestos no pagados, para quienes reúnen los requisitos (Quién puede ayudar, abajo).",
+   "state": "draft"
+  },
   "guide.property-tax-bill.if-you-have-a-mortgage-your": {
    "en": "If you have a mortgage, your lender can ask the town for a copy of your bill.",
    "es": "Si tiene una hipoteca, su prestamista puede pedir al municipio una copia de su factura.",
@@ -10919,6 +11119,11 @@
   "guide.property-tax-bill.if-your-assessment-is-wrong-or": {
    "en": "If your assessment is wrong, or you cannot pay",
    "es": "Si su avalúo está mal, o no puede pagar",
+   "state": "draft"
+  },
+  "guide.property-tax-bill.in-a-town-or-city-that": {
+   "en": "In a town or city that has adopted the law&rsquo;s tax lien procedure, the tax collector may place a lien on your property when a year&rsquo;s taxes are not paid in full by December 1 after they were assessed (<a href=\"/laws/80#s59\">RSA 80:59</a>). From there the law sets three things:",
+   "es": "En un municipio o una ciudad que ha adoptado el procedimiento de gravamen fiscal (tax lien) de la ley, el recaudador de impuestos puede imponer un gravamen sobre su propiedad cuando los impuestos de un año no se han pagado por completo a más tardar el 1 de diciembre siguiente a su tasación (<a href=\"/laws/80#s59\">RSA 80:59</a>). A partir de ahí la ley fija tres cosas:",
    "state": "draft"
   },
   "guide.property-tax-bill.inventory-and-appraisal-rsa-75": {
@@ -10944,6 +11149,11 @@
   "guide.property-tax-bill.new-hampshire-law-lets-each-town": {
    "en": "New Hampshire law lets each town and city offer relief to some owners, and the town&rsquo;s voters or council decide which it offers and, within the law&rsquo;s limits, how much. Ask your assessing office or the selectmen what yours offers. You apply once, on the state&rsquo;s form, to your selectmen or assessors, <b>by April 15</b>, and the application stands from year to year while you live in the same home, though your town may ask you to update your information as often as once a year.",
    "es": "La ley de New Hampshire permite a cada municipio y ciudad ofrecer un alivio a algunos propietarios, y los votantes o el concejo del municipio deciden cuál ofrece y, dentro de los límites de la ley, de cuánto. Pregunte a la oficina de avalúos o a los concejales (selectmen) qué ofrece el suyo. Usted presenta la solicitud una sola vez, en el formulario del estado, a los concejales o a los tasadores, <b>a más tardar el 15 de abril</b>, y la solicitud sigue vigente año tras año mientras viva en la misma vivienda, aunque su municipio puede pedirle que ponga al día su información hasta una vez al año.",
+   "state": "draft"
+  },
+  "guide.property-tax-bill.notice-the-collector-must-send-you": {
+   "en": "<b>Notice.</b> The collector must send you notice of the coming lien at least 30 days before executing it, by certified or registered mail. The notice gives the date and time the last payment will be accepted, and the tax, interest and costs owed (<a href=\"/laws/80#s60\">RSA 80:60</a>).",
+   "es": "<b>Aviso.</b> El recaudador debe enviarle un aviso del gravamen próximo por lo menos 30 días antes de ejecutarlo, por correo certificado o registrado. El aviso indica la fecha y la hora en que se aceptará el último pago, y el impuesto, los intereses y los costos adeudados (<a href=\"/laws/80#s60\">RSA 80:60</a>).",
    "state": "draft"
   },
   "guide.property-tax-bill.other-credits-exist-among-them-for": {
@@ -10979,6 +11189,11 @@
   "guide.property-tax-bill.read-your-bill": {
    "en": "Read your bill",
    "es": "Lea su factura",
+   "state": "draft"
+  },
+  "guide.property-tax-bill.redemption-after-the-lien-anyone-with": {
+   "en": "<b>Redemption.</b> After the lien, anyone with a legal interest in the property may redeem it at any time before the collector gives a deed, by paying the amount of the lien with interest at 14 percent a year, and costs. You may pay in parts, and what you paid is refunded if the property is deeded before you finish (<a href=\"/laws/80#s69\">RSA 80:69</a>, <a href=\"/laws/80#s71\">80:71</a>).",
+   "es": "<b>Rescate.</b> Después del gravamen, cualquier persona con un interés legal en la propiedad puede rescatarla en cualquier momento antes de que el recaudador otorgue una escritura, pagando el monto del gravamen con un interés del 14 por ciento al año, y los costos. Puede pagar por partes, y lo que haya pagado se le reembolsa si la propiedad se escritura antes de que usted termine (<a href=\"/laws/80#s69\">RSA 80:69</a>, <a href=\"/laws/80#s71\">80:71</a>).",
    "state": "draft"
   },
   "guide.property-tax-bill.relief": {
@@ -11019,6 +11234,11 @@
   "guide.property-tax-bill.the-date-interest-starts-which-the": {
    "en": "<b>The date interest starts</b>, which the tax collector sets by the day the last bill went out.",
    "es": "<b>La fecha en que empieza el interés</b>, que el recaudador de impuestos fija según el día en que envió la última factura.",
+   "state": "draft"
+  },
+  "guide.property-tax-bill.the-deed-if-the-property-is": {
+   "en": "<b>The deed.</b> If the property is not redeemed, then after 2 years from the lien the collector gives a deed to it to the lienholder: the town or city, the county or the state the lien was executed to. If the town&rsquo;s governing body has told the collector it will not accept the deed, the lien stays and you may still redeem. The collector must notify you by certified mail at least 30 days before deeding (<a href=\"/laws/80#s76\">RSA 80:76</a>, <a href=\"/laws/80#s61\">80:61</a>, <a href=\"/laws/80#s77\">80:77</a>).",
+   "es": "<b>La escritura.</b> Si la propiedad no se rescata, pasados 2 años desde el gravamen el recaudador otorga una escritura de ella al titular del gravamen: el municipio o la ciudad, el condado o el estado a cuyo favor se ejecutó el gravamen. Si el órgano de gobierno del municipio le ha dicho al recaudador que no aceptará la escritura, el gravamen sigue en pie y usted todavía puede rescatar la propiedad. El recaudador debe avisarle por correo certificado por lo menos 30 días antes de otorgar la escritura (<a href=\"/laws/80#s76\">RSA 80:76</a>, <a href=\"/laws/80#s61\">80:61</a>, <a href=\"/laws/80#s77\">80:77</a>).",
    "state": "draft"
   },
   "guide.property-tax-bill.the-law-says-what-every-property": {
@@ -11064,6 +11284,11 @@
   "guide.property-tax-bill.veterans-tax-credit": {
    "en": "Veterans&rsquo; tax credit",
    "es": "Crédito tributario para veteranos",
+   "state": "draft"
+  },
+  "guide.property-tax-bill.what-happens-if-i-do-not": {
+   "en": "What happens if I do not pay my property tax?",
+   "es": "¿Qué pasa si no pago mi impuesto sobre la propiedad?",
    "state": "draft"
   },
   "guide.property-tax-bill.what-happens-to-deferred-tax-when": {
@@ -11127,8 +11352,8 @@
    "state": "draft"
   },
   "guide.property-tax-bill.your-town-or-city-assesses-your": {
-   "en": "Your town or city assesses your property at its market value as of April 1, and must revalue every property at least every fifth year. The voters and officials of your town, school district and county set their budgets, and the state works out the rate that raises them. Your bill shows your assessment and four rates: town, local school, state education and county. If the tax is hard to pay, you may qualify for an exemption or credit, for which you apply to your town by April 15, or a deferral, by March 1 after the final bill.",
-   "es": "Su municipio o ciudad hace el avalúo de su propiedad según su valor de mercado al 1 de abril, y tiene que revaluar cada propiedad por lo menos cada cinco años. Los votantes y los funcionarios de su municipio, su distrito escolar y su condado fijan sus presupuestos, y el estado calcula la tasa que los recauda. Su factura muestra su avalúo y cuatro tasas: la municipal, la de la escuela local, la estatal para la educación y la del condado. Si le cuesta pagar el impuesto, puede reunir los requisitos para una exención o un crédito, que se solicitan a su municipio a más tardar el 15 de abril, o para un aplazamiento, a más tardar el 1 de marzo después de la factura final.",
+   "en": "Your town or city assesses your property at its market value as of April 1, and must revalue every property at least every fifth year. The voters and officials of your town, school district and county set their budgets, and the state works out the rate that raises them. Your bill shows your assessment and four rates: town, local school, state education and county. If the tax is hard to pay, you may qualify for an exemption or credit (apply to your town by April 15) or a deferral (apply by March 1 after the final bill).",
+   "es": "Su municipio o ciudad hace el avalúo de su propiedad según su valor de mercado al 1 de abril, y tiene que revaluar cada propiedad por lo menos cada cinco años. Los votantes y los funcionarios de su municipio, su distrito escolar y su condado fijan sus presupuestos, y el estado calcula la tasa que los recauda. Su factura muestra su avalúo y cuatro tasas: la municipal, la de la escuela local, la estatal para la educación y la del condado. Si le cuesta pagar el impuesto, puede reunir los requisitos para una exención o un crédito (solicítelo a su municipio a más tardar el 15 de abril) o para un aplazamiento (solicítelo a más tardar el 1 de marzo después de la factura final).",
    "state": "draft"
   },
   "guide.property-tax-bill.your-town-or-citys-assessing-office": {
@@ -12246,6 +12471,11 @@
    "es": "Placas temporales",
    "state": "draft"
   },
+  "guide.register-a-car.the-law-lists-the-vehicles-that": {
+   "en": "The law lists the vehicles that need no certificate of title (<a href=\"/laws/261#s3\">RSA 261:3</a>). Among them are any motor vehicle whose model year is before 2000, except a heavy truck or truck-tractor with a gross vehicle weight over 18,000 pounds; a trailer with a gross weight under 3,001 pounds; and a snowmobile. You may still get a title for such a vehicle, called a voluntary title.",
+   "es": "La ley enumera los vehículos que no necesitan certificado de título (<a href=\"/laws/261#s3\">RSA 261:3</a>). Entre ellos están cualquier vehículo motorizado cuyo año de modelo sea anterior a 2000, excepto un camión pesado o un tractocamión con un peso bruto vehicular de más de 18,000 libras; un remolque con un peso bruto de menos de 3,001 libras; y una motonieve. Aun así, usted puede obtener un título para un vehículo de estos, llamado título voluntario (voluntary title).",
+   "state": "draft"
+  },
   "guide.register-a-car.the-towns-fee-is-set-by": {
    "en": "The town&rsquo;s fee is set by law from the maker&rsquo;s list price, and gets smaller as the vehicle ages.",
    "es": "La cuota del municipio la fija la ley a partir del precio de lista del fabricante, y baja a medida que el vehículo envejece.",
@@ -12274,6 +12504,11 @@
   "guide.register-a-car.vin-verification-form": {
    "en": "VIN verification form",
    "es": "Formulario de verificación del VIN",
+   "state": "draft"
+  },
+  "guide.register-a-car.what-does-exempt-from-titling-mean": {
+   "en": "What does &ldquo;exempt from titling&rdquo; mean?",
+   "es": "¿Qué significa &ldquo;exento de título&rdquo;?",
    "state": "draft"
   },
   "guide.register-a-car.yes": {
@@ -13252,8 +13487,8 @@
    "state": "draft"
   },
   "guide.run-for-office.to-run-in-a-party-primary": {
-   "en": "To run in a party primary for a state, federal or county office, you file a declaration of candidacy in a filing period of about ten days in a state election year, in June through 2026 and in March from 2028: with the Secretary of State for most offices, or with your town or city clerk if you are running for state representative. You pay a fee the law sets, or file petitions signed by voters of your party instead. Town and city offices are filed with your town or city clerk, on dates of their own.",
-   "es": "Para postularse en las primarias de un partido a un cargo estatal, federal o del condado, usted presenta una declaración de candidatura durante un período de inscripción de unos diez días en un año de elecciones estatales, en junio hasta 2026 y en marzo a partir de 2028: ante la Secretaría de Estado para la mayoría de los cargos, o ante el secretario de su municipio o ciudad si se postula a representante estatal. Paga una cuota que fija la ley, o en su lugar presenta peticiones firmadas por votantes de su partido. Las candidaturas a cargos municipales y de la ciudad se presentan ante el secretario de su municipio o ciudad, en fechas propias.",
+   "en": "To run in a party primary for a state, federal or county office, you file a declaration of candidacy during a filing period of about ten days in the election year (in June through 2026, in March from 2028). File with the Secretary of State for most offices, or with your town or city clerk if you are running for state representative. You pay a fee the law sets, or file petitions signed by voters of your party instead. Town and city offices are filed with your town or city clerk, on dates of their own.",
+   "es": "Para postularse en las primarias de un partido a un cargo estatal, federal o del condado, usted presenta una declaración de candidatura durante un período de inscripción de unos diez días en el año de la elección (en junio hasta 2026, en marzo a partir de 2028). Preséntela ante la Secretaría de Estado para la mayoría de los cargos, o ante el secretario de su municipio o ciudad si se postula a representante estatal. Paga una cuota que fija la ley, o en su lugar presenta peticiones firmadas por votantes de su partido. Las candidaturas a cargos municipales y de la ciudad se presentan ante el secretario de su municipio o ciudad, en fechas propias.",
    "state": "draft"
   },
   "guide.run-for-office.to-run-in-a-partys-primary": {
@@ -15128,8 +15363,8 @@
    "state": "draft"
   },
   "guide.testifying.lead": {
-   "en": "The most open part of the process and the least known. Anyone may speak on any bill, and you do not need to be invited.",
-   "es": "La parte más abierta del proceso y la menos conocida. Cualquiera puede hablar sobre cualquier proyecto de ley, y no hace falta que lo inviten.",
+   "en": "Anyone may speak on any bill, and you do not need to be invited.",
+   "es": "Cualquiera puede hablar sobre cualquier proyecto de ley, y no hace falta que lo inviten.",
    "state": "draft"
   },
   "guide.testifying.legislative-office-building-33-north": {
@@ -17556,8 +17791,8 @@
    "state": "draft"
   },
   "guide.who-to-contact.start-with-whoever-runs-the-thing": {
-   "en": "Start with whoever runs the thing. Town roads, sidewalks, trash and local rules are your town or city&rsquo;s: its departments, then the selectboard or city council. Schools are the school board&rsquo;s. A state program is the state agency&rsquo;s that runs it, and a state law or bill is your state representatives&rsquo; and senator&rsquo;s. A problem with a federal agency, such as Social Security, veterans&rsquo; benefits or a passport, is what your U.S. senators&rsquo; and representative&rsquo;s offices help with.",
-   "es": "Empiece por quien está a cargo del asunto. Las calles del municipio, las aceras, la basura y las reglas locales le corresponden a su municipio o ciudad: primero a sus departamentos y luego a la junta de concejales o al concejo municipal. Las escuelas le corresponden a la junta escolar. Un programa estatal le corresponde a la agencia estatal que lo administra, y una ley o un proyecto de ley estatal, a sus representantes estatales y a su senador estatal. Con un problema con una agencia federal, como el Seguro Social, los beneficios para veteranos o un pasaporte, ayudan las oficinas de sus senadores y su representante en el Congreso de EE. UU.",
+   "en": "Start with whoever runs the thing. Town roads, sidewalks, trash and local rules are your town or city&rsquo;s: its departments, then the selectboard or city council. Schools are the school board&rsquo;s. For a state program, start with the state agency that runs it; for a state law or bill, with your state representatives and senator. For a problem with a federal agency, such as Social Security, veterans&rsquo; benefits or a passport, your U.S. senators&rsquo; and representative&rsquo;s offices can help.",
+   "es": "Empiece por quien está a cargo del asunto. Las calles del municipio, las aceras, la basura y las reglas locales le corresponden a su municipio o ciudad: primero a sus departamentos y luego a la junta de concejales o al concejo municipal. Las escuelas le corresponden a la junta escolar. Para un programa estatal, empiece por la agencia estatal que lo administra; para una ley o un proyecto de ley estatal, por sus representantes estatales y su senador estatal. Con un problema con una agencia federal, como el Seguro Social, los beneficios para veteranos o un pasaporte, pueden ayudarle las oficinas de sus senadores y su representante en el Congreso de EE. UU.",
    "state": "draft"
   },
   "guide.who-to-contact.the-county": {
@@ -18121,8 +18356,8 @@
    "state": "draft"
   },
   "hub.learn.administrative-rules.blurb": {
-   "en": "A statute says what shall happen; the rules say how, and the agency writes them. This is the least visible part of the process and one of the most consequential.",
-   "es": "Una ley dice qué debe ocurrir; las reglas dicen cómo, y las redacta la agencia. Es la parte menos visible del proceso y una de las de mayores consecuencias.",
+   "en": "A statute says what shall happen; the rules say how, and the agency writes them. A proposed rule and its hearing are announced in a weekly rulemaking register, not in a chamber’s calendar.",
+   "es": "Una ley dice qué debe ocurrir; las reglas dicen cómo, y las redacta la agencia. Una regla propuesta y su audiencia se anuncian en un registro semanal de elaboración de reglas, no en el calendario de una cámara.",
    "state": "draft"
   },
   "hub.learn.administrative-rules.title": {
@@ -18748,8 +18983,8 @@
    "state": "draft"
   },
   "learn.administrative-rules.lead": {
-   "en": "A statute says what shall happen; the rules say how, and the agency writes them. This is the least visible part of the process and one of the most consequential.",
-   "es": "Una ley dice qué debe ocurrir; las reglas dicen cómo, y las redacta la agencia. Es la parte menos visible del proceso y una de las de mayores consecuencias.",
+   "en": "A statute says what shall happen; the rules say how, and the agency writes them. A proposed rule and its hearing are announced in a weekly rulemaking register, not in a chamber’s calendar.",
+   "es": "Una ley dice qué debe ocurrir; las reglas dicen cómo, y las redacta la agencia. Una regla propuesta y su audiencia se anuncian en un registro semanal de elaboración de reglas, no en el calendario de una cámara.",
    "state": "draft"
   },
   "learn.administrative-rules.new-hampshire-revised-statutes-annotated": {

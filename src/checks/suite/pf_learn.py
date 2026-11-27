@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.13
+# GRANITE_VERSION: 2026-11-16.29
 """
 preflight's checks of Learn, the guides, civics and the numbers pages.
 
@@ -5333,6 +5333,403 @@ def _language_sweep_words(civics, C):
         bad.append("a guide's citation note says to cite the General Court, or a bill's no longer does")
     assert not bad, "; ".join(bad)
     return "ok", "the sweep's plain words in place, its old ones gone, US spelling on Learn"
+
+
+# THE LANGUAGE SWEEP OF 9 NOVEMBER 2026, ITS FIX-FIRST LIST. A row is a page
+# (a guide's slug for its glance, "lead:<slug>" for a page's lead), words that
+# must be gone from it, words that must be there, the words the rewording had
+# to keep -- a claim the page cites, a "may", a date a reader acts on -- and
+# the Spanish of those that its Spanish must keep.
+_SWEEP_FIX_FIRST = (
+    ("attend-a-hearing",
+     "Committees of the House and of the Senate hold public hearings on bills, and the "
+     "Senate&rsquo;s rules require one on every bill sent to a committee. You may attend and testify.",
+     "You may attend a committee&rsquo;s public hearing on a bill and speak. Find the hearing",
+     ("You may attend", "the Senate&rsquo;s rules require one on every bill sent to a committee",
+      "In practice a hearing never starts before the time in its notice, and often starts later"),
+     ("Usted puede asistir", "el reglamento del Senado exige una", "En la práctica")),
+    # Two ideas across a colon. The sweep's "can end a tenancy only with" is not
+    # here: RSA 540:2 does not say "only" of the notice, and its claim check said
+    # to leave it out then.
+    ("landlord-duties",
+     "a case in the circuit court&rsquo;s district division: changing the locks",
+     "a case in the circuit court&rsquo;s district division. Changing the locks, shutting off a "
+     "utility or removing a tenant&rsquo;s belongings is against the law.",
+     ("A New Hampshire landlord ends a tenancy with a written eviction notice",
+      "no more than one month&rsquo;s rent or $100, whichever is more",
+      "within 30 days of the end of the tenancy",
+      "only for emergency repairs or with a court order"),
+     ("un aviso de desalojo por escrito", "$100", "30 días", "es ilegal")),
+    # When, then where: the filing period and its two months, then who takes the filing.
+    ("run-for-office",
+     "in a filing period of about ten days in a state election year, in June through 2026 and in "
+     "March from 2028: with the Secretary of State",
+     "during a filing period of about ten days in the election year (in June through 2026, in "
+     "March from 2028). File with the Secretary of State for most offices, or with your town or "
+     "city clerk if you are running for state representative.",
+     ("about ten days", "in June through 2026", "in March from 2028",
+      "You pay a fee the law sets, or file petitions signed by voters of your party instead"),
+     ("unos diez días", "en junio hasta 2026", "en marzo a partir de 2028", "Secretaría de Estado")),
+    # Each deadline beside the relief it is for.
+    ("property-tax-bill",
+     "for which you apply to your town by April 15, or a deferral, by March 1 after the final bill",
+     "you may qualify for an exemption or credit (apply to your town by April 15) or a deferral "
+     "(apply by March 1 after the final bill).",
+     ("you may qualify for an exemption or credit", "by April 15", "by March 1 after the final bill",
+      "at its market value as of April 1", "at least every fifth year"),
+     ("a más tardar el 15 de abril", "a más tardar el 1 de marzo después de la factura final",
+      "puede reunir los requisitos")),
+    # "Is X's" three times running: where to start, said as that.
+    ("who-to-contact",
+     "A state program is the state agency&rsquo;s that runs it, and a state law or bill is your "
+     "state representatives&rsquo; and senator&rsquo;s.",
+     "For a state program, start with the state agency that runs it; for a state law or bill, "
+     "with your state representatives and senator. For a problem with a federal agency, such as "
+     "Social Security, veterans&rsquo; benefits or a passport, your U.S. senators&rsquo; and "
+     "representative&rsquo;s offices can help.",
+     ("the state agency that runs it", "your state representatives and senator",
+      "such as Social Security, veterans&rsquo; benefits or a passport",
+      "its departments, then the selectboard or city council"),
+     ("la agencia estatal que lo administra", "sus representantes estatales y su senador estatal",
+      "el Seguro Social, los beneficios para veteranos o un pasaporte")),
+    # An opinion no source states, out of a lead; in its place what RSA 541-A:9
+    # and 541-A:6 say of the rulemaking register, as the page's body does.
+    ("lead:administrative-rules",
+     "This is the least visible part of the process and one of the most consequential.",
+     "A proposed rule and its hearing are announced in a weekly rulemaking register, not in a "
+     "chamber’s calendar.",
+     ("A statute says what shall happen; the rules say how, and the agency writes them.",),
+     ("las redacta la agencia", "registro semanal de elaboración de reglas")),
+    # The same of How Public Hearings Work: the opinion went, the lead's fact stays.
+    ("lead:testifying",
+     "The most open part of the process and the least known.",
+     "Anyone may speak on any bill, and you do not need to be invited.",
+     ("Anyone may speak on any bill", "you do not need to be invited"),
+     ("Cualquiera puede hablar sobre cualquier proyecto de ley", "no hace falta que lo inviten")),
+)
+# What the leads said that no source of their pages says: gone from every lead.
+_LEAD_OPINIONS = ("most consequential", "least visible", "least known", "most open part")
+
+
+@check("frontend", "the language sweep's fix-first rewordings of November 2026 hold: each glance "
+       "and lead says its answer first and plainly, keeps the claims and dates it had, and its "
+       "Spanish is a draft of the English it says now", needs=("guides", "civics", "i18n"))
+def _sweep_fix_first(G, civics, i18n):
+    """The language sweep of 9 November 2026, whose fix-first list the owner
+    approved on 25 November ("Yes, fix those."): glances that buried their
+    answer or ran two ideas into one sentence, and two leads that gave an
+    opinion no source states. A rewording may change no number, date,
+    deadline, "may" or "must" and no claim's meaning, so each row of
+    _SWEEP_FIX_FIRST names what its page had to keep as well as what went
+    and what came. Fails if a page's old words come back, its new ones go, a
+    kept claim or date is lost, or the page's Spanish is not a draft of the
+    English it says now or loses what the English kept. A Learn page's lead
+    is also its line on the Resources hub, whose Spanish is held the same;
+    and no lead of any page gives one of the opinions that went
+    (_LEAD_OPINIONS)."""
+    es = json.loads(_source("src/pages/lang/es.json"))["strings"]
+    bad = [f"{t['slug']}'s lead gives an opinion again: {w!r}" for t in civics.TOPICS
+           for w in _LEAD_OPINIONS if w in t["blurb"]]
+    for page, gone, there, kept, kept_es in _SWEEP_FIX_FIRST:
+        lead, slug = page.startswith("lead:"), page.split(":")[-1]
+        if lead:
+            words = next((t["blurb"] for t in civics.TOPICS if t["slug"] == slug), None)
+        else:
+            words = next((g["glance"] for g in G.GUIDES if g["slug"] == slug), None)
+        if words is None:
+            bad.append(f"no page {page}")
+            continue
+        flat = i18n.norm(words)
+        if i18n.norm(gone) in flat:
+            bad.append(f"{page} says {gone[:60]!r} again")
+        if i18n.norm(there) not in flat:
+            bad.append(f"{page} no longer says {there[:60]!r}")
+        bad += [f"{page} lost {k!r}, which its rewording had to keep" for k in kept
+                if i18n.norm(k) not in flat]
+        e = es.get(G.page_keys(slug).get(flat) or "") or {}
+        if e.get("en") != flat or not e.get("es"):
+            bad.append(f"{page}'s Spanish is not a draft of the words it says now")
+        else:
+            bad += [f"{page}'s Spanish lost {k!r}" for k in kept_es if k not in e["es"]]
+        hub = es.get(f"hub.learn.{slug}.blurb") if lead else None
+        if hub is not None:
+            bad += [f"the hub's line for {slug} lost {k!r} in Spanish" for k in kept_es
+                    if k not in hub.get("es", "")]
+    assert not bad, "; ".join(bad[:8])
+    return "ok", (f"{len(_SWEEP_FIX_FIRST)} rewordings in place, their old words gone, "
+                  f"{sum(len(r[3]) for r in _SWEEP_FIX_FIRST)} claims and dates kept, each in "
+                  "Spanish too")
+
+
+# THE ANSWERS ADDED TO THE GUIDES ON 27 NOVEMBER 2026 (guides.GAPS_READ). A row
+# is one of them: its guide; the question it answers; words the guide must
+# say, each within one paragraph; the claims it rests on, (source, words the
+# claim records its source as saying), each read that day; and the figures of
+# it the guide declares, (as printed, what it rests on), so that the build
+# goes on reading a statute's figure in the statute table.
+_GUIDE_ADDITIONS = (
+    ("car-insurance", "what its three terms mean, where the glance first uses them",
+     ("<b>financial responsibility</b> requirements (the law&rsquo;s term for being able to pay "
+      "for injuries, deaths and damage to property)",
+      "<b>uninsured motorist</b> coverage (which protects you when a driver with no insurance, or "
+      "a hit-and-run driver, injures you)",
+      "medical payments coverage (for the reasonable medical costs of the driver and passengers "
+      "hurt in a crash in your car)"),
+     (("RSA 264:20", ("proof of ability to respond in damages",)),
+      ("RSA 264:15", ("for the protection of persons insured thereunder",
+                      "uninsured motor vehicles, and hit-and-run vehicles")),
+      ("RSA 264:16", ("for reasonable medical costs incurred", "by the driver and passengers"))),
+     ()),
+    ("register-a-car", "what \"exempt from titling\" means",
+     ("What does &ldquo;exempt from titling&rdquo; mean?",
+      "Among them are any motor vehicle whose model year is before 2000, except a heavy truck or "
+      "truck-tractor with a gross vehicle weight over 18,000 pounds; a trailer with a gross weight "
+      "under 3,001 pounds; and a snowmobile.",
+      "You may still get a title for such a vehicle, called a voluntary title."),
+     (("RSA 261:3", ("No certificate of title need be obtained for",
+                     "manufacturer's model year is before the year 2000, except heavy trucks and "
+                     "truck-tractors whose gross vehicle weight exceeds 18,000 pounds",
+                     "Trailers with gross weight of less than 3,001 pounds",
+                     "a person may obtain a voluntary title for such vehicle")),),
+     (("2000", "RSA 261:3"), ("18,000 pounds", "RSA 261:3"), ("3,001 pounds", "RSA 261:3"))),
+    ("new-to-new-hampshire", "what \"exempt from titling\" means",
+     ("What does &ldquo;exempt from titling&rdquo; mean?",
+      "Among them are any motor vehicle whose model year is before 2000, except a heavy truck or "
+      "truck-tractor with a gross vehicle weight over 18,000 pounds; a trailer with a gross weight "
+      "under 3,001 pounds; and a snowmobile.",
+      "You may still get a title for such a vehicle, called a voluntary title."),
+     (("RSA 261:3", ("No certificate of title need be obtained for",
+                     "manufacturer's model year is before the year 2000, except heavy trucks and "
+                     "truck-tractors whose gross vehicle weight exceeds 18,000 pounds",
+                     "Trailers with gross weight of less than 3,001 pounds",
+                     "a person may obtain a voluntary title for such vehicle")),),
+     (("2000", "RSA 261:3"), ("18,000 pounds", "RSA 261:3"), ("3,001 pounds", "RSA 261:3"))),
+    ("file-for-unemployment", "how much a claim pays, the earnings it needs and the waiting week",
+     ("You must have earned at least $1,400 in each of 2 calendar quarters.",
+      "The most you can be paid for a week runs from $32, on annual earnings of at least $2,800, "
+      "to $427, on annual earnings of at least $41,500.",
+      "runs from $832 to $11,102 on the same schedule",
+      "you serve a waiting period of one week of unemployment, total or partial",
+      "It does not reduce the most your claim can pay."),
+     (("RSA 282-A:25", ("must have earned not less than $1,400", "$ 2,800 $ 32 $ 832",
+                        "41,500 427 11,102")),
+      ("RSA 282-A:16", ("earned during each base period",)),
+      ("RSA 282-A:4", ("means the one-year period beginning with the first day of the week",)),
+      ("RSA 282-A:31", ("has served a waiting period of one week of total or partial unemployment",
+                        "If benefits have been paid with respect to that week",
+                        "There shall be no corresponding reduction"))),
+     (("$1,400", "RSA 282-A:25"), ("2 calendar quarters", "RSA 282-A:25"), ("$32", "RSA 282-A:25"),
+      ("$2,800", "RSA 282-A:25"), ("$832", "RSA 282-A:25"), ("$427", "RSA 282-A:25"),
+      ("$41,500", "RSA 282-A:25"), ("$11,102", "RSA 282-A:25"))),
+    ("file-for-unemployment", "whether benefits are taxed",
+     ("Are unemployment benefits taxed?",
+      "For federal income tax, generally yes. The IRS says that generally you must include in "
+      "your income all the unemployment compensation you receive.",
+      "for which the IRS points to Form W-4V, Voluntary Withholding Request, or you may be "
+      "required to make quarterly estimated tax payments"),
+     (("https://www.irs.gov/taxtopics/tc418",
+       ("Generally, you must include in income all unemployment compensation you receive.",
+        "Can choose to have federal income tax withheld from your unemployment compensation.",
+        "Refer to Form W-4V, Voluntary Withholding Request",
+        "May be required to make quarterly estimated tax payments")),),
+     ()),
+    ("domestic-violence-help", "how long a protective order lasts, and what breaking one is",
+     ("An order the court makes after that hearing is for a fixed time, no longer than one year.",
+      "the first extension is for one year, and each one after that may be for up to 5 years",
+      "603 Legal Aid advises asking at least fourteen days before the order expires.",
+      "A willful violation of a protective order is a crime. The police must arrest a person who "
+      "violates one, and knowingly violating one is a class A misdemeanor."),
+     (("RSA 173-B:5", ("shall be for a fixed period of time not to exceed one year",
+                       "each extension may be for up to 5 years",
+                       "A willful violation of this order is a crime")),
+      ("RSA 173-B:9", ("peace officers shall arrest the defendant",
+                       "guilty of a class A misdemeanor if such person knowingly violates")),
+      ("https://www.603legalaid.org/self-help-articles/domestic-violence/protective-orders/",
+       ("You should do this at least fourteen days before the orders expire.",
+        "You should report any violations to the police."))),
+     (("5 years", "RSA 173-B:5"),)),
+    ("consumer-rights", "what a debt collector may not do",
+     ("What may a debt collector not do?",
+      "phone you at work unless it cannot reach you at home, and even then not after you have "
+      "told it not to, and not more than once a month unless you ask for it in writing",
+      "with the intent to abuse, oppress or harass",
+      "A collector who breaks the law is liable to you in court for $200 for each violation, with "
+      "costs and reasonable attorney&rsquo;s fees, in a suit you bring for yourself alone, or for "
+      "all the damages the violation caused, whichever is greater.",
+      "corrected within 15 days of learning of it"),
+     (("RSA 358-C:1", ("for personal, family or household purposes",
+                       "shall not include leases of real property")),
+      ("RSA 358-C:2", ("in an unfair, deceptive or unreasonable manner",)),
+      ("RSA 358-C:3", ("with the intent to abuse, oppress or harass",
+                       "more than one phone call per month",
+                       "Uses or threatens the use of force or violence",
+                       "material false representation")),
+      ("RSA 358-C:4", ("the sum of $200 plus costs and reasonable attorney's fees for each violation",
+                       "within 15 days of notification or discovery of said error",
+                       "was not intentional and resulted from a bona fide error"))),
+     (("$200", "RSA 358-C:4"), ("15 days", "RSA 358-C:4"))),
+    ("consumer-rights", "a new vehicle with a defect its warranty repairs cannot fix",
+     ("What if my new car has a defect the dealer cannot fix?",
+      "bought, or leased for 2 years or more, with a defect that substantially impairs its use, "
+      "value or safety",
+      "repaired at least 3 times under the warranty and is still there, or the vehicle has been "
+      "out of service for repairs for a total of 30 or more business days during the warranty",
+      "The 3 attempts must be on written repair orders from the same dealer, unless you show good "
+      "cause for going to another",
+      "you notify the manufacturer in writing, and the lessor too if the vehicle is leased",
+      "Choosing one rules out the other. Going to the board costs you a filing fee of $50. The "
+      "arbitration is held within 40 days after your notice is received, unless there is good "
+      "cause for more time",
+      "if you lease the vehicle, of the deposit and rental payments you have paid",
+      "You must start within one year after the warranty ends or the manufacturer&rsquo;s final "
+      "repair attempt, whichever is later"),
+     (("RSA 357-D:2", ("still under the manufacturer's express warranty",
+                       "for a term of 2 or more years",
+                       "substantially impairs the use, value or safety")),
+      ("RSA 357-D:3", ("subject to repair at least 3 times",
+                       "cumulative total of 30 or more business days",
+                       "shall only apply to 3 attempts at repair",
+                       "refund to the consumer the full purchase price",
+                       "aggregate deposit and rental payments previously paid")),
+      ("RSA 357-D:4", ("shall notify the manufacturer and lessor in writing",
+                       "shall pay a filing fee of $50", "shall be held within 40 days of receipt",
+                       "shall preclude his recourse to the method not selected",
+                       "one final opportunity to correct and repair the defect")),
+      ("RSA 357-D:5", ("administratively attached to the department of safety",)),
+      ("RSA 357-D:11", ("within one year following the later of",))),
+     (("2 years", "RSA 357-D:2"), ("3 times", "RSA 357-D:3"),
+      ("30 or more business days", "RSA 357-D:3"), ("3 attempts", "RSA 357-D:3"),
+      ("$50", "RSA 357-D:4"), ("40 days", "RSA 357-D:4"))),
+    ("how-to-vote", "whether a person with a felony sentence may vote",
+     ("A person sentenced for a felony may not vote from the time of the sentence until their "
+      "final discharge, which the law defines as release from incarceration. A person on "
+      "probation or parole counts as finally discharged, and may vote.",),
+     (("RSA 607-A:2", ("from the time of his or her sentence until his or her final discharge",
+                       "means the release of a prisoner from incarceration",
+                       "shall be considered to be finally discharged")),),
+     ()),
+    ("how-to-vote", "whether a student may vote where they go to school",
+     ("A student may claim the New Hampshire town or city where they live while attending school "
+      "as their domicile for voting, if the claim otherwise meets the law&rsquo;s requirements for "
+      "domicile",),
+     (("RSA 654:1", ("may lawfully claim domicile for voting purposes",
+                     "otherwise meets the requirements of RSA 654:1, I")),),
+     ()),
+    ("how-to-vote", "how a voter in the uniformed services or abroad votes",
+     ("an absent uniformed services voter, in any state election, in the New Hampshire town or "
+      "city that was their home just before their service",
+      "a United States citizen whose home is now outside the United States, for federal offices "
+      "only",
+      "None of them may be registered to vote anywhere else in the United States, and the two "
+      "kinds of voter abroad need a valid passport or card of identity",
+      "on one form, the federal official post card form",
+      "A ballot request received on or after January 1 is good through December 31 of the same "
+      "year, for the state and town or city elections held in it."),
+     (("RSA 654:3", ("Uniformed and Overseas Citizens Absentee Voting Act (UOCAVA) Voters",
+                     "domicile immediately prior to service",
+                     "is not registered to vote in any other state",
+                     "a valid passport or card of identity",
+                     "to vote for federal offices")),
+      ("RSA 657:2", ("may vote absentee at any state election",
+                     "may vote absentee in elections for federal offices only")),
+      ("RSA 654:20", ("using the federal official post card form",)),
+      ("RSA 657:19-a", ("received on or after January 1 of each year shall be valid through "
+                        "December 31 of the same year",))),
+     ()),
+    ("property-tax-bill", "what happens to a property tax bill that is not paid",
+     ("What happens if I do not pay my property tax?",
+      "In a town or city that has adopted the law&rsquo;s tax lien procedure, the tax collector "
+      "may place a lien on your property when a year&rsquo;s taxes are not paid in full by "
+      "December 1 after they were assessed",
+      "The collector must send you notice of the coming lien at least 30 days before executing "
+      "it, by certified or registered mail.",
+      "by paying the amount of the lien with interest at 14 percent a year, and costs",
+      "then after 2 years from the lien the collector gives a deed to it to the lienholder",
+      "The collector must notify you by certified mail at least 30 days before deeding",
+      "Free legal aid takes cases of property tax deeding for those who qualify"),
+     (("RSA 80:59", ("on or before December 1 next after its assessment",
+                     "provided that the municipality has adopted the provisions of RSA 80:58-86")),
+      ("RSA 80:60", ("at least 30 days prior to the execution of said lien",
+                     "certified or registered mail")),
+      ("RSA 80:61", ("execution of the tax lien to the municipality, county or state",)),
+      ("RSA 80:69", ("interest at 14 percent per annum", "at any time before a deed thereof is given")),
+      ("RSA 80:71", ("may make partial payments in redemption", "refund to the person making such "
+                     "partial payments")),
+      ("RSA 80:76", ("after 2 years from the execution of the real estate tax lien",
+                     "it shall not accept the deed")),
+      ("RSA 80:77", ("At least 30 days prior to executing the deed", "by certified mail"))),
+     (("30 days", "RSA 80:60"), ("14 percent", "RSA 80:69"), ("2 years", "RSA 80:76"),
+      ("30 days", "RSA 80:77"))),
+    ("boating", "the alcohol limits for operating a boat",
+     ("Is there an alcohol limit for operating a boat?",
+      "with an alcohol concentration of 0.08 or more, or 0.02 or more if you are under 21",
+      "A boat here is every type of watercraft, and to operate one is to drive, paddle, row or "
+      "control it, unless it is at anchor, docked, made fast or moored"),
+     (("RSA 265-A:2", ("No person shall operate or attempt to operate a boat",
+                       "an alcohol concentration of 0.08 or more or in the case of persons under "
+                       "the age of 21, 0.02 or more")),
+      ("RSA 265-A:1", ("every type of watercraft", "to drive, paddle, row, or exercise control"))),
+     (("0.08", "RSA 265-A:2"), ("0.02", "RSA 265-A:2"), ("under 21", "RSA 265-A:2"))),
+)
+
+
+def _numbers(words):
+    """The numbers a piece of a page prints, its markup and addresses off."""
+    import html as _h
+    return Counter(re.findall(r"\d+(?:[.,]\d+)*", _h.unescape(re.sub(r"<[^>]+>", " ", words or ""))))
+
+
+@check("build", "the researched answers added to the guides on 27 November 2026 hold: each is on "
+       "its page, rests on claims read that day at its source, declares its figures so that a "
+       "change in the law shows, and is in Spanish number for number", needs=("guides", "i18n"))
+def _guide_additions(G, i18n):
+    """The gap pass of 9 November 2026 found about sixty questions the guides
+    left a reader with and researched seventeen; the owner, asked on 25
+    November whether to add them, "each re-checked against its source first":
+    "Yes, all 17." Sixteen went in on 27 November (guides.GAPS_READ; the
+    seventeenth, what a ranking member is, waits for the House's own rules on
+    paper). A guide tells people what the law requires of them, so an answer
+    is held four ways here. Its words are on the page. Each claim it rests on
+    is among the guide's claims, read that day, recording its source's own
+    words. Each of its figures is a fig() of the guide, so _guides_gate holds
+    it to its claim and the build to the statute table every night. And each
+    paragraph that carries it has Spanish drafted from the English it says
+    now, printing every number the English prints. Fails if an answer, a
+    claim, a figure or a number in the Spanish goes missing."""
+    es = json.loads(_source("src/pages/lang/es.json"))["strings"]
+    by = {g["slug"]: g for g in G.GUIDES}
+    assert G.GAPS_READ == "2026-11-27", f"the day the answers were re-read moved to {G.GAPS_READ}"
+    bad, paragraphs = [], 0
+    for slug, what, says, claims, figs in _GUIDE_ADDITIONS:
+        g = by.get(slug)
+        if g is None:
+            bad.append(f"no guide {slug}")
+            continue
+        flat = i18n.norm(G.text(g))
+        bad += [f"{slug} no longer says {s[:70]!r} ({what})" for s in says if i18n.norm(s) not in flat]
+        for source, words in claims:
+            if not any(c["source"] == source and c["checked"] == G.GAPS_READ
+                       and all(w in c["says"] for w in words) for c in g["claims"]):
+                bad.append(f"{slug}: no claim on {source} read {G.GAPS_READ} records "
+                           f"{words[0][:60]!r} ({what})")
+        for text, ref in figs:
+            if not any(f["text"] == text and f["ref"] == ref for f in g.get("figures") or []):
+                bad.append(f"{slug}: {text} is not a figure the guide declares on {ref} ({what})")
+        for key, en, _where in G.page_words(slug):
+            if not any(i18n.norm(s) in en for s in says):
+                continue
+            paragraphs += 1
+            e = es.get(key) or {}
+            if e.get("en") != en or not e.get("es"):
+                bad.append(f"{slug}: {key} has no Spanish drafted from the words the page says now")
+                continue
+            lost = _numbers(en) - _numbers(e["es"])
+            if lost:
+                bad.append(f"{slug}: {key}'s Spanish does not print {sorted(lost)}, as its English does")
+    assert not bad, "; ".join(bad[:8])
+    return "ok", (f"{len(_GUIDE_ADDITIONS)} answers on their pages, {sum(len(r[3]) for r in _GUIDE_ADDITIONS)} "
+                  f"claims read {G.GAPS_READ}, {sum(len(r[4]) for r in _GUIDE_ADDITIONS)} figures declared, "
+                  f"{paragraphs} paragraphs in Spanish number for number")
 
 
 @check("frontend", "the pages that tell CACR 13's vote read true the day after it: the county "
