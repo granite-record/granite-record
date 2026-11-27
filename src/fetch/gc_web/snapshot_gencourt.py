@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.16
+# GRANITE_VERSION: 2026-09-04.17
 """
 Daily snapshot of the NH General Court bulk data files.
 
@@ -12,8 +12,10 @@ last session's rows will still be there next year. Run this daily and you
 accumulate the history that cross-session comparison depends on -- history you
 cannot reconstruct later if you skip a day.
 
-Fourteen requests, one file each, a few seconds apart. Unchanged files are not
-stored twice: the store is content-addressed.
+Fourteen requests, one file each, ten seconds or a little more apart (the
+Host's pace for the export, src/lib/hosts.py: the owner's floor of
+25 November 2026, where it was four). Unchanged files are not stored twice:
+the store is content-addressed.
 
 WHAT CHANGED ON 12 SEPTEMBER, AND WHY
 
@@ -494,9 +496,10 @@ def main():
     ap.add_argument("--allow-turn", action="store_true",
                     help="install files that name a newer term than the installed ones: "
                          "the New term run's, once the term being left is frozen")
-    ap.add_argument("--delay", type=float, default=GC.gap("export"),
+    ap.add_argument("--delay", type=GC.seconds("export"), default=GC.gap("export"),
                     help=f"seconds between files (default {GC.gap('export'):g}, the Host's "
-                         "pace for the export), jittered")
+                         "pace for the export), jittered upward; never under the Host's "
+                         f"floor, {GC.floor('export'):g}")
     ap.add_argument("--plan", action="store_true", help="list the requests; make none")
     a = ap.parse_args()
 

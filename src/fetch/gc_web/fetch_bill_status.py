@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.15
+# GRANITE_VERSION: 2026-09-04.16
 """
 Fetch the bill STATUS page for bills the current-session files no longer cover.
 
@@ -301,7 +301,7 @@ def get(url, timeout, tries=3):
             if kind in ("refused", "dropped"):
                 break
             if n < tries - 1:
-                time.sleep(2 * (n + 1))
+                time.sleep(GC.pause(2 * (n + 1)))
     return None, last, kind
 
 
@@ -371,7 +371,9 @@ def main():
     ap.add_argument("--year")
     ap.add_argument("--term", help="which term of data/bills.json to fetch, "
                                    "e.g. 2023-2024; the newest by default")
-    ap.add_argument("--delay", type=float, default=1.0)
+    ap.add_argument("--delay", type=GC.seconds(), default=10.0,
+                    help="seconds between requests (default 10; never under the Host's "
+                         f"floor, {GC.floor():g})")
     ap.add_argument("--timeout", type=float, default=90.0)
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--debug", type=int, default=0)
@@ -543,7 +545,7 @@ def main():
         elif a.reparse:
             continue
         else:
-            time.sleep(a.delay)
+            time.sleep(GC.pause(a.delay))
             # And the Host's guards: bill_status/legacy/bs2016/ is not asked on a
             # session day. What was fetched is saved first, as at a refusal.
             shut = GC.closed(BASE)

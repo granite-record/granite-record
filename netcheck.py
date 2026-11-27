@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.5
+# GRANITE_VERSION: 2026-09-04.6
 """
 Why is the General Court refusing us?
 
     python3 netcheck.py
 
-Eight requests, one per theory, three seconds apart. Nothing is written and
-nothing else is touched.
+Eight requests, one per theory, ten seconds apart (PAUSE: the owner's pace for
+the General Court's web server since 25 November 2026, where this waited
+three). Nothing is written and nothing else is touched.
 
 WHAT HAPPENED
 
@@ -65,6 +66,11 @@ FULL = {"User-Agent": BROWSER,
         "Accept-Language": "en-US,en;q=0.9",
         "Accept-Encoding": "identity",
         "Connection": "close"}
+
+# Seconds after each request. A number of its own, because this is what a
+# person runs when something is wrong and it reads no declaration; preflight
+# holds it to the Host's floor for this server all the same (_host_pace_floor).
+PAUSE = 10
 
 PATH = "/senate/about_senate/about.aspx"
 HOSTS = ["gc.nh.gov", "www.gencourt.state.nh.us"]
@@ -139,7 +145,7 @@ def main():
          lambda: raw_try(HOSTS[0], 10, "https", "root-10")),
     ]
 
-    print(f"{len(tests)} requests, one per theory, three seconds apart.")
+    print(f"{len(tests)} requests, one per theory, {PAUSE} seconds apart.")
     print("Nothing is written.\n")
     print(f"  {'what is being tried':<36}result")
     print("  " + "-" * 62)
@@ -158,7 +164,7 @@ def main():
         ok = out.startswith("HTTP")
         results.append((label, ok, out))
         print(f"  {label:<36}{out}")
-        time.sleep(3)
+        time.sleep(PAUSE)
 
     # Whatever answered, print it. This is the part that names the blocker.
     if BODIES:

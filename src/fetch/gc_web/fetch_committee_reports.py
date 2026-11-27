@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.39
+# GRANITE_VERSION: 2026-09-04.40
 """
 Pull committee majority and minority reports out of the House Calendars.
 
@@ -307,7 +307,7 @@ class Refused(Exception):
     time this is raised, and nothing more is asked."""
 
 
-def calendar_urls(year, delay=2.0, rediscover=False):
+def calendar_urls(year, delay=10.0, rediscover=False):
     """{number: url} for every House calendar of one year, from the index page.
 
     Two requests at most, and both for pages that exist.
@@ -352,7 +352,7 @@ def calendar_urls(year, delay=2.0, rediscover=False):
         fields[SEL_YEAR] = str(year)
         fields["__EVENTTARGET"] = SEL_YEAR
         fields["__EVENTARGUMENT"] = ""
-        time.sleep(delay)
+        time.sleep(GC.pause(delay))
         page = fetch(urllib.parse.urlencode(fields).encode())
         docs = _options(page, SEL_DOC)
 
@@ -594,9 +594,9 @@ def parse_reports(text, source, skipped=None, skipped_samples=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--delay", type=float, default=2.0,
-                    help="seconds between probes (default 2; the firewall "
-                         "blocked us at 0.7)")
+    ap.add_argument("--delay", type=GC.seconds(), default=10.0,
+                    help="seconds between requests (default 10; never under the Host's "
+                         f"floor, {GC.floor():g}; the firewall blocked us at 0.7)")
     ap.add_argument("--force-write", action="store_true",
                     help="write the output even if it collapsed")
     ap.add_argument("--rediscover", action="store_true",

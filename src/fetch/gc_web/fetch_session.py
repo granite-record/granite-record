@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.9
+# GRANITE_VERSION: 2026-09-04.10
 """
 Fetch a whole past session from the legacy docket pages.
 
@@ -126,7 +126,7 @@ def get(url, timeout, tries=3):
             if kind in ("refused", "dropped"):
                 break
             if n < tries - 1:
-                time.sleep(2 * (n + 1))
+                time.sleep(GC.pause(2 * (n + 1)))
     return None, last, kind
 
 
@@ -218,7 +218,9 @@ def main():
     ap.add_argument("--max-lsr", type=int, default=2600)
     ap.add_argument("--stop-after", type=int, default=60,
                     help="consecutive empty pages before assuming the end")
-    ap.add_argument("--delay", type=float, default=1.0)
+    ap.add_argument("--delay", type=GC.seconds(), default=10.0,
+                    help="seconds between requests (default 10; never under the Host's "
+                         f"floor, {GC.floor():g})")
     ap.add_argument("--timeout", type=float, default=90.0)
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--probe", action="store_true")
@@ -257,7 +259,7 @@ def main():
         elif a.reparse:
             continue
         else:
-            time.sleep(a.delay)
+            time.sleep(GC.pause(a.delay))
             html, err, kind = get(url_for(lsr, a.year), a.timeout)
             if html is None:
                 fails[f"{type(err).__name__}"] += 1

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-07.13
+# GRANITE_VERSION: 2026-09-07.14
 """
 The docket of every bill of an archived term, in Docket.txt's own format.
 
@@ -119,8 +119,9 @@ def main():
     ap.add_argument("--out")
     ap.add_argument("--limit", type=int, default=0,
                     help="stop after this many REQUESTS; 0 means the term")
-    ap.add_argument("--delay", type=float, default=15.0,
-                    help="seconds between requests (default 15)")
+    ap.add_argument("--delay", type=GC.seconds(), default=15.0,
+                    help="seconds between requests (default 15; never under the Host's "
+                         f"floor, {GC.floor():g})")
     ap.add_argument("--stop-refused", type=int, default=2,
                     help="refusals this run before giving up entirely")
     ap.add_argument("--timeout", type=float, default=60.0)
@@ -228,7 +229,7 @@ def main():
             q = urllib.parse.urlencode({
                 "lsr": lsr, "sy": yr, "txtsessionyear": yr,
                 "txtbillnumber": bid.lower(), "sortoption": "billnumber"})
-            time.sleep(a.delay)
+            time.sleep(GC.pause(a.delay))
             # A refusal another process recorded while this one slept, or the
             # lane that holds the lock gone: either way, ask nothing more.
             if refusal.MARK.exists() or (lock and not lock.still()):
@@ -304,7 +305,7 @@ def main():
                           flush=True)
                     sys.exit(3)
                 # A server that failed gets longer before the next question.
-                time.sleep(a.delay * 3)
+                time.sleep(GC.pause(a.delay * 3))
                 continue
             in_a_row = 0
             f.write_text(page, encoding="utf-8")

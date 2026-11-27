@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.26
+# GRANITE_VERSION: 2026-11-16.27
 """
 preflight's checks of the night, the week and what runs them (nightly.py, build_all.py, handoff, the gate).
 
@@ -2085,7 +2085,7 @@ def _documents_night(NI, CA, CL):
     is the one the night took, and each request it makes is counted.
 
       - a night takes the list: four requests, each under the night's lock,
-        five seconds apart and as long before the first; House Calendars 33
+        ten seconds apart and as long before the first; House Calendars 33
         to 35 and Senate Calendar 29
         are added; what the laptop's drain fetched is marked held; the
         listing is installed beside it; the night is clean, with no warning;
@@ -2287,7 +2287,9 @@ def _documents_night(NI, CA, CL):
             [a["post"] for a in req["asked"]] == [False, True, False, True], req["asked"]
         assert all(a["lock"] == a["parent"] == str(os.getpid()) for a in req["asked"]), (
             "the listing did not run under the lock the night holds", req["asked"])
-        assert len(req["slept"]) == 4 and all(4 <= s <= 6 for s in req["slept"]) and \
+        # Ten seconds or a little more each: the owner's pace for the General
+        # Court's web server (27 November 2026; 4 to 6 seconds until then).
+        assert len(req["slept"]) == 4 and all(10 <= s <= 12 for s in req["slept"]) and \
             req["paused"] == [0, 1, 2, 3], (
                 "the listing did not pause before each request, the first among them -- the "
                 "night asks the same address for the bill requests a moment before it",

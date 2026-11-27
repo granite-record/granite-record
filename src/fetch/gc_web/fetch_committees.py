@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.12
+# GRANITE_VERSION: 2026-09-04.13
 """
 Every standing committee, from the two pages that list them.
 
@@ -212,8 +212,9 @@ def main():
                     help="also save each page, so a parser that "
                          "matched nothing can be fixed against "
                          "the real thing")
-    ap.add_argument("--delay", type=float, default=GC.gap("committees"),
-                    help=f"seconds after each list (default {GC.gap('committees'):g}, the Host's pace)")
+    ap.add_argument("--delay", type=GC.seconds("committees"), default=GC.gap("committees"),
+                    help=f"seconds after each list (default {GC.gap('committees'):g}, the Host's pace; "
+                         f"never under its floor for these two pages, {GC.floor('committees'):g})")
     a = ap.parse_args()
     # GitHub's weekly job owns committees.json once the laptop has stood down.
     refusal.stand_down("The committee pages fetch", "GitHub's weekly job takes "

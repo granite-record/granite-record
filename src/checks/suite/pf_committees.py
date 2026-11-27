@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.3
+# GRANITE_VERSION: 2026-11-16.4
 """
 preflight's checks of committees and study committees.
 
@@ -2846,15 +2846,22 @@ def _committees_fetch_stops(FC):
     record, and finding nothing is status 1, not a quiet 0."""
     import contextlib
     import io
+    import types
     import urllib.error
     import refusal
     tmp = Path(tempfile.mkdtemp(prefix="gr-cmte-"))
-    saved = (FC.get, refusal.MARK, sys.argv)
+    saved = (FC.get, refusal.MARK, sys.argv, FC.time)
     saved_env = os.environ.get("GITHUB_ACTIONS")
     os.environ["GITHUB_ACTIONS"] = "true"          # never stood down, whatever this folder holds
+    slept = []
     try:
+        # Its pauses are counted and not waited: the --delay 0 below is raised to
+        # the Host's floor for these two pages (27 November 2026).
+        FC.time = types.SimpleNamespace(sleep=slept.append)
+
         def drive(answers):
             asked = []
+            del slept[:]
 
             def get(url):
                 asked.append(url)
@@ -2880,8 +2887,12 @@ def _committees_fetch_stops(FC):
         code, asked, noted = drive(["<html>nothing here</html>", "<html>nor here</html>"])
         assert code == 1 and len(asked) == 2 and not noted and not (tmp / "c.json").exists(), \
             (code, asked, noted)
+        # A pause after each list, and never the 0 seconds it was started with:
+        # the owner's pace for the weekly's committee pages is 5 at the least.
+        assert slept == [FC.GC.floor("committees")] * 2 and 5 <= FC.GC.floor("committees") <= FC.GC.floor(), \
+            f"the two committee lists were read {slept} seconds apart, started with --delay 0"
     finally:
-        FC.get, refusal.MARK, sys.argv = saved
+        FC.get, refusal.MARK, sys.argv, FC.time = saved
         if saved_env is None:
             os.environ.pop("GITHUB_ACTIONS", None)
         else:
