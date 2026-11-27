@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.7
+# GRANITE_VERSION: 2026-11-16.8
 """
 preflight's checks of data checks with no module under test, for a person to sort.
 
@@ -1883,13 +1883,12 @@ def _careers():
 
 
 def _careers_against_register(careers, holder):
-    """(problems, joined, apart, alone): careers.json's records (`careers`) held to the register
+    """(problems, joined, moved, alone): careers.json's records (`careers`) held to the register
     of person numbers (`holder`, {employee number: person}). A problem is a record that holds
     numbers of two people of the register, or joins a number the register does not hold to
-    another; and a person of the register in two records that share no term (two that both
-    voted in a term stay two, since a term's entry could not say which number sat in which
-    chamber: `apart` lists those people). `joined` counts the records of two or more numbers,
-    `alone` the numbers the register does not hold."""
+    another; and a person of the register in more than one record. `joined` counts the records
+    of two or more numbers, `moved` lists each (record, term) two numbers of one person voted
+    in, and `alone` the numbers the register does not hold."""
     bad, joined, alone = [], 0, []
     record = {}
     for key, v in careers.items():
@@ -1909,18 +1908,14 @@ def _careers_against_register(careers, holder):
     for e, key in record.items():
         if e in holder:
             by_person.setdefault(holder[e], set()).add(key)
-    apart = []
     for person, keys in sorted(by_person.items()):
-        keys = sorted(keys)
-        if len(keys) < 2:
-            continue
-        terms = [set(careers[k].get("terms") or []) for k in keys]
-        if all(terms[i] & terms[j] for i in range(len(keys)) for j in range(i + 1, len(keys))):
-            apart.append(person)
-        else:
+        if len(keys) > 1:
             bad.append(f"person {person} of the register is {len(keys)} records "
-                       f"({', '.join(keys)}) that share no term")
-    return bad, joined, apart, alone
+                       f"({', '.join(sorted(keys))})")
+    moved = [(key, t) for key, v in sorted(careers.items())
+             for t, x in sorted((v.get("by_term") or {}).items())
+             if len(x.get("employee_nos") or []) > 1]
+    return bad, joined, moved, alone
 
 
 @check("files", "careers.json joins two numbers only where the register of person numbers gives both "
@@ -1947,8 +1942,8 @@ def _careers_join_is_the_registers():
 
       - no record holds numbers of two people of the register, and none joins a number the
         register does not hold to another (_careers_against_register);
-      - every person of the register is one record, but for two of their numbers that voted in
-        one term, which stay two records (David Boutin's, in 2009-2010);
+      - every person of the register is one record, a member who moved chamber within a term
+        too (David Boutin's, whose 2009-2010 lists both numbers and both chambers);
       - and by name: 376696 is in the record of 218767, Sen. Pat Long's (PersonID 11463), which
         holds its nine House terms, 2007-2008 to 2023-2024; 409256 is alone in Rep. Patrick
         Long's (PersonID 11177), which begins in 2025-2026; and 376746 and 408749, the two
@@ -1964,7 +1959,7 @@ def _careers_join_is_the_registers():
     holder = {str(n): str(e["person"])
               for e in json.loads(rp.read_text(encoding="utf-8")).get("people") or []
               if not e.get("replaced_by") for n in e.get("numbers") or []}
-    bad, joined, apart, alone = _careers_against_register(careers, holder)
+    bad, joined, moved, alone = _careers_against_register(careers, holder)
     record = {str(e): k for k, v in careers.items() for e in v.get("employee_nos") or []}
     pat = careers.get(record.get("376696") or "", {})
     patrick = careers.get(record.get("409256") or "", {})
@@ -1990,9 +1985,10 @@ def _careers_join_is_the_registers():
     assert not bad, (f"{len(bad)} join(s) of generated/careers.json are not the register's "
                      "(rebuild it with python3 src/parse/build_careers.py where db/ is, or see "
                      "what the register says): " + "; ".join(bad[:6]))
-    return "ok", (f"{len(careers):,} records, {joined} of two numbers, each pair the register's; "
-                  f"{len(apart)} person(s) of the register kept as two records for a term both "
-                  f"numbers voted in ({', '.join(apart) or 'none'}); {len(alone)} number(s) the "
+    return "ok", (f"{len(careers):,} records, {joined} of two numbers, each pair the register's, "
+                  f"and every person of the register one record; {len(moved)} term(s) two numbers "
+                  f"of one person voted in ({', '.join(f'{k} {t}' for k, t in moved) or 'none'}); "
+                  f"{len(alone)} number(s) the "
                   "register does not hold, each alone; Sen. Pat Long's record holds 376696's nine "
                   "House terms and Rep. Patrick Long's (409256) begins in 2025-2026; the two Mark "
                   "Pearsons are two")
@@ -2070,8 +2066,8 @@ def _careers_built_from_the_register():
         the number the register does not hold, that it shares a name with another, and the
         three names the roster gives to numbers of more than one person;
       - Dee Joined's two numbers are one record, though the roster names only one;
-      - Moe Midterm's two, both of which voted in 2025-2026, stay two records, and are said,
-        and are not counted among the names of more than one person, being one;
+      - Moe Midterm's two, both of which voted in 2025-2026, are one record, led by the
+        Senate number, which voted last though both voted in 2026, and the term is said;
       - --check writes nothing; with no register every number stands alone and the run says the
         register is not there; and a register that gives a number to two people stops the run
         with nothing written."""
@@ -2102,12 +2098,15 @@ def _careers_built_from_the_register():
     groups = {k: v.get("employee_nos") for k, v in got.items()}
     want = {"218001": ["218001", "376001"], "409001": ["409001"], "376002": ["376002"],
             "218002": ["218002"], "376003": ["376003"], "376004": ["376004"],
-            "218005": ["218005", "376005"], "376006": ["376006"], "218006": ["218006"]}
+            "218005": ["218005", "376005"], "218006": ["218006", "376006"]}
     assert groups == want, (
         "build_careers.py did not join the numbers as the register does: "
         + "; ".join(f"{k}: {groups.get(k)} for {want.get(k)}" for k in sorted(set(groups) | set(want))
                     if groups.get(k) != want.get(k)))
-    sen, rep, dee = got["218001"], got["409001"], got["218005"]
+    sen, rep, dee, moe = got["218001"], got["409001"], got["218005"], got["218006"]
+    assert moe["person_id"] == "9006" and moe["by_term"] == {
+        "2025-2026": {"chambers": ["H", "S"], "employee_nos": ["218006", "376006"]}}, (
+        f"a member who moved chamber within a term is not one record led by the later number: {moe}")
     assert (sen["person_id"], sen["first"], sen["last"], sen["terms"]) == (
         "11463", "Pat", "Long", ["2023-2024", "2025-2026"]) and sen["by_term"] == {
             "2023-2024": {"chambers": ["H"], "employee_nos": ["376001"]},
@@ -2119,13 +2118,13 @@ def _careers_built_from_the_register():
         f"two numbers the register joins, one of them unnamed, are not one record: {dee}")
     assert sum(v["votes"] for v in got.values()) == 15, "a ballot was lost or counted twice"
     for words in ("1 number(s) the register does not hold", "1 of those number(s) share a name with another",
-                  "Ann Mover", "1 person(s) the register joins left as more than one record",
-                  "more than one in 2025-2026", "9 records for 8 people",
+                  "Ann Mover", "1 term(s) in which two numbers of one person voted",
+                  "Moe Midterm, 2025-2026", "11 employee numbers -> 8 people",
                   "3 name(s) the roster gives to numbers of more than one person",
                   "Patrick Long", "Cy Gap", "none is joined on a name"):
         assert words in said, f"the run does not say {words!r}: {said[-900:]!r}"
     assert "\n     Moe Midterm: " not in said, (
-        f"one person kept as two records is listed as a name of two people: {said[-600:]!r}")
+        f"one person of two numbers is listed as a name of two people: {said[-600:]!r}")
     code, said, none = run(reg, "--check")
     assert code == 0 and none is None and "nothing written" in said, (
         f"--check wrote a file or did not say it wrote none: exit {code}, {said[-200:]!r}")
@@ -2142,7 +2141,7 @@ def _careers_built_from_the_register():
     return "ok", ("on a made-up dump the senator's House number joins their Senate one and not the "
                   "namesake's, two namesakes of one chamber and a mover the register does not hold "
                   "stay apart and are said, an unnamed number the register joins is joined, two "
-                  "numbers of one term stay two records, --check writes nothing, no register joins "
+                  "numbers of one term are one record led by the later, --check writes nothing, no register joins "
                   "no one and says so, and a register naming a number twice stops the run")
 
 

@@ -3429,7 +3429,8 @@ the shapes' module, and nothing names the folder.
 The step stops only where a file it needs is missing or will not read:
 `check_site` fails a night on any step that failed, optional or not, and no page
 reads the model. What it cannot place or hold -- a member who moved chamber within
-a term under two numbers careers.json joins, a roster id no person holds, a
+a term under two numbers careers.json joins, where neither number holds another
+term alone to say which chamber was its own, a roster id no person holds, a
 chair's office the settings do not list, a successor in a place of the hand file
 no rule knows -- it says on its log and in the manifest, and keeps where it can;
 a rule the model breaks goes into the manifest's problems, and

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.12
+# GRANITE_VERSION: 2026-11-16.13
 """
 The model of people, offices, terms, districts and elections, written to data/entities/ from
 the files on disk (src/lib/entities.py says what the model is).
@@ -268,17 +268,32 @@ def people_and_service(root, settings, report):
     tenures, by_key = [], {}
     for key in sorted(careers):
         c = careers[key]
+        # Each number's own chambers: those of the terms it holds alone (27 November 2026).
+        own = {}
+        for v in (c.get("by_term") or {}).values():
+            if len(v.get("employee_nos") or []) == 1:
+                own.setdefault(v["employee_nos"][0], set()).update(v.get("chambers") or [])
         for term, v in sorted((c.get("by_term") or {}).items()):
             nums, chambers = list(v.get("employee_nos") or []), list(v.get("chambers") or [])
             # A MEMBER WHO MOVED CHAMBER IN A TERM, under two numbers careers.json joins, is two
-            # numbers in two chambers in one term, and nothing says which sat where. The model
-            # gives each number each chamber, as careers.json and people.json do, and says so.
+            # numbers in two chambers in one term. A number sat in the chamber of the terms it
+            # holds alone: David Boutin's 375968 in the House and his 209079 in the Senate, in
+            # 2009-2010. Where a number holds no term alone nothing says which sat where, and the
+            # model gives it each chamber, as careers.json and people.json do, and says so.
+            sat = {n: chambers for n in nums}
             if len(nums) > 1 and len(chambers) > 1:
-                report["notes"].append(f"{CAREERS} {key}, {term}: {len(nums)} numbers in "
-                                       f"{len(chambers)} chambers, and nothing says which sat "
-                                       "where: each number is given each chamber, as the file does")
+                sat = {n: [ch for ch in chambers if ch in own.get(n, ())] or chambers for n in nums}
+                unsaid = [n for n in nums if len(sat[n]) > 1]
+                if len(unsaid) == len(nums):
+                    report["notes"].append(f"{CAREERS} {key}, {term}: {len(nums)} numbers in "
+                                           f"{len(chambers)} chambers, and nothing says which sat "
+                                           "where: each number is given each chamber, as the file does")
+                elif unsaid:
+                    report["notes"].append(f"{CAREERS} {key}, {term}: {len(nums)} numbers in "
+                                           f"{len(chambers)} chambers, and nothing says where "
+                                           f"{', '.join(unsaid)} sat: given each chamber, as the file does")
             for n in nums:
-                for ch in chambers:
+                for ch in sat[n]:
                     office = offices.get(ch)
                     if office is None:
                         raise Refused(f"{CAREERS} {key}, {term}: a chamber the settings do not "

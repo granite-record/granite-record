@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-30.9
+# GRANITE_VERSION: 2026-10-30.10
 """
 One entry a person, joining every number the General Court uses for them.
 
@@ -50,10 +50,11 @@ says so before it freezes one.
 
 WHICH NUMBERS ARE ONE PERSON: TWO JOINS, AND ONE RULE OVER BOTH
 
-  careers.json   joins Employeenos on the same first and last name where the
-                 service never overlaps (build_careers.py). It reaches anyone
-                 the roster names, which is nobody whose service ended before
-                 2015.
+  careers.json   joins the Employeenos the register already gives one person,
+                 and no others (build_careers.py, since 27 November 2026;
+                 until then it joined on the same first and last name where
+                 the service never overlapped). It brings no join of its own
+                 now: it is read here for each number's terms and chambers.
   member_ids     each member's own file (site/legislators/<id>.json) lists the
                  earlier numbers member_links.py joined to them, by six rules
                  and with the names of byAnyMember.aspx, so it reaches back
@@ -61,13 +62,14 @@ WHICH NUMBERS ARE ONE PERSON: TWO JOINS, AND ONE RULE OVER BOTH
 
 They are unioned, under member_links's first rule: TWO NUMBERS IN ONE CHAMBER
 ARE TWO PEOPLE, because a member who returns to a chamber gets their old
-number back. careers.json breaks that rule twice. It attaches Sen. Pat Long's
-House record (376696, 2007-2024) to a freshman representative, Patrick Long of
-Hillsborough 26 (409256, from 2025) -- member_links.py says whose it is, as the
-person settled on 17 September 2026 -- and it joins two House numbers for Mark
-Pearson, Rockingham 4 in 2007-2008 and Rockingham 34 from 2017. A careers
-group holding two numbers of one chamber is not joined at all, and the report
-names it, so that a person decides.
+number back. careers.json broke that rule twice while it joined on a name. It
+attached Sen. Pat Long's House record (376696, 2007-2024) to a freshman
+representative, Patrick Long of Hillsborough 26 (409256, from 2025) --
+member_links.py says whose it is, as the person settled on 17 September 2026
+-- and it joined two House numbers for Mark Pearson, Rockingham 4 in 2007-2008
+and Rockingham 34 from 2017. A careers group holding two numbers of one
+chamber is not joined at all, and the report names it, so that a person
+decides.
 
 THE REGISTER WINS. Once a number is issued it is what the night publishes,
 whatever tonight's join says: a join that now disagrees (two issued people
@@ -216,14 +218,27 @@ def build(site, data, db, careers, register, links=None):
         p2e.setdefault(p, e)
 
     # What each Employeeno is, from careers.json: its terms and chambers.
-    by_emp = {}
+    # A NUMBER'S CHAMBER IS ITS OWN (27 November 2026). A term two numbers of
+    # one person voted in -- a member who moved chamber within it, as David
+    # Boutin did in 2009-2010 -- lists both chambers beside both numbers, and
+    # read as it stands each number sat in both: the one-chamber rule below
+    # then refused the person as two, and warned of two numbers in one
+    # chamber. A number takes the chambers of the terms it holds alone; only
+    # a number that holds no term alone takes its shared terms' chambers,
+    # nothing else saying which was its own.
+    by_emp, shared = {}, {}
     for key, c in (careers or {}).items():
         for term, v in (c.get("by_term") or {}).items():
-            for e in v.get("employee_nos") or []:
+            nums = v.get("employee_nos") or []
+            for e in nums:
                 b = by_emp.setdefault(e, {"terms": set(), "chambers": set(), "first": c.get("first") or "",
                                           "last": c.get("last") or ""})
                 b["terms"].add(term)
-                b["chambers"].update(v.get("chambers") or [])
+                (b["chambers"] if len(nums) == 1 else shared.setdefault(e, set())).update(
+                    v.get("chambers") or [])
+    for e, chs in shared.items():
+        if not by_emp[e]["chambers"]:
+            by_emp[e]["chambers"] = chs
 
     # Every id the site's files use for a member, and the rows that carry a page.
     rows = {}

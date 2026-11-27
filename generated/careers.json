@@ -3156,12 +3156,22 @@
  },
  "209079": {
   "by_term": {
+   "2007-2008": {
+    "chambers": [
+     "H"
+    ],
+    "employee_nos": [
+     "375968"
+    ]
+   },
    "2009-2010": {
     "chambers": [
+     "H",
      "S"
     ],
     "employee_nos": [
-     "209079"
+     "209079",
+     "375968"
     ]
    },
    "2011-2012": {
@@ -3192,10 +3202,11 @@
   "chamber_last": "S",
   "district_by_term": {},
   "employee_nos": [
-   "209079"
+   "209079",
+   "375968"
   ],
   "first": "David",
-  "first_term": "2009-2010",
+  "first_term": "2007-2008",
   "last": "Boutin",
   "last_term": "2015-2016",
   "named": true,
@@ -3203,12 +3214,13 @@
   "person_id": "37",
   "returned_after_a_gap": false,
   "terms": [
+   "2007-2008",
    "2009-2010",
    "2011-2012",
    "2013-2014",
    "2015-2016"
   ],
-  "votes": 782
+  "votes": 1160
  },
  "209080": {
   "by_term": {
@@ -17946,44 +17958,6 @@
    "1999-2000"
   ],
   "votes": 287
- },
- "375968": {
-  "by_term": {
-   "2007-2008": {
-    "chambers": [
-     "H"
-    ],
-    "employee_nos": [
-     "375968"
-    ]
-   },
-   "2009-2010": {
-    "chambers": [
-     "H"
-    ],
-    "employee_nos": [
-     "375968"
-    ]
-   }
-  },
-  "chamber_last": "",
-  "district_by_term": {},
-  "employee_nos": [
-   "375968"
-  ],
-  "first": "",
-  "first_term": "2007-2008",
-  "last": "",
-  "last_term": "2009-2010",
-  "named": false,
-  "party": "",
-  "person_id": "",
-  "returned_after_a_gap": false,
-  "terms": [
-   "2007-2008",
-   "2009-2010"
-  ],
-  "votes": 378
  },
  "375971": {
   "by_term": {
