@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-26.9
+# GRANITE_VERSION: 2026-09-26.10
 """
 Who the General Court's own sponsor record says put their name to each bill.
 
@@ -181,7 +181,6 @@ MERGED = ("2023-2024",)
 # known to be whole. build_site_v2 says so in a note on each filled bill of these terms,
 # and build_exports in the table's description.
 SHORT_TERMS = ("1999-2000",)
-SUFFIXES = TS.SUFFIXES
 
 
 # ------------------------------------------------------------------ reading the dump
@@ -824,9 +823,11 @@ def merge_into(sponsors, path=OUT, terms=MERGED):
 # ------------------------------------------------------------------ reporting
 
 def _name_key(name):
-    """The letters of a name without a suffix: "Joe Alexander Jr." is "joealexander"."""
+    """The letters of a name without a suffix: "Joe Alexander Jr." is "joealexander", and
+    "J.R. Hoell", whose given name is initials and no suffix, "jrhoell"
+    (text_sponsors.is_suffix)."""
     return TS.letters(" ".join(w for w in re.split(r"[\s,]+", name or "")
-                               if TS.letters(w) not in SUFFIXES))
+                               if not TS.is_suffix(w)))
 
 
 def check(doc, sponsors, terms=MERGED):

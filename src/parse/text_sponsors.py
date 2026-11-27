@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-14.13
+# GRANITE_VERSION: 2026-09-14.14
 """
 Sponsors read off each bill's own text, for the bills the database names none for.
 
@@ -202,6 +202,25 @@ def letters(s):
     return re.sub(r"[^a-z]", "", "".join(ch for ch in s if not unicodedata.combining(ch)).lower())
 
 
+def is_suffix(word):
+    """Whether a word of a name is a Jr., a Sr. or a numeral (names.SUFFIXES), and never a
+    given name written as initials.
+
+    THE LETTERS ALONE DO NOT SAY. Every test here compared a word's letters with the
+    suffixes, its stops dropped, and "J.R." has the letters of "Jr.": the ballots name
+    Rep. J.R. Hoell "Hoell, J.R.", vote_name() took the given name for a suffix and found no
+    given name at all, and every sponsor line placed on Rep. Hoell -- 206 on the bills of
+    2011-2018 and 2023 HB 10's, on the files of 27 November 2026 -- was named "Hoell J.R.",
+    as were the eight lists of those terms the sponsor record fills. A suffix is written as
+    one word, with a stop at its end or none ("Jr.", "Sr", "III"); initials carry a stop
+    after each letter ("J.R.", "J. R."). So a word with a stop inside it is no suffix,
+    whatever its letters spell. Of the 2,154 names the ballots carry, Rep. Hoell's is the one
+    such; the four with a true suffix (Barnes, Jr.; Christie, Jr.; Tholl, Jr.; Depalma IV)
+    read as they did, and no printed sponsor line of any term holds such a word."""
+    w = (word or "").strip(" ,")
+    return letters(w) in SUFFIXES and "." not in w.rstrip(".")
+
+
 # ------------------------------------------------------------------ reading the line
 
 def split(field, dropped=None):
@@ -279,10 +298,10 @@ def split(field, dropped=None):
         parts = [p.strip() for p in s.split(",") if p.strip()]
         parts = parts[:1] + [p for p in parts[1:]
                              if not re.search(r"\d", p) and letters(p) not in DIST_WORDS]
-        suffix = [p for p in parts[1:] if letters(p) in SUFFIXES]
-        given = [p for p in parts[1:] if letters(p) not in SUFFIXES]
+        suffix = [p for p in parts[1:] if is_suffix(p)]
+        given = [p for p in parts[1:] if not is_suffix(p)]
         words = [w for w in " ".join(given + parts[:1]).split() if not re.search(r"\d", w)]
-        while len(words) > 1 and letters(words[-1]) in SUFFIXES:
+        while len(words) > 1 and is_suffix(words[-1]):
             suffix.insert(0, words.pop())
         if not any(len(letters(w)) > 1 for w in words):
             drop(printed)
@@ -298,7 +317,10 @@ def split(field, dropped=None):
 # ------------------------------------------------------------------ who that is
 
 def vote_name(raw):
-    """("Barnes", "John", "Jr.") from "Barnes, Jr., John"; None for "Member #377204"."""
+    """("Barnes", "John", "Jr.") from "Barnes, Jr., John"; None for "Member #377204".
+
+    ("Hoell", "J.R.", "") from "Hoell, J.R.": a given name written as initials is the given
+    name (is_suffix), where it was read as a suffix and the name came out "Hoell J.R."."""
     raw = (raw or "").strip()
     if not raw or raw.lower().startswith(("member #", "(unknown", "former member")):
         return None
@@ -306,10 +328,10 @@ def vote_name(raw):
     if len(parts) < 2:
         return None
     last, rest = parts[0], parts[1:]
-    suffix = [p for p in rest if letters(p) in SUFFIXES]
-    rest = [p for p in rest if letters(p) not in SUFFIXES]
+    suffix = [p for p in rest if is_suffix(p)]
+    rest = [p for p in rest if not is_suffix(p)]
     lw = last.split()
-    if len(lw) > 1 and letters(lw[-1]) in SUFFIXES:
+    if len(lw) > 1 and is_suffix(lw[-1]):
         suffix.append(lw[-1])
         last = " ".join(lw[:-1])
     return last, (rest[-1] if rest else ""), " ".join(suffix)
@@ -713,7 +735,7 @@ def seat_into(sponsors, path=OUT, current=None):
 def _page_key_of(rec):
     """The surname letters of a record written by record(): see _page_key."""
     name = re.sub(r"\s*\([^)]*\)\s*$", "", rec.get("name") or "").strip()
-    words = [w for w in name.split() if letters(w) not in SUFFIXES]
+    words = [w for w in name.split() if not is_suffix(w)]
     return letters(words[-1]) if words else ""
 
 
@@ -724,9 +746,9 @@ def _db_name(raw):
     raw = re.sub(r"\s*\([^)]*\)\s*$", "", raw or "").strip()
     if "," in raw:
         parts = [p.strip() for p in raw.split(",") if p.strip()]
-        parts = [p for p in parts if letters(p) not in SUFFIXES]
+        parts = [p for p in parts if not is_suffix(p)]
         raw = " ".join(parts[1:] + parts[:1])
-    words = [w for w in raw.split() if letters(w) not in SUFFIXES]
+    words = [w for w in raw.split() if not is_suffix(w)]
     return letters("".join(words)), (words[0] if words else "")
 
 

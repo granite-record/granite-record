@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.14
+# GRANITE_VERSION: 2026-11-16.15
 """
 preflight's checks of sponsors, members and officials.
 
@@ -2743,6 +2743,113 @@ def _text_sponsors(text_sponsors, build_site_v2):
             f"{n} bills gained sponsors; wanted the two the database names nobody for")
     return "ok", ("six eras of sponsor line; initial, county and district decide in that order; "
                   "another county refuses; the database's own list is never replaced")
+
+
+@check("naming", "a given name written as initials is no suffix: Rep. J.R. Hoell is J.R. Hoell on a ballot, "
+                 "a sponsor line and a list the record fills, and a Jr., a Sr. and a numeral read as they did",
+       needs=("text_sponsors", "build_site_v2"))
+def _initials_are_no_suffix(text_sponsors, build_site_v2):
+    """text_sponsors.is_suffix, 27 November 2026. Every reader of a name here compared a
+    word's letters with names.SUFFIXES, its stops dropped, and "J.R." has the letters of
+    "Jr.". The ballots name Rep. J.R. Hoell "Hoell, J.R.": vote_name() took the given name
+    for a suffix and read no given name at all, and the site drew "Rep. Hoell J.R. (R - Merr
+    23)" on every sponsor line placed on Rep. Hoell and every list the sponsor record filled.
+    A suffix is written as one word, with a stop at its end or none; initials carry a stop
+    after each letter. So a word with a stop inside it is no suffix.
+
+    WHAT IS REAL HERE. The five ballot names are every name among data/member_votes.json's
+    2,154 in which a word's letters spell a suffix, as the file writes them: Rep. Hoell's,
+    and the four that carry a true suffix, which must read as they did. The printed line is
+    2015 HB 562's, cut short to the two sponsors the rule needs: it prints "Rep. Hoell, Merr
+    23" and "Rep. Howard, Jr., Belk 8". The ballots are the file's rows for those members,
+    less the vote, and 376949 is Rep. Hoell's number in the legislators table. "Rep. Hoell,
+    J.R., Merr. 27" is printed on no bill: it is made up, to hold a line that writes the
+    initials after the surname."""
+    T, B = text_sponsors, build_site_v2
+    import past_sponsors as PSP
+    from collections import defaultdict
+    for w in ("Jr.", "Jr", "jr.", "Jr.,", "Sr.", "Sr", "II", "III", "IV"):
+        assert T.is_suffix(w), f"{w!r} is a suffix, and is_suffix says it is none"
+    for w in ("J.R.", "J.R", "J. R.", "S.R.", "I.V.", "J.", "R.", "John", "", None):
+        assert not T.is_suffix(w), f"{w!r} is no suffix, and is_suffix says it is one"
+    ballots = {"Hoell, J.R.": ("Hoell", "J.R.", ""),
+               "Barnes, Jr., John": ("Barnes", "John", "Jr."),
+               "Christie, Andrew, Jr.": ("Christie", "Andrew", "Jr."),
+               "Tholl, John E., Jr.": ("Tholl", "John E.", "Jr."),
+               "Depalma IV, Joseph": ("Depalma", "Joseph", "IV")}
+    for raw, want in ballots.items():
+        assert T.vote_name(raw) == want, (
+            f"the ballots' {raw!r} is read as {T.vote_name(raw)}: wanted {want}, a given name "
+            "written as initials being no suffix and a Jr. or a numeral being one")
+
+    def row(mid, name, label, body, year, party):
+        return {"member_id": mid, "name": name, "label": label, "body": body,
+                "year": year, "party": party}
+    votes = [row("627", "Hoell, J.R.", "Hoell, J.R.(R) Merrimack 27", "H", "2016", "R"),
+             row("811", "Howard, Raymond", "Howard, Raymond(R) Belknap 08", "H", "2016", "R"),
+             row("203030", "Barnes, Jr., John", "Barnes, Jr., John(R)  17", "S", "2012", "R")]
+    sat = T.Sat(votes)
+    # A SPONSOR LINE PLACED ON REP. HOELL NAMES J.R. HOELL, and the member printed with a
+    # Jr. beside it is placed and named as before.
+    line = "Rep. Hoell, Merr 23; Rep. Howard, Jr., Belk 8"
+    got, _tally, _strays = T.build({"2015-2016": {"HB562": {}}}, sat, seat_table=None,
+                                   lines=[("2015-2016", "HB562", line),
+                                          ("2011-2012", "SB1", "Sen. Barnes, Jr., Dist 17")])
+    rows = got["2015-2016"]["HB562"]
+    assert [(r["name"], r["label"], r["member_id"], r["prime"]) for r in rows] == [
+        ("J.R. Hoell", "Rep. J.R. Hoell (R - Merr 23)", "627", True),
+        ("Raymond Howard", "Rep. Raymond Howard (R - Belk 8)", "811", False)], (
+        f"2015 HB 562's line {line!r} is read as "
+        f"{[(r['name'], r['label'], r['member_id']) for r in rows]}")
+    barnes = got["2011-2012"]["SB1"][0]
+    assert (barnes["name"], barnes["label"], barnes["member_id"]) == (
+        "John Barnes Jr.", "Sen. John Barnes Jr. (R - SD17)", "203030"), (
+        f"a senator whose ballots carry a Jr. is named {barnes['name']!r}, {barnes['label']!r}")
+    sp = B.bill_sponsor_list("HB562", {"designation": "HB 562", "title": "a bill"}, "2015",
+                             "2015-2016", "2025-2026", got, {}, {}, {}, defaultdict(list))
+    assert [s["display_full"] for s in sp] == [
+        "Rep. J.R. Hoell (R - Merr 23)", "Rep. Raymond Howard (R - Belk 8)"], (
+        f"2015 HB 562's page draws {[s['display_full'] for s in sp]}")
+    # THE RECORD'S NAME FOR THE NUMBER, and a list the record fills.
+    legs = [{"Employeeno": "376949", "PersonID": "627", "LastName": "Hoell", "FirstName": "J.R.",
+             "LegislativeBody": "H"}]
+    people = PSP.People(legs, {"376949": {"name": "Hoell, J.R.", "chamber": "H"}}, votes, [])
+    assert people.site_name("376949") == "J.R. Hoell" and people.names("376949")[0] == ("Hoell", "J.R."), (
+        f"the record names employee 376949 {people.site_name('376949')!r}, {people.names('376949')}")
+    fill = PSP.filled([{"employee": "376949", "sequence": 1, "prime": True, "withdrawn": False}],
+                      people, "2015-2016")
+    assert (fill[0]["name"], fill[0]["label"], fill[0]["member_id"]) == (
+        "J.R. Hoell", "Rep. J.R. Hoell (R)", "627"), f"a list the record fills names {fill[0]}"
+    # THE KEYS A NAME IS COMPARED BY keep the initials and drop a true suffix, and a seat is
+    # still dated from the printed line on a row named J.R. Hoell.
+    assert T._db_name("J.R. Hoell") == ("jrhoell", "J.R.") and T._db_name("Hoell, J.R.") == (
+        "jrhoell", "J.R.") and T._db_name("Barnes, Jr., John") == ("johnbarnes", "John"), (
+        T._db_name("J.R. Hoell"), T._db_name("Hoell, J.R."), T._db_name("Barnes, Jr., John"))
+    assert T._page_key_of({"name": "J.R. Hoell"}) == "hoell" and T._page_key_of(
+        {"name": "John Barnes Jr."}) == "barnes", "the surname key of a sponsor row"
+    assert PSP._name_key("J.R. Hoell") == "jrhoell" and PSP._name_key("Joe Alexander Jr.") == "joealexander", (
+        PSP._name_key("J.R. Hoell"), PSP._name_key("Joe Alexander Jr."))
+    import tempfile as _tf
+    with _tf.TemporaryDirectory() as tmp:
+        p = Path(tmp) / "text_sponsors.json"
+        p.write_text(json.dumps({"2015-2016": {"HB562": rows}}), encoding="utf-8")
+        db = {"2015-2016": {"HB562": [{"name": "J.R. Hoell", "chamber": "H", "source": PSP.SOURCE}]}}
+        n = T.seat_into(db, p, current="2025-2026")
+        r = db["2015-2016"]["HB562"][0]
+        assert n == 1 and (r.get("county"), r.get("district"), r.get("seat_source")) == (
+            "Merrimack", "23", T.SOURCE), f"a row named J.R. Hoell took no seat from the line: {r}"
+    # ON THE LINE ITSELF: a Jr. after a comma is a suffix, and initials after one are the
+    # given name.
+    jr = T.split("Rep. Howard, Jr., Belk 8")[0]
+    assert (jr["words"], jr["suffix"], jr["county"], jr["district"]) == (
+        ["Howard"], "Jr.", "Belknap", "8"), jr
+    made_up = T.split("Rep. Hoell, J.R., Merr. 27")[0]
+    assert (made_up["words"], made_up["suffix"], made_up["district"]) == (
+        ["J.R.", "Hoell"], "", "27"), made_up
+    return "ok", ("Hoell, J.R. is J.R. Hoell on the ballots, on 2015 HB 562's line, on its page, "
+                  "in the record's name for 376949 and in a list it fills; Barnes, Christie and "
+                  "Tholl keep their Jr. and Depalma the IV; the keys keep the initials; a seat is "
+                  "still dated; a Jr. after a comma is a suffix and initials after one are not")
 
 
 @check("naming", "sponsors.csv seats a sponsor where the bill's page does",
