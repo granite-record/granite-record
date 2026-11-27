@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-19.8
+# GRANITE_VERSION: 2026-11-19.9
 """
 A town page's Elections tab (the owner, 19 November 2026: "Town pages should
 also have an elections tab organized by election and year which should
@@ -19,6 +19,11 @@ WHAT IT READS, and decides nothing about who won:
   collected/specials.json                   the special elections (the district's
                                             count: the Secretary of State's page
                                             gives none by town)
+  site/legislators/<id>.json                each member's recorded votes, for
+                                            the day of each: who sat going into
+                                            an election, for an incumbent's
+                                            asterisk (build_member_elections
+                                            .roll_calls)
 and, to link a candidate to a member's page, the member tab's own rows
 (build_member_elections.build).
 
