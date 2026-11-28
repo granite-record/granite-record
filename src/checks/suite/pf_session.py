@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.6
+# GRANITE_VERSION: 2026-11-16.8
 """
 preflight's checks of session days and their pages, and the journals.
 
@@ -1300,7 +1300,13 @@ def _surname_links_serving_members(BSP):
     Rep. Daniels, Dunn, Rice and Turcotte had no link, because former members
     who left years before share each surname (Members: ONLY THE MEMBERS WHO
     SERVED THAT TERM COUNT). Built on a small site: a sitting Kimberly Rice, a
-    former Thomas Rice of 1999-2000 only, and two sitting Smiths."""
+    former Thomas Rice of 1999-2002, and two sitting Smiths.
+
+    Since 27 November 2026 a sitting member serves the roster's own term and
+    the terms the record gives them, not every term: this check held that
+    "Rice" of 1999-2000 and "Mark Pearson" of 2007-2008 linked nobody, the
+    sitting namesake counting beside the member of the time, and each is now
+    the member of the time (_session_name_who_sat has the real days)."""
     import proceedings as PR
     root = Path(tempfile.mkdtemp(prefix="gr-surnames-"))
     try:
@@ -1316,6 +1322,8 @@ def _surname_links_serving_members(BSP):
             {"slug": "mark-pearson-rock-4", "name": "Pearson, Mark", "chamber": "H",
              "served": {"terms": ["2007-2008"]}}]), encoding="utf-8")
         m = BSP.Members(root)
+        # the term of the build's day, as chamber() sets it: the roster's own
+        m.current = "2025-2026"
         got, pearson = {}, {}
         for term in ("2025-2026", "1999-2000", "2007-2008", ""):
             m.term = term
@@ -1327,16 +1335,18 @@ def _surname_links_serving_members(BSP):
     if got["2025-2026"] != ("kimberly-rice", None, "kimberly-rice"):
         bad.append(f"in 2025-2026 Rice, Smith and Kimberly Rice link to {got['2025-2026']}, not "
                    "the sitting Kimberly Rice, nobody, and Kimberly Rice")
-    if got["1999-2000"][0] is not None or got["1999-2000"][1] is not None:
-        bad.append(f"in 1999-2000, when a Rice who has since left also served, Rice links to "
-                   f"{got['1999-2000'][0]!r}: two serving members bear it, so it must stay unlinked")
+    if got["1999-2000"][0] != "thomas-rice" or got["1999-2000"][1] is not None:
+        bad.append(f"in 1999-2000 Rice and Smith link to {got['1999-2000'][:2]}, not the Thomas Rice "
+                   "who sat then and nobody: the sitting Rice and Smiths were not in that House")
     if got[""][0] is not None:
         bad.append("with no term set Rice links, which is the old all-time match changed silently")
     # A FULL NAME too: the live site sent every 2026 "Rep. Mark Pearson" to the
     # Mark Pearson of 2007-2008.
-    if pearson["2025-2026"] != "mark-pearson-rock-34" or pearson["2007-2008"] is not None:
-        bad.append(f"Mark Pearson links to {pearson['2025-2026']!r} in 2025-2026 and "
-                   f"{pearson['2007-2008']!r} in 2007-2008, not the sitting member and nobody")
+    if pearson["2025-2026"] != "mark-pearson-rock-34" or pearson["2007-2008"] != "mark-pearson-rock-4" \
+            or pearson["1999-2000"] is not None:
+        bad.append(f"Mark Pearson links to {pearson['2025-2026']!r} in 2025-2026, "
+                   f"{pearson['2007-2008']!r} in 2007-2008 and {pearson['1999-2000']!r} in 1999-2000, "
+                   "not the sitting member, the member of 2007-2008 and nobody")
     # Organization Day belongs to the next term, as everywhere else.
     if PR.vote_term("2026", "2026-12-02") != "2027-2028" or PR.vote_term("2026", "2026-08-19") != "2025-2026":
         bad.append("a session day's term is not its biennium's (Organization Day the next term's)")
@@ -1345,7 +1355,536 @@ def _surname_links_serving_members(BSP):
         bad.append("the day loop no longer sets the day's term before drawing names")
     assert not bad, "; ".join(bad)
     return "ok", ("a surname links only among the members serving that day's term: the sitting "
-                  "Rice in 2026, nobody where two serving members share it")
+                  "Rice in 2026, the Rice of the time in 1999, nobody where two serving members share it")
+
+
+_SESSION_EARLY = ("1989-1990", "1991-1992", "1993-1994", "1995-1996", "1997-1998")
+
+
+def _session_lookup(BSP, sitting, former=(), careers=None, switch=None, current="2025-2026",
+                    ballots=None, seats=None, manual=None):
+    """A session day's members lookup (build_session_pages.Members) over a small site: the
+    roster's rows and the former members', careers.json's records as _careers hands them over
+    ({number: record}, one record under each of its numbers), the switch's file where the site
+    switches by date, and the Manual's seat lists as _seat_lists gives them ({(term, chamber):
+    {surname: [name in words]}}); then the term of the build's day and the floor record's
+    ballots and seats, as chamber() sets them once the lookup is made. None of the real record
+    is read: not generated/careers.json, not generated/manual_seats.json."""
+    root = Path(tempfile.mkdtemp(prefix="gr-lookup-"))
+    keep = BSP._careers
+    try:
+        (root / "legislators.json").write_text(json.dumps(list(sitting)), encoding="utf-8")
+        (root / "former.json").write_text(json.dumps(list(former)), encoding="utf-8")
+        if switch:
+            (root / "seat_switch.json").write_text(json.dumps(switch), encoding="utf-8")
+        BSP._careers = lambda: dict(careers or {})
+        m = BSP.Members(root)
+    finally:
+        BSP._careers = keep
+        shutil.rmtree(root, ignore_errors=True)
+    # the seat lists are read when a day before 1999 first asks: given here, so none is read
+    m._early = (frozenset(_SESSION_EARLY), dict(manual or {}))
+    m.current, m.ballots = current, dict(ballots or {})
+    m.seats = dict(ballots or {}) if seats is None else dict(seats)
+    return m
+
+
+def _session_asked(m, want):
+    """What the lookup gives each (term, chamber, words) of `want`, as (page, label) -- (None, "")
+    for a name left as words -- and the ones that are not what `want` says, as a line each."""
+    got, bad = {}, []
+    for (term, body, said), wanted in want.items():
+        m.term = term
+        slug = m.slug(body, said)
+        got[(term, body, said)] = (slug, m.label(slug, body) if slug else "")
+        if got[(term, body, said)] != wanted:
+            bad.append(f"{body} {term} {said!r} is {got[(term, body, said)]}, not {wanted}")
+    return got, bad
+
+
+@check("session", "a name on a session day goes only to a member the record has in that chamber in "
+                  "the day's term: a sitting member takes no name from the years before they sat",
+       needs=("build_session_pages",))
+def _session_name_who_sat(BSP):
+    """THE HOUSE OF 6 FEBRUARY 2013 (the owner, 27 November 2026): "Rep. Patrick Long led the
+    Pledge of Allegiance" linked Rep. Patrick Long of Hillsborough 26, whose first vote is of
+    8 January 2025. Members counted a sitting member as serving in every term, so the one
+    "Patrick Long" on today's House roster took that name on nine session days of 2013 to
+    2020, where it is the Rep. Patrick Long of 2007-2024, now Sen. Pat Long; a sitting senator
+    was a senator of every term; and a first-term member took a bare surname wherever nobody
+    else of the name was on file ("Rep. Wheeler" of 1997 went to Rep. Jonah Wheeler, who has
+    no ballot before the term of 2023-2024).
+
+    The rows are the live site's of 27 November 2026, as far as the lookup reads them; the
+    ballots and seats the floor record's; careers.json's records as build_careers.py wrote
+    them that day (Sen. Long's one record, under his person number and both employee
+    numbers). A member counts in a chamber in a term by a ballot of the term cast there, by
+    careers.json's or a former member's own terms, by the terms before 1999 a sitting member's
+    row gives, and by the roster in its own term alone (Members.sat). Two Longs sat in the
+    House of 2015-2016: the surname links neither, and "Patrick Long" is the one of them his
+    ballots name so (by_ballot), "Pat Long" the one his row does."""
+    long_ = {"person_id": "11463", "employee_nos": ["218767", "376696"],
+             "by_term": {**{f"{y}-{y + 1}": {"chambers": ["H"]} for y in range(2007, 2025, 2)},
+                         "2025-2026": {"chambers": ["S"]}}}
+    fresh = {"person_id": "11177", "employee_nos": ["409256"],
+             "by_term": {"2025-2026": {"chambers": ["H"]}}}
+    pearson = {"person_id": "8749", "employee_nos": ["408749"],
+               "by_term": {f"{y}-{y + 1}": {"chambers": ["H"]} for y in range(2017, 2027, 2)}}
+    careers = {"11463": long_, "218767": long_, "376696": long_, "11177": fresh, "409256": fresh,
+               "8749": pearson, "408749": pearson}
+    sitting = [
+        {"id": "11463", "slug": "pat-long-sd-20", "name": "Long, Pat", "chamber": "S",
+         "display_full": "Sen. Pat Long (D - SD20)", "member_ids": ["11463", "540"]},
+        {"id": "11177", "slug": "patrick-long-hills-26", "name": "Long, Patrick", "chamber": "H",
+         "display_full": "Rep. Patrick Long (D - Hills 26)"},
+        {"id": "8749", "slug": "mark-pearson-rock-34", "name": "Pearson, Mark", "chamber": "H",
+         "display_full": "Rep. Mark Pearson (R - Rock 34)"},
+        {"id": "10813", "slug": "jonah-wheeler-hills-33", "name": "Wheeler, Jonah", "chamber": "H",
+         "display_full": "Rep. Jonah Wheeler (D - Hills 33)"},
+        {"id": "414", "slug": "john-hunt-ches-14", "name": "Hunt, John", "chamber": "H",
+         "display_full": "Rep. John Hunt (R - Ches 14)",
+         "past_terms": {"H": list(_SESSION_EARLY)}}]
+    former = [
+        {"id": "879", "slug": "douglas-long-merr-4", "name": "Long, Douglas", "chamber": "H",
+         "display_full": "Rep. Douglas Long (R - Merr 4)",
+         "served": {"terms": ["2015-2016", "2017-2018"]}},
+        {"id": "8076", "slug": "mark-pearson-rock-4", "name": "Pearson, Mark", "chamber": "H",
+         "display_full": "Rep. Mark Pearson (D - Rock 4)", "served": {"terms": ["2007-2008"]}},
+        # a former member's terms before 1999 are on his row too, and are not read (below)
+        {"id": "375649", "slug": "robert-wheeler-hills-7", "name": "Wheeler, Robert", "chamber": "H",
+         "display_full": "Rep. Robert Wheeler (R - Hills 7)",
+         "served": {"terms": ["2001-2002", "2003-2004", "2005-2006"]},
+         "past_terms": {"H": ["1991-1992", "1993-1994", "1995-1996", "1997-1998"]}}]
+    ballots = {
+        "2007-2008": {"540": "Rep. Patrick Long (D - Hills 23)", "8076": "Rep. Mark Pearson (D - Rock 4)"},
+        "2013-2014": {"540": "Rep. Patrick Long (D - Hills 23)"},
+        "2015-2016": {"540": "Rep. Patrick Long (D - Hills 23)", "879": "Rep. Douglas Long (R - Merr 4)"},
+        "2017-2018": {"540": "Rep. Patrick Long (D - Hills 23)", "879": "Rep. Douglas Long (R - Merr 4)",
+                      "8749": "Rep. Mark Pearson (R - Rock 34)"},
+        "2023-2024": {"540": "Rep. Patrick Long (D - Hills 23)", "8749": "Rep. Mark Pearson (R - Rock 34)",
+                      "10813": "Rep. Jonah Wheeler (D - Hills 33)"},
+        "2025-2026": {"11463": "Sen. Pat Long (D - SD20)", "11177": "Rep. Patrick Long (D - Hills 26)",
+                      "8749": "Rep. Mark Pearson (R - Rock 34)", "10813": "Rep. Jonah Wheeler (D - Hills 33)",
+                      "414": "Rep. John Hunt (R - Ches 14)"}}
+    # the seat of each term, as the term's bills print it (the floor record's seats)
+    seats = {**ballots,
+             "2013-2014": {"540": "Rep. Patrick Long (D - Hills 42)"},
+             "2015-2016": {"540": "Rep. Patrick Long (D - Hills 10)", "879": "Rep. Douglas Long (R - Merr 4)"}}
+    manual = {("1997-1998", "H"): {"hunt": [["john", "b", "hunt"]], "wheeler": [["robert", "l", "wheeler"]]},
+              ("1989-1990", "H"): {"hunt": [["john", "b", "hunt"]]}}
+    m = _session_lookup(BSP, sitting, former, careers, ballots=ballots, seats=seats, manual=manual)
+    pat, new = "pat-long-sd-20", "patrick-long-hills-26"
+    none = (None, "")
+    _got, bad = _session_asked(m, {
+        # the day itself, and a bare "Rep. Long" of the term: his page, his House seat of 2013
+        ("2013-2014", "H", "Patrick Long"): (pat, "Rep. Patrick Long (D - Hills 42)"),
+        ("2013-2014", "H", "Long"): (pat, "Rep. Patrick Long (D - Hills 42)"),
+        # two Longs in the House: each by the name in full, neither by the surname
+        ("2015-2016", "H", "Patrick Long"): (pat, "Rep. Patrick Long (D - Hills 10)"),
+        ("2015-2016", "H", "Pat Long"): (pat, "Rep. Patrick Long (D - Hills 10)"),
+        ("2015-2016", "H", "Douglas Long"): ("douglas-long-merr-4", "Rep. Douglas Long (R - Merr 4)"),
+        ("2015-2016", "H", "Long"): none,
+        # no Long sat in the House of 2005-2006, and the name is nobody's
+        ("2005-2006", "H", "Patrick Long"): none, ("2005-2006", "H", "Long"): none,
+        # the term he does sit in is his, and the Senate's Long is the senator
+        ("2025-2026", "H", "Patrick Long"): (new, "Rep. Patrick Long (D - Hills 26)"),
+        ("2025-2026", "H", "Long"): (new, "Rep. Patrick Long (D - Hills 26)"),
+        ("2025-2026", "S", "Long"): (pat, "Sen. Pat Long (D - SD20)"),
+        # a sitting senator is no senator of the terms he sat in the House
+        ("2023-2024", "S", "Long"): none,
+        ("2023-2024", "H", "Long"): (pat, "Rep. Patrick Long (D - Hills 23)"),
+        # one name in full, two men: each in his own terms, nobody in a term of neither
+        ("2007-2008", "H", "Mark Pearson"): ("mark-pearson-rock-4", "Rep. Mark Pearson (D - Rock 4)"),
+        ("2009-2010", "H", "Mark Pearson"): none,
+        ("2017-2018", "H", "Mark Pearson"): ("mark-pearson-rock-34", "Rep. Mark Pearson (R - Rock 34)"),
+        # before the roll calls begin: a sitting member in the terms his row gives, a first-term
+        # member in none; and a former member on no day before 1999, as before -- his row holds
+        # those terms and nothing here reads them
+        ("1997-1998", "H", "Hunt"): ("john-hunt-ches-14", "Rep. John Hunt"),
+        ("1989-1990", "H", "John Hunt"): ("john-hunt-ches-14", "Rep. John Hunt"),
+        ("1997-1998", "H", "Wheeler"): none,
+        ("2003-2004", "H", "Wheeler"): ("robert-wheeler-hills-7", "Rep. Robert Wheeler"),
+        ("2023-2024", "H", "Wheeler"): ("jonah-wheeler-hills-33", "Rep. Jonah Wheeler (D - Hills 33)")})
+    assert not bad, "a name on a session day: " + "; ".join(bad)
+    # with no term set, everyone, as before: the pages that ask outside a day's own loop
+    m.term = ""
+    assert m.slug("H", "Wheeler") is None and m.slug("H", "Hunt") == "john-hunt-ches-14", (
+        "with no term set the lookup no longer matches among everyone on file")
+    return "ok", ("\"Patrick Long\" of 6 February 2013 is Sen. Pat Long at his House seat of that "
+                  "term, and of 2015-2016 by his ballots' own name where two Longs sat; the "
+                  "member first seated in 2025 is named in 2025-2026 alone, a sitting senator in "
+                  "no earlier Senate, and a first-term member in no year before 1999")
+
+
+@check("session", "two members of one surname who both sat link neither by the surname, whichever of "
+                  "them the term's ballots hold, and the name in full is its owner's",
+       needs=("build_session_pages",))
+def _session_name_two_who_sat(BSP):
+    """TWO CHRISTIES SAT IN THE HOUSE OF 2015-2016, Rep. Andrew Christie Jr. of Rockingham 37 and
+    Rep. Rick Christie of Hillsborough 6, and "Andrew Christie" on eight of its days, and "A.
+    Christie" on three, linked Rep. Rick Christie. His row is "Christie, Andrew, Jr.", so the
+    name in full was no name on file; his ballots' label ends in "Jr.", so the term's ballots
+    held one voter of the surname; and the ballots' one voter was taken although two pages of
+    the surname had sat (by_ballot). Two Hogans sat in the House of 2011-2012, and the floor
+    record's ballots hold Rep. Timothy Hogan's and not Rep. Edith Hogan's: "Rep. Hogan" of 14
+    September 2011 went to him.
+
+    Two who sat are two, whichever of them the ballots hold (by_ballot's `sat`): the surname
+    links neither, an initial neither, and the name in full its owner -- by the first name on
+    their row, a Jr. being no part of it (Members.given), or on their ballots. The rows, the
+    ballots and the seats are the live site's and the floor record's of 27 November 2026."""
+    def gone(i, slug, name, label, terms, ch="H"):
+        return {"id": i, "slug": slug, "name": name, "chamber": ch, "display_full": label,
+                "served": {"terms": terms}}
+    former = [
+        gone("374900", "andrew-christie-jr-rock-22", "Christie, Andrew, Jr.", "Rep. Andrew Christie Jr. (R - Rock 37)",
+             ["1999-2000", "2015-2016"]),
+        gone("839", "rick-christie-hills-6", "Christie, Rick", "Rep. Rick Christie (R - Hills 6)",
+             ["2015-2016", "2017-2018"]),
+        gone("376716", "edith-hogan", "Hogan, Edith", "Rep. Edith Hogan (R)",
+             ["2007-2008", "2009-2010", "2011-2012", "2015-2016"]),
+        gone("376950", "timothy-hogan-hills-23", "Hogan, Timothy", "Rep. Timothy Hogan (R - Hills 23)", ["2011-2012"]),
+        gone("203030", "john-barnes-jr-sd-17", "Barnes, Jr., John", "Sen. John Barnes Jr. (R - SD17)",
+             ["2001-2002", "2003-2004", "2005-2006", "2007-2008", "2009-2010", "2011-2012"], ch="S")]
+    ballots = {"1999-2000": {"374900": "Rep. Andrew Christie Jr. (R - Rock 22)"},
+               "2011-2012": {"376950": "Rep. Timothy Hogan (R - Hills 23)", "203030": "Sen. John Barnes Jr. (R - SD17)"},
+               "2015-2016": {"374900": "Rep. Andrew Christie Jr. (R - Rock 22)", "839": "Rep. Rick Christie (R - Hills 6)"},
+               "2017-2018": {"839": "Rep. Rick Christie (R - Hills 6)"}}
+    seats = {**ballots,
+             "2011-2012": {"376716": "Rep. Edith Hogan (R - Hills 25)", "376950": "Rep. Timothy Hogan (R - Hills 23)",
+                           "203030": "Sen. John Barnes Jr. (R - SD17)"},
+             "2015-2016": {"374900": "Rep. Andrew Christie Jr. (R - Rock 37)", "839": "Rep. Rick Christie (R - Hills 6)"}}
+    m = _session_lookup(BSP, [], former, ballots=ballots, seats=seats)
+    andrew, rick, none = "andrew-christie-jr-rock-22", "rick-christie-hills-6", (None, "")
+    _got, bad = _session_asked(m, {
+        ("2015-2016", "H", "Andrew Christie"): (andrew, "Rep. Andrew Christie Jr. (R - Rock 37)"),
+        ("2015-2016", "H", "Rick Christie"): (rick, "Rep. Rick Christie (R - Hills 6)"),
+        ("2015-2016", "H", "A. Christie"): none, ("2015-2016", "H", "Christie"): none,
+        # each alone in the House of his other term
+        ("2017-2018", "H", "Christie"): (rick, "Rep. Rick Christie (R - Hills 6)"),
+        ("1999-2000", "H", "Christie"): (andrew, "Rep. Andrew Christie Jr. (R - Rock 22)"),
+        # the Hogans of 2011-2012, one of them on no ballot of the floor record's
+        ("2011-2012", "H", "Hogan"): none, ("2011-2012", "H", "Tim Hogan"): none,
+        ("2011-2012", "H", "Edith Hogan"): ("edith-hogan", "Rep. Edith Hogan (R - Hills 25)"),
+        ("2011-2012", "H", "Timothy Hogan"): ("timothy-hogan-hills-23", "Rep. Timothy Hogan (R - Hills 23)"),
+        # and she alone in 2009-2010, by her record's terms
+        ("2009-2010", "H", "Hogan"): ("edith-hogan", "Rep. Edith Hogan"),
+        # the Senate's one Barnes, whatever his row's commas
+        ("2011-2012", "S", "Barnes"): ("john-barnes-jr-sd-17", "Sen. John Barnes Jr. (R - SD17)")})
+    assert not bad, "two of one surname who sat: " + "; ".join(bad)
+    names = {s: m.given.get(s) for s in (andrew, "john-barnes-jr-sd-17")}
+    assert names == {andrew: ["andrew"], "john-barnes-jr-sd-17": ["john"]}, (
+        f"a Jr. is read as a given name: {names}")
+    return "ok", ("\"Andrew Christie\" of 2015-2016 is Rep. Andrew Christie Jr. and not Rep. Rick Christie, "
+                  "\"A. Christie\" and \"Christie\" neither; \"Rep. Hogan\" of 2011 neither Hogan, though the "
+                  "ballots hold one")
+
+
+@check("session", "a member seated with no ballot yet is named in the roster's own term and in no "
+                  "earlier one; and a term's ballots place a member careers.json does not yet hold",
+       needs=("build_session_pages",))
+def _session_name_newly_seated(BSP):
+    """THE ROSTER SPEAKS FOR ITS OWN TERM ALONE. A member seated by a special election, or on
+    Organization Day, has cast no ballot and is in no careers.json: the roster is all that says
+    they sit, and it says so of the roster's term, not of the one before (Members.sat,
+    roster_term). Nora Newly here, seated in 2025-2026, beside a former Ned Newly of 2023-2024.
+
+    AND THE TERM'S BALLOTS SPEAK FOR A TERM careers.json DOES NOT HOLD: that file is rebuilt by
+    a person's run and the floor record every night. In 2029, with careers.json as it stands
+    today, a day of 2027-2028 names Rep. Patrick Long by his ballots of that term; without
+    them the one other Long of that House would take his name in full."""
+    sitting = [{"id": "12001", "slug": "nora-newly-straf-12", "name": "Newly, Nora", "chamber": "H",
+                "display_full": "Rep. Nora Newly (D - Straf 12)"}]
+    former = [{"id": "700", "slug": "ned-newly-straf-3", "name": "Newly, Ned", "chamber": "H",
+               "display_full": "Rep. Ned Newly (R - Straf 3)", "served": {"terms": ["2023-2024"]}}]
+    ballots = {"2023-2024": {"700": "Rep. Ned Newly (R - Straf 3)"}}
+    nora, ned, none = "nora-newly-straf-12", "ned-newly-straf-3", (None, "")
+    m = _session_lookup(BSP, sitting, former, ballots=ballots, current="2025-2026")
+    _got, bad = _session_asked(m, {
+        ("2025-2026", "H", "Newly"): (nora, "Rep. Nora Newly (D - Straf 12)"),
+        ("2025-2026", "H", "Nora Newly"): (nora, "Rep. Nora Newly (D - Straf 12)"),
+        ("2023-2024", "H", "Newly"): (ned, "Rep. Ned Newly (R - Straf 3)"),
+        ("2021-2022", "H", "Newly"): none, ("2025-2026", "S", "Newly"): none})
+    # Organization Day has seated the next House and the roster has turned: the same row is
+    # the roster of 2027-2028, and of no day of the term before
+    m = _session_lookup(BSP, sitting, former, ballots=ballots, current="2027-2028")
+    _got, more = _session_asked(m, {
+        ("2027-2028", "H", "Newly"): (nora, "Rep. Nora Newly (D - Straf 12)"),
+        ("2025-2026", "H", "Newly"): none, ("2023-2024", "H", "Newly"): (ned, "Rep. Ned Newly (R - Straf 3)")})
+    # careers.json of November 2026 read in 2029: his ballots of 2027-2028 say he sat
+    fresh = {"person_id": "11177", "employee_nos": ["409256"], "by_term": {"2025-2026": {"chambers": ["H"]}}}
+    m = _session_lookup(
+        BSP, [{"id": "11177", "slug": "patrick-long-hills-26", "name": "Long, Patrick", "chamber": "H",
+               "display_full": "Rep. Patrick Long (D - Hills 26)"}],
+        [{"id": "12000", "slug": "dana-long-merr-4", "name": "Long, Dana", "chamber": "H",
+          "display_full": "Rep. Dana Long (R - Merr 4)", "served": {"terms": ["2027-2028"]}}],
+        {"11177": fresh, "409256": fresh}, current="2029-2030",
+        ballots={"2027-2028": {"11177": "Rep. Patrick Long (D - Hills 26)", "12000": "Rep. Dana Long (R - Merr 4)"}})
+    _got, late = _session_asked(m, {
+        ("2027-2028", "H", "Patrick Long"): ("patrick-long-hills-26", "Rep. Patrick Long (D - Hills 26)"),
+        ("2027-2028", "H", "Dana Long"): ("dana-long-merr-4", "Rep. Dana Long (R - Merr 4)"),
+        ("2027-2028", "H", "Long"): none})
+    assert not bad + more + late, "a member newly seated: " + "; ".join(bad + more + late)
+    return "ok", ("a member with no ballot yet is named in the roster's term, before the turn and "
+                  "after it, and never in the term before; a term newer than careers.json by its ballots")
+
+
+@check("session", "while the site switches by date a session day of the term the election elected "
+                  "names its winners, and one of the term before the House the election ended",
+       needs=("build_session_pages", "members"))
+def _session_name_switch_weeks(BSP, MEM):
+    """FROM THE DAY AFTER ORGANIZATION DAY UNTIL THE ROSTER TURNS (members.seat_switched, the
+    owner's "switch to the new titles" on 3 December 2026) legislators.json is still the House
+    the election ended, and site/seat_switch.json holds the seats as the election left them.
+    The build's day is then of the next term, so a lookup that took the roster for the build's
+    term would name the old House on Organization Day's page -- a member who lost for a
+    newcomer of the same surname -- and nobody of it on a day of the term it sat in.
+
+    Members reads the switch through members.read_switch alone: the roster speaks for the term
+    before the switch's (roster_term); in the switch's term a member counts as the election
+    left them -- not one who is not returning, one elected to the other chamber there and not
+    where they sat, a former member elected again where they won -- and one it moved or sent
+    back is named by the seat they won (the switch's own row)."""
+    def row(i, slug, name, ch, label, **more):
+        return {"id": i, "slug": slug, "name": name, "chamber": ch, "display_full": label, **more}
+    sitting = [row("101", "cora-stays-belk-1", "Stays, Cora", "H", "Rep. Cora Stays (R - Belk 1)"),
+               row("102", "lee-leaves-belk-2", "Leaves, Lee", "H", "Rep. Lee Leaves (D - Belk 2)"),
+               row("103", "sam-rises-belk-3", "Rises, Sam", "H", "Rep. Sam Rises (R - Belk 3)"),
+               row("104", "max-moves-belk-4", "Moves, Max", "H", "Rep. Max Moves (D - Belk 4)")]
+    former = [row("55", "bea-back-belk-5", "Back, Bea", "H", "Former Rep. Bea Back (D - Belk 5)",
+                  served={"terms": ["2019-2020"]})]
+    switch = {"day": "2026-12-03", "election": "2026-11-03", "term": "2027-2028",
+              "leaving": [row("102", "lee-leaves-belk-2", "Leaves, Lee", "H", "Former Rep. Lee Leaves (D - Belk 2)",
+                              former=True, served={"terms": ["2025-2026"]})],
+              "moved": [row("103", "sam-rises-belk-3", "Rises, Sam", "S", "Sen. Sam Rises (R - SD 2)"),
+                        row("104", "max-moves-belk-4", "Moves, Max", "H", "Rep. Max Moves (D - Belk 6)")],
+              "returning": [row("55", "bea-back-belk-5", "Back, Bea", "H", "Rep. Bea Back (D - Belk 7)",
+                                took={"election": "2026-11-03", "day": "2026-12-02", "key": "H|Belknap|7"})]}
+    none = (None, "")
+    m = _session_lookup(BSP, sitting, former, switch=switch, current="2027-2028")
+    assert (m.switch_term, m.roster_term) == ("2027-2028", "2025-2026"), (
+        f"the switch's term and the roster's read {(m.switch_term, m.roster_term)}")
+    _got, bad = _session_asked(m, {
+        # the term the roster is of: everyone on it, by the roster alone (no ballot is given)
+        ("2025-2026", "H", "Stays"): ("cora-stays-belk-1", "Rep. Cora Stays"),
+        ("2025-2026", "H", "Leaves"): ("lee-leaves-belk-2", "Rep. Lee Leaves"),
+        ("2025-2026", "H", "Rises"): ("sam-rises-belk-3", "Rep. Sam Rises"),
+        ("2025-2026", "H", "Moves"): ("max-moves-belk-4", "Rep. Max Moves"),
+        ("2025-2026", "S", "Rises"): none, ("2025-2026", "H", "Back"): none,
+        # the term the election elected, Organization Day's own page: re-elected to her seat
+        ("2027-2028", "H", "Stays"): ("cora-stays-belk-1", "Rep. Cora Stays (R - Belk 1)"),
+        # not returning: a newcomer of the surname is not him
+        ("2027-2028", "H", "Leaves"): none,
+        # elected senator: a senator there, at the seat won, and no representative
+        ("2027-2028", "S", "Rises"): ("sam-rises-belk-3", "Sen. Sam Rises (R - SD 2)"),
+        ("2027-2028", "H", "Rises"): none,
+        # elected to another House seat: named by it
+        ("2027-2028", "H", "Moves"): ("max-moves-belk-4", "Rep. Max Moves (D - Belk 6)"),
+        # a former member elected again: where she won, and in her own earlier term, not between
+        ("2027-2028", "H", "Bea Back"): ("bea-back-belk-5", "Rep. Bea Back (D - Belk 7)"),
+        ("2027-2028", "H", "Back"): ("bea-back-belk-5", "Rep. Bea Back (D - Belk 7)"),
+        ("2019-2020", "H", "Back"): ("bea-back-belk-5", "Rep. Bea Back"),
+        ("2023-2024", "H", "Back"): none,
+        # a new member has no page until the General Court numbers them
+        ("2027-2028", "H", "Newcomer"): none})
+    # Before the day, and once the roster has turned, there is no file: the roster is the
+    # build's term's, and the election moves nobody.
+    m = _session_lookup(BSP, sitting, former, current="2025-2026")
+    assert (m.switch_term, m.roster_term, m.elected, m.won) == ("", "2025-2026", {}, {}), (
+        "with no switch on file the lookup still switches")
+    _got, more = _session_asked(m, {
+        ("2025-2026", "H", "Leaves"): ("lee-leaves-belk-2", "Rep. Lee Leaves (D - Belk 2)"),
+        ("2025-2026", "S", "Rises"): none, ("2025-2026", "H", "Back"): none,
+        ("2027-2028", "H", "Stays"): none})
+    assert not bad + more, "the switch weeks: " + "; ".join(bad + more)
+    # The switch is read through its one reader, in the shape build_legislators writes.
+    root = Path(tempfile.mkdtemp(prefix="gr-switch-"))
+    try:
+        (root / MEM.SEAT_SWITCH).write_text(json.dumps(switch), encoding="utf-8")
+        read, nothing = BSP._switch(root), BSP._switch(root / "no-such-site")
+        assert read == MEM.read_switch(root) and read["term"] == "2027-2028" and set(read["moved"]) == {"103", "104"}, (
+            f"the switch is not members.read_switch's: {read}")
+        assert nothing["term"] is None and not nothing["leaving"], f"no file reads {nothing}"
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    return "ok", ("in the switch weeks the old House is named on its own term's days and the "
+                  "election's winners on Organization Day's: not the member who left, a "
+                  "representative elected senator in the Senate alone, a former member where she won")
+
+
+@check("session", "a member who changed chamber within a term is named in each chamber that term, "
+                  "and in neither before they sat in it", needs=("build_session_pages",))
+def _session_name_midterm_mover(BSP):
+    """A representative elected senator at a special election sits in both chambers in one
+    term: the roster's row is the senator's, the House ballots are under the earlier number
+    (the row's member_ids), and careers.json holds one record with both chambers that term
+    (build_careers.py, 27 November 2026). She is a House member of that term on a House day
+    and a senator on a Senate day, each by the seat its own number held; a representative and
+    no senator in the term before -- where a sitting senator once counted as a senator of
+    every term -- and with careers.json not yet rebuilt her ballots say the same."""
+    one = {"person_id": "9500", "employee_nos": ["300001", "300002"],
+           "by_term": {"2023-2024": {"chambers": ["H"]}, "2025-2026": {"chambers": ["H", "S"]}}}
+    sitting = [{"id": "9500", "slug": "ivy-midterm-sd-9", "name": "Midterm, Ivy", "chamber": "S",
+                "display_full": "Sen. Ivy Midterm (D - SD 9)", "member_ids": ["9500", "700"]}]
+    ballots = {"2023-2024": {"700": "Rep. Ivy Midterm (D - Hills 9)"},
+               "2025-2026": {"700": "Rep. Ivy Midterm (D - Hills 9)", "9500": "Sen. Ivy Midterm (D - SD 9)"}}
+    ivy, none = "ivy-midterm-sd-9", (None, "")
+    want = {("2025-2026", "H", "Midterm"): (ivy, "Rep. Ivy Midterm (D - Hills 9)"),
+            ("2025-2026", "S", "Midterm"): (ivy, "Sen. Ivy Midterm (D - SD 9)"),
+            ("2023-2024", "H", "Ivy Midterm"): (ivy, "Rep. Ivy Midterm (D - Hills 9)"),
+            ("2023-2024", "S", "Midterm"): none,
+            ("2021-2022", "H", "Midterm"): none, ("2021-2022", "S", "Midterm"): none}
+    bad = []
+    for careers in ({"9500": one, "300001": one, "300002": one}, {}):
+        m = _session_lookup(BSP, sitting, careers=careers, ballots=ballots)
+        bad += [f"{'with' if careers else 'without'} careers.json, {b}" for b in _session_asked(m, want)[1]]
+    assert not bad, "a member who moved in mid-term: " + "; ".join(bad)
+    return "ok", ("a senator who was a representative earlier in the term is each on its chamber's "
+                  "days of that term, a representative alone the term before, with careers.json or without")
+
+
+@check("session", "a member who came back after a gap is named in the terms they sat and not in the "
+                  "gap, where a namesake of those years keeps his own days", needs=("build_session_pages",))
+def _session_name_back_after_gap(BSP):
+    """A sitting member who sat in 2011-2012, left, and came back in 2023 counted in every term
+    between: a namesake's days of the gap went to neither (two of the surname "serving"), and
+    in a term nobody of the name sat the surname went to the member not then in the House.
+    careers.json's terms and the ballots say when each sat."""
+    gail = {"person_id": "5001", "employee_nos": ["400001"],
+            "by_term": {t: {"chambers": ["H"]} for t in ("2011-2012", "2023-2024", "2025-2026")}}
+    sitting = [{"id": "5001", "slug": "gail-gap-rock-1", "name": "Gap, Gail", "chamber": "H",
+                "display_full": "Rep. Gail Gap (R - Rock 1)"}]
+    former = [{"id": "600", "slug": "gus-gap-rock-9", "name": "Gap, Gus", "chamber": "H",
+               "display_full": "Rep. Gus Gap (D - Rock 9)", "served": {"terms": ["2015-2016"]}}]
+    ballots = {"2011-2012": {"5001": "Rep. Gail Gap (R - Rock 1)"},
+               "2015-2016": {"600": "Rep. Gus Gap (D - Rock 9)"},
+               "2025-2026": {"5001": "Rep. Gail Gap (R - Rock 1)"}}
+    m = _session_lookup(BSP, sitting, former, {"5001": gail, "400001": gail}, ballots=ballots)
+    _got, bad = _session_asked(m, {
+        ("2011-2012", "H", "Gap"): ("gail-gap-rock-1", "Rep. Gail Gap (R - Rock 1)"),
+        ("2015-2016", "H", "Gap"): ("gus-gap-rock-9", "Rep. Gus Gap (D - Rock 9)"),
+        ("2019-2020", "H", "Gap"): (None, ""), ("2019-2020", "H", "Gail Gap"): (None, ""),
+        # careers.json's term with no ballot on file is still hers, with no seat claimed
+        ("2023-2024", "H", "Gap"): ("gail-gap-rock-1", "Rep. Gail Gap"),
+        ("2025-2026", "H", "Gail Gap"): ("gail-gap-rock-1", "Rep. Gail Gap (R - Rock 1)")})
+    assert not bad, "a member back after a gap: " + "; ".join(bad)
+    return "ok", "named in 2011-2012 and from 2023, a namesake in 2015-2016, nobody in 2019-2020"
+
+
+@check("session", "before the roll calls begin a surname goes to the one member on file only where "
+                  "the Manual's seat list and the first name printed leave nobody else it could mean",
+       needs=("build_session_pages",))
+def _session_name_before_roll_calls(BSP):
+    """FROM 1999 THE TERM'S BALLOTS HOLD EVERYONE WHO VOTED, and two members of one surname are
+    two pages. Before 1999 most members have no page, so "the one Packard on file" is not the
+    one Packard: Bonnie B. Packard and Sherman A. Packard both sat in the House of 1991-1992,
+    and the docket's "B. Packard" went to Rep. Sherman Packard, the only one with a page;
+    "George Katsakiores" to Rep. Phyllis Katsakiores; "D. Sytek" to Rep. John Sytek. And once
+    a sitting member counted only in their own terms (27 November 2026), "Edwin Smith" and
+    "Neil Reardon" of 1997-1998 would have gone to Rep. Marjorie Smith and Sen. Tara Reardon,
+    the one Smith and the one Reardon left on file for that term.
+
+    Members.theirs: on a day before 1999 a name printed with a first name or an initial goes
+    to the one page of the surname only where it can be that member's own, and no name goes
+    to it where the Manual for the General Court's seat list of the term (_seat_lists,
+    generated/manual_seats.json) holds somebody else of the surname the words could mean --
+    anybody at all, for a bare surname. The rows are the live site's of 27 November 2026 and
+    the lines the Manual's, as read that day; the Twins are made up, for two members whom one
+    initial fits. A name in full that is the member's own is theirs as ever, and from 1999 a
+    first name that is not the row's still goes to the one member of the surname the term's
+    ballots hold ("Tony Pellegrino" for Rep. Anthony Pellegrino)."""
+    def sit(i, slug, name, label, terms, ch="H", **more):
+        return {"id": i, "slug": slug, "name": name, "chamber": ch, "display_full": label,
+                "past_terms": {"H": terms}, **more}
+    t91, t93, t95, t97 = _SESSION_EARLY[1:]
+    sitting = [sit("425", "sherman-packard-rock-16", "Packard, Sherman", "Rep. Sherman Packard (R - Rock 16)",
+                   [t91, t93, t95, t97]),
+               sit("452", "marjorie-smith-straf-10", "Smith, Marjorie", "Rep. Marjorie Smith (D - Straf 10)", [t97]),
+               sit("960", "phyllis-katsakiores-rock-13", "Katsakiores, Phyllis",
+                   "Rep. Phyllis Katsakiores (R - Rock 13)", list(_SESSION_EARLY)),
+               sit("426", "john-sytek-rock-25", "Sytek, John", "Rep. John Sytek (R - Rock 25)", [t91, t93, t95]),
+               sit("11461", "tara-reardon-sd-15", "Reardon, Tara", "Sen. Tara Reardon (D - SD15)", [t97], ch="S",
+                   member_ids=["11461", "376162"]),
+               sit("7001", "jane-twin-coos-1", "Twin, Jane", "Rep. Jane Twin (D - Coos 1)", [t95])]
+    former = [{"id": "587", "slug": "anthony-pellegrino-hills-21", "name": "Pellegrino, Anthony", "chamber": "H",
+               "display_full": "Rep. Anthony Pellegrino (R - Hills 21)",
+               "served": {"terms": ["2009-2010", "2011-2012", "2013-2014", "2015-2016", "2017-2018"]}}]
+    manual = {
+        (t91, "H"): {"packard": [["bonnie", "b", "packard"], ["sherman", "a", "packard"]],
+                     "sytek": [["donna", "p", "sytek"]]},
+        (t95, "H"): {"twin": [["jane", "twin"], ["john", "twin"]]},
+        (t97, "H"): {"packard": [["sherman", "packard"]],
+                     "smith": [["edwin", "o", "smith"], ["kevin", "h", "smith"], ["marjorie", "smith"]],
+                     "katsakiores": [["phyllis", "m", "katsakiores"], ["george", "n", "katsakiores"]],
+                     "reardon": [["tara", "g", "reardon"], ["neil", "reardon"]]}}
+    # The House of 2013-2014 has its ballots on file, and the floor record prints no seat of
+    # that term for him. His own ballot is left out here -- as Rep. Edith Hogan's are missing
+    # from the real floor record -- so that the rule answers, and not the ballots' own surname
+    # (by_ballot) after it.
+    ballots = {"2013-2014": {"540": "Rep. Patrick Long (D - Hills 23)"}}
+    seats = {"2013-2014": {"540": "Rep. Patrick Long (D - Hills 42)"}}
+    packard, smith, none = "sherman-packard-rock-16", "marjorie-smith-straf-10", (None, "")
+    want = {
+        # two Packards sat in 1991-1992: the initial says which, and the surname alone neither
+        (t91, "H", "B. Packard"): none, (t91, "H", "S. Packard"): (packard, "Rep. Sherman Packard"),
+        (t91, "H", "Packard"): none, (t91, "H", "Sherman Packard"): (packard, "Rep. Sherman Packard"),
+        # one in 1997-1998
+        (t97, "H", "Packard"): (packard, "Rep. Sherman Packard"),
+        # three Smiths: hers in full or by her initial, nobody's otherwise
+        (t97, "H", "Smith"): none, (t97, "H", "Edwin Smith"): none, (t97, "H", "K Smith"): none,
+        (t97, "H", "Marjorie Smith"): (smith, "Rep. Marjorie Smith"),
+        (t97, "H", "M. Smith"): (smith, "Rep. Marjorie Smith"),
+        (t97, "H", "George Katsakiores"): none,
+        (t97, "H", "Phyllis Katsakiores"): ("phyllis-katsakiores-rock-13", "Rep. Phyllis Katsakiores"),
+        # the list of 1991-1992 holds Donna P. Sytek alone, and his row that term too
+        (t91, "H", "D. Sytek"): none, (t91, "H", "Sytek"): none,
+        (t91, "H", "J. Sytek"): ("john-sytek-rock-25", "Rep. John Sytek"),
+        # a sitting senator's House term before 1999: hers by her name, not another Reardon's
+        (t97, "H", "Tara Reardon"): ("tara-reardon-sd-15", "Rep. Tara Reardon"),
+        (t97, "H", "Neil Reardon"): none, (t97, "H", "Reardon"): none,
+        # one initial, two members it fits
+        (t95, "H", "J. Twin"): none, (t95, "H", "Twin"): none,
+        (t95, "H", "Jane Twin"): ("jane-twin-coos-1", "Rep. Jane Twin"),
+        # from 1999 on, as ever: the one Pellegrino the record has in a House whose ballots are on file
+        ("2013-2014", "H", "Tony Pellegrino"): ("anthony-pellegrino-hills-21", "Rep. Anthony Pellegrino"),
+        ("2013-2014", "H", "T. Pellegrino"): ("anthony-pellegrino-hills-21", "Rep. Anthony Pellegrino")}
+    m = _session_lookup(BSP, sitting, former, ballots=ballots, seats=seats, manual=manual)
+    _got, bad = _session_asked(m, want)
+    assert not bad, "a name before the roll calls begin: " + "; ".join(bad)
+    # With no seat list on this disk the first name still has to fit, and the surname alone
+    # goes to the one page as it did: which the reader says (below).
+    m = _session_lookup(BSP, sitting, former, ballots=ballots, seats=seats, manual={})
+    _got, bad = _session_asked(m, {(t91, "H", "B. Packard"): none, (t97, "H", "Edwin Smith"): none,
+                                   (t91, "H", "Packard"): (packard, "Rep. Sherman Packard")})
+    assert not bad, "with no seat list on file: " + "; ".join(bad)
+    # THE READER, on the file git keeps: the five terms, each chamber of each, and the lines
+    # above as the Manual prints them.
+    terms, lists = BSP._seat_lists()
+    assert terms == frozenset(_SESSION_EARLY) and set(lists) == {(t, c) for t in _SESSION_EARLY for c in "HS"}, (
+        f"the seat lists read are of {sorted(terms)} and {sorted(lists)}")
+    short = {k: sum(len(v) for v in lists[k].values()) for k in lists
+             if sum(len(v) for v in lists[k].values()) < (380 if k[1] == "H" else 22)}
+    assert not short, f"a seat list holds too few members to say who else sat: {short}"
+    for (term, ch), names in manual.items():
+        for surname, lines in names.items():
+            if surname != "twin":
+                assert lists[(term, ch)].get(surname) == lines, (
+                    f"the Manual's {surname.title()}s of the {term} House read {lists[(term, ch)].get(surname)}")
+    import contextlib
+    import io
+    empty, here, out = Path(tempfile.mkdtemp(prefix="gr-noseats-")), Path.cwd(), io.StringIO()
+    try:
+        os.chdir(empty)
+        with contextlib.redirect_stdout(out):
+            none_read = BSP._seat_lists()
+    finally:
+        os.chdir(here)
+        shutil.rmtree(empty, ignore_errors=True)
+    assert none_read == (frozenset(_SESSION_EARLY), {}) and "WARNING" in out.getvalue() \
+        and "manual_seats.json" in out.getvalue(), f"a missing seat list is not said: {out.getvalue()!r}"
+    return "ok", ("\"B. Packard\" of 1991 is not Sherman Packard, \"Edwin Smith\" of 1997 not Marjorie "
+                  "Smith, and \"Smith\" none of the three who sat; a name that is the member's own "
+                  "is theirs; from 1999 the one member of a surname by any first name")
 
 
 @check("session", "a vote's date leads to that chamber's sitting where the sitting has a page, and nowhere else",
@@ -6545,7 +7084,16 @@ def _session_seat_at_the_time(BSP, B2):
             {"id": "905", "slug": "james-spillane-rock-2", "name": "Spillane, James", "chamber": "H",
              "party": "R", "display_full": "Rep. James Spillane (R - Rock 2)"}]), encoding="utf-8")
         (root / "former.json").write_text("[]", encoding="utf-8")
-        m = BSP.Members(root)
+        # careers.json has him in the House of 2009-2010 too, a term no seat of his is on
+        # file for: he is named on its days (Members.sat) and by no seat. In a term the
+        # record does not have him he is not named at all (_session_name_who_sat).
+        keep = BSP._careers
+        BSP._careers = lambda: {"905": {"person_id": "905", "by_term": {
+            t: {"chambers": ["H"]} for t in ("2009-2010", "2015-2016", "2025-2026")}}}
+        try:
+            m = BSP.Members(root)
+        finally:
+            BSP._careers = keep
     finally:
         shutil.rmtree(root, ignore_errors=True)
     m.seats = {"2015-2016": {"905": "Rep. James Spillane (R - Rock 5)"}}
@@ -7679,6 +8227,8 @@ def _joined_mover_session_days(BSP):
             _os.chdir(here)
         BSP._careers = lambda: careers
         m = BSP.Members(root)
+        # the term of the build's day: the sitting namesakes are the roster's, in its own term
+        m.current = "2025-2026"
         got = {}
         for term, body, said in (("2005-2006", "H", "Frederick King"), ("1999-2000", "S", "King"),
                                  ("2025-2026", "H", "King"),
@@ -7691,11 +8241,14 @@ def _joined_mover_session_days(BSP):
         # The page's own chamber counts its own terms only: King sat in the
         # Senate in 1999-2000, and is no House King of it.
         m.term = "1999-2000"
-        house_1999 = m.serving(m.by_last.get(("H", "king"), []))
-        # The bare surname where the namesake also sits: the term's ballots
-        # say which King voted that term (by_ballot), as on a real night.
+        house_1999 = m.serving(m.by_last.get(("H", "king"), []), "H")
+        # The bare surname where a namesake sits today: Seth King was in no House of
+        # 2005-2006 (since 27 November 2026 a sitting member counts in their own terms;
+        # until then the two Kings both counted and the term's ballots chose, by_ballot),
+        # and a House day of 2025-2026 is his, not Frederick King's.
         m.term, m.ballots = "2005-2006", {"2005-2006": {"376486": "Rep. Frederick King (R - Coos 1)"}}
         got[("2005-2006", "H", "King")] = m.slug("H", "King")
+        got[("2005-2006", "H", "Seth King")] = m.slug("H", "Seth King")
     finally:
         BSP._careers = keep
         shutil.rmtree(root, ignore_errors=True)
@@ -7706,6 +8259,10 @@ def _joined_mover_session_days(BSP):
             ("2019-2020", "S", "Levesque"): "melanie-levesque-sd-12",
             ("2025-2026", "H", "Levesque"): "cassandra-levesque-straf-4",
             ("2005-2006", "H", "King"): "frederick-king-coos-1",
+            # the docket's "Rep. King" of 19 April 2006 reaches the page as "Seth King", the
+            # bill story having spelled the mover out from today's roster: the one King of that
+            # House, by its ballots
+            ("2005-2006", "H", "Seth King"): "frederick-king-coos-1",
             # careers.json holds neither of Leo Fraser's numbers: his page's
             # own terms, so he is a House Fraser of 2003-2004 and not of
             # 2025-2026, where the sitting Marilyn Fraser is the only one

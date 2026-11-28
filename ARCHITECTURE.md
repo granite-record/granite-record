@@ -1977,6 +1977,25 @@ December his page is a former member's and names no office, so none names the
 Speaker until the roster seats the next one in the chair, and the night's
 `_speaker_page_built` allows exactly that while `site/seat_switch.json` says so.
 
+**A name on a session day goes only to a member the record has in that chamber
+in that day's term** (`build_session_pages.Members.sat`, 27 November 2026; until
+then a sitting member counted in every term, and the House's 6 February 2013
+named a member first seated in 2025). The record is a ballot of the term cast
+in that chamber (the floor record's), `careers.json`'s terms or a former
+member's own, and a sitting member's terms before 1999 (`past_terms`); the
+roster speaks for its own term alone, which is how a member seated with no
+ballot yet is named. The session pages read `site/seat_switch.json` too,
+through the same reader: in those weeks the roster's term is the one the
+election ended, and a day of the term it elected -- Organization Day's -- names
+its winners, not a member who left, one elected to the other chamber there and
+at the seat won, a former member elected again where they won. Two members of
+one surname link neither unless the name in full is one's own, on their row or
+their ballots of the term. Before 1999, where most members have no page, a
+surname goes to the one page of it only where the first name printed can be
+that member's and the Manual's seat list of the term
+(`generated/manual_seats.json`) holds nobody else it could mean; a former
+member is matched on no day of those years.
+
 **Fix, for what is left: `(term, bill)` everywhere.**
 `probe_archive.py` and `setup_archive.py`, both since deleted, sketched this;
 the per-term files took a different road, `{term: {bill: ...}}` inside each
