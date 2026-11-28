@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-19.72
+# GRANITE_VERSION: 2026-09-19.73
 """
 A page for every day the House sat.
 
@@ -70,6 +70,7 @@ import build_date
 import committee_acts as CA
 import components as C
 import motions as MO
+import names as NM
 import narrative as NR
 import session_days
 import spellings
@@ -226,7 +227,7 @@ def _seat_lists():
     for term in PR.PRE_TERMS:
         for ch, r in PR._manual_rows(table, term):
             words = [w for w in _WORD.findall(str(r.get("name") or "").lower())
-                     if w not in PR.TS.SUFFIXES]
+                     if w not in NM.SUFFIXES]
             if len(words) > 1:
                 out.setdefault((term, ch), {}).setdefault(words[-1], []).append(words)
     return frozenset(PR.PRE_TERMS), out
@@ -302,13 +303,13 @@ class Members:
     the ballots under its own number; a former member who came back after a
     gap counts in the terms they sat and not in the gap.
 
-    AND ONE PAGE OF A SURNAME IS NOT ALWAYS ITS ONLY MEMBER. From 1999 the
-    term's ballots hold everyone who voted, and two who share a surname are
-    two pages: the name links neither, unless it is one's name in full, on
-    their row or on their ballots of the term (by_ballot). Before 1999 most
-    members have no page, and the surname is given to the one page there is
-    only where the Manual's seat list of the term and the first name printed
-    leave nobody else it could mean (theirs).
+    AND ONE PAGE OF A SURNAME IS NOT ALWAYS ITS ONLY MEMBER. From 1999
+    everyone who has cast a recorded vote has a page, and two who share a
+    surname are two pages: the name links neither, unless it is one's name in
+    full, on their row or on their ballots of the term (by_ballot). Before
+    1999 most members have no page, and the surname is given to the one page
+    there is only where the Manual's seat list of the term and the first name
+    printed leave nobody else it could mean (theirs).
     """
 
     def __init__(self, site):
@@ -352,8 +353,9 @@ class Members:
         # Which (page, chamber) are on file, so that none is filed twice.
         self._filed = set()
         # Each page's member's given names as their row holds them, in words
-        # ("Wallner, Mary Jane": mary, jane; "Hoell, J.R.": j, r), for a name
-        # printed with a first name or an initial (fits).
+        # ("Wallner, Mary Jane": mary, jane; "Hoell, J.R.": j, r; a Jr. is none:
+        # "Christie, Andrew, Jr." is andrew, "Barnes, Jr., John" john), for a
+        # name printed with a first name or an initial (fits, by_ballot).
         self.given = {}
         # The terms before the roll calls begin and the Manual's seat list of
         # each (_seat_lists), read when a day of those years first asks.
@@ -425,7 +427,8 @@ class Members:
                 terms = set(terms) | past.get(ch, set())
                 # "Peter Schmidt" where the record holds "Schmidt, Peter E."
                 bare = first.split()[0] if first.split() else ""
-                self.given.setdefault(slug, _WORD.findall(first.lower()))
+                self.given.setdefault(slug, [w for w in _WORD.findall(first.lower())
+                                             if w not in NM.SUFFIXES])
                 self._file(ch, slug, last, first, bare, terms)
                 served.append((ids, slug, ch, last, first, bare, past))
         # THE OTHER CHAMBER, IN THE TERMS THEY SAT IN IT (the dry run of
@@ -505,10 +508,11 @@ class Members:
         first name or an initial, can be given to `slug`, the one page of
         that surname on file whose member sat in the day's term.
 
-        FROM 1999 ON, ALWAYS: the term's ballots hold everyone who voted in
-        the chamber, so one page of a surname is its only member, and a first
-        name that is not their row's is a short form or a second name
-        ("Andrew Christie" for Rick, the one Christie of 2015-2016).
+        FROM 1999 ON, ALWAYS -- in any term the floor record has ballots of:
+        everyone who has cast a recorded vote has a page, so one page of a
+        surname whose member sat is the surname's only member, and a first
+        name that is not their row's is a short form or a second name ("Tony
+        Pellegrino" for Anthony, the one Pellegrino of 2013-2014).
 
         BEFORE THE ROLL CALLS BEGIN (27 November 2026) the pages on file say
         no such thing: most of each House of those years has no page, and the
@@ -586,8 +590,9 @@ class Members:
         have held. While the site switches by date, a member the election
         moved or sent back is named in the term it elected by the seat they
         won (won, the switch's own row): the roster's label is the seat they
-        left, and on a Senate day a representative's. A member renumbered or moved between terms is named on an
-        old day by the old seat. A member who moved between chambers has a
+        left, and on a Senate day a representative's. A member renumbered or
+        moved between terms is named on an old day by the old seat. A member
+        who moved between chambers has a
         number for each (Sen. Shannon Chandley's page is 9404, her House
         ballots 568): the seat is looked up under every number the page
         stands for, its own first, the day's chamber's seat before another
@@ -640,16 +645,28 @@ class Members:
         # it, or whose roster row spells the name otherwise, is still one
         # person on the ballots. (Written for "Rep. Poloszaj" on HB 1689,
         # which turned out to be the record's misspelling of Ploszaj: that is
-        # the spellings above, not this.)
-        got = self.by_ballot(body, n)
+        # the spellings above, not this.) The pages of the surname whose
+        # members sat (cand) are counted with them, and one page that was
+        # refused above is not asked again.
+        got = self.by_ballot(body, n, cand) if len(cand) != 1 else None
         if got:
             return got
         self.unmatched[(body, said)] += 1
         return None
 
-    def by_ballot(self, body, said):
+    def by_ballot(self, body, said, sat=()):
         """The page of the one member of the chamber whose own ballots of the
         day's term name them as `said`, a surname or a name in full, or None.
+
+        AMONG THE VOTERS AND THE PAGES OF THE SURNAME WHOSE MEMBERS SAT (`sat`,
+        27 November 2026). The floor record's ballots do not hold every
+        member who sat -- Rep. Edith Hogan's are not in them -- and a label
+        that ends in "Jr." is read as no surname at all, so "one voter of the
+        surname" was one of two: "Rep. Hogan" of 2011 went to Rep. Timothy
+        Hogan, and "Andrew Christie" on eight days of 2015-2016 to Rep. Rick
+        Christie, the other Christie of that House. Two who sat are two,
+        whichever of them the ballots hold; the name in full is one's where
+        its first name is the one on their ballots or on their row.
 
         BY THE SURNAME, where one who voted that term bears it. AND BY THE
         FIRST NAME TOO WHERE TWO DO (27 November 2026): the Journal prints a
@@ -664,7 +681,8 @@ class Members:
         parts = (said or "").split()
         want = parts[-1].strip().lower() if parts else ""
         first = parts[0].strip(".").lower() if len(parts) > 1 else ""
-        hits, named = [], []
+        hits = list(sat)
+        named = [s for s in sat if first and (self.given.get(s) or [""])[0] == first]
         # who voted in the term as their ballots label them (floor_record's
         # ballots), not the seats shown: a member whose seat of the term no
         # source gives still voted in it. The seats where a run has no ballots.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.7
+# GRANITE_VERSION: 2026-11-16.8
 """
 preflight's checks of session days and their pages, and the journals.
 
@@ -1516,6 +1516,70 @@ def _session_name_who_sat(BSP):
                   "no earlier Senate, and a first-term member in no year before 1999")
 
 
+@check("session", "two members of one surname who both sat link neither by the surname, whichever of "
+                  "them the term's ballots hold, and the name in full is its owner's",
+       needs=("build_session_pages",))
+def _session_name_two_who_sat(BSP):
+    """TWO CHRISTIES SAT IN THE HOUSE OF 2015-2016, Rep. Andrew Christie Jr. of Rockingham 37 and
+    Rep. Rick Christie of Hillsborough 6, and "Andrew Christie" on eight of its days, and "A.
+    Christie" on three, linked Rep. Rick Christie. His row is "Christie, Andrew, Jr.", so the
+    name in full was no name on file; his ballots' label ends in "Jr.", so the term's ballots
+    held one voter of the surname; and the ballots' one voter was taken although two pages of
+    the surname had sat (by_ballot). Two Hogans sat in the House of 2011-2012, and the floor
+    record's ballots hold Rep. Timothy Hogan's and not Rep. Edith Hogan's: "Rep. Hogan" of 14
+    September 2011 went to him.
+
+    Two who sat are two, whichever of them the ballots hold (by_ballot's `sat`): the surname
+    links neither, an initial neither, and the name in full its owner -- by the first name on
+    their row, a Jr. being no part of it (Members.given), or on their ballots. The rows, the
+    ballots and the seats are the live site's and the floor record's of 27 November 2026."""
+    def gone(i, slug, name, label, terms, ch="H"):
+        return {"id": i, "slug": slug, "name": name, "chamber": ch, "display_full": label,
+                "served": {"terms": terms}}
+    former = [
+        gone("374900", "andrew-christie-jr-rock-22", "Christie, Andrew, Jr.", "Rep. Andrew Christie Jr. (R - Rock 37)",
+             ["1999-2000", "2015-2016"]),
+        gone("839", "rick-christie-hills-6", "Christie, Rick", "Rep. Rick Christie (R - Hills 6)",
+             ["2015-2016", "2017-2018"]),
+        gone("376716", "edith-hogan", "Hogan, Edith", "Rep. Edith Hogan (R)",
+             ["2007-2008", "2009-2010", "2011-2012", "2015-2016"]),
+        gone("376950", "timothy-hogan-hills-23", "Hogan, Timothy", "Rep. Timothy Hogan (R - Hills 23)", ["2011-2012"]),
+        gone("203030", "john-barnes-jr-sd-17", "Barnes, Jr., John", "Sen. John Barnes Jr. (R - SD17)",
+             ["2001-2002", "2003-2004", "2005-2006", "2007-2008", "2009-2010", "2011-2012"], ch="S")]
+    ballots = {"1999-2000": {"374900": "Rep. Andrew Christie Jr. (R - Rock 22)"},
+               "2011-2012": {"376950": "Rep. Timothy Hogan (R - Hills 23)", "203030": "Sen. John Barnes Jr. (R - SD17)"},
+               "2015-2016": {"374900": "Rep. Andrew Christie Jr. (R - Rock 22)", "839": "Rep. Rick Christie (R - Hills 6)"},
+               "2017-2018": {"839": "Rep. Rick Christie (R - Hills 6)"}}
+    seats = {**ballots,
+             "2011-2012": {"376716": "Rep. Edith Hogan (R - Hills 25)", "376950": "Rep. Timothy Hogan (R - Hills 23)",
+                           "203030": "Sen. John Barnes Jr. (R - SD17)"},
+             "2015-2016": {"374900": "Rep. Andrew Christie Jr. (R - Rock 37)", "839": "Rep. Rick Christie (R - Hills 6)"}}
+    m = _session_lookup(BSP, [], former, ballots=ballots, seats=seats)
+    andrew, rick, none = "andrew-christie-jr-rock-22", "rick-christie-hills-6", (None, "")
+    _got, bad = _session_asked(m, {
+        ("2015-2016", "H", "Andrew Christie"): (andrew, "Rep. Andrew Christie Jr. (R - Rock 37)"),
+        ("2015-2016", "H", "Rick Christie"): (rick, "Rep. Rick Christie (R - Hills 6)"),
+        ("2015-2016", "H", "A. Christie"): none, ("2015-2016", "H", "Christie"): none,
+        # each alone in the House of his other term
+        ("2017-2018", "H", "Christie"): (rick, "Rep. Rick Christie (R - Hills 6)"),
+        ("1999-2000", "H", "Christie"): (andrew, "Rep. Andrew Christie Jr. (R - Rock 22)"),
+        # the Hogans of 2011-2012, one of them on no ballot of the floor record's
+        ("2011-2012", "H", "Hogan"): none, ("2011-2012", "H", "Tim Hogan"): none,
+        ("2011-2012", "H", "Edith Hogan"): ("edith-hogan", "Rep. Edith Hogan (R - Hills 25)"),
+        ("2011-2012", "H", "Timothy Hogan"): ("timothy-hogan-hills-23", "Rep. Timothy Hogan (R - Hills 23)"),
+        # and she alone in 2009-2010, by her record's terms
+        ("2009-2010", "H", "Hogan"): ("edith-hogan", "Rep. Edith Hogan"),
+        # the Senate's one Barnes, whatever his row's commas
+        ("2011-2012", "S", "Barnes"): ("john-barnes-jr-sd-17", "Sen. John Barnes Jr. (R - SD17)")})
+    assert not bad, "two of one surname who sat: " + "; ".join(bad)
+    names = {s: m.given.get(s) for s in (andrew, "john-barnes-jr-sd-17")}
+    assert names == {andrew: ["andrew"], "john-barnes-jr-sd-17": ["john"]}, (
+        f"a Jr. is read as a given name: {names}")
+    return "ok", ("\"Andrew Christie\" of 2015-2016 is Rep. Andrew Christie Jr. and not Rep. Rick Christie, "
+                  "\"A. Christie\" and \"Christie\" neither; \"Rep. Hogan\" of 2011 neither Hogan, though the "
+                  "ballots hold one")
+
+
 @check("session", "a member seated with no ballot yet is named in the roster's own term and in no "
                   "earlier one; and a term's ballots place a member careers.json does not yet hold",
        needs=("build_session_pages",))
@@ -1728,7 +1792,7 @@ def _session_name_before_roll_calls(BSP):
     the lines the Manual's, as read that day; the Twins are made up, for two members whom one
     initial fits. A name in full that is the member's own is theirs as ever, and from 1999 a
     first name that is not the row's still goes to the one member of the surname the term's
-    ballots hold ("Andrew Christie" for Rep. Rick Christie)."""
+    ballots hold ("Tony Pellegrino" for Rep. Anthony Pellegrino)."""
     def sit(i, slug, name, label, terms, ch="H", **more):
         return {"id": i, "slug": slug, "name": name, "chamber": ch, "display_full": label,
                 "past_terms": {"H": terms}, **more}
@@ -1742,8 +1806,9 @@ def _session_name_before_roll_calls(BSP):
                sit("11461", "tara-reardon-sd-15", "Reardon, Tara", "Sen. Tara Reardon (D - SD15)", [t97], ch="S",
                    member_ids=["11461", "376162"]),
                sit("7001", "jane-twin-coos-1", "Twin, Jane", "Rep. Jane Twin (D - Coos 1)", [t95])]
-    former = [{"id": "839", "slug": "rick-christie-hills-6", "name": "Christie, Rick", "chamber": "H",
-               "display_full": "Rep. Rick Christie (R - Hills 6)", "served": {"terms": ["2015-2016", "2017-2018"]}}]
+    former = [{"id": "587", "slug": "anthony-pellegrino-hills-21", "name": "Pellegrino, Anthony", "chamber": "H",
+               "display_full": "Rep. Anthony Pellegrino (R - Hills 21)",
+               "served": {"terms": ["2009-2010", "2011-2012", "2013-2014", "2015-2016", "2017-2018"]}}]
     manual = {
         (t91, "H"): {"packard": [["bonnie", "b", "packard"], ["sherman", "a", "packard"]],
                      "sytek": [["donna", "p", "sytek"]]},
@@ -1752,11 +1817,12 @@ def _session_name_before_roll_calls(BSP):
                      "smith": [["edwin", "o", "smith"], ["kevin", "h", "smith"], ["marjorie", "smith"]],
                      "katsakiores": [["phyllis", "m", "katsakiores"], ["george", "n", "katsakiores"]],
                      "reardon": [["tara", "g", "reardon"], ["neil", "reardon"]]}}
-    # The House of 2015-2016 has its ballots on file, and his seat of the term. His own ballot
-    # is left out here -- as Rep. Deborah Wheeler's are missing from the real floor record -- so
-    # that the rule answers, and not the ballots' own surname (by_ballot) after it.
-    ballots = {"2015-2016": {"879": "Rep. Douglas Long (R - Merr 4)"}}
-    seats = {"2015-2016": {"839": "Rep. Rick Christie (R - Hills 6)"}}
+    # The House of 2013-2014 has its ballots on file, and the floor record prints no seat of
+    # that term for him. His own ballot is left out here -- as Rep. Edith Hogan's are missing
+    # from the real floor record -- so that the rule answers, and not the ballots' own surname
+    # (by_ballot) after it.
+    ballots = {"2013-2014": {"540": "Rep. Patrick Long (D - Hills 23)"}}
+    seats = {"2013-2014": {"540": "Rep. Patrick Long (D - Hills 42)"}}
     packard, smith, none = "sherman-packard-rock-16", "marjorie-smith-straf-10", (None, "")
     want = {
         # two Packards sat in 1991-1992: the initial says which, and the surname alone neither
@@ -1779,9 +1845,9 @@ def _session_name_before_roll_calls(BSP):
         # one initial, two members it fits
         (t95, "H", "J. Twin"): none, (t95, "H", "Twin"): none,
         (t95, "H", "Jane Twin"): ("jane-twin-coos-1", "Rep. Jane Twin"),
-        # from 1999 on, as ever: the one Christie the record has in a House whose ballots are on file
-        ("2015-2016", "H", "Andrew Christie"): ("rick-christie-hills-6", "Rep. Rick Christie (R - Hills 6)"),
-        ("2015-2016", "H", "A. Christie"): ("rick-christie-hills-6", "Rep. Rick Christie (R - Hills 6)")}
+        # from 1999 on, as ever: the one Pellegrino the record has in a House whose ballots are on file
+        ("2013-2014", "H", "Tony Pellegrino"): ("anthony-pellegrino-hills-21", "Rep. Anthony Pellegrino"),
+        ("2013-2014", "H", "T. Pellegrino"): ("anthony-pellegrino-hills-21", "Rep. Anthony Pellegrino")}
     m = _session_lookup(BSP, sitting, former, ballots=ballots, seats=seats, manual=manual)
     _got, bad = _session_asked(m, want)
     assert not bad, "a name before the roll calls begin: " + "; ".join(bad)
