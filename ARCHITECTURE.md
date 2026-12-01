@@ -1988,8 +1988,9 @@ out by the same rule**, asked of the same lookup (`narrative.expand_mover`,
 told with today's roster, and 2013-2020's Rep. Butler read "Rep. Billie Butler",
 first seated in 2025): the one member of the surname, and of the initial where
 the clerk typed one, that the record has in that chamber in the bill's term,
-spelled out from the roster the run is given, and the docket's words where it has
-nobody or more than one. The histories are told before the site data step, which
+spelled out from the roster the run is given, or by the name their own page prints
+where they have since left, and the docket's words where it has nobody or more than
+one. The histories are told before the site data step, which
 reads them, so their record is the one that step wrote last (`who_sat.load`:
 `site/legislators.json`, `site/former.json`, `data/floor_record.json`), and a
 run without it spells out nobody and says so. The record is a ballot of the term cast

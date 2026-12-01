@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.11
+# GRANITE_VERSION: 2026-11-16.12
 """
 preflight's checks of a bill's history as the site tells it (narrative.py).
 
@@ -1706,9 +1706,10 @@ def _movers_who_sat(narrative, who_sat, build_session_pages):
     a copy of it: the pages of the surname whose members sat and the term's own voters of it,
     of the initial or the first name where the clerk typed one; and before 1999 only where the
     Manual's seat list of the term holds nobody else it could mean. Nobody, or two, and the
-    docket's words stand. A member is spelled out from the roster the run is given; one who has
-    since left keeps the docket's words. The rows, careers and ballots are the real ones; the
-    Manual's lists for 1991-1994 are made up for the two cases they decide."""
+    docket's words stand. A member is spelled out from the roster the run is given, and one who
+    has since left by the name their own page prints (_movers_left_by_page_name). The rows,
+    careers and ballots are the real ones; the Manual's lists for 1991-1994 are made up for the
+    two cases they decide."""
     WS, N = who_sat, narrative
     assert build_session_pages.Members is WS.Members, \
         "build_session_pages has a Members of its own again: the session pages' rule and the movers' are two"
@@ -1721,13 +1722,14 @@ def _movers_who_sat(narrative, who_sat, build_session_pages):
     m = _movers_lookup(WS, _MOVER_SITTING, _MOVER_FORMER, _mover_careers(), _MOVER_BALLOTS,
                        manual=manual)
     asks = {
-        # Butler: Edward Butler's terms, then Billie Butler's
-        ("2013-2014", "Rep. Butler"): "Rep. Butler", ("2015-2016", "Rep. Butler"): "Rep. Butler",
-        ("2019-2020", "Rep. Butler"): "Rep. Butler", ("2025-2026", "Rep. Butler"): "Rep. Billie Butler",
+        # Butler: Edward Butler's terms, who has left, by the name his page prints; then
+        # Billie Butler's
+        ("2013-2014", "Rep. Butler"): "Rep. Edward Butler", ("2015-2016", "Rep. Butler"): "Rep. Edward Butler",
+        ("2019-2020", "Rep. Butler"): "Rep. Edward Butler", ("2025-2026", "Rep. Butler"): "Rep. Billie Butler",
         # two Longs sat in the House of 2015-2016, and the initial says which; one in 2019-2020;
         # the freshman in 2025-2026, and the senator in the Senate then and in no Senate before
         ("2015-2016", "Rep. P. Long"): "Rep. Pat Long", ("2015-2016", "Rep. Long"): "Rep. Long",
-        ("2015-2016", "Rep. D. Long"): "Rep. D. Long", ("2019-2020", "Rep. Long"): "Rep. Pat Long",
+        ("2015-2016", "Rep. D. Long"): "Rep. Douglas Long", ("2019-2020", "Rep. Long"): "Rep. Pat Long",
         ("2025-2026", "Rep. Long"): "Rep. Patrick Long", ("2025-2026", "Sen. Long"): "Sen. Pat Long",
         ("2023-2024", "Sen. Long"): "Sen. Long",
         # a name in full is its owner's or nobody's; two Smiths of S
@@ -1762,7 +1764,7 @@ def _movers_who_sat(narrative, who_sat, build_session_pages):
     if "on a motion by Rep. Pat Long" not in (cacr.get("narrative") or "") or \
             [e.get("mover") for e in floor] != ["Rep. Pat Long"]:
         bad.append(f"CACR 16 of 2016 says {cacr.get('narrative')!r}, its mover {[e.get('mover') for e in floor]}")
-    if "offered by Rep. Butler," not in (hb.get("narrative") or ""):
+    if "offered by Rep. Edward Butler," not in (hb.get("narrative") or ""):
         bad.append(f"HB 1608 of 2016 says {hb.get('narrative')!r}")
     assert not bad, "a history's mover: " + "; ".join(bad)
     return "ok", (f"{len(asks) + 2} movers of 1989-2026 and two real histories: the Rep. Butler of "
@@ -1770,6 +1772,66 @@ def _movers_who_sat(narrative, who_sat, build_session_pages):
                   "1991 Rep. Ward no member whose record starts in 2013, two Longs or Smiths of an "
                   "initial are left as written, a name in full is its owner's, and before 1999 the "
                   "Manual's list decides")
+
+
+@check("narrative", "a member who has since left is spelled out as a motion's mover by the name their "
+                    "own page prints, and by no name from a docket, a ballot or a caption",
+       needs=("narrative", "who_sat"))
+def _movers_left_by_page_name(narrative, who_sat):
+    """REP. EDWARD BUTLER HAS LEFT, AND HIS PAGE NAMES HIM (the owner, 29 November 2026, of the
+    Rep. Butler of 2014-2020): a member who sat in that chamber in the bill's term and is on no
+    roster the run is given is spelled out by the name the site prints on that person's own page
+    (who_sat.Members.page_name), under the docket's honorific and not the page's. A name of a
+    ballot or of the docket is none of it: Ted Ballot's ballots are Edward Ballot's page's, and
+    an initial is asked of the page's own given names. A page with a number for a name is spelled
+    out by nobody, and where two who sat have left of one surname the docket's words stand. The
+    Ballots, House and Twices are made up; the Butler is the real one of _movers_who_sat."""
+    WS, N = who_sat, narrative
+    former = [
+        {"id": "9001", "slug": "edward-ballot", "name": "Ballot, Edward", "chamber": "H",
+         "display_full": "Rep. Edward Ballot (D - X 1)", "served": {"terms": ["2015-2016"]}},
+        {"id": "9002", "slug": "member-377204", "name": "Member #377204", "chamber": "H",
+         "display_full": "Member #377204", "served": {"terms": ["2015-2016"]}},
+        {"id": "9003", "slug": "jane-house", "name": "House, Jane", "chamber": "S",
+         "display_full": "Sen. Jane House (R - SD9)", "served": {"terms": ["2015-2016"]}},
+        {"id": "9006", "slug": "lee-twice", "name": "Twice, Lee", "chamber": "H",
+         "display_full": "Rep. Lee Twice (D - X 5)", "served": {"terms": ["2015-2016"]}},
+        {"id": "9007", "slug": "lou-twice", "name": "Twice, Lou", "chamber": "H",
+         "display_full": "Rep. Lou Twice (R - X 6)", "served": {"terms": ["2015-2016"]}},
+        {"id": "9008", "slug": "mark-gone", "name": "Gone, Mark", "chamber": "H",
+         "display_full": "Former Rep. Mark Gone (D - X 7)", "served": {"terms": ["2015-2016"]}}]
+    sitting = [{"id": "9009", "slug": "ted-ballot-now", "name": "Ballot, Ted", "chamber": "H",
+                "display_full": "Rep. Ted Ballot (D - X 1)"}]
+    # Edward Ballot's ballots of the term are Ted Ballot's, and Sen. Jane House sat in the House
+    # of 2015-2016 (careers.json) and in the Senate since.
+    ballots = {"2015-2016": {"9001": "Rep. Ted Ballot (D - X 1)", "9006": "Rep. Lee Twice (D - X 5)",
+                             "9007": "Rep. Lou Twice (R - X 6)", "9008": "Rep. Mark Gone (D - X 7)"}}
+    careers = {"9003": {"person_id": "9003", "employee_nos": [], "by_term": {
+        "2015-2016": {"chambers": ["H"]}, "2017-2018": {"chambers": ["S"]}}}}
+    m = _movers_lookup(WS, sitting, former, careers, ballots)
+    bad = []
+    for slug, want in (("edward-ballot", "Edward Ballot"), ("jane-house", "Jane House"),
+                       ("mark-gone", "Mark Gone"), ("member-377204", "")):
+        if m.page_name(slug) != want:
+            bad.append(f"the page {slug} is named {m.page_name(slug)!r}, not {want!r}")
+    # the one Ballot who sat in 2015-2016 is the page's Edward, whatever the ballots say;
+    # today's Ted Ballot did not sit then, and his ballots' name is no initial of the page's
+    bad += _movers_asked(N, WS, m, {"9009": ("Ballot", "Ted")}, {
+        ("2015-2016", "Rep. Ballot"): "Rep. Edward Ballot", ("2015-2016", "Rep. T. Ballot"): "Rep. T. Ballot",
+        ("2025-2026", "Rep. Ballot"): "Rep. Ted Ballot",
+        # the docket's honorific, not the page's: a senator's House years
+        ("2015-2016", "Rep. House"): "Rep. Jane House", ("2015-2016", "Rep. Gone"): "Rep. Mark Gone",
+        # two who sat have left of one surname, and one by a first name the docket printed
+        ("2015-2016", "Rep. Twice"): "Rep. Twice", ("2015-2016", "Rep. Lee Twice"): "Rep. Lee Twice"})
+    # THE REAL CASE: Edward Butler, of the terms he sat, and nobody of the term he did not
+    real = _movers_lookup(WS, _MOVER_SITTING, _MOVER_FORMER, _mover_careers(), _MOVER_BALLOTS)
+    bad += _movers_asked(N, WS, real, _MOVER_ROSTER, {
+        ("2017-2018", "Rep. Butler"): "Rep. Edward Butler", ("2011-2012", "Rep. Butler"): "Rep. Butler",
+        ("2015-2016", "Rep. Edward Butler"): "Rep. Edward Butler"})
+    assert not bad, "a mover who has left: " + "; ".join(bad)
+    return "ok", ("a member who has left is spelled out by the name their page prints and never by a "
+                  "ballot's, with the docket's honorific; a page with a number for a name and two "
+                  "who have left of one surname are left as the docket wrote them")
 
 
 @check("narrative", "the session's own histories across the switch name only the members who sat in "
@@ -1878,7 +1940,7 @@ def _movers_record_read(N, NA, BA):
         once = ["--docket", "Docket_2015-2016.txt", "--all", "--members", "data/legislators.json"]
         said = run("narrative.py", *once, "--out", "a.json", *want)
         cacr, hb = told("a.json")
-        if "on a motion by Rep. Pat Long" not in cacr or "offered by Rep. Butler," not in hb or \
+        if "on a motion by Rep. Pat Long" not in cacr or "offered by Rep. Edward Butler," not in hb or \
                 "motion movers given their full name" not in said:
             bad.append(f"narrative.py with the rows: {cacr!r}; {hb!r}; {said[-300:]!r}")
         said = run("narrative.py", *once, "--out", "b.json", "--site", "empty",

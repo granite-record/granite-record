@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-29.1
+# GRANITE_VERSION: 2026-11-29.2
 """
 Whom the record has in a chamber in a term, and the one member a name can mean.
 
@@ -15,10 +15,14 @@ ONE RULE, TWO READERS (29 November 2026). A session day links the members its
 journal names (build_session_pages, since 27 November 2026), and a bill's
 history spells out the mover of a floor motion (narrative.expand_mover). Both
 ask this whom the record has in that chamber in that term. Until then the
-histories spelled out every term's movers from today's roster, so a member
-first seated in 2023 or 2025 was credited with motions of the years before
-they sat. The rule is the session pages' as it stood, moved here whole; what
-it reads a member as having sat by is the class's own account (Members).
+histories spelled out every term's movers from the roster of the day, so
+"Rep. Butler" of 2013-2020 was Rep. Billie Butler, whose record begins in
+2025, and not Rep. Edward Butler, who sat then. The rule is the session
+pages' as it stood, moved here whole; what it reads a member as having sat
+by is the class's own account (Members). Of the histories' movers a member
+who has since left is spelled out by the name their own page prints
+(page_name) and one on the run's roster by their own given names, and the
+rest are left as the docket wrote them.
 
 WHAT IT READS. site/legislators.json and site/former.json, the members' rows
 build_site_v2 writes; site/seat_switch.json while the site switches by date
@@ -158,6 +162,13 @@ def _switch(site):
 
 # A word of a name: its letters, so "J.R." is j and r, "Anne-Marie" anne and marie.
 _WORD = re.compile(r"[^\W\d_]+")
+
+
+def bare_name(label):
+    """A member's label with neither its honorific nor the seat in brackets at its end: "Former
+    Rep. Edward Butler (D - Carr 7)" is "Edward Butler"."""
+    bare = re.sub(r"\s*\([^()]*\)\s*$", "", label or "")
+    return re.sub(r"^(?:Former\s+)?(?:Rep|Sen)\.\s+", "", bare).strip()
 
 
 def _seat_lists():
@@ -560,9 +571,17 @@ class Members:
                 return self.won[slug]
         elif info.get("sitting") and self.term and self.term == self.current:
             return info.get("label") or ""
-        bare = re.sub(r"\s*\([^()]*\)\s*$", "", info.get("label") or "")
-        bare = re.sub(r"^(?:Former\s+)?(?:Rep|Sen)\.\s+", "", bare).strip()
+        bare = bare_name(info.get("label"))
         return f"{hon} {bare}" if bare else ""
+
+    def page_name(self, slug):
+        """The name the site prints on that member's own page, alone: their page's label with
+        neither its honorific nor its seat ("Former Rep. Edward Butler (D - Carr 7)" is "Edward
+        Butler"), or "" where the label gives no name, or a number in place of one ("Member
+        #377204"). Their honorific on a motion is the docket's, of the time, and not the
+        page's, of the last office they held."""
+        name = bare_name((self.by_slug.get(slug) or {}).get("label"))
+        return name if " " in name and not name.lower().startswith("member #") else ""
 
     def slug(self, body, name):
         said = re.sub(r"\s+", " ", (name or "").strip()).strip(".")

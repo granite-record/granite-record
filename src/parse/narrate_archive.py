@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-11.14
+# GRANITE_VERSION: 2026-09-11.15
 """
 Plain-language histories for every archived term whose docket is on disk.
 
@@ -150,15 +150,17 @@ def main():
 
     def command(term, path, out):
         # A FROZEN TERM IS TOLD WITH ITS OWN ROSTER (5 October 2026): the one
-        # build_data --frozen-terms wrote beside the term's build, so a motion
-        # by a member who has since left still reads with their full name, as
-        # it did while the term was the session's. Any other term with today's
-        # roster, AND ONLY WHERE THE RECORD HAS THE MEMBER IN THAT CHAMBER IN
-        # THAT TERM (29 November 2026): the roster says how a member's name is
-        # spelled out, and the record whom a mover of the term can be
-        # (narrative.expand_mover, from the site data step's rows: --site and
-        # --floor-record). Until then today's members were spelled out in
-        # every term there is, the years before they sat among them.
+        # build_data --frozen-terms wrote beside the term's build, so a member
+        # who has since left is named as the roster named them while the term
+        # was the session's. Any other term with today's roster, AND ONLY WHERE
+        # THE RECORD HAS THE MEMBER IN THAT CHAMBER IN THAT TERM (29 November
+        # 2026): the roster says how a member's name is spelled out, and the
+        # record whom a mover of the term can be (narrative.expand_mover, from
+        # the site data step's rows: --site and --floor-record); a member who
+        # has since left and is on no roster is named as their own page prints
+        # them. Until then today's members were spelled out in every term there
+        # is, the years before they sat among them, and a member who had left
+        # was left with the docket's words.
         frozen_roster = Path(a.bills).parent / "frozen" / term / "legislators.json"
         members = str(frozen_roster) if frozen_roster.exists() else a.members
         return [sys.executable, _paths.script("narrative.py"), "--docket", path, "--all",
@@ -255,8 +257,9 @@ def main():
         print(f"rows by LSR, every term: {lsr[0]:,} row(s) left out of {lsr[1]:,} "
               f"histories as another measure's; {lsr[2]:,} given to the {lsr[3]:,} "
               f"bill(s) whose LSR they carry, from {lsr[4]:,} key(s) no bill carries")
-    # The movers: how many were spelled out, each a member the record has in that
-    # chamber in that term, or that none could be (SILENCE IS NOT SUCCESS).
+    # The movers: how many were spelled out, each the one member of the name the record has
+    # in that chamber in that term (one who has left by the name their page prints), or
+    # that none could be (SILENCE IS NOT SUCCESS).
     print(unspelled[0] if unspelled else
           f"motion movers given their full name, every term: {movers:,}, each the one member "
           f"of the name the record has in that chamber in that term ({a.site}, {a.floor_record})")

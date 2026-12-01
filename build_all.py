@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.106
+# GRANITE_VERSION: 2026-09-05.107
 """
 Run the whole pipeline in the right order.
 
@@ -651,8 +651,9 @@ def plan(a):
              note="runs AFTER build_data so the roster exists: it turns "
                   "\"a motion by Rep. N. Germana\" into the member's full name "
                   "where the record has exactly one member of the name in that "
-                  "chamber in that term. build_data.py does not read "
-                  "narratives.json, so nothing before this point needs it"),
+                  "chamber in that term, one who has left by the name on their page. "
+                  "build_data.py does not read narratives.json, so nothing before "
+                  "this point needs it"),
 
         # The governor's reasons, out of the calendars already on disk. No
         # network: fetch_committee_reports.py brought those PDFs down for the
