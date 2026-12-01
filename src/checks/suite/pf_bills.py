@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.62
+# GRANITE_VERSION: 2026-11-16.63
 """
 preflight's checks of the bill pages, versions, requests and topics (build_site_v2.py).
 
@@ -8869,22 +8869,25 @@ def _movers_of_older_terms(B):
 # A SAMPLE OF THE OLDER TERMS' MOVERS AS THE BUILT RECORDS MUST CARRY THEM (19 November 2026),
 # each read beside the member's own ballots of that term and the seat floor_record gives them:
 # (term, bill, the docket's mover) -> (label, page), or None where the name must stay words.
+# THE MOVER IS THE RECORD'S OWN WORDS FOR THEM, as a history prints them: a member who has
+# since left by the name on their own page (29 November 2026: "Sen. Burton Cohen" where
+# the docket says "Sen. Cohen"), and the label and the page are the linker's, as before.
 OLDER_MOVERS = {
-    ("1999-2000", "SB224", "Sen. Cohen"): ("Sen. Burton Cohen (D - SD24)", "burton-cohen-sd-24"),
-    ("1999-2000", "HB331", "Sen. Gordon"): ("Sen. Edward (Ned) Gordon (R - SD2)",
+    ("1999-2000", "SB224", "Sen. Burton Cohen"): ("Sen. Burton Cohen (D - SD24)", "burton-cohen-sd-24"),
+    ("1999-2000", "HB331", "Sen. Edward Gordon"): ("Sen. Edward (Ned) Gordon (R - SD2)",
                                             "edward-gordon-graf-9"),
-    ("2021-2022", "HB236", "Rep. Gordon"): ("Rep. Edward Gordon (R - Graf 9)", "edward-gordon-graf-9"),
+    ("2021-2022", "HB236", "Rep. Edward Gordon"): ("Rep. Edward Gordon (R - Graf 9)", "edward-gordon-graf-9"),
     ("2003-2004", "SB427", "Rep Letourneau"): ("Rep. Robert Letourneau (R - Rock 77)",
                                                "robert-letourneau-sd-19"),
-    ("2005-2006", "HB84", "Sen. Letourneau"): ("Sen. Robert Letourneau (R - SD19)",
+    ("2005-2006", "HB84", "Sen. Robert Letourneau"): ("Sen. Robert Letourneau (R - SD19)",
                                                "robert-letourneau-sd-19"),
-    ("2011-2012", "HB187", "Sen. Sanborn"): ("Sen. Andy Sanborn (R - SD7)", "andy-sanborn-sd-9"),
-    ("2013-2014", "HB253", "Sen. Sanborn"): ("Sen. Andy Sanborn (R - SD9)", "andy-sanborn-sd-9"),
-    ("2017-2018", "HB84", "Sen. Giuda"): ("Sen. Bob Giuda (R - SD2)", "bob-giuda-sd-2"),
+    ("2011-2012", "HB187", "Sen. Andy Sanborn"): ("Sen. Andy Sanborn (R - SD7)", "andy-sanborn-sd-9"),
+    ("2013-2014", "HB253", "Sen. Andy Sanborn"): ("Sen. Andy Sanborn (R - SD9)", "andy-sanborn-sd-9"),
+    ("2017-2018", "HB84", "Sen. Bob Giuda"): ("Sen. Bob Giuda (R - SD2)", "bob-giuda-sd-2"),
     ("2023-2024", "HB221", "Sen. Howard Pearl"): ("Sen. Howard Pearl (R - SD17)",
                                                   "howard-pearl-sd-17"),
     ("2013-2014", "HB350", "Rep. Eaton"): None,
-    ("2009-2010", "HB1201", "Sen. Boutin"): None,
+    ("2009-2010", "HB1201", "Sen. David Boutin"): None,
 }
 
 
