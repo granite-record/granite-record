@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.120
+# GRANITE_VERSION: 2026-09-04.121
 """
 Turn a bill's docket entries into a plain-language history.
 
@@ -377,9 +377,9 @@ MOVER_RE = re.compile(r"\s*\((?P<mover>(?:Rep|Sen)\.[^)]+)\)\s*$")
 # Until then the roster a run was given settled it, one roster for every term
 # the run told: the session's own for its term, and today's for every archived
 # term (narrate_archive), so "Rep. Butler" of 2013-2020 read "Rep. Billie
-# Butler", a member first seated in 2023, where the record's Rep. Butler of
+# Butler", whose record begins in 2025, where the record's Rep. Butler of
 # those years is Rep. Edward Butler, and "Rep. P. Long" of 2016 read "Rep.
-# Patrick Long", first seated in 2025, where it is the Rep. Pat Long of
+# Patrick Long", whose record begins in 2025, where it is the Rep. Pat Long of
 # 2007-2024, now a senator. Whom the record has in a chamber in a term is the
 # session pages' rule, asked the way they ask it (who_sat.Members, SEATED): the
 # one member of the surname, and of the initial where the clerk typed one,
