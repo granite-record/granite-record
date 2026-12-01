@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.118
+# GRANITE_VERSION: 2026-09-04.119
 """
 Turn a bill's docket entries into a plain-language history.
 
@@ -371,17 +371,36 @@ MOVER_RE = re.compile(r"\s*\((?P<mover>(?:Rep|Sen)\.[^)]+)\)\s*$")
 # The clerk types the mover as an initial and a surname often enough that the
 # site was reading "on a motion by Rep. N. Germana". These sentences are
 # generated from the docket rather than quoted from it, so the member's actual
-# name belongs in them -- but only where the roster settles which member it is.
-# Two members sharing a surname keeps the initial rather than picking one.
+# name belongs in them -- but only where the record settles which member it is.
 #
-# Optional: with no roster the mover is left exactly as the docket wrote it.
+# ONLY A MEMBER THE RECORD HAS IN THAT CHAMBER IN THAT TERM (29 November 2026).
+# Until then the roster a run was given settled it, one roster for every term
+# the run told: the session's own for its term, and today's for every archived
+# term (narrate_archive), so "Rep. Butler" of 2013-2020 read "Rep. Billie
+# Butler", a member first seated in 2023, where the record's Rep. Butler of
+# those years is Rep. Edward Butler, and "Rep. P. Long" of 2016 read "Rep.
+# Patrick Long", first seated in 2025, where it is the Rep. Pat Long of
+# 2007-2024, now a senator. Whom the record has in a chamber in a term is the
+# session pages' rule, asked the way they ask it (who_sat.Members, SEATED): the
+# one member of the surname, and of the initial where the clerk typed one,
+# among everyone who sat in that chamber in the bill's term (TERM). Nobody of
+# the name, or two, and the mover stays as the docket wrote it; and a member
+# is spelled out only from the roster the run is given (MEMBERS), with the
+# given names it holds for them, as before.
+#
+# Optional: with no roster, or no record of who sat (the members' rows the site
+# data step writes, which a run reads as that step last left them: who_sat.load),
+# the mover is left exactly as the docket wrote it.
 MEMBERS = {}
+SEATED = None
 EXPANDED = [0]
 MOVER_NAME_RE = re.compile(r"^(?P<hon>Rep|Sen)\.\s*(?P<rest>.+)$")
 
 
 def load_members(path):
-    """(chamber, surname) -> given names, from data/legislators.json."""
+    """{member id: (surname, given names)}: the roster a run spells movers out
+    from (data/legislators.json, the session's own term's frozen one, or a
+    finished term's), each member under the id their page stands for."""
     p = Path(path) if path else None
     if not p or not p.exists():
         return {}
@@ -391,12 +410,12 @@ def load_members(path):
         return {}
     if isinstance(recs, dict):
         recs = list(recs.values())
-    idx = defaultdict(list)
+    idx = {}
     for r in recs:
         if not isinstance(r, dict):
             continue
-        nm = (r.get("name") or "").strip()
-        if not nm:
+        nm, mid = (r.get("name") or "").strip(), str(r.get("id") or "").strip()
+        if not nm or not mid:
             continue
         if "," in nm:
             surname, given = [x.strip() for x in nm.split(",", 1)]
@@ -404,26 +423,40 @@ def load_members(path):
             bits = nm.split()
             surname, given = bits[-1], " ".join(bits[:-1])
         if given:
-            idx[((r.get("chamber") or "").upper()[:1], surname.lower())].append(given)
+            idx[mid] = (surname, given)
     return idx
 
 
+def load_seated(site, floor):
+    """SEATED: whom the record has in each chamber in each term, over the
+    members' rows in `site` and the floor record at `floor`
+    (who_sat.load), or None where the rows are not there."""
+    import who_sat
+    return who_sat.load(site, floor)
+
+
 def expand_mover(mover):
-    m = MOVER_NAME_RE.match(mover.strip())
-    if not m or not MEMBERS:
+    """A docket's mover as a history names them, in the bill's term (TERM):
+    "Rep. N. Germana" is Rep. Nicholas Germana where the record has one member
+    of the House of that name in the term (SEATED.mover) and the roster holds
+    them (MEMBERS) -- their given names from it, before the surname as the
+    docket spells it -- and the docket's words otherwise: nobody of the name
+    sat there then, two did, or the one who did is not on the roster."""
+    m = MOVER_NAME_RE.match((mover or "").strip())
+    if not m or not MEMBERS or SEATED is None or not TERM:
         return mover
     hon = m.group("hon")
-    bits = m.group("rest").split()
-    if not bits:
+    SEATED.term = TERM
+    got = SEATED.mover("H" if hon.lower() == "rep" else "S", m.group("rest"))
+    if not got:
         return mover
-    surname = bits[-1]
-    initial = bits[0].rstrip(".")[:1].upper() if len(bits) > 1 else ""
-    cands = MEMBERS.get(("H" if hon.lower() == "rep" else "S", surname.lower()), [])
-    if initial:
-        cands = [g for g in cands if g[:1].upper() == initial]
-    if len(cands) != 1:
+    slug, surname = got
+    page = SEATED.by_slug.get(slug) or {}
+    mine = next((MEMBERS[i] for i in [page.get("id"), *(page.get("ids") or ())]
+                 if i in MEMBERS), None)
+    if not mine or mine[0].lower() != surname.lower():
         return mover
-    full = f"{hon}. {cands[0]} {surname}"
+    full = f"{hon}. {mine[1]} {surname}"
     if full != mover.strip():
         EXPANDED[0] += 1
     return full
@@ -2263,7 +2296,8 @@ MOVED_RE = re.compile(r"^Moved?\s+(?:to\s+)?", re.I)
 
 
 def _floor_fields(e):
-    """action with the mover taken out, and the mover expanded from the roster.
+    """action with the mover taken out, and the mover spelled out where the
+    record has them in that chamber in the bill's term (expand_mover).
 
     Exported beside the motion so the site can print "Moved by Sen. Daryl
     Abbas" under a voice vote rather than inside its heading. raw is untouched
@@ -5874,6 +5908,15 @@ def main():
     ap.add_argument("--members", default="data/legislators.json",
                     help="roster used to give a motion's mover their full "
                          "first name; skipped if the file is not there")
+    ap.add_argument("--site", default="site",
+                    help="the members' rows the site data step last wrote "
+                         "(legislators.json, former.json), which say whom the "
+                         "record has in each chamber in each term (who_sat): a "
+                         "mover is spelled out only to one of them, and to "
+                         "nobody where they are not there")
+    ap.add_argument("--floor-record", default="data/floor_record.json",
+                    help="the ballots of each term the site data step last "
+                         "wrote beside them, which who_sat reads with them")
     ap.add_argument("--testimony", default="testimony_db.json",
                     help="sign-in counts, so a public hearing says how many "
                          "signed in and on which side; skipped if not there")
@@ -5895,8 +5938,9 @@ def main():
                          "(SETTLED_CHAPTERS); not read unless named")
     a = ap.parse_args()
 
-    global MEMBERS, TESTIMONY, CORRECTIONS, MISFILED, SETTLED_CHAPTERS, INTRODUCTIONS
+    global MEMBERS, SEATED, TESTIMONY, CORRECTIONS, MISFILED, SETTLED_CHAPTERS, INTRODUCTIONS
     MEMBERS = load_members(a.members)
+    SEATED = load_seated(a.site, a.floor_record) if MEMBERS else None
     CORRECTIONS = load_corrections(a.corrections)
     MISFILED = load_corrections(a.corrections, "misfiled")
     SETTLED_CHAPTERS = load_settled_chapters(a.chapters) if a.chapters else {}
@@ -6050,9 +6094,16 @@ def main():
         for t in sorted(results):
             print(f"  {t}: {len(results[t]):,} bills")
         print(f"{len(flat):,} bills across {len(results)} term(s) -> {a.out}")
-        if MEMBERS:
+        if MEMBERS and SEATED is not None:
             print(f"{EXPANDED[0]:,} motion movers given their full name from "
-                  f"{a.members}")
+                  f"{a.members}, each the one member of the name the record "
+                  f"has in that chamber in the bill's term ({a.site}, {a.floor_record})")
+        elif MEMBERS:
+            # SILENCE IS NOT SUCCESS: every mover of the run reads as the
+            # docket typed it, and that looks like a docket of surnames.
+            print(f"movers: NO MOVER SPELLED OUT -- {a.site} holds no legislators.json "
+                  "and former.json, the site data step's rows of whom the record has in "
+                  "each chamber and term, so every mover keeps the docket's words")
         else:
             print(f"no roster at {a.members}, so motion movers keep the "
                   "initials the docket used")

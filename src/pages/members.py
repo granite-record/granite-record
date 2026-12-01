@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-20.6
+# GRANITE_VERSION: 2026-11-20.7
 """
 A member of the General Court as the site has them: how a member is named,
 the roll calls and the floor as a member's record reads them, and the
@@ -57,6 +57,10 @@ import names as NM
 import proceedings as P
 import state_settings as ST
 import vote_passage as VP
+# The seats as the election left them, site/seat_switch.json: its name and its one reader
+# are who_sat.py's, where whom the record has in a chamber is worked out, and which a
+# bill's history reads from narrative.py, a module this one's imports reach.
+from who_sat import SEAT_SWITCH, read_switch  # noqa: F401
 # The words the pages say, src/pages/words/: here, the vote words.
 from components import WORDBOOK as _WORDBOOK
 # The district a label carries (district_tag) is parts.py's, which officials_tabs reads too.
@@ -1241,7 +1245,8 @@ def turned_addresses(term_rosters, legs, former, links=None, had=None):
 # search (build_indexes) and the requests (build_lsrs, build_request_pages)
 # read through read_switch and nothing else; none is written before the day,
 # or once the roster has turned.
-SEAT_SWITCH = "seat_switch.json"
+# The file's name and its reader (SEAT_SWITCH, read_switch) are who_sat.py's since
+# 29 November 2026, imported back at the top of this module.
 
 
 def site_rows(legs, former=None, links=None):
@@ -1362,27 +1367,6 @@ def seat_switched(switch, legs, former, votes_by_member, links, former_file, cur
                                      county_abbr=new.get("county_abbr"))["display_full"]
         members[str(mid)] = new
     return {**switch, "members": members}
-
-
-def read_switch(site):
-    """{"leaving": {id: row}, "moved": {id: row}, "returning": {id: row}, "day",
-    "term"} from site/seat_switch.json (SEAT_SWITCH), the rows as
-    build_legislators wrote them -- a leaving member's as former.json would have
-    it, a moved member's and a returning one's as legislators.json will -- or
-    each {} where there is no file: before the day after Organization Day, and
-    once the roster has turned. A file that will not read stops the reader:
-    the step writes it whole."""
-    p = Path(site) / SEAT_SWITCH
-    if not p.is_file():
-        return {"leaving": {}, "moved": {}, "returning": {}, "day": None, "term": None}
-    try:
-        doc = json.loads(p.read_text(encoding="utf-8"))
-        return {**{k: {str(r["id"]): r for r in doc.get(k) or []}
-                   for k in ("leaving", "moved", "returning")},
-                "day": doc.get("day"), "term": doc.get("term")}
-    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
-        raise SystemExit(f"{p.as_posix()} will not read ({type(e).__name__}: {e}): "
-                         "build_site_v2 writes it whole, so this is a fault to look at")
 
 
 # What one ballot says about whether the member took part, in the order a

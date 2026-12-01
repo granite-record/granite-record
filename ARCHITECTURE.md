@@ -1927,7 +1927,9 @@ ballots keep the party and seat of that roster -- and a ballot of any older
 term the party and seat of the nearest frozen roster after it, so the turn
 moves no finished term's ballots (`build_data.ballot_member`) --
 `narrative.py` tells its
-histories with it (`build_all.session_roster`), and `build_site_v2` labels the
+histories with it (`build_all.session_roster`) -- which names it spells a
+motion's mover by, and not who a mover can be, which is the record's (below)
+-- and `build_site_v2` labels the
 term's sponsors from it -- a member now in the Senate under a new id reads as
 the Representative they were -- for a finished term as for the session's.
 `freeze_term --session` refuses a roster whose members sponsored and voted
@@ -1978,9 +1980,19 @@ Speaker until the roster seats the next one in the chair, and the night's
 `_speaker_page_built` allows exactly that while `site/seat_switch.json` says so.
 
 **A name on a session day goes only to a member the record has in that chamber
-in that day's term** (`build_session_pages.Members.sat`, 27 November 2026; until
+in that day's term** (`who_sat.Members.sat`, 27 November 2026; until
 then a sitting member counted in every term, and the House's 6 February 2013
-named a member first seated in 2025). The record is a ballot of the term cast
+named a member first seated in 2025). **A bill's history spells a motion's mover
+out by the same rule**, asked of the same lookup (`narrative.expand_mover`,
+`who_sat.Members.mover`, 29 November 2026; until then every archived term was
+told with today's roster, and 2013-2020's Rep. Butler read "Rep. Billie Butler",
+first seated in 2025): the one member of the surname, and of the initial where
+the clerk typed one, that the record has in that chamber in the bill's term,
+spelled out from the roster the run is given, and the docket's words where it has
+nobody or more than one. The histories are told before the site data step, which
+reads them, so their record is the one that step wrote last (`who_sat.load`:
+`site/legislators.json`, `site/former.json`, `data/floor_record.json`), and a
+run without it spells out nobody and says so. The record is a ballot of the term cast
 in that chamber (the floor record's), `careers.json`'s terms or a former
 member's own, and a sitting member's terms before 1999 (`past_terms`); the
 roster speaks for its own term alone, which is how a member seated with no

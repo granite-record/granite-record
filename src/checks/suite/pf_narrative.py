@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.10
+# GRANITE_VERSION: 2026-11-16.11
 """
 preflight's checks of a bill's history as the site tells it (narrative.py).
 
@@ -1510,29 +1510,398 @@ def _veto_sentences(narrative):
     return "ok", out[1][:66] + "..."
 
 
-@check("narrative", "motion movers expand, but only when unambiguous",
-       needs=("narrative",))
-def _movers(narrative):
-    roster = [{"name": "Germana, Nicholas", "chamber": "H"},
-              {"name": "Osborne, Jason", "chamber": "H"},
-              {"name": "Osborne, Marjorie", "chamber": "H"},
-              {"name": "Altschiller, Debra", "chamber": "S"}]
-    tmp = Path(tempfile.mkdtemp()) / "roster.json"
-    tmp.write_text(json.dumps(roster), encoding="utf-8")
-    keep = narrative.MEMBERS
+# THE MEMBERS A MOVER CAN BE (29 November 2026): narrative.expand_mover spells a docket's mover
+# out only to the one member of the name the record has in that chamber in the bill's term,
+# asked of who_sat as the session pages ask it. _movers_lookup makes that record out of rows,
+# as narrative.py's main loads it from the site data step's files (who_sat.load).
+_MOVERS_EARLY = ("1989-1990", "1991-1992", "1993-1994", "1995-1996", "1997-1998")
+
+
+def _movers_lookup(WS, sitting, former=(), careers=None, ballots=None, switch=None, manual=None,
+                   today="2026-11-29"):
+    """who_sat.load's lookup over a small site: the roster's rows and the former members' in
+    site/legislators.json's and site/former.json's shape, careers.json's records as
+    who_sat._careers hands them over ({number: record}), the switch's file where the site
+    switches by date, the floor record's ballots (its seats the same), the build's day, and the
+    Manual's seat lists of the terms before 1999 ({(term, chamber): {surname: [name in
+    words]}}). None of the real record is read: not generated/careers.json, not
+    generated/manual_seats.json."""
+    root = Path(tempfile.mkdtemp(prefix="gr-movers-"))
+    keep = WS._careers
     try:
-        narrative.MEMBERS = narrative.load_members(tmp)
-        got = [narrative.expand_mover(x) for x in
-               ("Rep. N. Germana", "Sen. D. Altschiller", "Rep. Osborne")]
-        assert got[0] == "Rep. Nicholas Germana", got[0]
-        assert got[1] == "Sen. Debra Altschiller", got[1]
-        assert got[2] == "Rep. Osborne", f"two Osbornes, picked one: {got[2]}"
-        narrative.MEMBERS = {}
-        assert narrative.expand_mover("Rep. N. Germana") == "Rep. N. Germana"
+        (root / "legislators.json").write_text(json.dumps(list(sitting)), encoding="utf-8")
+        (root / "former.json").write_text(json.dumps(list(former)), encoding="utf-8")
+        if switch:
+            (root / "seat_switch.json").write_text(json.dumps(switch), encoding="utf-8")
+        (root / "floor_record.json").write_text(
+            json.dumps({"ballots": ballots or {}, "seats": ballots or {}}), encoding="utf-8")
+        WS._careers = lambda: dict(careers or {})
+        m = WS.load(root, root / "floor_record.json", today)
     finally:
-        narrative.MEMBERS = keep
+        WS._careers = keep
+        shutil.rmtree(root, ignore_errors=True)
+    assert m is not None, "who_sat.load made no lookup of a site with both files of rows"
+    m._early = (frozenset(_MOVERS_EARLY), dict(manual or {}))
+    return m
+
+
+def _mover_row(mid, name, chamber, **more):
+    """One member's row as site/legislators.json and site/former.json give it, as far as
+    who_sat reads it."""
+    last, first = (x.strip() for x in name.split(",", 1))
+    hon = "Sen." if chamber == "S" else "Rep."
+    return {"id": mid, "slug": f"{first}-{last}-{mid}".lower().replace(" ", "-"), "name": name,
+            "chamber": chamber, "display_full": f"{hon} {first} {last} (R - X 1)", **more}
+
+
+def _movers_asked(N, WS, lookup, roster, asks):
+    """What expand_mover gives each (term, mover) of `asks`, with `lookup` as the record of who
+    sat and `roster` ({member id: (surname, given names)}) as the run's roster, and the ones that
+    are not what `asks` says, a line each."""
+    keep = (N.MEMBERS, N.SEATED, N.TERM)
+    bad = []
+    try:
+        N.MEMBERS, N.SEATED = dict(roster), lookup
+        for (term, said), want in asks.items():
+            N.TERM = term
+            got = N.expand_mover(said)
+            if got != want:
+                bad.append(f"{said!r} of {term} is {got!r}, not {want!r}")
+    finally:
+        N.MEMBERS, N.SEATED, N.TERM = keep
+    return bad
+
+
+@check("narrative", "motion movers expand, but only when unambiguous",
+       needs=("narrative", "who_sat"))
+def _movers(narrative, who_sat):
+    """Germana and Altschiller are the one member of their name the House and the Senate of
+    2025-2026 had, and two Osbornes sat in that House: the initial is spelled out where it can
+    mean one member, and the surname two share is left as the docket wrote it. With no roster,
+    or no record of whom each chamber had (the site data step's rows not there: SEATED None),
+    every mover is left as the docket wrote it."""
+    sitting = [_mover_row("10001", "Germana, Nicholas", "H"), _mover_row("10002", "Osborne, Jason", "H"),
+               _mover_row("10003", "Osborne, Marjorie", "H"), _mover_row("10004", "Altschiller, Debra", "S")]
+    tmp = Path(tempfile.mkdtemp()) / "roster.json"
+    tmp.write_text(json.dumps([{k: r[k] for k in ("id", "name", "chamber")} for r in sitting]),
+                   encoding="utf-8")
+    try:
+        roster = narrative.load_members(tmp)
+        assert roster == {"10001": ("Germana", "Nicholas"), "10002": ("Osborne", "Jason"),
+                          "10003": ("Osborne", "Marjorie"), "10004": ("Altschiller", "Debra")}, roster
+        lookup = _movers_lookup(who_sat, sitting)
+        bad = _movers_asked(narrative, who_sat, lookup, roster, {
+            ("2025-2026", "Rep. N. Germana"): "Rep. Nicholas Germana",
+            ("2025-2026", "Sen. D. Altschiller"): "Sen. Debra Altschiller",
+            ("2025-2026", "Rep. Osborne"): "Rep. Osborne"})
+        bad += [f"no roster: {x}" for x in _movers_asked(narrative, who_sat, lookup, {}, {
+            ("2025-2026", "Rep. N. Germana"): "Rep. N. Germana"})]
+        bad += [f"no record of who sat: {x}" for x in _movers_asked(narrative, who_sat, None, roster, {
+            ("2025-2026", "Rep. N. Germana"): "Rep. N. Germana"})]
+        bad += [f"no term: {x}" for x in _movers_asked(narrative, who_sat, lookup, roster, {
+            ("", "Rep. N. Germana"): "Rep. N. Germana"})]
+        # and the record itself, asked with no term, names nobody: with none set the session
+        # pages' serving() counts everyone on file, which a mover must never be matched among
+        lookup.term = ""
+        if lookup.mover("H", "N. Germana") is not None:
+            bad.append(f"who_sat.mover with no term set gives {lookup.mover('H', 'N. Germana')}")
+    finally:
         shutil.rmtree(tmp.parent, ignore_errors=True)
-    return "ok", "expanded 2, left the shared surname alone, no roster is a no-op"
+    assert not bad, "; ".join(bad)
+    return "ok", ("expanded 2, left the shared surname alone; no roster, no record of who sat and "
+                  "no term each a no-op")
+
+
+# THE REAL ROWS OF THE MEMBERS THE CHECKS BELOW ASK OF: the live site's legislators.json and
+# former.json of 29 November 2026 as far as who_sat reads them, careers.json's records of them
+# at 91eef101, and the floor record's ballots of the terms asked (data/floor_record.json of
+# 9 November 2026) for the surnames asked.
+_MOVER_SITTING = [
+    {"id": "11524", "slug": "billie-butler-straf-12", "name": "Butler, Billie", "chamber": "H",
+     "display_full": "Rep. Billie Butler (D - Straf 12)"},
+    {"id": "11463", "slug": "pat-long-sd-20", "name": "Long, Pat", "chamber": "S",
+     "display_full": "Sen. Pat Long (D - SD20)", "member_ids": ["11463", "540"]},
+    {"id": "11177", "slug": "patrick-long-hills-26", "name": "Long, Patrick", "chamber": "H",
+     "display_full": "Rep. Patrick Long (D - Hills 26)"},
+    {"id": "425", "slug": "sherman-packard-rock-16", "name": "Packard, Sherman", "chamber": "H",
+     "display_full": "Rep. Sherman Packard (R - Rock 16)",
+     "past_terms": {"H": ["1991-1992", "1993-1994", "1995-1996", "1997-1998"]}},
+    {"id": "792", "slug": "gerald-ward-rock-27", "name": "Ward, Gerald", "chamber": "H",
+     "display_full": "Rep. Gerald Ward (D - Rock 27)"},
+    {"id": "656", "slug": "steven-smith-sull-3", "name": "Smith, Steven", "chamber": "H",
+     "display_full": "Rep. Steven Smith (R - Sull 3)"}]
+_MOVER_FORMER = [
+    {"id": "529", "slug": "edward-butler-carr-7", "name": "Butler, Edward", "chamber": "H",
+     "display_full": "Rep. Edward Butler (D - Carr 7)",
+     "served": {"terms": ["2007-2008", "2009-2010", "2013-2014", "2015-2016", "2017-2018",
+                          "2019-2020"]}},
+    {"id": "879", "slug": "douglas-long-merr-4", "name": "Long, Douglas", "chamber": "H",
+     "display_full": "Rep. Douglas Long (R - Merr 4)", "served": {"terms": ["2015-2016", "2017-2018"]}},
+    {"id": "597", "slug": "suzanne-smith-graf-8", "name": "Smith, Suzanne", "chamber": "H",
+     "display_full": "Rep. Suzanne Smith (D - Graf 8)",
+     "served": {"terms": ["2009-2010", "2011-2012", "2013-2014", "2015-2016", "2017-2018",
+                          "2019-2020", "2021-2022"]}}]
+_MOVER_BALLOTS = {
+    "2013-2014": {"425": "Rep. Sherman Packard (R - Rock 5)", "529": "Rep. Edward Butler (D - Carr 7)",
+                  "540": "Rep. Patrick Long (D - Hills 23)", "597": "Rep. Suzanne Smith (D - Graf 8)",
+                  "656": "Rep. Steven Smith (R - Sull 11)", "792": "Rep. Gerald Ward (D - Rock 28)"},
+    "2015-2016": {"425": "Rep. Sherman Packard (R - Rock 5)", "529": "Rep. Edward Butler (D - Carr 7)",
+                  "540": "Rep. Patrick Long (D - Hills 23)", "597": "Rep. Suzanne Smith (D - Graf 8)",
+                  "656": "Rep. Steven Smith (R - Sull 11)", "792": "Rep. Gerald Ward (D - Rock 28)",
+                  "879": "Rep. Douglas Long (R - Merr 4)"},
+    "2019-2020": {"425": "Rep. Sherman Packard (R - Rock 5)", "529": "Rep. Edward Butler (D - Carr 7)",
+                  "540": "Rep. Patrick Long (D - Hills 23)", "597": "Rep. Suzanne Smith (D - Graf 8)",
+                  "656": "Rep. Steven Smith (R - Sull 11)", "792": "Rep. Gerald Ward (D - Rock 28)"},
+    "2023-2024": {"425": "Rep. Sherman Packard (R - Rock 16)", "540": "Rep. Patrick Long (D - Hills 23)",
+                  "656": "Rep. Steven Smith (R - Sull 3)", "792": "Rep. Gerald Ward (D - Rock 27)"},
+    "2025-2026": {"11177": "Rep. Patrick Long (D - Hills 26)", "11463": "Sen. Pat Long (D - SD20)",
+                  "11524": "Rep. Billie Butler (D - Straf 12)", "425": "Rep. Sherman Packard (R - Rock 16)",
+                  "656": "Rep. Steven Smith (R - Sull 3)", "792": "Rep. Gerald Ward (D - Rock 27)"}}
+# today's roster, as narrative.load_members reads data/legislators.json: the sitting six
+_MOVER_ROSTER = {"11524": ("Butler", "Billie"), "11463": ("Long", "Pat"), "11177": ("Long", "Patrick"),
+                 "425": ("Packard", "Sherman"), "792": ("Ward", "Gerald"), "656": ("Smith", "Steven")}
+
+
+def _mover_careers(leave=()):
+    """careers.json's records of the members above, each under its person_id and its employee
+    numbers, as who_sat._careers hands them over; none for the person_ids in `leave`."""
+    def span(a, b, c="H"):
+        return {f"{y}-{y + 1}": c for y in range(a, b, 2)}
+    recs = [("11524", ["409309"], {"2025-2026": "H"}),
+            ("11463", ["218767", "376696"], {**span(2007, 2025), "2025-2026": "S"}),
+            ("11177", ["409256"], {"2025-2026": "H"}),
+            ("425", ["375453"], span(1999, 2027)),
+            ("792", ["377188"], span(2013, 2027)),
+            ("656", ["377031"], span(2011, 2027)),
+            ("529", ["376662"], {**span(2007, 2011), **span(2013, 2021)}),
+            ("879", ["377247"], span(2015, 2019)),
+            ("597", ["376866"], span(2009, 2023))]
+    out = {}
+    for pid, emps, terms in recs:
+        if pid in leave:
+            continue
+        rec = {"person_id": pid, "employee_nos": emps,
+               "by_term": {t: {"chambers": [c]} for t, c in terms.items()}}
+        for k in (pid, *emps):
+            out[k] = rec
+    return out
+
+
+@check("narrative", "a history spells out a motion's mover only to a member the record has in that "
+                    "chamber in the bill's term, by the session pages' own rule",
+       needs=("narrative", "who_sat", "build_session_pages"))
+def _movers_who_sat(narrative, who_sat, build_session_pages):
+    """THE BILLS OF 2013-2020 THAT SAID "ON A MOTION BY REP. BILLIE BUTLER" (the owner, 29
+    November 2026: "Yes, fix them"). expand_mover spelled out every term's movers from the
+    roster it was handed, and narrate_archive handed every archived term today's: the "Rep.
+    Butler" of HB 566 of 2014 and the FLAM of HB 1608 of 2016 read Rep. Billie Butler, first
+    seated in 2025, where the House of those years had Rep. Edward Butler; "Rep. P. Long" of
+    CACR 16 of 2016 and "Rep. Long" of HB 314 of 2019 read Rep. Patrick Long, first seated in
+    2025, where the Rep. Long of those years is Sen. Pat Long; the 1991 "Rep. Ward" of SB 182
+    read Rep. Gerald Ward, whose record begins in 2013; and "Rep. Suzanne Smith" of SB 324 of
+    2016, a name in full, read Rep. Steven Smith, by its first letter.
+
+    A mover is spelled out now only to the one member of the name the record has in that
+    chamber in the bill's term, asked of who_sat.Members, the session pages' own lookup and not
+    a copy of it: the pages of the surname whose members sat and the term's own voters of it,
+    of the initial or the first name where the clerk typed one; and before 1999 only where the
+    Manual's seat list of the term holds nobody else it could mean. Nobody, or two, and the
+    docket's words stand. A member is spelled out from the roster the run is given; one who has
+    since left keeps the docket's words. The rows, careers and ballots are the real ones; the
+    Manual's lists for 1991-1994 are made up for the two cases they decide."""
+    WS, N = who_sat, narrative
+    assert build_session_pages.Members is WS.Members, \
+        "build_session_pages has a Members of its own again: the session pages' rule and the movers' are two"
+    assert "class Members" not in _source(_paths.locate("build_session_pages.py")), \
+        "build_session_pages.py defines a Members again"
+    assert "who_sat.load(" in _source(_paths.locate("narrative.py")), \
+        "narrative.py no longer loads the movers' record through who_sat"
+    manual = {("1993-1994", "H"): {"packard": [["sherman", "packard"]]},
+              ("1991-1992", "H"): {"packard": [["sherman", "packard"], ["bonnie", "packard"]]}}
+    m = _movers_lookup(WS, _MOVER_SITTING, _MOVER_FORMER, _mover_careers(), _MOVER_BALLOTS,
+                       manual=manual)
+    asks = {
+        # Butler: Edward Butler's terms, then Billie Butler's
+        ("2013-2014", "Rep. Butler"): "Rep. Butler", ("2015-2016", "Rep. Butler"): "Rep. Butler",
+        ("2019-2020", "Rep. Butler"): "Rep. Butler", ("2025-2026", "Rep. Butler"): "Rep. Billie Butler",
+        # two Longs sat in the House of 2015-2016, and the initial says which; one in 2019-2020;
+        # the freshman in 2025-2026, and the senator in the Senate then and in no Senate before
+        ("2015-2016", "Rep. P. Long"): "Rep. Pat Long", ("2015-2016", "Rep. Long"): "Rep. Long",
+        ("2015-2016", "Rep. D. Long"): "Rep. D. Long", ("2019-2020", "Rep. Long"): "Rep. Pat Long",
+        ("2025-2026", "Rep. Long"): "Rep. Patrick Long", ("2025-2026", "Sen. Long"): "Sen. Pat Long",
+        ("2023-2024", "Sen. Long"): "Sen. Long",
+        # a name in full is its owner's or nobody's; two Smiths of S
+        ("2015-2016", "Rep. Suzanne Smith"): "Rep. Suzanne Smith",
+        ("2015-2016", "Rep. Steven Smith"): "Rep. Steven Smith", ("2015-2016", "Rep. Smith"): "Rep. Smith",
+        ("2015-2016", "Rep. S. Smith"): "Rep. S. Smith",
+        # before the roll calls begin: no term of the record, and the Manual's lists
+        ("1991-1992", "Rep. Ward"): "Rep. Ward", ("1989-1990", "Rep. Packard"): "Rep. Packard",
+        ("1993-1994", "Rep. Packard"): "Rep. Sherman Packard",
+        ("1991-1992", "Rep. Packard"): "Rep. Packard", ("1991-1992", "Rep. S. Packard"): "Rep. Sherman Packard",
+        ("1991-1992", "Rep. B. Packard"): "Rep. B. Packard"}
+    bad = _movers_asked(N, WS, m, _MOVER_ROSTER, asks)
+    # THE TERM'S OWN VOTERS COUNT: with no careers.json record of Sen. Long, his House years are
+    # known only by the ballots under his House number, 540, on his page.
+    m2 = _movers_lookup(WS, _MOVER_SITTING, _MOVER_FORMER, _mover_careers(leave=("11463",)),
+                        _MOVER_BALLOTS, manual=manual)
+    bad += [f"by the term's voters: {x}" for x in _movers_asked(N, WS, m2, _MOVER_ROSTER, {
+        ("2015-2016", "Rep. P. Long"): "Rep. Pat Long", ("2015-2016", "Rep. Long"): "Rep. Long"})]
+    # THE HISTORY ITSELF, from the real docket rows of CACR 16 and HB 1608 of 2016
+    keep = (N.MEMBERS, N.SEATED)
+    try:
+        N.MEMBERS, N.SEATED = dict(_MOVER_ROSTER), m
+        cacr = _narrated(N, "2015-2016", "CACR16", [
+            "2016|2175|3/10/2016 12:00:00 AM|CACR16|H|Lay on Table (Rep. P. Long): MA VV 03/10/2016 "
+            "HJ 25 P. 73|3/10/2016 12:00:00 AM"])
+        hb = _narrated(N, "2015-2016", "HB1608", [
+            "2016|2349|3/10/2016 12:00:00 AM|HB1608|H|FLAM #2016-0917h (Rep. Butler): AA VV 03/10/2016 "
+            "HJ 25 P. 105|3/10/2016 12:00:00 AM"])
+    finally:
+        N.MEMBERS, N.SEATED = keep
+    floor = [e for e in cacr["events"] if e.get("type") == "floor"]
+    if "on a motion by Rep. Pat Long" not in (cacr.get("narrative") or "") or \
+            [e.get("mover") for e in floor] != ["Rep. Pat Long"]:
+        bad.append(f"CACR 16 of 2016 says {cacr.get('narrative')!r}, its mover {[e.get('mover') for e in floor]}")
+    if "offered by Rep. Butler," not in (hb.get("narrative") or ""):
+        bad.append(f"HB 1608 of 2016 says {hb.get('narrative')!r}")
+    assert not bad, "a history's mover: " + "; ".join(bad)
+    return "ok", (f"{len(asks) + 2} movers of 1989-2026 and two real histories: the Rep. Butler of "
+                  "2014-2020 and the Rep. Long of 2016 and 2019 are no member first seated in 2025, a "
+                  "1991 Rep. Ward no member whose record starts in 2013, two Longs or Smiths of an "
+                  "initial are left as written, a name in full is its owner's, and before 1999 the "
+                  "Manual's list decides")
+
+
+@check("narrative", "the session's own histories across the switch name only the members who sat in "
+                    "its term, never a member-elect",
+       needs=("narrative", "who_sat"))
+def _movers_across_the_switch(narrative, who_sat):
+    """FROM 3 DECEMBER 2026 THE SITE DRAWS THE ELECTION'S WINNERS before the roster turns
+    (build_members_elect.seat_switch, site/seat_switch.json), and once the General Court's
+    roster shows the next House the session's histories are told with the term's own frozen
+    roster (build_all.session_roster). Either way a mover of 2025-2026 is a member who sat in
+    2025-2026: who_sat counts the election's winners only in the term they were elected to.
+
+    In the weeks of the switch (the rows still the House the election ended, the switch's file
+    beside them): the freshman Rep. Patrick Long, here not returning, is the Rep. Long of
+    2025-2026; Sen. Pat Long, here elected to the House, is the Senate's Long of 2025-2026 and no
+    House Long of it; Rep. Douglas Long, a former member elected again, is a member of no
+    2025-2026 chamber. And once the roster has turned (no switch file; the rows the next House
+    and, among the former members, those who left at the election), the term's movers are still
+    its own: the Rep. Long of 2025-2026 is the freshman, now a former member, from the term's
+    frozen roster, and neither the returning Douglas Long nor Pat Long, now of the House."""
+    WS, N = who_sat, narrative
+    careers = _mover_careers()
+    switch = {"day": "2026-12-03", "election": "2026-11-03", "term": "2027-2028",
+              "leaving": [_MOVER_SITTING[2]],
+              "moved": [{**_MOVER_SITTING[1], "chamber": "H", "display_full": "Rep. Pat Long (D - Hills 23)"}],
+              "returning": [{**_MOVER_FORMER[1], "display_full": "Rep. Douglas Long (R - Merr 4)"}]}
+    during = _movers_lookup(WS, _MOVER_SITTING, _MOVER_FORMER, careers, _MOVER_BALLOTS,
+                            switch=switch, today="2026-12-05")
+    assert during.switch_term == "2027-2028" and during.roster_term == "2025-2026", (
+        "the switch's file was not read as the switch", during.switch_term, during.roster_term)
+    bad = [f"during the switch: {x}" for x in _movers_asked(N, WS, during, _MOVER_ROSTER, {
+        ("2025-2026", "Rep. Long"): "Rep. Patrick Long", ("2025-2026", "Sen. Long"): "Sen. Pat Long",
+        ("2025-2026", "Rep. D. Long"): "Rep. D. Long", ("2025-2026", "Rep. Butler"): "Rep. Billie Butler"})]
+    # the roster turned: the next House sits, and the term's members who left are former
+    turned_sitting = [{**_MOVER_SITTING[1], "chamber": "H", "display_full": "Rep. Pat Long (D - Hills 23)"},
+                      {**_MOVER_FORMER[1], "display_full": "Rep. Douglas Long (R - Merr 4)"},
+                      _MOVER_SITTING[0]]
+    turned_former = [{**_MOVER_SITTING[2], "served": {"terms": ["2025-2026"]}}, _MOVER_FORMER[0]]
+    after = _movers_lookup(WS, turned_sitting, turned_former, careers, _MOVER_BALLOTS, today="2027-01-15")
+    assert not after.switch_term and after.roster_term == "2027-2028", (after.switch_term, after.roster_term)
+    frozen = {k: _MOVER_ROSTER[k] for k in ("11524", "11463", "11177")}
+    bad += [f"once the roster has turned: {x}" for x in _movers_asked(N, WS, after, frozen, {
+        ("2025-2026", "Rep. Long"): "Rep. Patrick Long", ("2025-2026", "Sen. Long"): "Sen. Pat Long",
+        ("2025-2026", "Rep. Butler"): "Rep. Billie Butler"})]
+    assert not bad, "a mover of the session's own term: " + "; ".join(bad)
+    return "ok", ("2025-2026's Rep. Long is the freshman who sat in it, during the switch and once "
+                  "the roster has turned; neither a former member elected again nor a senator "
+                  "elected to the House is a mover of it")
+
+
+@check("narrative", "both history steps read whom the record has from the site data step's rows, "
+                    "pass them on, and say so where they are not there",
+       needs=("narrative", "narrate_archive", "build_all"))
+def _movers_record_read(N, NA, BA):
+    """THE TWO STEPS AS THE BUILD RUNS THEM. build_all hands the session's narrative.py and
+    narrate_archive.py the members' rows and the floor record the site data step last wrote
+    (--site site, --floor-record data/floor_record.json), and narrate_archive hands them on to
+    each term's narrative.py, as it hands on --bills. Run as the build runs them, in a folder of
+    one term's docket rows (CACR 16 and HB 1608 of 2016, the real rows), the roster, the rows,
+    careers.json and the ballots: the movers are spelled out by the record, and each run says
+    how many; with --site naming a folder with no rows, every mover keeps the docket's words and
+    both runs say NO MOVER SPELLED OUT, so a night that lacks the rows is not silent."""
+    class A:
+        key = None
+        session = "2026"
+        base = "https://graniterecord.org"
+        archive = "nh-archive"
+    want = ["--site", "site", "--floor-record", "data/floor_record.json"]
+    steps = [s.args for s in BA.plan(A())]
+    hist = [a for a in steps if a[0] == "narrative.py" and "Docket.txt" in a]
+    arch = [a for a in steps if a[0] == "narrate_archive.py"]
+    assert len(hist) == 1 and len(arch) == 1, (hist, arch)
+    for a in hist + arch:
+        i = a.index("--site") if "--site" in a else -1
+        assert i >= 0 and a[i:i + 4] == want, f"a history step is not handed the site data's rows: {a}"
+    tmp = Path(tempfile.mkdtemp(prefix="gr-movers-cli-"))
+    try:
+        for d in ("data", "site", "generated", "empty"):
+            (tmp / d).mkdir()
+        (tmp / "Docket_2015-2016.txt").write_text("\n".join([
+            "2016|2175|3/10/2016 12:00:00 AM|CACR16|H|Lay on Table (Rep. P. Long): MA VV 03/10/2016 "
+            "HJ 25 P. 73|3/10/2016 12:00:00 AM",
+            "2016|2349|3/10/2016 12:00:00 AM|HB1608|H|FLAM #2016-0917h (Rep. Butler): AA VV 03/10/2016 "
+            "HJ 25 P. 105|3/10/2016 12:00:00 AM"]) + "\n", encoding="utf-8")
+        (tmp / "data" / "legislators.json").write_text(json.dumps(
+            [{"id": r["id"], "name": r["name"], "chamber": r["chamber"]} for r in _MOVER_SITTING]),
+            encoding="utf-8")
+        (tmp / "site" / "legislators.json").write_text(json.dumps(_MOVER_SITTING), encoding="utf-8")
+        (tmp / "site" / "former.json").write_text(json.dumps(_MOVER_FORMER), encoding="utf-8")
+        (tmp / "data" / "floor_record.json").write_text(
+            json.dumps({"ballots": _MOVER_BALLOTS, "seats": _MOVER_BALLOTS}), encoding="utf-8")
+        careers = _mover_careers()
+        (tmp / "generated" / "careers.json").write_text(json.dumps(
+            {r["employee_nos"][0]: r for r in careers.values()}), encoding="utf-8")
+
+        def run(script, *args):
+            r = _run([sys.executable, _paths.script(script), *args], cwd=tmp, capture_output=True,
+                     text=True, timeout=300)
+            assert r.returncode == 0, f"{script} failed: " + (r.stderr or r.stdout)[-400:]
+            return r.stdout
+
+        def told(out):
+            got = json.loads((tmp / out).read_text(encoding="utf-8"))["2015-2016"]
+            return got["CACR16"]["narrative"], got["HB1608"]["narrative"]
+        bad = []
+        once = ["--docket", "Docket_2015-2016.txt", "--all", "--members", "data/legislators.json"]
+        said = run("narrative.py", *once, "--out", "a.json", *want)
+        cacr, hb = told("a.json")
+        if "on a motion by Rep. Pat Long" not in cacr or "offered by Rep. Butler," not in hb or \
+                "motion movers given their full name" not in said:
+            bad.append(f"narrative.py with the rows: {cacr!r}; {hb!r}; {said[-300:]!r}")
+        said = run("narrative.py", *once, "--out", "b.json", "--site", "empty",
+                   "--floor-record", "data/floor_record.json")
+        cacr, hb = told("b.json")
+        if "on a motion by Rep. P. Long" not in cacr or "movers: NO MOVER SPELLED OUT" not in said:
+            bad.append(f"narrative.py with no rows: {cacr!r}; {said[-300:]!r}")
+        said = run("narrate_archive.py", "--out", "c.json", "--bills", "data/bills.json", *want)
+        cacr, hb = told("c.json")
+        if "on a motion by Rep. Pat Long" not in cacr or \
+                "motion movers given their full name, every term:" not in said:
+            bad.append(f"narrate_archive.py with the rows: {cacr!r}; {said[-300:]!r}")
+        said = run("narrate_archive.py", "--out", "d.json", "--bills", "data/bills.json",
+                   "--site", "empty", "--floor-record", "data/floor_record.json")
+        cacr, hb = told("d.json")
+        if "on a motion by Rep. P. Long" not in cacr or "movers: NO MOVER SPELLED OUT" not in said:
+            bad.append(f"narrate_archive.py with no rows (not handed on?): {cacr!r}; {said[-300:]!r}")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    assert not bad, "; ".join(bad)
+    return "ok", ("build_all hands both steps --site site --floor-record data/floor_record.json; "
+                  "run so, CACR 16 of 2016 is moved by Rep. Pat Long, and with no rows by \"Rep. P. "
+                  "Long\", each run saying which")
 
 
 # A SECOND COMMITTEE'S WORK UNDER ITS OWN HEADING (3 October 2026). Real

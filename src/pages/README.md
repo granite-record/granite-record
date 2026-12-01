@@ -375,6 +375,12 @@ The helpers the builders share:
 - `committee_acts`: what a committee did to each bill at each meeting;
 - `session_days`: a sitting day of either chamber, assembled from what is
   already parsed;
+- `who_sat`: whom the record has in a chamber in a term, and the one member
+  a name can mean (`Members`): the rule a session day links its members by
+  and a bill's history spells out a motion's mover by
+  (`narrative.expand_mover`), read off the members' rows and the floor
+  record the site data step writes; a section of `build_session_pages`
+  until 29 November 2026, which imports every name of it back;
 - `vote_passage`: the Journal's words for a vote on no bill;
 - `latest_activity`: what the home page's Latest Activity holds;
 - `calendar_documents`: the calendar and journal PDFs the pickers at the top

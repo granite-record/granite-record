@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-11.13
+# GRANITE_VERSION: 2026-09-11.14
 """
 Plain-language histories for every archived term whose docket is on disk.
 
@@ -68,6 +68,10 @@ LSR_SAID = re.compile(r"rows by LSR \(.*\): ([\d,]+) row\(s\) left out of ([\d,]
 PAST_DOCKET = Path("db/past/PastDocket.psv")
 PAST_SAID = re.compile(r"rows from the past docket \(.*\): ([\d,]+) row\(s\) given to "
                        r"the ([\d,]+) bill\(s\)[^(]*(?:\((.*)\))?")
+# And how many movers it spelled out, or that it could spell out none because the
+# members' rows were not there (narrative.expand_mover, who_sat.load).
+MOVERS_SAID = re.compile(r"^([\d,]+) motion movers given their full name from ")
+MOVERS_NONE = "movers: NO MOVER SPELLED OUT"
 CHAPTERS = Path("chapters.json")
 # THE TERMS AT ONCE, MERGED IN THEIR ORDER (16 October 2026,
 # private/BUILD_SPEED.md, B). narrative.py was run once a term, one after
@@ -110,6 +114,12 @@ def main():
     # narrative.own_rows says why. Passed rather than left to narrative.py's
     # default, so the rule cannot silently stop when one of them moves.
     ap.add_argument("--bills", default="data/bills.json")
+    # WHOM THE RECORD HAS IN EACH CHAMBER IN EACH TERM (29 November 2026): the
+    # members' rows and the floor record the site data step last wrote, which a
+    # mover is spelled out by (narrative.expand_mover, who_sat). Passed for the
+    # same reason as --bills.
+    ap.add_argument("--site", default="site")
+    ap.add_argument("--floor-record", default="data/floor_record.json")
     ap.add_argument("--list", action="store_true")
     a = ap.parse_args()
 
@@ -135,16 +145,25 @@ def main():
     # rule): said once more after the count, where build_all's summary of
     # this step shows it, and not only among thirty-six lines it does not.
     unchecked = []
+    # The movers each term spelled out, and the line of a term that could not.
+    movers, unspelled = 0, []
 
     def command(term, path, out):
         # A FROZEN TERM IS TOLD WITH ITS OWN ROSTER (5 October 2026): the one
         # build_data --frozen-terms wrote beside the term's build, so a motion
         # by a member who has since left still reads with their full name, as
-        # it did while the term was the session's.
+        # it did while the term was the session's. Any other term with today's
+        # roster, AND ONLY WHERE THE RECORD HAS THE MEMBER IN THAT CHAMBER IN
+        # THAT TERM (29 November 2026): the roster says how a member's name is
+        # spelled out, and the record whom a mover of the term can be
+        # (narrative.expand_mover, from the site data step's rows: --site and
+        # --floor-record). Until then today's members were spelled out in
+        # every term there is, the years before they sat among them.
         frozen_roster = Path(a.bills).parent / "frozen" / term / "legislators.json"
         members = str(frozen_roster) if frozen_roster.exists() else a.members
         return [sys.executable, _paths.script("narrative.py"), "--docket", path, "--all",
-                "--out", out, "--members", members, "--bills", a.bills] + extra
+                "--out", out, "--members", members, "--bills", a.bills,
+                "--site", a.site, "--floor-record", a.floor_record] + extra
 
     tmp = Path(tempfile.mkdtemp(prefix="narrate-archive-"))
     try:
@@ -204,6 +223,11 @@ def main():
                     past[0] += int(said.group(1).replace(",", ""))
                     past[1] += int(said.group(2).replace(",", ""))
                     past[2] += [f"{b} {term}" for b in (said.group(3) or "").split(", ") if b]
+                said = MOVERS_SAID.search(line)
+                if said:
+                    movers += int(said.group(1).replace(",", ""))
+                if line.startswith(MOVERS_NONE) and not unspelled:
+                    unspelled.append(line.strip())
         # One write, as narrative.py writes it.
         if merged is not None:
             with open(a.out, "w", encoding="utf-8") as fh:
@@ -231,6 +255,11 @@ def main():
         print(f"rows by LSR, every term: {lsr[0]:,} row(s) left out of {lsr[1]:,} "
               f"histories as another measure's; {lsr[2]:,} given to the {lsr[3]:,} "
               f"bill(s) whose LSR they carry, from {lsr[4]:,} key(s) no bill carries")
+    # The movers: how many were spelled out, each a member the record has in that
+    # chamber in that term, or that none could be (SILENCE IS NOT SUCCESS).
+    print(unspelled[0] if unspelled else
+          f"motion movers given their full name, every term: {movers:,}, each the one member "
+          f"of the name the record has in that chamber in that term ({a.site}, {a.floor_record})")
     print(f"\n{bills:,} bills narrated into {a.out}")
     for line in unchecked:
         print(line)
