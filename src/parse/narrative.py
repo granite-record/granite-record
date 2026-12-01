@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.121
+# GRANITE_VERSION: 2026-09-04.122
 """
 Turn a bill's docket entries into a plain-language history.
 
@@ -379,7 +379,7 @@ MOVER_RE = re.compile(r"\s*\((?P<mover>(?:Rep|Sen)\.[^)]+)\)\s*$")
 # term (narrate_archive), so "Rep. Butler" of 2013-2020 read "Rep. Billie
 # Butler", whose record begins in 2025, where the record's Rep. Butler of those
 # years is Rep. Edward Butler, and "Rep. P. Long" of 2016 read "Rep.
-# Patrick Long", first seated in 2025, where it is the Rep. Pat Long of
+# Patrick Long", whose record begins in 2025, where it is the Rep. Pat Long of
 # 2007-2024, now a senator. Whom the record has in a chamber in a term is the
 # session pages' rule, asked the way they ask it (who_sat.Members, SEATED): the
 # one member of the surname, and of the initial where the clerk typed one,
@@ -393,6 +393,12 @@ MOVER_RE = re.compile(r"\s*\((?P<mover>(?:Rep|Sen)\.[^)]+)\)\s*$")
 # caption. The members of a term are its own, so a motion of 2016 is moved by
 # Rep. Edward Butler, who has left, as it was by "Rep. N. Germana" while the
 # term was the session's.
+#
+# AND ONLY WHERE IT KEEPS THE PAGE'S LINK (30 November 2026): a name the links
+# of a bill page and a session day cannot read leaves the docket's words, which
+# they can. A surname alone stands where the term's ballots hold another given
+# name (SEATED.other_given), and a member who has left is spelled out only where
+# their page prints one given name and the surname (SEATED.page_name).
 #
 # Optional: with no roster, or no record of who sat (the members' rows the site
 # data step writes, which a run reads as that step last left them: who_sat.load),
@@ -449,7 +455,7 @@ def expand_mover(mover):
     as the docket spells it; a member who has since left by the name their own
     page prints ("Rep. Butler" of 2016 is Rep. Edward Butler). The docket's words
     otherwise: nobody of the name sat there then, or two did, or the one who did
-    is named by no page."""
+    is named by no page, or by a name the page's links could not read."""
     m = MOVER_NAME_RE.match((mover or "").strip())
     if not m or not MEMBERS or SEATED is None or not TERM:
         return mover

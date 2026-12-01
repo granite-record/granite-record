@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-29.3
+# GRANITE_VERSION: 2026-11-29.4
 """
 Whom the record has in a chamber in a term, and the one member a name can mean.
 
@@ -26,7 +26,7 @@ rest are left as the docket wrote them.
 
 WHAT IT READS. site/legislators.json and site/former.json, the members' rows
 build_site_v2 writes; site/seat_switch.json while the site switches by date
-(members.read_switch); generated/careers.json, each number's chambers term by
+(read_switch); generated/careers.json, each number's chambers term by
 term; the floor record's ballots and seats (data/floor_record.json, the same
 step's); and, for a day before 1999, the Manual's seat lists
 (generated/manual_seats.json, through past_roster). The session pages run
@@ -320,6 +320,10 @@ class Members:
         # "Christie, Andrew, Jr." is andrew, "Barnes, Jr., John" john), for a
         # name printed with a first name or an initial (fits, by_ballot).
         self.given = {}
+        # And each page's member as the page's links read a name in full: the
+        # first given name of their row and the surname ("Cushing, Robert
+        # Renny": robert cushing), for page_name.
+        self.read_as = {}
         # The terms before the roll calls begin and the Manual's seat list of
         # each (_seat_lists), read when a day of those years first asks.
         self._early = None
@@ -392,6 +396,7 @@ class Members:
                 bare = first.split()[0] if first.split() else ""
                 self.given.setdefault(slug, [w for w in _WORD.findall(first.lower())
                                              if w not in NM.SUFFIXES])
+                self.read_as.setdefault(slug, f"{bare} {last}".lower())
                 self._file(ch, slug, last, first, bare, terms)
                 served.append((ids, slug, ch, last, first, bare, past))
         # THE OTHER CHAMBER, IN THE TERMS THEY SAT IN IT (the dry run of
@@ -575,13 +580,20 @@ class Members:
         return f"{hon} {bare}" if bare else ""
 
     def page_name(self, slug):
-        """The name the site prints on that member's own page, alone: their page's label with
-        neither its honorific nor its seat ("Former Rep. Edward Butler (D - Carr 7)" is "Edward
-        Butler"), or "" where the label gives no name, or a number in place of one ("Member
-        #377204"). Their honorific on a motion is the docket's, of the time, and not the
-        page's, of the last office they held."""
+        """The name the site prints on that member's own page, alone, for a mover to be spelled
+        out by: their page's label with neither its honorific nor its seat ("Former Rep. Edward
+        Butler (D - Carr 7)" is "Edward Butler"), or "" where the label gives no name, or a
+        number in place of one ("Member #377204"). Their honorific on a motion is the docket's,
+        of the time, and not the page's, of the last office they held.
+
+        AND "" WHERE IT IS NOT ONE GIVEN NAME AND THE SURNAME (30 November 2026), by their row.
+        That is a name in full as the bill page's links read one (sponsors.mover_member), and a
+        session day's links read no Jr. (slug); the docket's bare surname they both read. Spelled
+        out, Sen. John Barnes Jr., Rep. John E. Tholl Jr., Rep. Robert Renny Cushing, Rep.
+        Robert H. Rowe and Rep. Mary Beth Walz lost the link on 119 motions, and a session day
+        read "Moved by Rep. Andrew Christie Jr..": the docket's words stand for the six."""
         name = bare_name((self.by_slug.get(slug) or {}).get("label"))
-        return name if " " in name and not name.lower().startswith("member #") else ""
+        return name if name and name.lower() == self.read_as.get(slug) else ""
 
     def slug(self, body, name):
         said = re.sub(r"\s+", " ", (name or "").strip()).strip(".")

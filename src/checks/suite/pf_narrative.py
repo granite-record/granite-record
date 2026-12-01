@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.13
+# GRANITE_VERSION: 2026-11-16.14
 """
 preflight's checks of a bill's history as the site tells it (narrative.py).
 
@@ -1662,6 +1662,30 @@ _MOVER_ROSTER = {"11524": ("Butler", "Billie"), "11463": ("Long", "Pat"), "11177
                  "425": ("Packard", "Sherman"), "792": ("Ward", "Gerald"), "656": ("Smith", "Steven")}
 
 
+# AND OF MEMBERS WHO HAVE LEFT WHOSE PAGES PRINT A NAME THE LINKS CANNOT READ -- a Jr., a second
+# given name or its initial -- with two whose pages print one they can (live former.json of 29
+# November 2026, the terms the checks ask).
+_MOVER_LEFT = [
+    {"id": "203030", "slug": "john-barnes-jr-sd-17", "name": "Barnes, Jr., John", "chamber": "S",
+     "display_full": "Sen. John Barnes Jr. (R - SD17)", "served": {"terms": ["2007-2008"]}},
+    {"id": "376168", "slug": "john-e-tholl-jr-coos-5", "name": "Tholl, John E., Jr.", "chamber": "H",
+     "display_full": "Rep. John E. Tholl Jr. (R - Coos 5)", "served": {"terms": ["2015-2016"]}},
+    {"id": "374900", "slug": "andrew-christie-jr-rock-22", "name": "Christie, Andrew, Jr.", "chamber": "H",
+     "display_full": "Rep. Andrew Christie Jr. (R - Rock 37)", "served": {"terms": ["2015-2016"]}},
+    {"id": "839", "slug": "rick-christie-hills-6", "name": "Christie, Rick", "chamber": "H",
+     "display_full": "Rep. Rick Christie (R - Hills 6)", "served": {"terms": ["2015-2016"]}},
+    {"id": "376192", "slug": "robert-h-rowe-hills-14", "name": "Rowe, Robert H.", "chamber": "H",
+     "display_full": "Rep. Robert H. Rowe (R - Hills 22)", "served": {"terms": ["2015-2016"]}},
+    {"id": "447", "slug": "robert-renny-cushing-rock-21", "name": "Cushing, Robert Renny", "chamber": "H",
+     "display_full": "Rep. Robert Renny Cushing (D - Rock 21)", "served": {"terms": ["2019-2020"]}},
+    {"id": "522", "slug": "mary-beth-walz-merr-23", "name": "Walz, Mary Beth", "chamber": "H",
+     "display_full": "Rep. Mary Beth Walz (D - Merr 23)", "served": {"terms": ["2019-2020"]}},
+    {"id": "627", "slug": "j-r-hoell-merr-27", "name": "Hoell, J.R.", "chamber": "H",
+     "display_full": "Rep. J.R. Hoell (R - Merr 27)", "served": {"terms": ["2015-2016"]}},
+    {"id": "31", "slug": "martha-fuller-clark-sd-21", "name": "Fuller Clark, Martha", "chamber": "S",
+     "display_full": "Sen. Martha Fuller Clark (D - SD21)", "served": {"terms": ["2015-2016"]}}]
+
+
 def _mover_careers(leave=()):
     """careers.json's records of the members above, each under its person_id and its employee
     numbers, as who_sat._careers hands them over; none for the person_ids in `leave`."""
@@ -1786,8 +1810,13 @@ def _movers_left_by_page_name(narrative, who_sat):
     (who_sat.Members.page_name), under the docket's honorific and not the page's. A name of a
     ballot or of the docket is none of it: Ted Ballot's ballots are Edward Ballot's page's, and
     an initial is asked of the page's own given names. A page with a number for a name is spelled
-    out by nobody, and where two who sat have left of one surname the docket's words stand. The
-    Ballots, House and Twices are made up; the Butler is the real one of _movers_who_sat."""
+    out by nobody, and where two who sat have left of one surname the docket's words stand.
+
+    A PAGE'S NAME THAT IS NOT ONE GIVEN NAME AND THE SURNAME is spelled out by nobody either (30
+    November 2026): the links of a bill page and a session day cannot read "John Barnes Jr.",
+    "John E. Tholl Jr.", "Andrew Christie Jr.", "Robert H. Rowe", "Robert Renny Cushing" or "Mary
+    Beth Walz" (_movers_keep_their_link), and they read "J.R. Hoell" and "Martha Fuller Clark".
+    The Ballots, House and Twices are made up; the Butler and those eight are the real ones."""
     WS, N = who_sat, narrative
     former = [
         {"id": "9001", "slug": "edward-ballot", "name": "Ballot, Edward", "chamber": "H",
@@ -1817,9 +1846,11 @@ def _movers_left_by_page_name(narrative, who_sat):
         if m.page_name(slug) != want:
             bad.append(f"the page {slug} is named {m.page_name(slug)!r}, not {want!r}")
     # the one Ballot who sat in 2015-2016 is the page's Edward, whatever the ballots say;
-    # today's Ted Ballot did not sit then, and his ballots' name is no initial of the page's
+    # today's Ted Ballot did not sit then, and his ballots' name is no initial of the page's;
+    # and the surname alone stands, which the page links by those ballots (other_given)
     bad += _movers_asked(N, WS, m, {"9009": ("Ballot", "Ted")}, {
         ("2015-2016", "Rep. E. Ballot"): "Rep. Edward Ballot", ("2015-2016", "Rep. T. Ballot"): "Rep. T. Ballot",
+        ("2015-2016", "Rep. Ballot"): "Rep. Ballot",
         ("2025-2026", "Rep. Ballot"): "Rep. Ted Ballot",
         # the docket's honorific, not the page's: a senator's House years
         ("2015-2016", "Rep. House"): "Rep. Jane House", ("2015-2016", "Rep. Gone"): "Rep. Mark Gone",
@@ -1830,10 +1861,26 @@ def _movers_left_by_page_name(narrative, who_sat):
     bad += _movers_asked(N, WS, real, _MOVER_ROSTER, {
         ("2017-2018", "Rep. Butler"): "Rep. Edward Butler", ("2011-2012", "Rep. Butler"): "Rep. Butler",
         ("2015-2016", "Rep. Edward Butler"): "Rep. Edward Butler"})
+    # AND THE NAMES THE LINKS CANNOT READ, left as the docket wrote them, beside two they can
+    left = _movers_lookup(WS, _MOVER_SITTING, [*_MOVER_FORMER, *_MOVER_LEFT], _mover_careers(), _MOVER_BALLOTS)
+    for slug, want in (("john-barnes-jr-sd-17", ""), ("john-e-tholl-jr-coos-5", ""),
+                       ("andrew-christie-jr-rock-22", ""), ("robert-h-rowe-hills-14", ""),
+                       ("robert-renny-cushing-rock-21", ""), ("mary-beth-walz-merr-23", ""),
+                       ("rick-christie-hills-6", "Rick Christie"), ("j-r-hoell-merr-27", "J.R. Hoell"),
+                       ("martha-fuller-clark-sd-21", "Martha Fuller Clark")):
+        if left.page_name(slug) != want:
+            bad.append(f"the page {slug} is named {left.page_name(slug)!r}, not {want!r}")
+    bad += _movers_asked(N, WS, left, _MOVER_ROSTER, {
+        ("2007-2008", "Sen. Barnes"): "Sen. Barnes", ("2015-2016", "Rep. Tholl"): "Rep. Tholl",
+        ("2015-2016", "Rep. A. Christie"): "Rep. A. Christie", ("2015-2016", "Rep. Rowe"): "Rep. Rowe",
+        ("2019-2020", "Rep. Cushing"): "Rep. Cushing", ("2019-2020", "Rep. Walz"): "Rep. Walz",
+        ("2015-2016", "Rep. R. Christie"): "Rep. Rick Christie", ("2015-2016", "Rep. Hoell"): "Rep. J.R. Hoell",
+        ("2015-2016", "Sen. Fuller Clark"): "Sen. Martha Fuller Clark"})
     assert not bad, "a mover who has left: " + "; ".join(bad)
     return "ok", ("a member who has left is spelled out by the name their page prints and never by a "
-                  "ballot's, with the docket's honorific; a page with a number for a name and two "
-                  "who have left of one surname are left as the docket wrote them")
+                  "ballot's, with the docket's honorific; a page with a number for a name, two who "
+                  "have left of one surname, and a page's name with a Jr., a second given name or an "
+                  "initial are left as the docket wrote them")
 
 
 @check("narrative", "the session's own histories across the switch name only the members who sat in "
@@ -1893,7 +1940,18 @@ _MOVER_VOTES = {
     ("2015-2016", "895"): ("Gannon, William", "R", "Rep. William Gannon (R - Rock 4)"),
     ("2015-2016", "425"): ("Packard, Sherman", "R", "Rep. Sherman Packard (R - Rock 5)"),
     ("2019-2020", "540"): ("Long, Patrick", "D", "Rep. Patrick Long (D - Hills 10)"),
-    ("2019-2020", "425"): ("Packard, Sherman", "R", "Rep. Sherman Packard (R - Rock 5)")}
+    ("2019-2020", "425"): ("Packard, Sherman", "R", "Rep. Sherman Packard (R - Rock 5)"),
+    # the members who have left (_MOVER_LEFT), and Edward Butler
+    ("2007-2008", "203030"): ("Barnes, Jr., John", "R", "Sen. John Barnes Jr. (R - SD17)"),
+    ("2015-2016", "376168"): ("Tholl, John E., Jr.", "R", "Rep. John E. Tholl Jr. (R - Coos 5)"),
+    ("2015-2016", "374900"): ("Christie, Andrew, Jr.", "R", "Rep. Andrew Christie Jr. (R - Rock 37)"),
+    ("2015-2016", "839"): ("Christie, Rick", "R", "Rep. Rick Christie (R - Hills 6)"),
+    ("2015-2016", "376192"): ("Rowe, Robert H.", "R", "Rep. Robert H. Rowe (R - Hills 22)"),
+    ("2015-2016", "627"): ("Hoell, J.R.", "R", "Rep. J.R. Hoell (R - Merr 23)"),
+    ("2015-2016", "31"): ("Fuller Clark, Martha", "D", "Sen. Martha Fuller Clark (D - SD21)"),
+    ("2019-2020", "447"): ("Cushing, Robert Renny", "D", "Rep. Robert Renny Cushing (D - Rock 21)"),
+    ("2019-2020", "522"): ("Walz, Mary Beth", "D", "Rep. Mary Beth Walz (D - Merr 23)"),
+    ("2019-2020", "529"): ("Butler, Edward", "D", "Rep. Edward Butler (D - Carr 7)")}
 
 
 def _mover_link(B, rows, votes):
@@ -1920,7 +1978,8 @@ def _mover_link(B, rows, votes):
 def _movers_linked(N, B, lookup, roster, rows, votes, asks):
     """For each (term, the docket's words) of `asks`: what a history prints and what the bill page
     links, beside what `asks` says of both ({(term, words): (printed, linked or None)}); and a
-    line for every mover whose link the docket's words have and the printed ones lose."""
+    line for every mover whose link the docket's words have and the printed ones lose, on the bill
+    page or on a session day, which reads the history's words with `lookup` itself (slug)."""
     keep = (N.MEMBERS, N.SEATED, N.TERM)
     keep_slugs, keep_spell = dict(B._OWN_SLUG), list(B._SPELLINGS)
     bad = []
@@ -1939,6 +1998,10 @@ def _movers_linked(N, B, lookup, roster, rows, votes, asks):
                 bad.append(f"{got!r} of {term} is linked {now!r}, not {page!r}")
             if was and (now is None or now[1] != was[1]):
                 bad.append(f"{said!r} of {term} is linked {was!r} and printed {got!r}, linked {now!r}")
+            lookup.term, body = term, "S" if said.startswith("Sen.") else "H"
+            day = [lookup.slug(body, re.sub(r"^(?:Rep|Sen)\.\s+", "", w)) for w in (said, got)]
+            if day[0] and day[1] != day[0]:
+                bad.append(f"{said!r} of {term} is {day[0]}'s on a session day and {got!r} is {day[1]!r}'s")
     finally:
         N.MEMBERS, N.SEATED, N.TERM = keep
         B._OWN_SLUG.clear()
@@ -1960,18 +2023,39 @@ def _movers_keep_their_link(narrative, who_sat, build_site_v2):
     the same, Sen. Bill Gannon's ballots being William's. There the docket's surname stands
     (who_sat.Members.other_given). With an initial the docket's words are linked to nobody, so
     "Rep. P. Long" of 2016 is spelled out, and a member whose row and ballots agree is spelled
-    out and linked. Printed by expand_mover and linked by the build's own linker, on the real
-    rows, ballots and seats."""
+    out and linked. And of the members who have left, "Sen. Barnes" of 2008 is linked as "Sen.
+    John Barnes Jr. (R - SD17)", and the name on that page is linked by neither the bill page nor
+    the session day; the same of Tholl, Cushing, Rowe and Walz, whose pages print a Jr., a second
+    given name or its initial, so the docket's words stand (who_sat.Members.page_name), while
+    Rep. Butler, Rep. Hoell and Sen. Fuller Clark are spelled out and linked. Printed by
+    expand_mover and linked by the build's own linker, on the real rows, ballots and seats."""
     N, WS, B = narrative, who_sat, build_site_v2
     gannon = {"id": "8745", "slug": "bill-gannon-sd-23", "name": "Gannon, Bill", "chamber": "S",
               "display_full": "Sen. Bill Gannon (R - SD23)", "member_ids": ["8745", "895"]}
     ballots = {t: {m: s for (u, m), (_n, _p, s) in _MOVER_VOTES.items() if u == t}
-               for t in ("2015-2016", "2019-2020")}
-    sitting = [*_MOVER_SITTING, gannon]
-    m = _movers_lookup(WS, sitting, _MOVER_FORMER, _mover_careers(), ballots)
+               for t in ("2007-2008", "2015-2016", "2019-2020")}
+    sitting, former = [*_MOVER_SITTING, gannon], [*_MOVER_FORMER, *_MOVER_LEFT]
+    m = _movers_lookup(WS, sitting, former, _mover_careers(), ballots)
     long_ = ("Rep. Patrick Long (D - Hills 10)", "pat-long-sd-20")
     bad = _movers_linked(N, B, m, {**_MOVER_ROSTER, "8745": ("Gannon", "Bill")},
-                         [*sitting, *_MOVER_FORMER], _MOVER_VOTES, {
+                         [*sitting, *former], _MOVER_VOTES, {
+        ("2007-2008", "Sen. Barnes"): ("Sen. Barnes", ("Sen. John Barnes Jr. (R - SD17)",
+                                                       "john-barnes-jr-sd-17")),
+        ("2015-2016", "Rep. Tholl"): ("Rep. Tholl", ("Rep. John E. Tholl Jr. (R - Coos 5)",
+                                                     "john-e-tholl-jr-coos-5")),
+        ("2015-2016", "Rep. A. Christie"): ("Rep. A. Christie", None),
+        ("2015-2016", "Rep. Rowe"): ("Rep. Rowe", ("Rep. Robert H. Rowe (R - Hills 22)",
+                                                   "robert-h-rowe-hills-14")),
+        ("2019-2020", "Rep. Cushing"): ("Rep. Cushing", ("Rep. Robert Renny Cushing (D - Rock 21)",
+                                                         "robert-renny-cushing-rock-21")),
+        ("2019-2020", "Rep. Walz"): ("Rep. Walz", ("Rep. Mary Beth Walz (D - Merr 23)",
+                                                   "mary-beth-walz-merr-23")),
+        ("2019-2020", "Rep. Butler"): ("Rep. Edward Butler", ("Rep. Edward Butler (D - Carr 7)",
+                                                              "edward-butler-carr-7")),
+        ("2015-2016", "Rep. Hoell"): ("Rep. J.R. Hoell", ("Rep. J.R. Hoell (R - Merr 23)",
+                                                          "j-r-hoell-merr-27")),
+        ("2015-2016", "Sen. Fuller Clark"): ("Sen. Martha Fuller Clark", (
+            "Sen. Martha Fuller Clark (D - SD21)", "martha-fuller-clark-sd-21")),
         ("2019-2020", "Rep. Long"): ("Rep. Long", long_),
         ("2015-2016", "Rep. P. Long"): ("Rep. Pat Long", None),
         ("2015-2016", "Rep. Gannon"): ("Rep. Gannon", ("Rep. William Gannon (R - Rock 4)",
@@ -1987,8 +2071,9 @@ def _movers_keep_their_link(narrative, who_sat, build_site_v2):
                    "term with no ballot of theirs in the chamber says nothing")
     assert not bad, "a mover's link: " + "; ".join(bad)
     return "ok", ("\"Rep. Long\" of 2019 and \"Rep. Gannon\" of 2016 keep the docket's surname, which "
-                  "the page links by the seat of the term; \"Rep. P. Long\" and Packard are spelled out, "
-                  "and no link is lost")
+                  "the page links by the seat of the term, and so do Barnes Jr., Tholl Jr., Cushing, Rowe "
+                  "and Walz, who have left; \"Rep. P. Long\", Packard, Butler, Hoell and Fuller Clark are "
+                  "spelled out, and no link is lost, on a bill page or a session day")
 
 
 @check("narrative", "both history steps read whom the record has from the site data step's rows, "

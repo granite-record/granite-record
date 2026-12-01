@@ -1997,7 +1997,9 @@ run without it spells out nobody and says so. A mover is not spelled out where i
 would cost the bill page's link, which is by the term's ballots
 (`sponsors.mover_member`): where they hold another given name than the member's
 row, a surname the clerk typed alone stands ("Rep. Long" of 2019, whose ballots
-are Patrick Long's and whose row is Sen. Pat Long's). The record is a ballot of the
+are Patrick Long's and whose row is Sen. Pat Long's), and a member who has left is
+spelled out only where their page prints one given name and the surname
+(`Members.page_name`: not "John Barnes Jr."). The record is a ballot of the
 term cast in that chamber (the floor record's), `careers.json`'s terms or a former
 member's own, and a sitting member's terms before 1999 (`past_terms`); the
 roster speaks for its own term alone, which is how a member seated with no
