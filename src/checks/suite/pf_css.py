@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.5
+# GRANITE_VERSION: 2026-11-16.6
 """
 preflight's checks of the stylesheet (app.css).
 
@@ -2228,7 +2228,7 @@ def _rail_large_text():
 # them the same evening, under 600px (37.5em) at the browser's own size:
 _PHONE_CARD = {
     ".card:not(.focus) .chead .ctitle": ("--t-card", 17),           # the title, in the serif
-    ".card:not(.focus) .chead :is(.cmeta,.cwhy)": ("--t-sm", 14),   # sponsor and committee
+    ".card:not(.focus) .chead .cmeta": ("--t-sm", 14),              # sponsor and committee
     ".card:not(.focus) .crow .cstat": ("--t-sm", 14),               # the status chip
     ".card:not(.focus) .crow .cyear": ("--t-sm", 14),               # "carried over", a chip too
     ".card:not(.focus) .rail.dated :is(.stop i,small)": ("--t-rail", 13),  # the rail, the floor

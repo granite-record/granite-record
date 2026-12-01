@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-09-16.79
+// GRANITE_VERSION: 2026-09-16.80
 /* FIND ANYTHING, FROM THE HEADER (16 September, asked for in these words:
    "a search icon in the header that lets you search for anything including
    legislators, committees, towns, and bills ... searching Litchfield would
@@ -719,10 +719,10 @@ function _fbillApi(){
   if(typeof queryGroups==="function"&&typeof groupWeight==="function"
      &&typeof billNumbers==="function"&&typeof billKey==="function"
      &&typeof looseness==="function"&&typeof indexAdd==="function"
-     &&typeof readShort==="function"&&typeof whyListed==="function"
+     &&typeof readShort==="function"
      &&typeof spelling==="function"&&typeof wordsAdd==="function")
     return {queryGroups,groupWeight,billNumbers,billKey,looseness,indexAdd,
-            readShort,whyListed,spelling,wordsAdd,
+            readShort,spelling,wordsAdd,
             knownWord:typeof knownWord==="function"?knownWord:null,
             matchScore:typeof matchScore==="function"?matchScore:null,
             titleShare:typeof titleShare==="function"?titleShare:null,
@@ -927,11 +927,8 @@ function findBills(q,limit,allTerms){
   hit.sort(ids?(x,y)=>num(x,y)||newer(x,y)
     :(x,y)=>newer(x,y)||x[3]-y[3]||y[0]-x[0]||y[5]-x[5]||y[4]-x[4]||num(x,y));
   const top=hit.slice(0,limit==null?3:limit).map(h=>h[2]);
-  // Why each row shown is listed, where its title does not have the word.
-  const why=new Map();
-  if(gs&&A.whyListed)for(const b of top){const y=A.whyListed(b,gs);if(y)why.set(b,y);}
   return {state:"ready",n:hit.length,term:src===FREQ?FREQ.term:FBILLS.term,every:allTerms===true,
-          terms:allTerms===true?FALL.terms:[FBILLS.term],numbers:!!ids,why,top};
+          terms:allTerms===true?FALL.terms:[FBILLS.term],numbers:!!ids,top};
 }
 
 /* A SEARCH THAT LISTS NO BILL, OFFERED AS THE WORD IT SOUNDS LIKE (app.js,
@@ -991,7 +988,7 @@ function findOffers(q,allTerms){
 // list that crosses terms, where the number alone names nineteen bills.
 // `go`, the panel's alone: the name the row is announced by where it is the
 // one Return opens (findClear, _fgoAttr).
-function findBillRow(b,q,dated,why,go){
+function findBillRow(b,q,dated,go){
   const y=String(b.year||String(b.term||"").slice(0,4));
   let t=String(b.title||"");
   const cut=t.length>160;
@@ -999,8 +996,7 @@ function findBillRow(b,q,dated,why,go){
   return `<a href="/bill/${encodeURIComponent(y)}/${encodeURIComponent(String(b.id).toLowerCase())}"${_fgoAttr(go)}>
     <span class="fl1"><span class="fname">${_fesc(b.n||b.id)}${dated&&y?` (${_fesc(y)})`:""}</span>
     ${chip(tr("find.kind.bill","Bill"),"fkind")}</span>
-    ${t?`<span class="fwhat">${_fmark(t,q)}${cut?"&hellip;":""}</span>`:""}
-    ${why?`<span class="fwhy">${tr("find.listed","Listed for &mdash; {why}",{why:_fesc(why)})}</span>`:""}</a>`;
+    ${t?`<span class="fwhat">${_fmark(t,q)}${cut?"&hellip;":""}</span>`:""}</a>`;
 }
 
 // A bill request's number, as /bills reads one (app.js's requests offer):
@@ -1310,7 +1306,7 @@ function findDraw(q,ids){
   }
   const counted=B&&B.state==="ready";
   const bills=B&&(!counted||B.n)?findBillsAll(B,s)
-    +(counted?B.top.map(b=>findBillRow(b,s,false,B.why.get(b))).join(""):""):"";
+    +(counted?B.top.map(b=>findBillRow(b,s,false)).join(""):""):"";
   // WHERE THE BILLS GO: after the sitting members, committees, towns and
   // subjects that have every word typed as a whole word of their name
   // (_fwhole), and ahead of everything else, which is every former member
@@ -1376,7 +1372,7 @@ function findDraw(q,ids){
     if(none||did.length)tail=`<p class="fnote"${none?" data-none":""}>${none}${did.length
       ?`${none?" ":""}${tr("find.did_you_mean","Did you mean {words}?",{words:did.join(" "+tr("find.or","or")+" ")})}`:""}</p>`;
   }
-  const own=N&&N.state==="ready"?N.top.map(b=>findBillRow(b,s,false,null,go&&go.bill===b?b.n||b.id:"")).join(""):"";
+  const own=N&&N.state==="ready"?N.top.map(b=>findBillRow(b,s,false,go&&go.bill===b?b.n||b.id:"")).join(""):"";
   const html=num?own+all+list+every+votes+tail:req+list+all+votes+tail;
   out.innerHTML=html;
   // Where Return goes from this box while it holds what was typed: the

@@ -715,43 +715,21 @@ function groupsFor(q){
   if(key!==QG_KEY){QG_KEY=key;QG=readShort(queryGroups(q),IDX.filter(inTermOf));}
   return QG;
 }
-/* WHY THE LIST IS WHAT IT IS, in the bills' own words. A reader who types
-   "lgbtq" is shown bills whose titles never say it. This line under the
-   search box says what the bills were searched for: the words that stand
-   beside the reader's own (SYN), then the wording of the table (CONCEPTS)
-   that found a bill now listed -- only those, because each card says which
-   of its own words put it there, and a list of thirty terms that found
-   nothing was four lines long. The words typed are not repeated back, and
-   nothing here describes a bill -- only what it says. */
-function searchHint(gs,rows){
-  rows=rows||[];
-  const typed=g=>[g.word,stem(g.word),g.pre,...(g.asked||[])];
-  const syn=[...new Set(gs.flatMap(g=>g.alts.slice(0,g.tab!=null?g.tab:g.alts.length)
-    .filter(x=>!typed(g).includes(x))))];
-  const found=new Set();
-  for(const b of rows)for(const g of gs){
-    const f=g.tab!=null&&fit(b,g);
-    if(!f)continue;
-    if(f[1]&&f[1][1])found.add(f[1][1]);
-    if(f[2])found.add(f[2][1]);
-  }
-  const tab=[...found].filter(x=>!syn.includes(x)&&!gs.some(g=>typed(g).includes(x)));
+/* THE LINE UNDER THE SEARCH BOX says what the search did with the words typed,
+   and never why a bill is listed (the owner, 30 November 2026, of a search of
+   "marriage equality" whose list gave "one man and one woman" as a bill's
+   reason: "those sorts of matches that are sensitive should not be given as
+   the reason", and then "drop all reasons"). A bill a search found by a word
+   that stands in for the reader's simply comes up: no card says so, and no
+   word that stood in for theirs is named. The line says when a long search was
+   cut to its first words, while the bills' text is still being read, and when
+   it could not be. */
+function searchHint(gs){
   const state=textState();
   return [gs.cut?CUTNOTE.toLowerCase():"",
-    syn.length?`also matching: ${syn.join(", ")}`:"",
-    tab.length?`${syn.length?"then":"also listing"} bills that say: ${tab.join(", ")}`:"",
     state==="loading"?"reading the bills\u2019 text\u2026"
       :state==="failed"?"the bills\u2019 text could not be read: titles and topics only":""]
     .filter(Boolean).join("; ");
-}
-// The line on a card that says why it is listed, where its title does not.
-function whyLine(b){
-  const q=query.trim();
-  if(!q||billNumbers(q)||b.lsr)return "";
-  const y=whyListed(b,groupsFor(q));
-  // "FOUND IN THE BILL'S TEXT" (the review of the release, 8 November 2026):
-  // "Listed for — in the bill's text" read as if a word were missing.
-  return y?`<div class="cwhy">${/^in /.test(y)?"Found":"Listed for &mdash;"} ${esc(y)}</div>`:"";
 }
 // The search's own words, in order, in the title, is the strongest sign
 // there is: matchScore() counts it, for this page, the header and /search.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.50
+# GRANITE_VERSION: 2026-11-16.51
 """
 preflight's checks of the pages the builders write, the shell, exports, feeds and the built site read back.
 
@@ -2360,7 +2360,7 @@ const window = {};
 new Function("window", fs.readFileSync(matcherFile, "utf8"))(window);
 const A = window.GR_BILLMATCH;
 const C = JSON.parse(fs.readFileSync(casesFile, "utf8"));
-const need = ["queryGroups", "groupWeight", "looseness", "billKey", "indexAdd", "readShort", "spelling", "wordsAdd", "whyListed", "matchScore", "titleShare", "statusCat", "CONCEPTS", "SYN", "altRx", "wordKeys", "stem"];
+const need = ["queryGroups", "groupWeight", "looseness", "billKey", "indexAdd", "readShort", "spelling", "wordsAdd", "fit", "matchScore", "titleShare", "statusCat", "CONCEPTS", "SYN", "altRx", "wordKeys", "stem"];
 const lacking = need.filter(f => !A || A[f] == null);
 if (lacking.length) { out.fails.push("the matcher cut from app.js does not define " + lacking.join(", ")
   + ": it is the search as it was before it read the bills' own words"); done(); process.exit(0); }
@@ -2400,13 +2400,22 @@ else for (const w of C.known || []) if (!(" " + KNOWN.words + " ").includes(" " 
 // equals a bill still moving whose title has the search, then the newer
 // term, then the most of the title that is the search (16 October 2026),
 // as both of those break a tie.
+// How the matcher found a bill, in words, read from fit()'s own answer: the
+// checks' reading, and nothing the site draws (the owner, 30 November 2026:
+// "drop all reasons").
+const whyOf = (b, gs) => { const said = []; for (const g of gs) { const f = A.fit(b, g);
+    if (!f || !f[1] || f[1][0] === "tag") continue;
+    const y = f[1], z = f[2]; let s = y[0] === "topic" ? "topic: " + b.topic
+      : y[1] ? y[0] + " says: " + y[1] : "in the bill's " + y[0];
+    if (z) s += y[1] && z[0] === y[0] ? " and " + z[1] : ", " + z[0] + " says: " + z[1];
+    if (!said.includes(s)) said.push(s); } return said.join("; "); };
 function search(rows, q) {
   const gs = A.readShort(A.queryGroups(q), rows), hit = [];
   for (const b of rows) {
     const sc = A.matchScore(b, gs);
     if (!sc) continue;
     const share = A.titleShare(b, gs), live = share > 0 && A.statusCat(b) === "In Progress" ? 1 : 0;
-    hit.push([A.looseness(b, gs), -sc, A.billKey(b), b, A.whyListed(b, gs), gs.length, share, live]);
+    hit.push([A.looseness(b, gs), -sc, A.billKey(b), b, whyOf(b, gs), gs.length, share, live]);
   }
   const newer = (x, y) => { const a = String(x[3].term || ""), b = String(y[3].term || ""); return a < b ? 1 : a > b ? -1 : 0; };
   hit.sort((x, y) => x[0] - y[0] || x[1] - y[1] || y[7] - x[7] || newer(x, y) || y[6] - x[6] || x[2][0] - y[2][0] || x[2][1] - y[2][1]);
@@ -3349,7 +3358,7 @@ const order = (h) => (h.match(/<a class="fbills"|<a href="[^"]*"/g) || []).map(a
   const G = vm.runInThisContext("({FBILLS, FALL})");
   G.FBILLS.api = {billNumbers: () => null, queryGroups: (q) => [{word: q}], readShort: (g) => g,
     matchScore: () => 0, looseness: () => 0, titleShare: () => 0, statusCat: () => "",
-    billKey: () => [0, 0], whyListed: () => null};
+    billKey: () => [0, 0]};
   G.FBILLS.rows = []; G.FBILLS.file = []; G.FBILLS.term = go.term;
   // This term counted at none while the rest are still being counted...
   G.FALL.rows = null; G.FALL.failed = false; G.FALL.terms = [go.term]; G.FALL.loading = new Promise(() => {});

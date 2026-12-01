@@ -1,4 +1,4 @@
-/* GRANITE_VERSION: 2026-09-07.434 */
+/* GRANITE_VERSION: 2026-09-07.435 */
 /* ONE STYLESHEET FOR EVERY PAGE (23 October 2026). Every page of the site
    links this file, /app.css: the record pages shell.page() makes from
    bills.html, and the five build_pages.py writes -- the home page, Officials,
@@ -1121,11 +1121,10 @@ min-width:0}
    not a label. The only place the panel uses the serif. */
 .findout .fwhat{color:var(--ink-2);font-size:var(--t-ui);
 font-family:var(--serif);min-width:0}
-/* Why a bill is listed, under its title: the panel's twin of .cwhy on the
-   bill cards. HERE, IN THE SHARED REGION, because the panel is on every page:
-   beside .cwhy below SHARED:END, style.css never had it, and on the home page
-   and /search the line was set at body size in full ink, larger and louder
-   than the title above it. */
+/* A bill request's sponsor, under its title. HERE, IN THE SHARED REGION,
+   because the panel is on every page: below SHARED:END, style.css never had
+   it, and on the home page and /search the line was set at body size in full
+   ink, larger and louder than the title above it. */
 .findout .fwhy{display:block;color:var(--ink-2);font-size:var(--t-ui);font-style:italic}
 .findout .fnote{padding:var(--sp-4) var(--sp-4);color:var(--ink-2);font-size:var(--t-ui)}
 
@@ -2838,7 +2837,7 @@ padding-inline:var(--sp-2)}
    65 of 2026 at 375px). */
 @media (max-width:37.5em){
   .card:not(.focus) .chead .ctitle{font-size:var(--t-card)}
-  .card:not(.focus) .chead :is(.cmeta,.cwhy){font-size:var(--t-sm)}
+  .card:not(.focus) .chead .cmeta{font-size:var(--t-sm)}
   .card:not(.focus) .crow .cstat{font-size:var(--t-sm);padding:var(--sp-1) var(--sp-4)}
   .card:not(.focus) .crow .cyear{font-size:var(--t-sm)}
   .card:not(.focus) .rail.dated :is(.stop i,small){font-size:var(--t-rail)}
@@ -2857,11 +2856,6 @@ padding-inline:var(--sp-2)}
 .ctitle{font-size:var(--t-read);color:var(--ink);margin:var(--sp-3) 0 0;
 line-height:1.5}
 .cmeta{font-size:var(--t-ui);color:var(--ink-2);margin-top:var(--sp-3)}
-/* Why a bill is listed, where its title does not have the word searched for:
-   "topic: Housing", "text says: lavatory". One line under the card's own
-   facts, in the same quiet type, so it reads as a note about the search and
-   not as something the record says about the bill. */
-.cwhy{font-size:var(--t-ui);color:var(--ink-2);margin-top:var(--sp-2);font-style:italic}
 .cbody{border-top:1px solid var(--rule);padding:0 var(--sp-6) var(--sp-7)}
 .cbody[hidden]{display:none}
 .tabs{display:flex;gap:var(--sp-7);border-bottom:1px solid var(--rule);margin:0 0 var(--sp-6);flex-wrap:wrap}

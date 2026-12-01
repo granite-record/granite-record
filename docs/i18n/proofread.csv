@@ -5179,7 +5179,6 @@ The search box's results,find.kind.topic,Subject,Tema,dev
 The search box's results,find.kind.town,Town,Municipio,dev
 The search box's results,find.kind.ward,Ward,Barrio electoral,dev
 The search box's results,find.label,Search the site,Buscar en el sitio,dev
-The search box's results,find.listed,Listed for &mdash; {why},Aparece por: {why},dev
 The search box's results,find.n_found,All {n} bills found for {q},Los {n} proyectos de ley encontrados para {q},dev
 The search box's results,find.n_numbered,All {n} bills numbered {q},Los {n} proyectos de ley con el número {q},dev
 The search box's results,find.n_results,{n} results,{n} resultados,dev

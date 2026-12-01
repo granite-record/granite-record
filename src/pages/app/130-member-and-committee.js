@@ -521,7 +521,7 @@ function cardHtml(b,focus,line,cls){
     word:cardWord(chipOf(b),b.passage),cls:chipCls(b),title:b.title,
     byline:billByline(b._self?null:cardSponsor(b),b.committees||[b.committee],cardTopic(b),b.term,
       META.committee_codes),
-    notes:whyLine(b),line:line||"",
+    line:line||"",
     rail:datedRail(b,!(b.rail||[]).length?d:undefined),
     open,body,card:cls||""});
 }

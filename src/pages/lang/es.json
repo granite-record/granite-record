@@ -2009,11 +2009,6 @@
    "es": "Buscar en el sitio",
    "state": "draft"
   },
-  "find.listed": {
-   "en": "Listed for &mdash; {why}",
-   "es": "Aparece por: {why}",
-   "state": "draft"
-  },
   "find.n_found": {
    "en": "All {n} bills found for {q}",
    "es": "Los {n} proyectos de ley encontrados para {q}",

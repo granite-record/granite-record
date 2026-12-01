@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.311
+# GRANITE_VERSION: 2026-09-04.312
 """
 Build the pages the navigation links to: legislators, town lookup, how it
 works, and about.
@@ -1465,8 +1465,9 @@ SEATING_JS = "\n<script>\n" + IJ.script("build_pages.seating") + "</script>\n"
 # longer word it begins, as /bills does; and since 1 October indexAdd (the
 # header hands it sidx/<term>.json, what each bill's analysis and text are
 # about), readShort (a two-letter word read as the start of one where a
-# search lists nothing), whyListed (the line that says why a bill is listed),
-# and spelling and wordsAdd (a misspelt word offered as the word it sounds
+# search lists nothing), fit (how the matcher found one bill, which the checks
+# read and nothing the site draws does: the search says nothing of why a bill
+# is listed, the owner's word of 30 November 2026), and spelling and wordsAdd (a misspelt word offered as the word it sounds
 # like, once sidx/words.json says it is no word of any bill), and since
 # 2 October knownWord (so the header offers no member's name for a word the
 # bills use: "zebra" was offered "debra"); and since 16 October 2026
@@ -1477,7 +1478,7 @@ SEATING_JS = "\n<script>\n" + IJ.script("build_pages.seating") + "</script>\n"
 # not already run app.js.
 BILLMATCH_BEGIN, BILLMATCH_END = "// BILLMATCH:BEGIN", "// BILLMATCH:END"
 BILLMATCH_EXPORTS = ("queryGroups", "groupWeight", "billNumbers", "billKey",
-                     "looseness", "indexAdd", "readShort", "whyListed",
+                     "looseness", "indexAdd", "readShort", "fit",
                      "spelling", "wordsAdd", "knownWord", "matchScore",
                      "titleShare", "statusCat", "requestNumber",
                      "setRequestYear")
