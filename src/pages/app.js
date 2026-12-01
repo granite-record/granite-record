@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-09-07.383
+// GRANITE_VERSION: 2026-09-07.384
 // esc, dateWords and dateSpan, clock, cmteLink and pchip are components.js's,
 // which every page loads before this file (the component plan's C1 and C2),
 // and so is WORDBOOK, the words of src/pages/words/ that the build writes into
@@ -1178,7 +1178,7 @@ const VERBEND=/(ize|ise)$/;
      one-word term that begins the word typed, or that the word typed
      begins, from four letters, is a form of it: listed as a longer word in
      a title is (see fitAlone), after the bills that have the word and
-     before the rest of what the table found, and the card says which word.
+     before the rest of what the table found.
    Only among the terms of the entry the word is an ask of, so "trans" is
    still not "transfer". spelt() and kin() say which terms of a group are
    which; they are worked out once, when the search is read. */
@@ -1426,15 +1426,14 @@ function inText(hay,g,alt,term){ return typedAlt(g,alt,term)?hasTerm(hay,alt):al
    establishment, citizen and citizenship. Six is where expand(), above,
    already lets a word reach a longer one ("rates" is not "ratepayer"). In a
    TITLE the start of a longer word still counts from any length, lower
-   down, as the person ruled ("bail" and the bailiffs). A card listed this
-   way says the word it was listed for: "analysis says: municipality".
+   down, as the person ruled ("bail" and the bailiffs).
 
    IN A SEARCH OF SEVERAL WORDS each must be found, and a word found
    outside the title must stand beside another word of the search there
    (WORDS THAT STAND TOGETHER, below). Until 2 October each could be found
    in a different place, because the index held words and not where they
-   stand. Each such card says "in the bill's text", and is listed after
-   every bill whose title has the words.
+   stand. Each such bill is listed after every bill whose title has the
+   words.
 
    The file names a bill by its id and is asked for by the bill's term, so a
    stale file can fail to find a bill and cannot find the wrong one.
@@ -1553,7 +1552,7 @@ function textHits(g,term){
     const keys=wordKeys(alt);
     for(const k of keys)readPosts(X,X.w[k],m,base,0.04,alt,!own,onlyA,once);
     // A longer word the reader's begins, from six letters (A LONGER WORD THE
-    // READER'S BEGINS, above). The card says which word.
+    // READER'S BEGINS, above).
     if(g.solo&&typedAlt(g,alt)&&alt.length>=LONGER_FROM)
       for(const k of X.keys||(X.keys=Object.keys(X.w)))
         if(k.length>alt.length&&k.startsWith(alt)&&!keys.has(k))
@@ -1694,8 +1693,8 @@ function tagLeads(b,to){
    after every bill whose title says the reader's word and every bill whose
    analysis or text does ("eviction" lists the bills that say it first;
    measured on tests/search_cases.json, 17 November 2026: at a topic's own
-   level, 0.5, a tagged bill came above them). A topic is said on the card as ever ("topic:
-   Cannabis"); a tag, and the words that led to it, never are (whyListed).
+   level, 0.5, a tagged bill came above them). Neither a topic nor a tag is said on a
+   card, nor the words that led to one (the owner, 30 November 2026).
    The whole word or phrase only, never the start of one, so a large tag is
    not listed for a few letters; and the whole search only, never one word
    of a longer one, where it listed a bill the words found apart ("college
@@ -1805,7 +1804,7 @@ function fitAlone(b,g){
   // begins (1) and one whose analysis or text has the word itself (0.6 to
   // 0.96), and before the rest -- a longer word in a text, the table's
   // terms. The tag's id third, where no word found is: nothing is "found"
-  // in it, and the card says nothing (whyListed).
+  // in it.
   if(d>1.1&&g.solo&&g.to&&tagLeads(b,g.to)){
     d=1.1;why=/^tag:/.test(g.to)?["tag","",g.to.slice(4)]:["topic"];}
   // TAGS:END
@@ -1875,7 +1874,7 @@ function tableInTitle(b,o){
 }
 /* WHAT A PART OF A SEARCH FOUND IN A BILL IS WORKED OUT ONCE. One drawing of
    /bills asks it six times over -- the list, each of four filters' counts,
-   the order -- and then again for every card's "Listed for" line: on All
+   the order: on All
    terms that was five seconds a letter on a phone and over half a second on
    a desktop (2 October), three quarters of it the filters' counts asking
    what the list had just been told. fit() and groupWeight() keep their
@@ -2031,30 +2030,6 @@ function shareNow(b,gs){
       }
   }
   return said.size/at.length;
-}
-/* WHY A BILL IS LISTED, where its title does not have the reader's word: in
-   the bill's own words, never the reader's. "topic: Housing"; "in the bill's
-   text" for the word typed; "text says: lavatory" for a word this file
-   stood the typed one for. Nothing for a bill whose title or committee has
-   the word -- the card shows those. */
-function whyListed(b,gs){
-  const said=[];
-  for(const g of gs){
-    const f=fit(b,g);
-    if(!f)continue;
-    const y=f[1],z=f[2];
-    if(!y)continue;
-    // TAGS:BEGIN
-    // A bill a tag listed says nothing of it on its card (the owner, 17
-    // November 2026: tags are a search tool, built in and not displayed).
-    if(y[0]==="tag")continue;
-    // TAGS:END
-    let s=y[0]==="topic"?"topic: "+b.topic
-      :y[1]?y[0]+" says: "+y[1]:"in the bill's "+y[0];
-    if(z)s+=y[1]&&z[0]===y[0]?" and "+z[1]:", "+z[0]+" says: "+z[1];
-    if(!said.includes(s))said.push(s);
-  }
-  return said.join("; ");
 }
 /* A SEARCH THAT LISTS NOTHING. Two things, and neither changes a search
    that lists a bill.
@@ -2952,43 +2927,21 @@ function groupsFor(q){
   if(key!==QG_KEY){QG_KEY=key;QG=readShort(queryGroups(q),IDX.filter(inTermOf));}
   return QG;
 }
-/* WHY THE LIST IS WHAT IT IS, in the bills' own words. A reader who types
-   "lgbtq" is shown bills whose titles never say it. This line under the
-   search box says what the bills were searched for: the words that stand
-   beside the reader's own (SYN), then the wording of the table (CONCEPTS)
-   that found a bill now listed -- only those, because each card says which
-   of its own words put it there, and a list of thirty terms that found
-   nothing was four lines long. The words typed are not repeated back, and
-   nothing here describes a bill -- only what it says. */
-function searchHint(gs,rows){
-  rows=rows||[];
-  const typed=g=>[g.word,stem(g.word),g.pre,...(g.asked||[])];
-  const syn=[...new Set(gs.flatMap(g=>g.alts.slice(0,g.tab!=null?g.tab:g.alts.length)
-    .filter(x=>!typed(g).includes(x))))];
-  const found=new Set();
-  for(const b of rows)for(const g of gs){
-    const f=g.tab!=null&&fit(b,g);
-    if(!f)continue;
-    if(f[1]&&f[1][1])found.add(f[1][1]);
-    if(f[2])found.add(f[2][1]);
-  }
-  const tab=[...found].filter(x=>!syn.includes(x)&&!gs.some(g=>typed(g).includes(x)));
+/* THE LINE UNDER THE SEARCH BOX says what the search did with the words typed,
+   and never why a bill is listed (the owner, 30 November 2026, of a search of
+   "marriage equality" whose list gave "one man and one woman" as a bill's
+   reason: "those sorts of matches that are sensitive should not be given as
+   the reason", and then "drop all reasons"). A bill a search found by a word
+   that stands in for the reader's simply comes up: no card says so, and no
+   word that stood in for theirs is named. The line says when a long search was
+   cut to its first words, while the bills' text is still being read, and when
+   it could not be. */
+function searchHint(gs){
   const state=textState();
   return [gs.cut?CUTNOTE.toLowerCase():"",
-    syn.length?`also matching: ${syn.join(", ")}`:"",
-    tab.length?`${syn.length?"then":"also listing"} bills that say: ${tab.join(", ")}`:"",
     state==="loading"?"reading the bills\u2019 text\u2026"
       :state==="failed"?"the bills\u2019 text could not be read: titles and topics only":""]
     .filter(Boolean).join("; ");
-}
-// The line on a card that says why it is listed, where its title does not.
-function whyLine(b){
-  const q=query.trim();
-  if(!q||billNumbers(q)||b.lsr)return "";
-  const y=whyListed(b,groupsFor(q));
-  // "FOUND IN THE BILL'S TEXT" (the review of the release, 8 November 2026):
-  // "Listed for — in the bill's text" read as if a word were missing.
-  return y?`<div class="cwhy">${/^in /.test(y)?"Found":"Listed for &mdash;"} ${esc(y)}</div>`:"";
 }
 // The search's own words, in order, in the title, is the strongest sign
 // there is: matchScore() counts it, for this page, the header and /search.
@@ -9276,7 +9229,7 @@ function cardHtml(b,focus,line,cls){
     word:cardWord(chipOf(b),b.passage),cls:chipCls(b),title:b.title,
     byline:billByline(b._self?null:cardSponsor(b),b.committees||[b.committee],cardTopic(b),b.term,
       META.committee_codes),
-    notes:whyLine(b),line:line||"",
+    line:line||"",
     rail:datedRail(b,!(b.rail||[]).length?d:undefined),
     open,body,card:cls||""});
 }
@@ -12938,13 +12891,13 @@ function render(more){
    SHOWN_OF=of;}
   const spN=bySponsor?rows.filter(primeChosen).length:0;
   const inTerm=IDX.filter(inTermOf).length;
-  // Say when a search matched on a synonym, so nobody wonders why a bill about
-  // firearms turned up for "guns".
-  // Nothing when nothing is listed: "also listing bills whose titles say ..."
-  // beside "0 of 2,243 bills" is a sentence about a list that is not there.
+  // What the search did with the words typed (searchHint), and nothing of why
+  // a bill is listed. Nothing when nothing is listed: "the bills' text could
+  // not be read" beside "0 of 2,243 bills" is a sentence about a list that is
+  // not there.
   const sh=$("#synhint");
   if(sh)sh.textContent=rows.length&&query.trim()&&!billNumbers(query)
-    ? searchHint(groupsFor(query.trim()),rows) : "";
+    ? searchHint(groupsFor(query.trim())) : "";
   const ids0=billNumbers(query);
   // A focused view is one bill. The count describes a list that is not on
   // screen, and on a bill's own page it read "2,234 of 2,234 bills in the

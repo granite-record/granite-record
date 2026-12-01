@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.36
+# GRANITE_VERSION: 2026-11-16.37
 """
 preflight's checks of the browser's scripts (app.js, find.js, components.js, map.js).
 
@@ -1161,7 +1161,7 @@ require("./stub.js");
 const src = require("fs").readFileSync("./page.js", "utf8");
 let scope;
 try { scope = (0, eval)(src +
-    "; ({render, IDX, renderDetail, serviceLine, attendanceBlock, recordTerms, getMeta:()=>META, setMeta:(m)=>{META=m;}, queryGroups, expand, groupWeight, searchHint, indexAdd, whyListed, looseness, readShort, spelling, wordsAdd, pairCode, matchScore, yearOf, dkey, VERS, VPICK, VMODE, verKey, hasVersionIndex, setTerm:(t)=>{term=t;}, setFocused:(x)=>{focused=x;}, getFocused:()=>focused, getQuery:()=>query});"); }
+    "; ({render, IDX, renderDetail, serviceLine, attendanceBlock, recordTerms, getMeta:()=>META, setMeta:(m)=>{META=m;}, queryGroups, expand, groupWeight, searchHint, indexAdd, fit, looseness, readShort, spelling, wordsAdd, pairCode, matchScore, yearOf, dkey, VERS, VPICK, VMODE, verKey, hasVersionIndex, setTerm:(t)=>{term=t;}, setFocused:(x)=>{focused=x;}, getFocused:()=>focused, getQuery:()=>query});"); }
 catch (e) { console.log("LOAD " + e.constructor.name + ": " + e.message);
             process.exit(1); }
 scope.IDX.length = 0;
@@ -1765,17 +1765,17 @@ if (scope.queryGroups("legalize")[0].alts.indexOf("legaliz") < 0
     || scope.queryGroups("probate")[0].alts.indexOf("probat") >= 0
     || scope.queryGroups("appropriate")[0].alts.indexOf("appropriat") >= 0) {
   console.log("SEARCH: 'legalize' does not reach legalizing, or 'probate' reaches probation, or 'appropriate' appropriations"); process.exit(1); }
-var hint = scope.searchHint(scope.queryGroups("lgbtq"),
-  [bill("hb6 relative to gender identity information on drivers' licenses"), bill("hb13 relative to state recognition of biological sex")]);
-if (/lgbtq/.test(hint) || hint.indexOf("also listing bills that say: ") !== 0
-    || hint.indexOf("gender identity") < 0 || hint.indexOf("biological sex") < 0 || /puberty/.test(hint)) {
-  console.log("SEARCH: the line under the box does not say which of the bills' words 'lgbtq' found them by, and only those: " + hint); process.exit(1); }
-var hg = scope.searchHint(scope.queryGroups("guns"), [bill("hb14 relative to extreme risk protection orders")]);
-if (hg.indexOf("also matching: firearm, weapon") !== 0 || hg.indexOf("; then bills that say: ") < 0
-    || hg.indexOf("risk protection order") < hg.indexOf("; then ")) {
-  console.log("SEARCH: the line under the box does not put a word's own group before the table's terms: " + hg); process.exit(1); }
-if (scope.searchHint(scope.queryGroups("xyzzy"), []) !== "") {
-  console.log("SEARCH: the line under the box says something about a word nothing stands for"); process.exit(1); }
+// The line under the box says what the search did with the words typed, and
+// nothing of why a bill is listed (the owner, 30 November 2026): not the words
+// that stand beside the reader's, not the table's, whether or not they found a bill.
+[["lgbtq", "hb13 relative to state recognition of biological sex"], ["guns", "hb14 relative to extreme risk protection orders"],
+ ["marriage equality", "hb21 relative to one man and one woman"], ["xyzzy", "hb1 x"]].forEach(function (quiet) {
+  var line = scope.searchHint(scope.queryGroups(quiet[0]), [bill(quiet[1])]);
+  if (line !== "") {
+    console.log("SEARCH: the line under the box says why a bill is listed: '" + quiet[0] + "' gives " + line); process.exit(1); } });
+var cutg = scope.queryGroups("guns"); cutg.cut = 1;
+if (scope.searchHint(cutg) !== "only the first twelve words of a search are read") {
+  console.log("SEARCH: the line under the box does not say a long search was cut: " + scope.searchHint(cutg)); process.exit(1); }
 // The fourth pass (1 October, from the review of the third): a word for an
 // attitude is not a subject, a plural reaches the table only as the table
 // spells it, a plus sign and a bracket are marks.
@@ -1789,6 +1789,16 @@ if (scope.groupWeight(bill("hb15 defining biostimulants and vitamin hormone prod
   console.log("SEARCH: 'hormones' no longer finds a title that says 'hormone'"); process.exit(1); }
 // THE BILLS' OWN WORDS: the topic, the analysis and the text, and why.
 var tb = function (id, t, topic) { var b = bill(t); b.id = id; b.term = "T"; b.topic = topic || ""; return b; };
+// How the matcher found a bill, in words, read from fit()'s own answer: the
+// checks' reading, and nothing the site draws (the owner, 30 November 2026:
+// "drop all reasons").
+var whyOf = function (b, gs) { var said = [];
+  gs.forEach(function (g) { var f = scope.fit(b, g); if (!f || !f[1] || f[1][0] === "tag") return;
+    var y = f[1], z = f[2], s = y[0] === "topic" ? "topic: " + b.topic
+      : y[1] ? y[0] + " says: " + y[1] : "in the bill's " + y[0];
+    if (z) s += y[1] && z[0] === y[0] ? " and " + z[1] : ", " + z[0] + " says: " + z[1];
+    if (said.indexOf(s) < 0) said.push(s); });
+  return said.join("; "); };
 if (!scope.indexAdd("T", {v: 1, ids: ["HB1", "HB2", "HB3", "HB4"],
       w: {lavatory: [0, 20], rent: [27], abortion: [78]}, p: {"biological sex": [5]}})
     || scope.indexAdd("T", {v: 2, ids: []}) || scope.indexAdd("T", null)) {
@@ -1799,17 +1809,17 @@ var h3 = tb("HB3", "hb3 relative to the rights of conscience of medical professi
 var h4 = tb("HB4", "hb4 relative to the rights of conscience of medical professionals");
 var bath = one("bathroom"), abo = one("abortion");
 if (!scope.groupWeight(h1, bath) || scope.groupWeight(h2, bath)
-    || scope.whyListed(h1, [bath]) !== "text says: lavatory and biological sex") {
+    || whyOf(h1, [bath]) !== "text says: lavatory and biological sex") {
   console.log("SEARCH: 'bathroom' does not list the bill whose text says lavatory and biological sex, or lists the one that says lavatory alone, or does not say why: "
-              + scope.whyListed(h1, [bath])); process.exit(1); }
+              + whyOf(h1, [bath])); process.exit(1); }
 if (scope.groupWeight(h1, one("lavatory")) <= 0 || scope.groupWeight(tb("HB2", "hb2 x"), scope.queryGroups("rent")[0]) !== 2.5
-    || scope.whyListed(tb("HB2", "hb2 x"), scope.queryGroups("rent")) !== "in the bill's text") {
+    || whyOf(tb("HB2", "hb2 x"), scope.queryGroups("rent")) !== "in the bill's text") {
   console.log("SEARCH: a word a bill's text is about does not find the bill, or does not say it is the text"); process.exit(1); }
-if (scope.groupWeight(h4, abo) !== 2.5 || scope.whyListed(h4, [abo]) !== "in the bill's analysis"
+if (scope.groupWeight(h4, abo) !== 2.5 || whyOf(h4, [abo]) !== "in the bill's analysis"
     || scope.groupWeight(tb("HB9", "hb9 x"), abo)) {
   console.log("SEARCH: a word in a bill's analysis does not find it, or finds a bill of another id"); process.exit(1); }
 var housing = scope.queryGroups("housing"), medicaid = scope.queryGroups("medicaid");
-if (scope.whyListed(h2, housing) !== "topic: Housing" || scope.groupWeight(h3, medicaid[0])
+if (whyOf(h2, housing) !== "topic: Housing" || scope.groupWeight(h3, medicaid[0])
     || scope.groupWeight(h2, scope.queryGroups("affordable housing")[0])) {
   console.log("SEARCH: a typed word that is the topic's name does not list the topic's bills, or a topic naming three subjects lists for one, or a phrase is answered by a topic"); process.exit(1); }
 if (scope.looseness(tb("HBX", "hb20 relative to housing"), housing) >= scope.looseness(h2, housing)
@@ -1831,7 +1841,7 @@ var all = function (b, gs) { return gs.every(function (g) { return scope.groupWe
 var gc = one("gun control");
 if (scope.groupWeight(vb("HB10", "hb10 establishing the speed enforcement and awareness fund"), gc)
     || !scope.groupWeight(vb("HB11", "hb11 relative to orders of protection"), gc)
-    || scope.whyListed(vb("HB11", "hb11 relative to orders of protection"), [gc]) !== "text says: risk protection order"
+    || whyOf(vb("HB11", "hb11 relative to orders of protection"), [gc]) !== "text says: risk protection order"
     || scope.groupWeight(vb("HB10", "hb10 x"), scope.queryGroups("gun")[0]) !== 2.5) {
   console.log("SEARCH: a single word the table supplied ('gun', for 'gun control') lists a bill whose text alone has it (radar guns), or a phrase of the table no longer does, or the reader's own word is no longer read in the text"); process.exit(1); }
 var ci = scope.queryGroups("car insurance");
@@ -1854,7 +1864,7 @@ if (all(stale, ci)) {
   console.log("SEARCH: with a search index that has no pairs, a word in the analysis is still counted beside a word of the title"); process.exit(1); }
 var pt = scope.queryGroups("property taxes");
 if (!all(vb("HB15", "hb15 requiring the assessment of real property", "Taxes - Local"), pt)
-    || scope.whyListed(vb("HB15", "hb15 requiring the assessment of real property", "Taxes - Local"), pt) !== "topic: Taxes - Local"
+    || whyOf(vb("HB15", "hb15 requiring the assessment of real property", "Taxes - Local"), pt) !== "topic: Taxes - Local"
     || all(vb("HB16", "hb16 relative to rights in private roads", "Civil Actions"), scope.queryGroups("civil rights"))
     || all(vb("HB17", "hb17 relative to notice of death affidavits", "Property - Real and Personal"), pt)) {
   console.log("SEARCH: in a search of several words a topic must be that word and nothing else, with the other words in the title: 'property taxes' and the topic Taxes, not 'civil rights' and Civil Actions"); process.exit(1); }
@@ -10616,7 +10626,7 @@ def _tags_on_the_bill_page_and_filter():
 def _tags_in_search(BP):
     """The owner, 17 November 2026: tags "may replace the synonym matching system by having those sorts of synonyms
     built in but not displayed or at least minimally intrusive". On the harness's tags, with the search box's own
-    reading (groupsFor, matches, whyListed, sortRows, searchHint, billOffers): "weed" lists the bill filed under
+    reading (groupsFor, matches, fit, sortRows, searchHint, billOffers): "weed" lists the bill filed under
     Cannabis, and says so as a topic is said; "gravel tax" the bill tagged Excavation tax whose title says "removal
     of earth"; "attorney general", one phrase, the bill whose title says it first and the two tagged bills after
     it, their cards saying nothing of the tag and the line under the box no word that led there; "earthwork" the
@@ -10629,9 +10639,16 @@ def _tags_in_search(BP):
     got = _app_js("(() => {" + _TAGS_HARNESS + """
   scope.setState("2025-2026", META_T, ROWS);
   const out = {};
+  // How the matcher found a bill, in words (fit's answer): the checks' reading; nothing on the site says it.
+  const whyOf = (b, gs) => { const said = []; for (const g of gs) { const f = scope.fit(b, g);
+      if (!f || !f[1] || f[1][0] === "tag") continue;
+      const y = f[1], z = f[2]; let s = y[0] === "topic" ? "topic: " + b.topic
+        : y[1] ? y[0] + " says: " + y[1] : "in the bill's " + y[0];
+      if (z) s += y[1] && z[0] === y[0] ? " and " + z[1] : ", " + z[0] + " says: " + z[1];
+      if (!said.includes(s)) said.push(s); } return said.join("; "); };
   const run = q => { scope.setQ(q); scope.setSort("best"); const gs = scope.groupsFor(q);
     return {ids: scope.sortRows(ROWS.filter(b => scope.matches(b))).map(b => b.id),
-            why: ROWS.filter(b => scope.matches(b)).map(b => scope.whyListed(b, gs)).filter(Boolean),
+            why: ROWS.filter(b => scope.matches(b)).map(b => whyOf(b, gs)).filter(Boolean),
             hint: scope.searchHint(gs, ROWS)}; };
   out.off = {weed: run("weed").ids, ag: run("attorney general").ids, gravel: run("gravel tax").ids};
   scope.setTagWords(TAGS, WORDS);
@@ -10641,7 +10658,7 @@ def _tags_in_search(BP):
   const offer = q => scope.billOffers(q).map(o => [o.key, o.v, o.n, o.html]);
   out.offAg = offer("attorney general"); out.offWeed = offer("weed"); out.offExc = offer("excavat");
   return out;
-})()""", names=_TAGS_NAMES + ("groupsFor", "whyListed", "sortRows", "searchHint", "billOffers",
+})()""", names=_TAGS_NAMES + ("groupsFor", "fit", "sortRows", "searchHint", "billOffers",
                               "setSort: (s) => { sortBy = s; }"))
     if got is None:
         return "skip", "node, app.js or dom_stub.js is not here"
@@ -10713,6 +10730,44 @@ def _tags_in_search(BP):
     return "ok", ("weed -> the Cannabis topic's bill; gravel tax -> the tagged bill; attorney general -> the title's "
                   "bill, then the tag's two, nothing said of the tag; offers name and count it; none of it without "
                   "tags; the header's matcher reads the tag's phrase once find.js hands it the words")
+
+
+@check("frontend", "the search gives no reason for a bill being listed: no script or stylesheet of the site's carries "
+                   "the words or the line that said one, and a card drawn under a search says none")
+def _search_gives_no_reason():
+    """The owner, 30 November 2026, of a bill the search found for "marriage equality" with "one man and one woman" given
+    as its reason: "those sorts of matches that are sensitive should not be given as the reason"; of the reasons
+    altogether, "drop all reasons". So a bill a search found by a word standing in for the reader's, or by what its
+    topic, its analysis or its text says, simply comes up. Held: the code that said a reason is in no script the site
+    serves, no row of the header search or /search has one, the stylesheet draws no line for one and no catalog
+    translates one (the line under the box is tested as a matcher's word, above); and the card of each bill of the
+    harness that each of three searches finds says none."""
+    served = {"app.js": _source("src/pages/app.js"), "find.js": _source("src/pages/find.js"),
+              "search.js": _source("src/pages/inline/build_pages.search.js"),
+              "app.css": _source("src/pages/app.css"),
+              "es.json": _source("src/pages/lang/es.json")}
+    bad = [f"{name} has {word!r}" for name, text in served.items()
+           for word in ("whyListed", "whyLine", "cwhy", "find.listed", "also matching", "also listing bills")
+           if word in text]
+    assert not bad, "the site's code says why a bill is listed, which the owner had dropped: " + "; ".join(bad)
+    got = _app_js("(() => {" + _TAGS_HARNESS + """
+  scope.setState("2025-2026", META_T, ROWS); scope.setTagWords(TAGS, WORDS);
+  const out = {};
+  for (const q of ["weed", "attorney general", "gravel tax"]) {
+    scope.setQ(q);
+    const hit = ROWS.filter(b => scope.matches(b));
+    out[q] = [hit.length, hit.map(b => scope.cardHtml(b, false)).join("")];
+  }
+  return out;
+})()""", names=_TAGS_NAMES)
+    if got is None:
+        return "skip", "node, app.js or dom_stub.js is not here"
+    for q, (n, html) in got.items():
+        assert n, f"{q!r} finds no bill of the harness: the card is not tested"
+        assert not re.search(r"cwhy|Listed for|in the bill.s (?:text|analysis)|says:", html), (
+            f"a card found by {q!r} says why it is listed: {html[:300]}")
+    return "ok", ("the pages' scripts, stylesheet and catalog carry none of the words or code of a reason; the cards of "
+                  "the bills that 'weed', 'attorney general' and 'gravel tax' find say none")
 
 
 # APP.JS IS ITS PARTS (20 November 2026, the refactor's finding 6). app.js is

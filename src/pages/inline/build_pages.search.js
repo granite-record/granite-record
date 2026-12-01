@@ -137,7 +137,7 @@ const bills=(q,B,C,counting,R,mem)=>{
       <span class="fwhat">${tr("sr.current_term","The current term, where the bill search starts.")}</span></a>`:"";
   const top=B&&B.top?(B.numbers?B.top:B.top.slice(0,5)):[];
   const body=(counted&&B.n
-    ?findBillsAll(B,q,what)+now+top.map(b=>findBillRow(b,q,every,B.why.get(b))).join("")
+    ?findBillsAll(B,q,what)+now+top.map(b=>findBillRow(b,q,every)).join("")
     :counted&&mem?theirs(mem)
     :counted
     ?`<a href="/bills?q=${_fenc(q)}">

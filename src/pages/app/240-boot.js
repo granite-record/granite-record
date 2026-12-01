@@ -638,13 +638,13 @@ function render(more){
    SHOWN_OF=of;}
   const spN=bySponsor?rows.filter(primeChosen).length:0;
   const inTerm=IDX.filter(inTermOf).length;
-  // Say when a search matched on a synonym, so nobody wonders why a bill about
-  // firearms turned up for "guns".
-  // Nothing when nothing is listed: "also listing bills whose titles say ..."
-  // beside "0 of 2,243 bills" is a sentence about a list that is not there.
+  // What the search did with the words typed (searchHint), and nothing of why
+  // a bill is listed. Nothing when nothing is listed: "the bills' text could
+  // not be read" beside "0 of 2,243 bills" is a sentence about a list that is
+  // not there.
   const sh=$("#synhint");
   if(sh)sh.textContent=rows.length&&query.trim()&&!billNumbers(query)
-    ? searchHint(groupsFor(query.trim()),rows) : "";
+    ? searchHint(groupsFor(query.trim())) : "";
   const ids0=billNumbers(query);
   // A focused view is one bill. The count describes a list that is not on
   // screen, and on a bill's own page it read "2,234 of 2,234 bills in the

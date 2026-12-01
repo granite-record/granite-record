@@ -916,7 +916,7 @@ const VERBEND=/(ize|ise)$/;
      one-word term that begins the word typed, or that the word typed
      begins, from four letters, is a form of it: listed as a longer word in
      a title is (see fitAlone), after the bills that have the word and
-     before the rest of what the table found, and the card says which word.
+     before the rest of what the table found.
    Only among the terms of the entry the word is an ask of, so "trans" is
    still not "transfer". spelt() and kin() say which terms of a group are
    which; they are worked out once, when the search is read. */
@@ -1164,15 +1164,14 @@ function inText(hay,g,alt,term){ return typedAlt(g,alt,term)?hasTerm(hay,alt):al
    establishment, citizen and citizenship. Six is where expand(), above,
    already lets a word reach a longer one ("rates" is not "ratepayer"). In a
    TITLE the start of a longer word still counts from any length, lower
-   down, as the person ruled ("bail" and the bailiffs). A card listed this
-   way says the word it was listed for: "analysis says: municipality".
+   down, as the person ruled ("bail" and the bailiffs).
 
    IN A SEARCH OF SEVERAL WORDS each must be found, and a word found
    outside the title must stand beside another word of the search there
    (WORDS THAT STAND TOGETHER, below). Until 2 October each could be found
    in a different place, because the index held words and not where they
-   stand. Each such card says "in the bill's text", and is listed after
-   every bill whose title has the words.
+   stand. Each such bill is listed after every bill whose title has the
+   words.
 
    The file names a bill by its id and is asked for by the bill's term, so a
    stale file can fail to find a bill and cannot find the wrong one.
@@ -1291,7 +1290,7 @@ function textHits(g,term){
     const keys=wordKeys(alt);
     for(const k of keys)readPosts(X,X.w[k],m,base,0.04,alt,!own,onlyA,once);
     // A longer word the reader's begins, from six letters (A LONGER WORD THE
-    // READER'S BEGINS, above). The card says which word.
+    // READER'S BEGINS, above).
     if(g.solo&&typedAlt(g,alt)&&alt.length>=LONGER_FROM)
       for(const k of X.keys||(X.keys=Object.keys(X.w)))
         if(k.length>alt.length&&k.startsWith(alt)&&!keys.has(k))
@@ -1432,8 +1431,8 @@ function tagLeads(b,to){
    after every bill whose title says the reader's word and every bill whose
    analysis or text does ("eviction" lists the bills that say it first;
    measured on tests/search_cases.json, 17 November 2026: at a topic's own
-   level, 0.5, a tagged bill came above them). A topic is said on the card as ever ("topic:
-   Cannabis"); a tag, and the words that led to it, never are (whyListed).
+   level, 0.5, a tagged bill came above them). Neither a topic nor a tag is said on a
+   card, nor the words that led to one (the owner, 30 November 2026).
    The whole word or phrase only, never the start of one, so a large tag is
    not listed for a few letters; and the whole search only, never one word
    of a longer one, where it listed a bill the words found apart ("college
@@ -1543,7 +1542,7 @@ function fitAlone(b,g){
   // begins (1) and one whose analysis or text has the word itself (0.6 to
   // 0.96), and before the rest -- a longer word in a text, the table's
   // terms. The tag's id third, where no word found is: nothing is "found"
-  // in it, and the card says nothing (whyListed).
+  // in it.
   if(d>1.1&&g.solo&&g.to&&tagLeads(b,g.to)){
     d=1.1;why=/^tag:/.test(g.to)?["tag","",g.to.slice(4)]:["topic"];}
   // TAGS:END
@@ -1613,7 +1612,7 @@ function tableInTitle(b,o){
 }
 /* WHAT A PART OF A SEARCH FOUND IN A BILL IS WORKED OUT ONCE. One drawing of
    /bills asks it six times over -- the list, each of four filters' counts,
-   the order -- and then again for every card's "Listed for" line: on All
+   the order: on All
    terms that was five seconds a letter on a phone and over half a second on
    a desktop (2 October), three quarters of it the filters' counts asking
    what the list had just been told. fit() and groupWeight() keep their
@@ -1769,30 +1768,6 @@ function shareNow(b,gs){
       }
   }
   return said.size/at.length;
-}
-/* WHY A BILL IS LISTED, where its title does not have the reader's word: in
-   the bill's own words, never the reader's. "topic: Housing"; "in the bill's
-   text" for the word typed; "text says: lavatory" for a word this file
-   stood the typed one for. Nothing for a bill whose title or committee has
-   the word -- the card shows those. */
-function whyListed(b,gs){
-  const said=[];
-  for(const g of gs){
-    const f=fit(b,g);
-    if(!f)continue;
-    const y=f[1],z=f[2];
-    if(!y)continue;
-    // TAGS:BEGIN
-    // A bill a tag listed says nothing of it on its card (the owner, 17
-    // November 2026: tags are a search tool, built in and not displayed).
-    if(y[0]==="tag")continue;
-    // TAGS:END
-    let s=y[0]==="topic"?"topic: "+b.topic
-      :y[1]?y[0]+" says: "+y[1]:"in the bill's "+y[0];
-    if(z)s+=y[1]&&z[0]===y[0]?" and "+z[1]:", "+z[0]+" says: "+z[1];
-    if(!said.includes(s))said.push(s);
-  }
-  return said.join("; ");
 }
 /* A SEARCH THAT LISTS NOTHING. Two things, and neither changes a search
    that lists a bill.
