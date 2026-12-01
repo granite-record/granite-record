@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.10
+# GRANITE_VERSION: 2026-09-04.11
 """
 Put names to the members who voted but are missing from legislators.txt.
 
@@ -33,6 +33,7 @@ import re
 import time
 import urllib.parse
 import urllib.request
+import gc_text
 import refusal
 from collections import defaultdict
 from html.parser import HTMLParser
@@ -419,20 +420,18 @@ def main():
     mp = d / "Members.txt"
     if missing and mp.exists():
         formers = []
-        with open(mp, encoding="utf-8-sig", errors="replace") as fh:
-            head = next(fh).rstrip("\n").split("\t")
-            col = {n.lower(): i for i, n in enumerate(head)}
-            for line in fh:
-                f = line.rstrip("\n").split("\t")
-                if len(f) <= col.get("electedstatus", 99):
-                    continue
-                if f[col["electedstatus"]].strip().lower() != "former":
-                    continue
-                formers.append({
-                    "name": f"{f[col['lastname']].strip()}, {f[col['firstname']].strip()}",
-                    "party": f[col["party"]].strip().upper(),
-                    "county": f[col["county"]].strip(),
-                    "district": f[col["district"]].strip()})
+        head, *body = [ln.split("\t") for ln in gc_text.lines(mp.read_bytes())]
+        col = {n.lower(): i for i, n in enumerate(head)}
+        for f in body:
+            if len(f) <= col.get("electedstatus", 99):
+                continue
+            if f[col["electedstatus"]].strip().lower() != "former":
+                continue
+            formers.append({
+                "name": f"{f[col['lastname']].strip()}, {f[col['firstname']].strip()}",
+                "party": f[col["party"]].strip().upper(),
+                "county": f[col["county"]].strip(),
+                "district": f[col["district"]].strip()})
         taken = {r["name"] for r in resolved.values()} | known_names
         spare = [x for x in formers if x["name"] not in taken]
         print(f"\nMembers.txt lists {len(formers)} former members; "

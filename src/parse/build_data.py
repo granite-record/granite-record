@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.75
+# GRANITE_VERSION: 2026-09-04.76
 """
 Turn the General Court's bulk files into the data the site runs on.
 
@@ -38,6 +38,7 @@ sys.path += [str(p) for p in Path(__file__).resolve().parents if (p / "_paths.py
 import _paths  # noqa: E402,F401
 
 import argparse
+import gc_text
 import json
 import names
 import proceedings as P
@@ -1955,30 +1956,30 @@ def read_roster(folder, counties, report=None):
         by_email = {m["email"].lower(): m for m in legs.values() if m.get("email")}
         by_name = {f"{m['last']}|{m['first']}".lower(): m for m in legs.values()}
         matched = unmatched = 0
-        with open(mp, encoding="utf-8-sig", errors="replace") as fh:
-            head = next(fh).rstrip("\n").split("\t")
-            col = {n.strip().lower(): i for i, n in enumerate(head)}
-            for line in fh:
-                f = line.rstrip("\n").split("\t")
-                if len(f) < len(head):
-                    continue
-                get = lambda name: (_unquote(f[col[name]])
-                                    if name in col and col[name] < len(f) else "")
-                m = by_email.get(get("workemail").lower()) or \
-                    by_name.get(f"{get('lastname')}|{get('firstname')}".lower())
-                if not m:
-                    unmatched += 1
-                    continue
-                matched += 1
-                cs = []
-                for i in range(1, 6):
-                    c = get(f"committee{i}")
-                    if c and c not in cs:
-                        cs.append(c)
-                m["committees"] = cs
-                m["title"] = get("persontitle")
-                m["phone"] = get("phone")
-                m["elected_status"] = get("electedstatus")
+        # WHATEVER IT WAS SAVED AS (1 December 2026): opened as UTF-8, the UTF-16 file
+        # of that night named no column, so no member matched and nothing said so.
+        head, *body = [ln.split("\t") for ln in gc_text.lines(mp.read_bytes())]
+        col = {n.strip().lower(): i for i, n in enumerate(head)}
+        for f in body:
+            if len(f) < len(head):
+                continue
+            get = lambda name: (_unquote(f[col[name]])
+                                if name in col and col[name] < len(f) else "")
+            m = by_email.get(get("workemail").lower()) or \
+                by_name.get(f"{get('lastname')}|{get('firstname')}".lower())
+            if not m:
+                unmatched += 1
+                continue
+            matched += 1
+            cs = []
+            for i in range(1, 6):
+                c = get(f"committee{i}")
+                if c and c not in cs:
+                    cs.append(c)
+            m["committees"] = cs
+            m["title"] = get("persontitle")
+            m["phone"] = get("phone")
+            m["elected_status"] = get("electedstatus")
         withc = sum(1 for m in legs.values() if m.get("committees"))
         say(f"committee assignments: {matched} members matched, "
               f"{withc} with at least one committee")

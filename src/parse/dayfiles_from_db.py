@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-01.15
+# GRANITE_VERSION: 2026-10-01.16
 """
 The day's seven changing files, rebuilt from the database's views. No network.
 
@@ -397,6 +397,7 @@ import shutil
 import tempfile
 from datetime import datetime, timedelta
 
+import gc_text
 import rollcalls_from_db as RC
 
 # Where fetch_day_db.py leaves the views, and nothing else writes.
@@ -1969,7 +1970,7 @@ def roster_named(rows, members):
     (legislators.txt's lines, rebuilt from the database)."""
     if not members:
         return False, "no Members.txt arrived from the website tonight"
-    text = members.decode("utf-8-sig", "replace") if isinstance(members, bytes) else members
+    text = gc_text.decode(members) if isinstance(members, bytes) else members
     lines = [ln for ln in text.splitlines() if ln.strip()]
     if not lines:
         return False, "tonight's Members.txt is empty"

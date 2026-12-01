@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.14
+# GRANITE_VERSION: 2026-09-04.15
 """
 Daily snapshot of the NH General Court bulk data files.
 
@@ -101,6 +101,7 @@ import urllib.error
 import urllib.request
 from datetime import date
 
+import gc_text
 import refusal
 
 BASE = "https://gc.nh.gov/dynamicdatadump/"
@@ -346,15 +347,18 @@ def read_one(url, name=None):
 
 def shrunk(fetched, into):
     """Tonight's files more than SHRINK smaller than the copies installed in
-    `into`: [(name, bytes tonight, bytes installed)]."""
+    `into`: [(name, bytes tonight, bytes installed)]. Each weighed as UTF-8
+    (gc_text.weight): Members.txt came as UTF-16 on 1 December 2026, twice the
+    bytes for the same text, and by its bytes the next one in the old encoding
+    would have stopped every file of its night."""
     into = Path(into)
     out = []
     for name, data in fetched.items():
         old = into / name
         if old.exists():
-            before = old.stat().st_size
-            if before and len(data) < before * (1 - SHRINK):
-                out.append((name, len(data), before))
+            before, now = gc_text.weight(old.read_bytes()), gc_text.weight(data)
+            if before and now < before * (1 - SHRINK):
+                out.append((name, now, before))
     return out
 
 
