@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-29.4
+# GRANITE_VERSION: 2026-11-29.5
 """
 Whom the record has in a chamber in a term, and the one member a name can mean.
 
@@ -20,8 +20,9 @@ histories spelled out every term's movers from the roster of the day, so
 2025, and not Rep. Edward Butler, who sat then. The rule is the session
 pages' as it stood, moved here whole; what it reads a member as having sat
 by is the class's own account (Members). Of the histories' movers a member
-who has since left is spelled out by the name their own page prints
-(page_name) and one on the run's roster by their own given names, and the
+on the run's roster is spelled out by the given names it holds and one who
+has since left by the name their own page prints (page_name), where that
+keeps the link the bill page gives the docket's words (other_given), and the
 rest are left as the docket wrote them.
 
 WHAT IT READS. site/legislators.json and site/former.json, the members' rows

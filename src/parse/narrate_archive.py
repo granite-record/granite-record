@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-11.15
+# GRANITE_VERSION: 2026-09-11.16
 """
 Plain-language histories for every archived term whose docket is on disk.
 
@@ -158,9 +158,10 @@ def main():
         # record whom a mover of the term can be (narrative.expand_mover, from
         # the site data step's rows: --site and --floor-record); a member who
         # has since left and is on no roster is named as their own page prints
-        # them. Until then today's members were spelled out in every term there
-        # is, the years before they sat among them, and a member who had left
-        # was left with the docket's words.
+        # them, where that is a name the page's links can read (who_sat.Members
+        # .page_name). Until then today's members were spelled out in every term
+        # there is, the years before they sat among them, and a member who had
+        # left was left with the docket's words.
         frozen_roster = Path(a.bills).parent / "frozen" / term / "legislators.json"
         members = str(frozen_roster) if frozen_roster.exists() else a.members
         return [sys.executable, _paths.script("narrative.py"), "--docket", path, "--all",
