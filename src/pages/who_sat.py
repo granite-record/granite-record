@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-29.1
+# GRANITE_VERSION: 2026-11-29.2
 """
 Whom the record has in a chamber in a term, and the one member a name can mean.
 
@@ -658,6 +658,17 @@ class Members:
             page = self.by_id.get(str(mid)) or self.by_number.get(str(mid)) or {}
             if len(words) >= 2 and words[0].lower() == hon and page.get("slug"):
                 yield page["slug"], words[1:]
+
+    def other_given(self, slug, body):
+        """Whether the day's term's own ballots label the member of page `slug`
+        in `body` by another given name than their row does: Sen. Pat Long's
+        House ballots of 2007-2024 are Patrick Long's, and Sen. Bill Gannon's
+        of 2015-2016 William Gannon's. False where the term holds no ballot of
+        theirs in that chamber, as in every term before 1999. A bill page
+        links a full name by the term's ballots (sponsors.mover_member), so a
+        history asks this before it spells one out (narrative.expand_mover)."""
+        said = {(_WORD.findall(w[0].lower()) or [""])[0] for s, w in self.voters(body) if s == slug}
+        return bool(said) and (self.given.get(slug) or [""])[0] not in said
 
     def serving(self, cands, body):
         """The slugs of `cands`, a name's pages on file under `body`, whose

@@ -1986,14 +1986,18 @@ named a member first seated in 2025). **A bill's history spells a motion's mover
 out by the same rule**, asked of the same lookup (`narrative.expand_mover`,
 `who_sat.Members.mover`, 29 November 2026; until then every archived term was
 told with today's roster, and 2013-2020's Rep. Butler read "Rep. Billie Butler",
-first seated in 2025): the one member of the surname, and of the initial where
+whose record begins in 2025): the one member of the surname, and of the initial where
 the clerk typed one, that the record has in that chamber in the bill's term,
 spelled out from the roster the run is given, and the docket's words where it has
 nobody or more than one. The histories are told before the site data step, which
 reads them, so their record is the one that step wrote last (`who_sat.load`:
 `site/legislators.json`, `site/former.json`, `data/floor_record.json`), and a
-run without it spells out nobody and says so. The record is a ballot of the term cast
-in that chamber (the floor record's), `careers.json`'s terms or a former
+run without it spells out nobody and says so. A mover is not spelled out where it
+would cost the bill page's link, which is by the term's ballots
+(`sponsors.mover_member`): where they hold another given name than the member's
+row, a surname the clerk typed alone stands ("Rep. Long" of 2019, whose ballots
+are Patrick Long's and whose row is Sen. Pat Long's). The record is a ballot of the
+term cast in that chamber (the floor record's), `careers.json`'s terms or a former
 member's own, and a sitting member's terms before 1999 (`past_terms`); the
 roster speaks for its own term alone, which is how a member seated with no
 ballot yet is named. The session pages read `site/seat_switch.json` too,
