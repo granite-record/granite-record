@@ -1991,8 +1991,10 @@ the clerk typed one, that the record has in that chamber in the bill's term,
 spelled out from the roster the run is given, or by the name their own page prints
 where they have since left, and the docket's words where it has nobody or more than
 one. The histories are told before the site data step, which
-reads them, so their record is the one that step wrote last (`who_sat.load`:
-`site/legislators.json`, `site/former.json`, `data/floor_record.json`), and a
+reads them, so `build_who_sat.py` works that step's members' rows and ballots out
+first, by its own functions over the same inputs, and writes what the lookup reads
+of them a file a term (`data/who_sat/<term>.json`, `who_sat.load`): the members
+who sat in the term and its ballots, so a finished term's file stays as it is. A
 run without it spells out nobody and says so. A mover is not spelled out where it
 would cost the bill page's link, which is by the term's ballots
 (`sponsors.mover_member`): where they hold another given name than the member's

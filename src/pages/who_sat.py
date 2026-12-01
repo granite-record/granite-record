@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-29.5
+# GRANITE_VERSION: 2026-11-29.6
 """
 Whom the record has in a chamber in a term, and the one member a name can mean.
 
@@ -9,7 +9,8 @@ Whom the record has in a chamber in a term, and the one member a name can mean.
     m.term = "2015-2016"               # the term a name is asked in
     m.slug("H", "Patrick Long")        # a session day's name -> a member's page, or None
     m.mover("H", "P. Long")            # a docket's mover -> (page, surname), or None
-    WS.load(site, floor_record_path)   # the first two, for a step before the site data's
+    WS.load("data/who_sat")            # for a step before the site data's: a lookup a term,
+                                       # .of("2015-2016"), over build_who_sat.py's record
 
 ONE RULE, TWO READERS (29 November 2026). A session day links the members its
 journal names (build_session_pages, since 27 November 2026), and a bill's
@@ -32,8 +33,10 @@ term; the floor record's ballots and seats (data/floor_record.json, the same
 step's); and, for a day before 1999, the Manual's seat lists
 (generated/manual_seats.json, through past_roster). The session pages run
 after the site data step and read what it has just written. The histories run
-before it (build_site_v2 reads them), so they read what it wrote last: the last
-build's, wherever that build was made (load).
+before it (build_site_v2 reads them), so build_who_sat.py works the same rows
+and ballots out first, by that step's own functions over the same inputs, and
+writes what is read of them here, a file a term (data/who_sat/<term>.json:
+load).
 """
 
 # The bootstrap: _paths.py, found above this file, puts every code folder on the import path.
@@ -140,15 +143,20 @@ def read_switch(site):
     the step writes it whole."""
     p = Path(site) / SEAT_SWITCH
     if not p.is_file():
-        return {"leaving": {}, "moved": {}, "returning": {}, "day": None, "term": None}
+        return switch_rows({})
     try:
-        doc = json.loads(p.read_text(encoding="utf-8"))
-        return {**{k: {str(r["id"]): r for r in doc.get(k) or []}
-                   for k in ("leaving", "moved", "returning")},
-                "day": doc.get("day"), "term": doc.get("term")}
+        return switch_rows(json.loads(p.read_text(encoding="utf-8")))
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
         raise SystemExit(f"{p.as_posix()} will not read ({type(e).__name__}: {e}): "
                          "build_site_v2 writes it whole, so this is a fault to look at")
+
+
+def switch_rows(doc):
+    """read_switch's answer of a switch's document, {"leaving", "moved", "returning": [row],
+    "day", "term"}: the three by member id. Each empty, and the term None, for {}."""
+    return {**{k: {str(r["id"]): r for r in doc.get(k) or []}
+               for k in ("leaving", "moved", "returning")},
+            "day": doc.get("day"), "term": doc.get("term")}
 
 
 def _switch(site):
@@ -159,6 +167,29 @@ def _switch(site):
     once the roster has turned. Read through that one reader, which
     members.py imports back under its own name."""
     return read_switch(site)
+
+
+# The two files of members' rows the site data step writes, and the list of a term's record
+# (build_who_sat.py) that holds the rows of each.
+ROW_FILES = (("legislators.json", "sitting"), ("former.json", "former"))
+
+
+def _rows(site, record):
+    """[(the file's name, its rows)], sitting members first: the two files in `site`, one that
+    is not there or will not read left out; or, where a term's record is given, its two
+    lists."""
+    if record is not None:
+        return [(f, record.get(k) or []) for f, k in ROW_FILES]
+    out = []
+    for f, _k in ROW_FILES:
+        p = Path(site) / f
+        if not p.exists():
+            continue
+        try:
+            out.append((f, json.loads(p.read_text(encoding="utf-8"))))
+        except (ValueError, OSError):
+            continue
+    return out
 
 
 # A word of a name: its letters, so "J.R." is j and r, "Anne-Marie" anne and marie.
@@ -276,7 +307,9 @@ class Members:
     printed leave nobody else it could mean (theirs).
     """
 
-    def __init__(self, site):
+    def __init__(self, site=None, record=None):
+        """Over the members' rows the site data step wrote in `site`, or over one term's
+        record of them (`record`, a file build_who_sat.py wrote)."""
         self.by_last = collections.defaultdict(list)
         # A FULL NAME IS NOT ALWAYS ONE PERSON EITHER: the sitting Mark Pearson
         # (Rock 34) and the Mark Pearson of 2007-2008 (Rock 4) share one, and
@@ -330,14 +363,7 @@ class Members:
         self._early = None
         served = []
         careers = _careers()
-        for f, in (("legislators.json",), ("former.json",)):
-            p = site / f
-            if not p.exists():
-                continue
-            try:
-                rows = json.loads(p.read_text(encoding="utf-8"))
-            except (ValueError, OSError):
-                continue
+        for f, rows in _rows(site, record):
             for r in rows:
                 slug, name = r.get("slug"), (r.get("name") or "")
                 ch = (r.get("chamber") or "").strip().upper()
@@ -419,7 +445,7 @@ class Members:
         # switches by date (the class's words): {page: chamber}, each on file
         # under that chamber too, with no term of the record's -- a
         # representative elected senator is no senator of any term before.
-        sw = _switch(site)
+        sw = _switch(site) if record is None else switch_rows(record.get("switch") or {})
         if TM.is_key(sw.get("term")):
             self.switch_term = sw["term"]
             gone = sw.get("leaving") or {}
@@ -450,6 +476,11 @@ class Members:
         self.by_full[(chamber, f"{first} {last}".lower())].append((slug, terms))
         if bare and bare != first:
             self.by_full[(chamber, f"{bare} {last}".lower())].append((slug, terms))
+
+    def of(self, term):
+        """This lookup, asked of `term` (Terms.of hands the histories each term's own)."""
+        self.term = term
+        return self
 
     @property
     def roster_term(self):
@@ -752,36 +783,41 @@ class Members:
     def on_record(self, floor, today):
         """The floor record's seats and ballots (`floor`, its JSON as read)
         and the term of the build's day, `today` (an ISO date): what
-        build_session_pages.chamber sets once the lookup is made, and load
-        sets for a history."""
+        build_session_pages.chamber sets once the lookup is made, and
+        build_who_sat.py and Terms, from a term's record, for a history."""
         self.seats = floor.get("seats") or {}
         self.ballots = floor.get("ballots") or {}
         self.current = proceedings.vote_term(today[:4], today)
 
 
-def load(site, floor, today=None):
-    """Members over the members' rows in `site` (legislators.json and
-    former.json, and seat_switch.json while the site switches by date) and
-    the floor record at `floor`, with the term of the build's day (`today`,
-    build_date's by default): the lookup a session day's names are matched
-    by, for the bills' histories. None where either file of rows is not
-    there, since a lookup that holds half the record would say one member
-    where there were two. A floor record that is not there is said, as the
-    session pages say it, and the lookup is made without its ballots.
+class Terms:
+    """The lookup a session day's names are matched by, a term at a time, over the record
+    build_who_sat.py wrote in `folder`: of(term) is Members over <term>.json, with the term of
+    the build's day (`today`, build_date's by default), made the first time the term is asked;
+    None for a term the record has no file of. A term's file holds the members who sat in it
+    and its ballots, and nothing of any other term, so a finished term's is the same from one
+    night to the next."""
 
-    BUILT BEFORE THE SITE DATA STEP. narrative.py runs before build_site_v2,
-    which reads its histories, so the rows and the floor record here are
-    the ones that step wrote last: the last build's, on the machine the
-    build runs on."""
-    site = Path(site)
-    if not all((site / f).is_file() for f in ("legislators.json", "former.json")):
+    def __init__(self, folder, today=None):
+        self.folder, self.today = Path(folder), today or build_date.today().isoformat()
+        self._made = {}
+
+    def of(self, term):
+        if term not in self._made:
+            p, m = self.folder / f"{term}.json", None
+            if TM.is_key(term) and p.is_file():
+                # written whole by a step of the same build: one that will not read stops it
+                doc = json.loads(p.read_text(encoding="utf-8"))
+                m = Members(record=doc)
+                m.on_record(doc, self.today)
+                m.term = term
+            self._made[term] = m
+        return self._made[term]
+
+
+def load(folder, today=None):
+    """Terms over the record of who sat in `folder` (data/who_sat, build_who_sat.py's), for the
+    bills' histories; None where it holds no term's file."""
+    if not any(TM.is_key(p.stem) for p in Path(folder).glob("*.json")):
         return None
-    m = Members(site)
-    try:
-        fr = json.loads(Path(floor).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        print(f"  WARNING: {floor} is not here or will not read: a mover is matched among "
-              "the members' rows alone, without the term's ballots")
-        fr = {}
-    m.on_record(fr, (today or build_date.today().isoformat()))
-    return m
+    return Terms(folder, today)

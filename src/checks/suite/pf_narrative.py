@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.14
+# GRANITE_VERSION: 2026-11-16.15
 """
 preflight's checks of a bill's history as the site tells it (narrative.py).
 
@@ -24,7 +24,7 @@ import _paths
 
 from pf_core import (_run, _source, _suite_namespaces, check, imp)
 from pf_fixture import (CHAIN_NEEDS, _fixture_site_shared, _fixture_site_v2,
-                        _fixture_site_whole)
+                        _fixture_site_whole, _site_fixture)
 from pf_harness import (_app_js, _node_app, _with_components)
 from pf_shared import (CAL_TODAY, _CHIP_FINISHED, _CHIP_LIVE, _CHIP_OWN, _COMMITTEE_WORK,
                        _CONSENT_REMOVAL_LOOSE, _CONSENT_REMOVAL_NOT, _DOCKET_CUT_1999,
@@ -1512,14 +1512,15 @@ def _veto_sentences(narrative):
 
 # THE MEMBERS A MOVER CAN BE (29 November 2026): narrative.expand_mover spells a docket's mover
 # out only to the one member of the name the record has in that chamber in the bill's term,
-# asked of who_sat as the session pages ask it. _movers_lookup makes that record out of rows,
-# as narrative.py's main loads it from the site data step's files (who_sat.load).
+# asked of who_sat as the session pages ask it. _movers_lookup makes that lookup out of a small
+# site's rows, as the session pages make theirs; the histories', a term at a time over the files
+# build_who_sat.py writes (who_sat.load), is held to it name by name (_movers_term_files).
 _MOVERS_EARLY = ("1989-1990", "1991-1992", "1993-1994", "1995-1996", "1997-1998")
 
 
 def _movers_lookup(WS, sitting, former=(), careers=None, ballots=None, switch=None, manual=None,
                    today="2026-11-29"):
-    """who_sat.load's lookup over a small site: the roster's rows and the former members' in
+    """The session pages' lookup over a small site: the roster's rows and the former members' in
     site/legislators.json's and site/former.json's shape, careers.json's records as
     who_sat._careers hands them over ({number: record}), the switch's file where the site
     switches by date, the floor record's ballots (its seats the same), the build's day, and the
@@ -1533,14 +1534,12 @@ def _movers_lookup(WS, sitting, former=(), careers=None, ballots=None, switch=No
         (root / "former.json").write_text(json.dumps(list(former)), encoding="utf-8")
         if switch:
             (root / "seat_switch.json").write_text(json.dumps(switch), encoding="utf-8")
-        (root / "floor_record.json").write_text(
-            json.dumps({"ballots": ballots or {}, "seats": ballots or {}}), encoding="utf-8")
         WS._careers = lambda: dict(careers or {})
-        m = WS.load(root, root / "floor_record.json", today)
+        m = WS.Members(root)
+        m.on_record({"ballots": ballots or {}, "seats": ballots or {}}, today)
     finally:
         WS._careers = keep
         shutil.rmtree(root, ignore_errors=True)
-    assert m is not None, "who_sat.load made no lookup of a site with both files of rows"
     m._early = (frozenset(_MOVERS_EARLY), dict(manual or {}))
     return m
 
@@ -1578,7 +1577,7 @@ def _movers(narrative, who_sat):
     """Germana and Altschiller are the one member of their name the House and the Senate of
     2025-2026 had, and two Osbornes sat in that House: the initial is spelled out where it can
     mean one member, and the surname two share is left as the docket wrote it. With no roster,
-    or no record of whom each chamber had (the site data step's rows not there: SEATED None),
+    or no record of whom each chamber had (build_who_sat.py's folder not there: SEATED None),
     every mover is left as the docket wrote it."""
     sitting = [_mover_row("10001", "Germana, Nicholas", "H"), _mover_row("10002", "Osborne, Jason", "H"),
                _mover_row("10003", "Osborne, Marjorie", "H"), _mover_row("10004", "Altschiller, Debra", "S")]
@@ -2076,34 +2075,252 @@ def _movers_keep_their_link(narrative, who_sat, build_site_v2):
                   "spelled out, and no link is lost, on a bill page or a session day")
 
 
-@check("narrative", "both history steps read whom the record has from the site data step's rows, "
-                    "pass them on, and say so where they are not there",
-       needs=("narrative", "narrate_archive", "build_all"))
-def _movers_record_read(N, NA, BA):
-    """THE TWO STEPS AS THE BUILD RUNS THEM. build_all hands the session's narrative.py and
-    narrate_archive.py the members' rows and the floor record the site data step last wrote
-    (--site site, --floor-record data/floor_record.json), and narrate_archive hands them on to
-    each term's narrative.py, as it hands on --bills. Run as the build runs them, in a folder of
-    one term's docket rows (CACR 16 and HB 1608 of 2016, the real rows), the roster, the rows,
-    careers.json and the ballots: the movers are spelled out by the record, and each run says
-    how many; with --site naming a folder with no rows, every mover keeps the docket's words and
-    both runs say NO MOVER SPELLED OUT, so a night that lacks the rows is not silent."""
+@check("narrative", "the record of who sat, a file a term, answers a mover as the session pages' lookup "
+                    "does, and a finished term's file stays as it is",
+       needs=("who_sat", "build_who_sat"))
+def _movers_term_files(who_sat, build_who_sat):
+    """THE HISTORIES ARE TOLD BEFORE THE SITE DATA STEP, so build_who_sat.py works its rows out
+    first and writes what who_sat reads of them, a file a term: the members who sat in either
+    chamber in the term and the term's ballots (by_term, write; who_sat.load). Every name of the
+    checks above, in every term they ask, is answered from the term's own file as from the whole
+    rows -- the Butlers, the Longs, the Smiths, Packard and Ward, and one who has left -- before
+    the election's seats switch and while they do; and a term nobody is on record in answers
+    nobody. A file holds no member who did not sit in its term, and none of another term's
+    ballots: so when the term now under way gains a ballot, a member and the election's switch,
+    the files of 2013-2024 are the bytes they were. And a term's file an earlier build left,
+    which this one does not make, is removed."""
+    WS, BW = who_sat, build_who_sat
+    careers = _mover_careers()
+    switch = {"day": "2026-12-03", "election": "2026-11-03", "term": "2027-2028",
+              "leaving": [_MOVER_SITTING[2]],
+              "moved": [{**_MOVER_SITTING[1], "chamber": "H", "display_full": "Rep. Pat Long (D - Hills 23)"}],
+              "returning": [{**_MOVER_FORMER[1], "display_full": "Rep. Douglas Long (R - Merr 4)"}]}
+    manual = {("1993-1994", "H"): {"packard": [["sherman", "packard"]]},
+              ("1991-1992", "H"): {"packard": [["sherman", "packard"], ["bonnie", "packard"]]}}
+    said = ("Butler", "E. Butler", "Edward Butler", "B. Butler", "Long", "P. Long", "D. Long", "Pat Long",
+            "Patrick Long", "Suzanne Smith", "Steven Smith", "S. Smith", "Smith", "Packard", "S. Packard",
+            "Ward", "G. Ward", "Nobody")
+    terms = ("1991-1992", "1993-1994", "2013-2014", "2015-2016", "2017-2018", "2019-2020", "2023-2024",
+             "2025-2026", "2027-2028", "2031-2032")
+    # and one page with a number for a name, whose ballots bear a surname: a second Packard of 2017
+    former = [*_MOVER_FORMER, *_MOVER_LEFT, {"id": "9100", "slug": "member-9100", "name": "Member #9100",
+                                             "chamber": "H", "display_full": "Member #9100"}]
+    votes = {**_MOVER_BALLOTS, "2017-2018": {"425": "Rep. Sherman Packard (R - Rock 5)",
+                                             "9100": "Rep. Kim Packard (R - X 9)"}}
+    keep, bad, asked, named = (WS._careers, WS._seat_lists), [], 0, 0
+    tmp = Path(tempfile.mkdtemp(prefix="gr-who-sat-"))
+    try:
+        WS._careers = lambda: dict(careers)
+        WS._seat_lists = lambda: (frozenset(_MOVERS_EARLY), manual)
+        for what, sw, today in (("before the switch", None, "2026-11-29"),
+                                ("while it switches", switch, "2026-12-05")):
+            whole = _movers_lookup(WS, _MOVER_SITTING, former, careers, votes, switch=sw,
+                                   manual=manual, today=today)
+            rec = {"sitting": _MOVER_SITTING, "former": former, "ballots": votes, "switch": sw or {}}
+            BW.write(BW.by_term(rec, today), tmp / what)
+            by = WS.load(tmp / what, today)
+            for term in terms:
+                part, whole.term = by.of(term), term
+                for body in ("H", "S"):
+                    for x in said:
+                        want = whole.mover(body, x)
+                        got = part.mover(body, x) if part else None
+                        asked, named = asked + 1, named + bool(got)
+                        if got != want:
+                            bad.append(f"{what}, {body} {x!r} of {term}: {got}, the whole rows say {want}")
+                        elif got and (part.page_name(got[0]), part.other_given(got[0], body)) != (
+                                whole.page_name(got[0]), whole.other_given(got[0], body)):
+                            bad.append(f"{what}, {body} {x!r} of {term}: {got[0]}'s name or ballots differ")
+            if by.of("2031-2032") is not None:
+                bad.append(f"{what}: a term nobody is on record in has a lookup")
+        # a term's own members and ballots, and no one else's
+        doc = json.loads((tmp / "before the switch" / "2019-2020.json").read_text(encoding="utf-8"))
+        slugs = {r["slug"] for k in ("sitting", "former") for r in doc[k]}
+        if "billie-butler-straf-12" in slugs or "patrick-long-hills-26" in slugs or \
+                not {"edward-butler-carr-7", "pat-long-sd-20"} <= slugs or set(doc["ballots"]) != {"2019-2020"}:
+            bad.append(f"2019-2020's file holds {sorted(slugs)} and the ballots of {sorted(doc['ballots'])}")
+        # and unmoved by what happens in the term under way
+        new = {"id": "12001", "slug": "new-butler-graf-1", "name": "Butler, New", "chamber": "H",
+               "display_full": "Rep. New Butler (D - Graf 1)"}
+        more = {**votes, "2025-2026": {**votes["2025-2026"], "12001": "Rep. New Butler (D - Graf 1)"}}
+        was = {p.name: p.read_bytes() for p in (tmp / "before the switch").glob("*.json")}
+        (tmp / "before the switch" / "1987-1988.json").write_text("{}", encoding="utf-8")
+        BW.write(BW.by_term({"sitting": [*_MOVER_SITTING, new], "former": former, "ballots": more,
+                             "switch": switch}, "2026-12-05"), tmp / "before the switch")
+        now = {p.name: p.read_bytes() for p in (tmp / "before the switch").glob("*.json")}
+        moved = sorted(n for n in was if n < "2025" and was[n] != now.get(n))
+        if moved or was["2025-2026.json"] == now["2025-2026.json"] or "1987-1988.json" in now:
+            bad.append(f"after a new member, a new ballot and the switch: finished terms changed {moved}; "
+                       f"2025-2026 changed {was['2025-2026.json'] != now['2025-2026.json']}; a stale file "
+                       f"kept {'1987-1988.json' in now}")
+    finally:
+        WS._careers, WS._seat_lists = keep
+        shutil.rmtree(tmp, ignore_errors=True)
+    assert named > 60, f"only {named} of {asked} names were anybody's: the check asks too little"
+    assert not bad, "; ".join(bad[:8]) + (f"; and {len(bad) - 8} more" if len(bad) > 8 else "")
+    return "ok", (f"{asked} names asked of {len(terms)} terms, {named} of them somebody's, the same from a "
+                  "term's own file as from the whole rows, before the switch and during it; a finished "
+                  "term's file is unmoved by a new member, a new ballot and the switch; a stale file goes")
+
+
+def _who_sat_against(WS, BW, folder, site, floor, today):
+    """What the record of who sat in `folder` (build_who_sat.py's, a file a term) says otherwise
+    than the members' rows in `site` and the floor record `floor` the site data step wrote: a
+    line each. Each row, field for field as who_sat reads it; each term's ballots; and the
+    members of each term from 1999, whom the session pages' own lookup has there -- before it a
+    sitting member's terms are the record's the Manual alone gives, so there the record holds
+    nobody the site's rows do not."""
+    rows = {k: {r["slug"]: r for r in json.loads((site / f).read_text(encoding="utf-8")) if r.get("slug")}
+            for f, k in WS.ROW_FILES}
+    m = WS.Members(site)
+    m.on_record(floor, today)
+    bad, terms, n = [], [], 0
+    for p in sorted(folder.glob("*.json")):
+        doc, term = json.loads(p.read_text(encoding="utf-8")), p.stem
+        terms.append(term)
+        if doc["ballots"].get(term) != (m.ballots.get(term) or {}):
+            bad.append(f"{term}: the ballots are not the floor record's")
+        for k in rows:
+            for r in doc[k]:
+                n += 1
+                got = rows[k].get(r["slug"])
+                want = BW.kept(got) if got else None
+                if want is not None and k == "former":
+                    want["served"] = {"terms": (got.get("served") or {}).get("terms") or []}
+                if want != {f: v for f, v in r.items() if f != "past_terms"}:
+                    bad.append(f"{term}: {r}, where the site's row is {want}")
+        m.term = term
+        there = {s for (body, _l), pages in m.by_last.items() for s, ts in pages if m.sat(s, body, ts)}
+        there |= {m.by_number[i]["slug"] for i in m.ballots.get(term) or () if i in m.by_number}
+        here = {r["slug"] for k in rows for r in doc[k]}
+        if here - there or (term >= "1999" and there - here):
+            bad.append(f"{term}: in the record and not the site's rows {sorted(here - there)[:4]}; "
+                       f"in the site's and not the record {sorted(there - here)[:4]}")
+    lost = sorted(set(m.ballots) - set(terms))
+    if lost:
+        bad.append(f"no file of {', '.join(lost)}, whose ballots the floor record holds")
+    return bad, terms, n
+
+
+@check("narrative", "the record of who sat, made before the histories, is the members' rows and the ballots "
+                    "the site data step then writes",
+       needs=("who_sat", "build_who_sat"))
+def _who_sat_as_the_site_writes(WS, BW):
+    """build_who_sat.py, RUN OVER THE FIXTURE AS THE BUILD RUNS IT, and what build_site_v2.py wrote
+    from the same inputs: the same rows, field for field as who_sat reads them, the same ballots,
+    and the same members in each term (_who_sat_against). The two are made by the same functions
+    over the same files, one before the histories and one after; a step the site data gains that
+    moves a member's name, page or numbers, and this does not, is a mover spelled out by a row no
+    page has. The fixture's two sitting members and two who have left, one of them a senator, each
+    with ballots of their term."""
+    root = Path(tempfile.mkdtemp(prefix="gr-who-sat-site-"))
+    try:
+        _site_fixture(root)
+        mv = root / "data" / "member_votes.json"
+        votes = json.loads(mv.read_text(encoding="utf-8"))
+        for mid, name, party, label, body, year in (
+                ("529", "Butler, Edward", "D", "Butler, Edward(D) Carroll 07", "H", "2020"),
+                ("203030", "Barnes, Jr., John", "R", "Barnes, Jr., John(R) SD17", "S", "2008")):
+            votes.append({"member_id": mid, "name": name, "party": party, "label": label, "year": year,
+                          "body": body, "vote_number": "7", "bill": "HB1", "question": "Ought to Pass",
+                          "date": f"{year}-03-06", "vote": "Yea"})
+        mv.write_text(json.dumps(votes), encoding="utf-8")
+        r = _run([sys.executable, _paths.script("build_site_v2.py"), "--data", "data", "--out", "site",
+                  "--segments", "work"], cwd=root, capture_output=True, text=True, timeout=180)
+        assert r.returncode == 0, (r.stderr or r.stdout or "")[-300:]
+        floor = json.loads((root / "data" / "floor_record.json").read_text(encoding="utf-8"))
+        assert floor.get("ballots"), "the fixture's floor record holds no ballots: the check asks nothing"
+        said = _run([sys.executable, _paths.script("build_who_sat.py")], cwd=root, capture_output=True,
+                    text=True, timeout=180)
+        assert said.returncode == 0 and "who sat in each chamber:" in said.stdout, \
+            (said.stderr or said.stdout)[-400:]
+        import build_date
+        here = os.getcwd()
+        os.chdir(root)
+        try:
+            bad, terms, n = _who_sat_against(WS, BW, root / "data" / "who_sat", root / "site", floor,
+                                             build_date.today().isoformat())
+        finally:
+            os.chdir(here)
+        assert n and not bad, f"{n} rows in {terms}: " + "; ".join(bad[:4])
+        assert {"2007-2008", "2019-2020"} <= set(terms), f"no file of a term only a former member sat in: {terms}"
+        # and the line it compares by does see a difference: a name moved, and a member lost
+        doc = json.loads((root / "data" / "who_sat" / f"{terms[-1]}.json").read_text(encoding="utf-8"))
+        moved = json.loads(json.dumps(doc))
+        moved["sitting"][0]["name"] = "Somebody, Else"
+        os.chdir(root)
+        try:
+            for d in (moved, {**doc, "sitting": doc["sitting"][1:]}):
+                (root / "data" / "who_sat" / f"{terms[-1]}.json").write_text(json.dumps(d), encoding="utf-8")
+                assert _who_sat_against(WS, BW, root / "data" / "who_sat", root / "site", floor,
+                                        build_date.today().isoformat())[0], "a row changed and nothing said so"
+        finally:
+            os.chdir(here)
+        return "ok", (f"{n} rows in {len(terms)} terms of the fixture, each the site's own, with its ballots "
+                      "and nobody more or less in a term")
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+@check("data", "the record of who sat the last build's histories were told from is the members' rows and the "
+               "ballots it then wrote",
+       needs=("who_sat", "build_who_sat"))
+def _who_sat_on_the_site(WS, BW):
+    """data/who_sat/<term>.json against site/legislators.json, site/former.json and
+    data/floor_record.json, all of one build (_who_sat_against). On the night it warns
+    (RECORD_CHECKS): a row the two read apart is a mover's name to look at, never a site to hold
+    back."""
+    folder, site, floor = Path("data/who_sat"), Path("site"), Path("data/floor_record.json")
+    if not any(folder.glob("*.json")) or not all((site / f).is_file() for f, _k in WS.ROW_FILES) \
+            or not floor.is_file():
+        return "skip", "no data/who_sat with a built site's rows beside it: no build has made one"
+    if max(p.stat().st_mtime for p in folder.glob("*.json")) > (site / "former.json").stat().st_mtime:
+        return "skip", "data/who_sat was made after the built site's rows: not one build's"
+    import build_date
+    bad, terms, n = _who_sat_against(WS, BW, folder, site, json.loads(floor.read_text(encoding="utf-8")),
+                                     build_date.today().isoformat())
+    assert n and not bad, (f"{len(bad)} of {n:,} rows of {len(terms)} terms read otherwise than the site's: "
+                           + "; ".join(b[:300] for b in bad[:4]))
+    return "ok", f"{n:,} rows in {len(terms)} terms, {terms[0]} to {terms[-1]}, each the built site's own"
+
+
+@check("narrative", "both history steps read whom the record has from the folder the step before them "
+                    "makes, pass it on, and say so where it is not there",
+       needs=("narrative", "narrate_archive", "build_all", "build_who_sat"))
+def _movers_record_read(N, NA, BA, BW):
+    """THE TWO STEPS AS THE BUILD RUNS THEM. build_all makes the record of who sat
+    (build_who_sat.py, data/who_sat) after the last run of build_data and the sponsors of the
+    bills' text and before any history is told, and hands its folder to the session's
+    narrative.py and to narrate_archive.py (--who-sat data/who_sat), which hands it on to each
+    term's narrative.py, as it hands on --bills. Run as the build runs them, in a folder of one
+    term's docket rows (CACR 16 and HB 1608 of 2016, the real rows), the roster, careers.json
+    and the term's file: the movers are spelled out by the record, and each run says how many;
+    with --who-sat naming a folder with no term's file, every mover keeps the docket's words and
+    both runs say NO MOVER SPELLED OUT, so a night that lacks the record is not silent."""
     class A:
         key = None
         session = "2026"
         base = "https://graniterecord.org"
         archive = "nh-archive"
-    want = ["--site", "site", "--floor-record", "data/floor_record.json"]
-    steps = [s.args for s in BA.plan(A())]
+    want = ["--who-sat", "data/who_sat"]
+    plan = BA.plan(A())
+    steps = [s.args for s in plan]
     hist = [a for a in steps if a[0] == "narrative.py" and "Docket.txt" in a]
     arch = [a for a in steps if a[0] == "narrate_archive.py"]
-    assert len(hist) == 1 and len(arch) == 1, (hist, arch)
+    made = [i for i, a in enumerate(steps) if a[0] == "build_who_sat.py"]
+    assert len(hist) == 1 and len(arch) == 1 and len(made) == 1, (hist, arch, made)
+    assert [p.as_posix() for p in plan[made[0]].produces] == ["data/who_sat"] == [BW.OUT], \
+        f"the step makes {plan[made[0]].produces}, the script {BW.OUT}"
+    before = max(i for i, a in enumerate(steps) if a[0] in ("build_data.py", "text_sponsors.py"))
+    told = min(i for i, a in enumerate(steps) if a[0] in ("narrative.py", "narrate_archive.py"))
+    assert before < made[0] < told, \
+        f"the record of who sat is step {made[0]}, not after {before} (its inputs) and before {told} (its readers)"
     for a in hist + arch:
-        i = a.index("--site") if "--site" in a else -1
-        assert i >= 0 and a[i:i + 4] == want, f"a history step is not handed the site data's rows: {a}"
+        i = a.index("--who-sat") if "--who-sat" in a else -1
+        assert i >= 0 and a[i:i + 2] == want, f"a history step is not handed the record of who sat: {a}"
     tmp = Path(tempfile.mkdtemp(prefix="gr-movers-cli-"))
     try:
-        for d in ("data", "site", "generated", "empty"):
+        for d in ("data", "generated", "empty"):
             (tmp / d).mkdir()
         (tmp / "Docket_2015-2016.txt").write_text("\n".join([
             "2016|2175|3/10/2016 12:00:00 AM|CACR16|H|Lay on Table (Rep. P. Long): MA VV 03/10/2016 "
@@ -2113,13 +2330,17 @@ def _movers_record_read(N, NA, BA):
         (tmp / "data" / "legislators.json").write_text(json.dumps(
             [{"id": r["id"], "name": r["name"], "chamber": r["chamber"]} for r in _MOVER_SITTING]),
             encoding="utf-8")
-        (tmp / "site" / "legislators.json").write_text(json.dumps(_MOVER_SITTING), encoding="utf-8")
-        (tmp / "site" / "former.json").write_text(json.dumps(_MOVER_FORMER), encoding="utf-8")
-        (tmp / "data" / "floor_record.json").write_text(
-            json.dumps({"ballots": _MOVER_BALLOTS, "seats": _MOVER_BALLOTS}), encoding="utf-8")
         careers = _mover_careers()
         (tmp / "generated" / "careers.json").write_text(json.dumps(
             {r["employee_nos"][0]: r for r in careers.values()}), encoding="utf-8")
+        keep_careers = BW.WS._careers
+        try:
+            BW.WS._careers = lambda: dict(careers)
+            BW.write(BW.by_term({"sitting": _MOVER_SITTING, "former": _MOVER_FORMER,
+                                 "ballots": _MOVER_BALLOTS, "switch": {}}, "2026-11-29"),
+                     tmp / "data" / "who_sat")
+        finally:
+            BW.WS._careers = keep_careers
 
         def run(script, *args):
             r = _run([sys.executable, _paths.script(script), *args], cwd=tmp, capture_output=True,
@@ -2136,28 +2357,27 @@ def _movers_record_read(N, NA, BA):
         cacr, hb = told("a.json")
         if "on a motion by Rep. Pat Long" not in cacr or "offered by Rep. Edward Butler," not in hb or \
                 "motion movers given their full name" not in said:
-            bad.append(f"narrative.py with the rows: {cacr!r}; {hb!r}; {said[-300:]!r}")
-        said = run("narrative.py", *once, "--out", "b.json", "--site", "empty",
-                   "--floor-record", "data/floor_record.json")
+            bad.append(f"narrative.py with the record: {cacr!r}; {hb!r}; {said[-300:]!r}")
+        said = run("narrative.py", *once, "--out", "b.json", "--who-sat", "empty")
         cacr, hb = told("b.json")
         if "on a motion by Rep. P. Long" not in cacr or "movers: NO MOVER SPELLED OUT" not in said:
-            bad.append(f"narrative.py with no rows: {cacr!r}; {said[-300:]!r}")
+            bad.append(f"narrative.py with no record: {cacr!r}; {said[-300:]!r}")
         said = run("narrate_archive.py", "--out", "c.json", "--bills", "data/bills.json", *want)
         cacr, hb = told("c.json")
         if "on a motion by Rep. Pat Long" not in cacr or \
                 "motion movers given their full name, every term:" not in said:
-            bad.append(f"narrate_archive.py with the rows: {cacr!r}; {said[-300:]!r}")
+            bad.append(f"narrate_archive.py with the record: {cacr!r}; {said[-300:]!r}")
         said = run("narrate_archive.py", "--out", "d.json", "--bills", "data/bills.json",
-                   "--site", "empty", "--floor-record", "data/floor_record.json")
+                   "--who-sat", "empty")
         cacr, hb = told("d.json")
         if "on a motion by Rep. P. Long" not in cacr or "movers: NO MOVER SPELLED OUT" not in said:
-            bad.append(f"narrate_archive.py with no rows (not handed on?): {cacr!r}; {said[-300:]!r}")
+            bad.append(f"narrate_archive.py with no record (not handed on?): {cacr!r}; {said[-300:]!r}")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     assert not bad, "; ".join(bad)
-    return "ok", ("build_all hands both steps --site site --floor-record data/floor_record.json; "
-                  "run so, CACR 16 of 2016 is moved by Rep. Pat Long, and with no rows by \"Rep. P. "
-                  "Long\", each run saying which")
+    return "ok", ("build_all makes data/who_sat before either and hands it to both; run so, CACR 16 of "
+                  "2016 is moved by Rep. Pat Long, and with no record by \"Rep. P. Long\", each run "
+                  "saying which")
 
 
 # A SECOND COMMITTEE'S WORK UNDER ITS OWN HEADING (3 October 2026). Real

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-11.16
+# GRANITE_VERSION: 2026-09-11.17
 """
 Plain-language histories for every archived term whose docket is on disk.
 
@@ -69,7 +69,7 @@ PAST_DOCKET = Path("db/past/PastDocket.psv")
 PAST_SAID = re.compile(r"rows from the past docket \(.*\): ([\d,]+) row\(s\) given to "
                        r"the ([\d,]+) bill\(s\)[^(]*(?:\((.*)\))?")
 # And how many movers it spelled out, or that it could spell out none because the
-# members' rows were not there (narrative.expand_mover, who_sat.load).
+# record of who sat was not there (narrative.expand_mover, who_sat.load).
 MOVERS_SAID = re.compile(r"^([\d,]+) motion movers given their full name from ")
 MOVERS_NONE = "movers: NO MOVER SPELLED OUT"
 CHAPTERS = Path("chapters.json")
@@ -114,12 +114,11 @@ def main():
     # narrative.own_rows says why. Passed rather than left to narrative.py's
     # default, so the rule cannot silently stop when one of them moves.
     ap.add_argument("--bills", default="data/bills.json")
-    # WHOM THE RECORD HAS IN EACH CHAMBER IN EACH TERM (29 November 2026): the
-    # members' rows and the floor record the site data step last wrote, which a
+    # WHOM THE RECORD HAS IN EACH CHAMBER IN EACH TERM (29 November 2026): a
+    # file a term, which build_who_sat.py wrote earlier in the same build and a
     # mover is spelled out by (narrative.expand_mover, who_sat). Passed for the
     # same reason as --bills.
-    ap.add_argument("--site", default="site")
-    ap.add_argument("--floor-record", default="data/floor_record.json")
+    ap.add_argument("--who-sat", default="data/who_sat")
     ap.add_argument("--list", action="store_true")
     a = ap.parse_args()
 
@@ -156,7 +155,7 @@ def main():
         # THE RECORD HAS THE MEMBER IN THAT CHAMBER IN THAT TERM (29 November
         # 2026): the roster says how a member's name is spelled out, and the
         # record whom a mover of the term can be (narrative.expand_mover, from
-        # the site data step's rows: --site and --floor-record); a member who
+        # the term's own file of the record: --who-sat); a member who
         # has since left and is on no roster is named as their own page prints
         # them, where that is a name the page's links can read (who_sat.Members
         # .page_name). Until then today's members were spelled out in every term
@@ -166,7 +165,7 @@ def main():
         members = str(frozen_roster) if frozen_roster.exists() else a.members
         return [sys.executable, _paths.script("narrative.py"), "--docket", path, "--all",
                 "--out", out, "--members", members, "--bills", a.bills,
-                "--site", a.site, "--floor-record", a.floor_record] + extra
+                "--who-sat", a.who_sat] + extra
 
     tmp = Path(tempfile.mkdtemp(prefix="narrate-archive-"))
     try:
@@ -263,7 +262,7 @@ def main():
     # that none could be (SILENCE IS NOT SUCCESS).
     print(unspelled[0] if unspelled else
           f"motion movers given their full name, every term: {movers:,}, each the one member "
-          f"of the name the record has in that chamber in that term ({a.site}, {a.floor_record})")
+          f"of the name the record has in that chamber in that term ({a.who_sat})")
     print(f"\n{bills:,} bills narrated into {a.out}")
     for line in unchecked:
         print(line)

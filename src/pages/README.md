@@ -379,7 +379,9 @@ The helpers the builders share:
   a name can mean (`Members`): the rule a session day links its members by
   and a bill's history spells out a motion's mover by
   (`narrative.expand_mover`), read off the members' rows and the floor
-  record the site data step writes; a section of `build_session_pages`
+  record the site data step writes -- or, for the histories, which are told
+  before that step, off the record `build_who_sat` works out first by the
+  step's own functions, a file a term; a section of `build_session_pages`
   until 29 November 2026, which imports every name of it back;
 - `vote_passage`: the Journal's words for a vote on no bill;
 - `latest_activity`: what the home page's Latest Activity holds;
