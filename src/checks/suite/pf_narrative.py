@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.15
+# GRANITE_VERSION: 2026-11-16.16
 """
 preflight's checks of a bill's history as the site tells it (narrative.py).
 
@@ -1757,6 +1757,11 @@ def _movers_who_sat(narrative, who_sat, build_session_pages):
         ("2015-2016", "Rep. D. Long"): "Rep. Douglas Long", ("2019-2020", "Rep. Long"): "Rep. Long",
         ("2025-2026", "Rep. Long"): "Rep. Patrick Long", ("2025-2026", "Sen. Long"): "Sen. Pat Long",
         ("2023-2024", "Sen. Long"): "Sen. Long",
+        # a Jr. is no word of a name (who_sat.without_suffix): the one Packard, and two Longs
+        ("2019-2020", "Rep. Packard Jr."): "Rep. Sherman Packard", ("2015-2016", "Rep. Long Jr."): "Rep. Long Jr.",
+        ("2015-2016", "Rep. P. Long Jr."): "Rep. Pat Long",
+        # and where the ballots hold another given name, a surname and a Jr. is a surname alone
+        ("2019-2020", "Rep. Long Jr."): "Rep. Long Jr.",
         # a name in full is its owner's or nobody's; two Smiths of S
         ("2015-2016", "Rep. Suzanne Smith"): "Rep. Suzanne Smith",
         ("2015-2016", "Rep. Steven Smith"): "Rep. Steven Smith", ("2015-2016", "Rep. Smith"): "Rep. Smith",

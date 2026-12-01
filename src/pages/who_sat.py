@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-29.6
+# GRANITE_VERSION: 2026-11-29.8
 """
 Whom the record has in a chamber in a term, and the one member a name can mean.
 
@@ -194,6 +194,16 @@ def _rows(site, record):
 
 # A word of a name: its letters, so "J.R." is j and r, "Anne-Marie" anne and marie.
 _WORD = re.compile(r"[^\W\d_]+")
+# A Jr. or the like at the end of a name as it is printed (names.SUFFIXES).
+_SUFFIX_END = re.compile(r",?\s+(?:" + "|".join(sorted(NM.SUFFIXES, key=lambda s: (-len(s), s)))
+                         + r")\.?$", re.I)
+
+
+def without_suffix(name):
+    """A name as it is printed, without a Jr. or the like at its end: "Alexander Jr." is
+    "Alexander", as the bill page reads a mover (sponsors.MOVER_SUFFIX). The docket prints it
+    for members whose row and ballots carry none: Rep. Joe Alexander."""
+    return _SUFFIX_END.sub("", name or "")
 
 
 def bare_name(label):
@@ -477,6 +487,9 @@ class Members:
         if bare and bare != first:
             self.by_full[(chamber, f"{bare} {last}".lower())].append((slug, terms))
 
+    # A name without a Jr. or the like at its end (without_suffix), for a history.
+    bare = staticmethod(without_suffix)
+
     def of(self, term):
         """This lookup, asked of `term` (Terms.of hands the histories each term's own)."""
         self.term = term
@@ -628,12 +641,26 @@ class Members:
         return name if name and name.lower() == self.read_as.get(slug) else ""
 
     def slug(self, body, name):
+        """The page of the one member `name` can mean in `body` in the day's term, or None, the
+        name then counted as left as words. As it is printed and, where that is no one's and it
+        ends in a Jr. or the like, without it (30 November 2026): "Rep. Alexander Jr.", the one
+        Alexander of the House, was plain words on 57 session days' lines and a link on the
+        bill's own page. Where two of the surname sat it is still neither's."""
         said = re.sub(r"\s+", " ", (name or "").strip()).strip(".")
         if not said:
             return None
         n = spellings.respell(body, said, self.spellings)
         if n != said:
             self.respelled[(body, said, n)] += 1
+        got = self._page_of(body, n)
+        if not got and without_suffix(n) != n:
+            got = self._page_of(body, without_suffix(n))
+        if not got:
+            self.unmatched[(body, said)] += 1
+        return got
+
+    def _page_of(self, body, n):
+        """slug's answer for one reading of a name, `n`."""
         full = self.serving(self.by_full.get((body, n.lower()), []), body)
         if len(full) == 1:
             return full[0]
@@ -663,11 +690,7 @@ class Members:
         # the spellings above, not this.) The pages of the surname whose
         # members sat (cand) are counted with them, and one page that was
         # refused above is not asked again.
-        got = self.by_ballot(body, n, cand) if len(cand) != 1 else None
-        if got:
-            return got
-        self.unmatched[(body, said)] += 1
-        return None
+        return self.by_ballot(body, n, cand) if len(cand) != 1 else None
 
     def by_ballot(self, body, said, sat=()):
         """The page of the one member of the chamber whose own ballots of the
@@ -751,7 +774,8 @@ class Members:
         Germana" is the one Germana of the House whose given name begins with
         N). The words are read as slug() reads a name: whole, as a surname of
         two words ("Fuller Clark"), and else the last of them, with the first
-        a given name or its initial that must be the member's own (fits). The
+        a given name or its initial that must be the member's own (fits); a
+        Jr. or the like at their end is no word of either ("Alexander Jr."). The
         member is looked for among everyone the record has there that term:
         the pages of the surname whose members sat (serving) and the term's
         own voters of it (voters), counted together as by_ballot counts them,
@@ -765,8 +789,13 @@ class Members:
         if not said or not self.term:
             return None
         n = spellings.respell(body, said, self.spellings)
-        words = n.split()
-        for surname, first in [(n, "")] + ([(words[-1], words[0])] if len(words) > 1 else []):
+        readings = []
+        for x in dict.fromkeys((n, without_suffix(n))):
+            words = x.split()
+            readings.append((x, ""))
+            if len(words) > 1 and words[-1].lower().strip(".") not in NM.SUFFIXES:
+                readings.append((words[-1], words[0]))
+        for surname, first in readings:
             tail = surname.lower().split()
             pages = self.serving(self.by_last.get((body, surname.lower()), []), body)
             pages += [s for s, w in self.voters(body) if [x.lower() for x in w[-len(tail):]] == tail]
@@ -799,7 +828,7 @@ class Terms:
     night to the next."""
 
     def __init__(self, folder, today=None):
-        self.folder, self.today = Path(folder), today or build_date.today().isoformat()
+        self.folder, self.day = Path(folder), today or build_date.today().isoformat()
         self._made = {}
 
     def of(self, term):
@@ -809,7 +838,7 @@ class Terms:
                 # written whole by a step of the same build: one that will not read stops it
                 doc = json.loads(p.read_text(encoding="utf-8"))
                 m = Members(record=doc)
-                m.on_record(doc, self.today)
+                m.on_record(doc, self.day)
                 m.term = term
             self._made[term] = m
         return self._made[term]

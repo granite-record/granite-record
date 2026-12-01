@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.9
+# GRANITE_VERSION: 2026-11-16.10
 """
 preflight's checks of session days and their pages, and the journals.
 
@@ -1586,6 +1586,68 @@ def _session_name_two_who_sat(BSP):
     return "ok", ("\"Andrew Christie\" of 2015-2016 is Rep. Andrew Christie Jr. and not Rep. Rick Christie, "
                   "\"A. Christie\" and \"Christie\" neither; \"Rep. Hogan\" of 2011 neither Hogan, though the "
                   "ballots hold one")
+
+
+@check("session", "a name printed with a Jr. is read without it on a session day, as the bill page reads "
+                  "it, and a line that ends in one has one full stop",
+       needs=("build_session_pages", "sponsors", "names"))
+def _session_name_jr(BSP, SP, NM):
+    """"MOVED BY REP. ALEXANDER JR.." (30 November 2026): the docket prints a Jr. for Rep. Joe
+    Alexander, whose row and ballots carry none, so his name was plain words on 57 lines of the
+    House's days -- 44 of them movers, with two full stops -- and a link on the bill's own page,
+    which drops it (sponsors.MOVER_SUFFIX). A name is looked up as it is printed and, where that
+    is no one's, without the Jr. (Members.slug, without_suffix): the one Alexander is named;
+    "Christie Jr." is neither Christie of 2015-2016 and "Andrew Christie Jr." is Andrew's; and a
+    surname that ends in one, "Depalma IV", is found as it stands. The rows and the ballots are
+    the live ones of 29 November 2026. Every form names.SUFFIXES holds is dropped here and on
+    the bill page alike, and a name with none is left whole. A mover's line closes with one full
+    stop whether the name is a link or ends in its own."""
+    def gone(i, slug, name, label, terms):
+        return {"id": i, "slug": slug, "name": name, "chamber": "H", "display_full": label,
+                "served": {"terms": terms}}
+    sitting = [{"id": "9165", "slug": "joe-alexander-hills-29", "name": "Alexander, Joe", "chamber": "H",
+                "display_full": "Rep. Joe Alexander (R - Hills 29)"}]
+    former = [
+        gone("374900", "andrew-christie-jr-rock-22", "Christie, Andrew, Jr.", "Rep. Andrew Christie Jr. (R - Rock 37)",
+             ["1999-2000", "2015-2016"]),
+        gone("839", "rick-christie-hills-6", "Christie, Rick", "Rep. Rick Christie (R - Hills 6)",
+             ["2015-2016", "2017-2018"]),
+        gone("9884", "joseph-depalma-iv-graf-1", "Depalma IV, Joseph", "Rep. Joseph Depalma IV (R - Graf 1)",
+             ["2019-2020"])]
+    ballots = {"2015-2016": {"374900": "Rep. Andrew Christie Jr. (R - Rock 22)", "839": "Rep. Rick Christie (R - Hills 6)"},
+               "2019-2020": {"9165": "Rep. Joe Alexander (R - Hills 6)", "9884": "Rep. Joseph Depalma IV (R - Graf 1)"},
+               "2023-2024": {"9165": "Rep. Joe Alexander (R - Hills 29)"}}
+    m = _session_lookup(BSP, sitting, former, ballots=ballots)
+    joe, none = "joe-alexander-hills-29", (None, "")
+    _got, bad = _session_asked(m, {
+        ("2023-2024", "H", "Alexander Jr."): (joe, "Rep. Joe Alexander (R - Hills 29)"),
+        ("2019-2020", "H", "Alexander, Jr."): (joe, "Rep. Joe Alexander (R - Hills 6)"),
+        ("2023-2024", "H", "Joe Alexander Jr."): (joe, "Rep. Joe Alexander (R - Hills 29)"),
+        ("2023-2024", "H", "Alexander"): (joe, "Rep. Joe Alexander (R - Hills 29)"),
+        # no one of the name sat that term, with the Jr. or without it
+        ("2017-2018", "H", "Alexander Jr."): none, ("2023-2024", "S", "Alexander Jr."): none,
+        ("2015-2016", "H", "Christie Jr."): none,
+        ("2015-2016", "H", "Andrew Christie Jr."): ("andrew-christie-jr-rock-22", "Rep. Andrew Christie Jr. (R - Rock 22)"),
+        ("2019-2020", "H", "Depalma IV"): ("joseph-depalma-iv-graf-1", "Rep. Joseph Depalma IV (R - Graf 1)")})
+    if m.unmatched[("H", "Christie Jr")] != 1 or m.unmatched[("H", "Alexander Jr")] != 1:
+        bad.append(f"a name left as words is counted {dict(m.unmatched)}")
+    WS = _lookup_module(BSP)
+    for s in sorted(NM.SUFFIXES):
+        for form in (s.title() + ".", s.upper(), s):
+            x = f"Alexander {form}"
+            if WS.without_suffix(x) != "Alexander" or SP.MOVER_SUFFIX.sub("", x) != "Alexander":
+                bad.append(f"{x!r} is {WS.without_suffix(x)!r} here and {SP.MOVER_SUFFIX.sub('', x)!r} on the bill page")
+    for x in ("Alexander", "Fuller Clark", "Jr", "Iver", "O'Srini"):
+        if WS.without_suffix(x) != x:
+            bad.append(f"{x!r} is {WS.without_suffix(x)!r}")
+    src = _source(_paths.locate("build_session_pages.py"))
+    if 'stop = "" if re.sub(r"<[^>]+>", "", by).endswith(".") else "."' not in src or \
+            "Moved by {by}{stop}</p>" not in src:
+        bad.append("build_session_pages draws a mover's line with a full stop of its own again")
+    assert not bad, "a name printed with a Jr.: " + "; ".join(bad)
+    return "ok", ("\"Rep. Alexander Jr.\" is Rep. Joe Alexander, \"Christie Jr.\" neither Christie of 2015-2016 and "
+                  "\"Andrew Christie Jr.\" his own, \"Depalma IV\" as it stands; the suffixes are the bill page's; "
+                  "one full stop after a mover")
 
 
 @check("session", "a member seated with no ballot yet is named in the roster's own term and in no "

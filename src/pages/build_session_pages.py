@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-19.74
+# GRANITE_VERSION: 2026-09-19.75
 """
 A page for every day the House sat.
 
@@ -2107,8 +2107,12 @@ def vote_html(it, bill, body, year, cards, members, esc, payloads, journal=None,
         nm = it.mover.replace("Rep. ", "").replace("Sen. ", "")
         # `mover_spoke`: the mover was the one member who spoke on it, for
         # it (mover_alone), and the caller has drawn no row of speakers.
-        moved = (f'<p class="dvby">Moved by {member_html(body, nm, members, esc)}'
-                 + (f", {MOVER_SPOKE}" if mover_spoke else "") + ".</p>")
+        by = (member_html(body, nm, members, esc)
+              + (f", {MOVER_SPOKE}" if mover_spoke else ""))
+        # ONE FULL STOP: a name left as words may end in its own ("Moved by
+        # Rep. Alexander Jr.." on 44 lines until 30 November 2026).
+        stop = "" if re.sub(r"<[^>]+>", "", by).endswith(".") else "."
+        moved = f'<p class="dvby">Moved by {by}{stop}</p>'
     # A VOTE ON NO BILL, the Journal's passage beside it or not, keeps its
     # record line and its order as they were (CLERK_LABEL).
     on_none = bool(journal) or not bill
