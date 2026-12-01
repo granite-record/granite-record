@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.105
+# GRANITE_VERSION: 2026-09-05.108
 """
 Run the whole pipeline in the right order.
 
@@ -316,7 +316,16 @@ def session_roster():
     (freeze_term.own_roster_terms). On a copy with the next House installed,
     170 of 2025-2026's histories gave a departed member's motion as initials,
     "Rep. N. Germana" (the review of 5 October 2026). Read off the installed
-    files when the plan is made, which is after the night has installed them."""
+    files when the plan is made, which is after the night has installed them.
+
+    IT SAYS HOW A MOVER'S NAME IS SPELLED OUT, AND NOT WHO A MOVER CAN BE (29
+    November 2026): narrative.py spells out only the one member of the name
+    the record has in that chamber in the term (who_sat, over the record
+    build_who_sat.py makes), so neither this roster's members nor the
+    members-elect the site draws from the day after Organization Day are a
+    mover of a term they did not sit in. In those weeks the rows still
+    describe the House the election ended, and a member-elect sits in no term
+    before the one they were elected to (who_sat.Members.sat)."""
     try:
         import freeze_term
         import proceedings
@@ -625,14 +634,37 @@ def plan(a):
                   "own instead (archive_text.FINAL_FROM_DB); the kit does not "
                   "carry the view, so GitHub's build keeps the pages"),
 
+        # WHOM THE RECORD HAS IN EACH CHAMBER IN EACH TERM (30 November 2026):
+        # a motion's mover is spelled out only to the one member of the name
+        # the record has in that chamber in the bill's term, by the session
+        # pages' rule (who_sat). The members' rows and the ballots that say who
+        # that is are the site data step's, which comes later and reads the
+        # histories, so this works the same rows out first by that step's own
+        # functions, a file a term: after build_data, whose ballots it reads,
+        # and after the sponsors the bills' text prints, which say the seat of
+        # some who have left. Read as the last build left them, the nightly's
+        # machine, whose site/ starts empty, would spell out nobody.
+        Step("whom the record has in each chamber, for the histories",
+             ["build_who_sat.py"],
+             needs=["data/bills.json", "data/legislators.json", "data/member_votes.json"],
+             produces=["data/who_sat"],
+             note="data/who_sat/<term>.json: the members who sat in either chamber "
+                  "in the term and its ballots, so a finished term's is the same "
+                  "from one night to the next"),
+
+        # Not needing data/who_sat: without it every history is still told,
+        # each mover as the docket typed it, and the run says so.
         Step("plain-language bill histories",
              ["narrative.py", "--docket", "Docket.txt", "--all",
-              "--out", "narratives.json", "--members", session_roster()],
+              "--out", "narratives.json", "--members", session_roster(),
+              "--who-sat", "data/who_sat"],
              needs=["Docket.txt"], produces=["narratives.json"],
              note="runs AFTER build_data so the roster exists: it turns "
-                  "\"a motion by Rep. N. Germana\" into the member's full name. "
-                  "build_data.py does not read narratives.json, so nothing "
-                  "before this point needs it"),
+                  "\"a motion by Rep. N. Germana\" into the member's full name "
+                  "where the record has exactly one member of the name in that "
+                  "chamber in that term, one who has left by the name on their page. "
+                  "build_data.py does not read narratives.json, so nothing before "
+                  "this point needs it"),
 
         # The governor's reasons, out of the calendars already on disk. No
         # network: fetch_committee_reports.py brought those PDFs down for the
@@ -705,12 +737,14 @@ def plan(a):
         # alone, so a rebuild from a clean narratives.json produced two terms
         # out of nineteen.
         Step("plain-language histories for every archived term",
-             ["narrate_archive.py"],
+             ["narrate_archive.py", "--who-sat", "data/who_sat"],
              needs=["data/legislators.json"],
              produces=["narratives.json"],
              note="18 terms, 1989-2024: the database's own dockets for "
                   "1989-2014 and the fetched ones for 2015-2024. The older "
-                  "vocabulary is read by docket_vocab.py"),
+                  "vocabulary is read by docket_vocab.py. A mover is spelled out "
+                  "only where the record has them in that chamber in that term, "
+                  "as the session's histories are (who_sat)"),
 
         Step("committee membership and leadership",
              ["fetch_committees.py"],

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.8
+# GRANITE_VERSION: 2026-11-16.9
 """
 preflight's checks of session days and their pages, and the journals.
 
@@ -1361,6 +1361,14 @@ def _surname_links_serving_members(BSP):
 _SESSION_EARLY = ("1989-1990", "1991-1992", "1993-1994", "1995-1996", "1997-1998")
 
 
+def _lookup_module(BSP):
+    """The module the session pages' members lookup lives in: who_sat.py since 29 November
+    2026, from which build_session_pages imports Members, and whose _careers -- its reader of
+    careers.json -- a check stands in for with its own records. Not build_session_pages
+    itself: a name put in its place there is no longer the one Members reads."""
+    return sys.modules[BSP.Members.__module__]
+
+
 def _session_lookup(BSP, sitting, former=(), careers=None, switch=None, current="2025-2026",
                     ballots=None, seats=None, manual=None):
     """A session day's members lookup (build_session_pages.Members) over a small site: the
@@ -1371,16 +1379,16 @@ def _session_lookup(BSP, sitting, former=(), careers=None, switch=None, current=
     ballots and seats, as chamber() sets them once the lookup is made. None of the real record
     is read: not generated/careers.json, not generated/manual_seats.json."""
     root = Path(tempfile.mkdtemp(prefix="gr-lookup-"))
-    keep = BSP._careers
+    keep = _lookup_module(BSP)._careers
     try:
         (root / "legislators.json").write_text(json.dumps(list(sitting)), encoding="utf-8")
         (root / "former.json").write_text(json.dumps(list(former)), encoding="utf-8")
         if switch:
             (root / "seat_switch.json").write_text(json.dumps(switch), encoding="utf-8")
-        BSP._careers = lambda: dict(careers or {})
+        _lookup_module(BSP)._careers = lambda: dict(careers or {})
         m = BSP.Members(root)
     finally:
-        BSP._careers = keep
+        _lookup_module(BSP)._careers = keep
         shutil.rmtree(root, ignore_errors=True)
     # the seat lists are read when a day before 1999 first asks: given here, so none is read
     m._early = (frozenset(_SESSION_EARLY), dict(manual or {}))
@@ -7087,13 +7095,13 @@ def _session_seat_at_the_time(BSP, B2):
         # careers.json has him in the House of 2009-2010 too, a term no seat of his is on
         # file for: he is named on its days (Members.sat) and by no seat. In a term the
         # record does not have him he is not named at all (_session_name_who_sat).
-        keep = BSP._careers
-        BSP._careers = lambda: {"905": {"person_id": "905", "by_term": {
+        keep = _lookup_module(BSP)._careers
+        _lookup_module(BSP)._careers = lambda: {"905": {"person_id": "905", "by_term": {
             t: {"chambers": ["H"]} for t in ("2009-2010", "2015-2016", "2025-2026")}}}
         try:
             m = BSP.Members(root)
         finally:
-            BSP._careers = keep
+            _lookup_module(BSP)._careers = keep
     finally:
         shutil.rmtree(root, ignore_errors=True)
     m.seats = {"2015-2016": {"905": "Rep. James Spillane (R - Rock 5)"}}
@@ -8121,7 +8129,7 @@ def _speaker_other_chamber(BSP):
     chamber; she is matched on a House day of 2017 and not on one of 2021,
     when the House had no Rosenwald."""
     root = Path(tempfile.mkdtemp(prefix="gr-chambers-"))
-    keep = BSP._careers
+    keep = _lookup_module(BSP)._careers
     try:
         # The real shape: the roster's id is the PersonID (9406), careers.json
         # is keyed by employee number (209106) and carries the PersonID inside
@@ -8145,7 +8153,7 @@ def _speaker_other_chamber(BSP):
             table = keep()
         finally:
             _os.chdir(here)
-        BSP._careers = lambda: table
+        _lookup_module(BSP)._careers = lambda: table
         m = BSP.Members(root)
         m.term = "2017-2018"
         then = m.slug("H", "Rosenwald")
@@ -8153,7 +8161,7 @@ def _speaker_other_chamber(BSP):
         later = m.slug("H", "Rosenwald")
         senate = m.slug("S", "Rosenwald")
     finally:
-        BSP._careers = keep
+        _lookup_module(BSP)._careers = keep
         shutil.rmtree(root, ignore_errors=True)
     assert then == "cindy-rosenwald-13", f"Rosenwald on a House day of 2017 is {then!r}"
     assert later is None, f"Rosenwald matched on a House day of 2021, when she sat in the Senate: {later!r}"
@@ -8188,7 +8196,7 @@ def _joined_mover_session_days(BSP):
     member_ids (Tara Reardon, House 1999-2010), files her under the House in
     those terms, as six sitting senators are on the real record."""
     root = Path(tempfile.mkdtemp(prefix="gr-joined-"))
-    keep = BSP._careers
+    keep = _lookup_module(BSP)._careers
     try:
         (root / "legislators.json").write_text(json.dumps([
             {"id": "11001", "slug": "seth-king-coos-4", "name": "King, Seth", "chamber": "H"},
@@ -8225,7 +8233,7 @@ def _joined_mover_session_days(BSP):
             careers = keep()
         finally:
             _os.chdir(here)
-        BSP._careers = lambda: careers
+        _lookup_module(BSP)._careers = lambda: careers
         m = BSP.Members(root)
         # the term of the build's day: the sitting namesakes are the roster's, in its own term
         m.current = "2025-2026"
@@ -8250,7 +8258,7 @@ def _joined_mover_session_days(BSP):
         got[("2005-2006", "H", "King")] = m.slug("H", "King")
         got[("2005-2006", "H", "Seth King")] = m.slug("H", "Seth King")
     finally:
-        BSP._careers = keep
+        _lookup_module(BSP)._careers = keep
         shutil.rmtree(root, ignore_errors=True)
     want = {("2005-2006", "H", "Frederick King"): "frederick-king-coos-1",
             ("1999-2000", "S", "King"): "frederick-king-coos-1",

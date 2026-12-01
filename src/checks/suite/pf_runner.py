@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.7
+# GRANITE_VERSION: 2026-11-16.8
 """
 The runner: what `python3 preflight.py` does with its checks.
 
@@ -152,6 +152,9 @@ RECORD_CHECKS = {
     # A session day's seat that is no district of its term's lines (20 November 2026): the
     # record's seat for the member, or the table's, never last night's.
     "_term_seats_built_of_their_lines",
+    # A row the record of who sat and the site's own rows read apart (30 November 2026): a
+    # mover's name in a history to look at, never a site to hold back.
+    "_who_sat_on_the_site",
     # A past election, against the Secretary of State's saved files and the
     # roll calls (17 October 2026): what they find is the record's, or the
     # rule's, and never last night's.

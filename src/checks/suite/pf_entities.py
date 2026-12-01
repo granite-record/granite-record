@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.37
+# GRANITE_VERSION: 2026-11-16.38
 """
 preflight's checks of the model of people, offices, terms, districts and elections
 (src/lib/entities.py, written by src/parse/build_entities.py into data/entities/).
@@ -1906,7 +1906,7 @@ _PARTY_READERS = (
     ("src/parse/build_data.py", "PARTY", "party_words", ("name",)),
     ("src/fetch/gc_db/fetch_members_db.py", "PARTY", "party_words", ("name",)),
     ("src/fetch/gc_db/fetch_committee_members_db.py", "PARTY", "party_words", ("name",)),
-    ("src/pages/build_session_pages.py", "PARTY_LETTER", "party_lookup", ()),
+    ("src/pages/who_sat.py", "PARTY_LETTER", "party_lookup", ()),
     ("src/fetch/gc_web/fetch_rollcall_parties.py", "PARTY", "party_lookup", ()),
     ("src/pages/sponsors.py", "MANUAL_PARTY", "party_lookup", ()),
     ("src/parse/office_links.py", "PARTY_WORDS", "party_lookup", ()),
