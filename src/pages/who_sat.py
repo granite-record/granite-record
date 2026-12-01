@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-29.7
+# GRANITE_VERSION: 2026-11-29.8
 """
 Whom the record has in a chamber in a term, and the one member a name can mean.
 
@@ -828,7 +828,7 @@ class Terms:
     night to the next."""
 
     def __init__(self, folder, today=None):
-        self.folder, self.today = Path(folder), today or build_date.today().isoformat()
+        self.folder, self.day = Path(folder), today or build_date.today().isoformat()
         self._made = {}
 
     def of(self, term):
@@ -838,7 +838,7 @@ class Terms:
                 # written whole by a step of the same build: one that will not read stops it
                 doc = json.loads(p.read_text(encoding="utf-8"))
                 m = Members(record=doc)
-                m.on_record(doc, self.today)
+                m.on_record(doc, self.day)
                 m.term = term
             self._made[term] = m
         return self._made[term]
