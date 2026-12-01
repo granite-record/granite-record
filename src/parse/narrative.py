@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.123
+# GRANITE_VERSION: 2026-09-04.124
 """
 Turn a bill's docket entries into a plain-language history.
 
@@ -473,9 +473,10 @@ def expand_mover(mover):
     # Hills 10)", to the page of Sen. Pat Long, whose House ballots are Patrick
     # Long's; "Rep. Pat Long" is linked to nobody. So where the clerk typed the
     # surname alone and the term's ballots hold another given name than the
-    # member's row, the docket's words stand. With an initial the docket's own
-    # words are linked to nobody, and the name is spelled out.
-    if len(m.group("rest").split()) == 1 and seated.other_given(slug, body):
+    # member's row, the docket's words stand ("Alexander Jr." is a surname
+    # alone: bare). With an initial the docket's own words are linked to
+    # nobody, and the name is spelled out.
+    if len(seated.bare(m.group("rest")).split()) == 1 and seated.other_given(slug, body):
         return mover
     page = seated.by_slug.get(slug) or {}
     mine = next((MEMBERS[i] for i in [page.get("id"), *(page.get("ids") or ())]
