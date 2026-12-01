@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.120
+# GRANITE_VERSION: 2026-09-04.121
 """
 Turn a bill's docket entries into a plain-language history.
 
@@ -454,11 +454,23 @@ def expand_mover(mover):
     if not m or not MEMBERS or SEATED is None or not TERM:
         return mover
     hon = m.group("hon")
+    body = "H" if hon.lower() == "rep" else "S"
     SEATED.term = TERM
-    got = SEATED.mover("H" if hon.lower() == "rep" else "S", m.group("rest"))
+    got = SEATED.mover(body, m.group("rest"))
     if not got:
         return mover
     slug, surname = got
+    # NOT WHERE IT WOULD COST THE PAGE'S LINK (30 November 2026). A bill page
+    # links a mover by a surname one voter of the chamber has that term, or by
+    # the first given name and the surname of their ballots of it (sponsors.
+    # mover_member). "Rep. Long" of 2019 is linked, as "Rep. Patrick Long (D -
+    # Hills 10)", to the page of Sen. Pat Long, whose House ballots are Patrick
+    # Long's; "Rep. Pat Long" is linked to nobody. So where the clerk typed the
+    # surname alone and the term's ballots hold another given name than the
+    # member's row, the docket's words stand. With an initial the docket's own
+    # words are linked to nobody, and the name is spelled out.
+    if len(m.group("rest").split()) == 1 and SEATED.other_given(slug, body):
+        return mover
     page = SEATED.by_slug.get(slug) or {}
     mine = next((MEMBERS[i] for i in [page.get("id"), *(page.get("ids") or ())]
                  if i in MEMBERS), None)

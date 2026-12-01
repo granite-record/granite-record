@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.12
+# GRANITE_VERSION: 2026-11-16.13
 """
 preflight's checks of a bill's history as the site tells it (narrative.py).
 
@@ -1694,10 +1694,10 @@ def _movers_who_sat(narrative, who_sat, build_session_pages):
     """THE BILLS OF 2013-2020 THAT SAID "ON A MOTION BY REP. BILLIE BUTLER" (the owner, 29
     November 2026: "Yes, fix them"). expand_mover spelled out every term's movers from the
     roster it was handed, and narrate_archive handed every archived term today's: the "Rep.
-    Butler" of HB 566 of 2014 and the FLAM of HB 1608 of 2016 read Rep. Billie Butler, first
-    seated in 2025, where the House of those years had Rep. Edward Butler; "Rep. P. Long" of
-    CACR 16 of 2016 and "Rep. Long" of HB 314 of 2019 read Rep. Patrick Long, first seated in
-    2025, where the Rep. Long of those years is Sen. Pat Long; the 1991 "Rep. Ward" of SB 182
+    Butler" of HB 566 of 2014 and the FLAM of HB 1608 of 2016 read Rep. Billie Butler, whose
+    record begins in 2025, where the House of those years had Rep. Edward Butler; "Rep. P. Long"
+    of CACR 16 of 2016 and "Rep. Long" of HB 314 of 2019 read Rep. Patrick Long, whose record
+    begins in 2025, where the Rep. Long of those years is Sen. Pat Long; the 1991 "Rep. Ward" of SB 182
     read Rep. Gerald Ward, whose record begins in 2013; and "Rep. Suzanne Smith" of SB 324 of
     2016, a name in full, read Rep. Steven Smith, by its first letter.
 
@@ -1726,10 +1726,12 @@ def _movers_who_sat(narrative, who_sat, build_session_pages):
         # Billie Butler's
         ("2013-2014", "Rep. Butler"): "Rep. Edward Butler", ("2015-2016", "Rep. Butler"): "Rep. Edward Butler",
         ("2019-2020", "Rep. Butler"): "Rep. Edward Butler", ("2025-2026", "Rep. Butler"): "Rep. Billie Butler",
-        # two Longs sat in the House of 2015-2016, and the initial says which; one in 2019-2020;
-        # the freshman in 2025-2026, and the senator in the Senate then and in no Senate before
+        # two Longs sat in the House of 2015-2016, and the initial says which; one in 2019-2020,
+        # whose ballots say Patrick, so the page links the bare surname and no "Pat Long"
+        # (_movers_keep_their_link); the freshman in 2025-2026, and the senator in the Senate
+        # then and in no Senate before
         ("2015-2016", "Rep. P. Long"): "Rep. Pat Long", ("2015-2016", "Rep. Long"): "Rep. Long",
-        ("2015-2016", "Rep. D. Long"): "Rep. Douglas Long", ("2019-2020", "Rep. Long"): "Rep. Pat Long",
+        ("2015-2016", "Rep. D. Long"): "Rep. Douglas Long", ("2019-2020", "Rep. Long"): "Rep. Long",
         ("2025-2026", "Rep. Long"): "Rep. Patrick Long", ("2025-2026", "Sen. Long"): "Sen. Pat Long",
         ("2023-2024", "Sen. Long"): "Sen. Long",
         # a name in full is its owner's or nobody's; two Smiths of S
@@ -1768,7 +1770,7 @@ def _movers_who_sat(narrative, who_sat, build_session_pages):
         bad.append(f"HB 1608 of 2016 says {hb.get('narrative')!r}")
     assert not bad, "a history's mover: " + "; ".join(bad)
     return "ok", (f"{len(asks) + 2} movers of 1989-2026 and two real histories: the Rep. Butler of "
-                  "2014-2020 and the Rep. Long of 2016 and 2019 are no member first seated in 2025, a "
+                  "2014-2020 and the Rep. Long of 2016 and 2019 are no member whose record begins in 2025, a "
                   "1991 Rep. Ward no member whose record starts in 2013, two Longs or Smiths of an "
                   "initial are left as written, a name in full is its owner's, and before 1999 the "
                   "Manual's list decides")
@@ -1817,7 +1819,7 @@ def _movers_left_by_page_name(narrative, who_sat):
     # the one Ballot who sat in 2015-2016 is the page's Edward, whatever the ballots say;
     # today's Ted Ballot did not sit then, and his ballots' name is no initial of the page's
     bad += _movers_asked(N, WS, m, {"9009": ("Ballot", "Ted")}, {
-        ("2015-2016", "Rep. Ballot"): "Rep. Edward Ballot", ("2015-2016", "Rep. T. Ballot"): "Rep. T. Ballot",
+        ("2015-2016", "Rep. E. Ballot"): "Rep. Edward Ballot", ("2015-2016", "Rep. T. Ballot"): "Rep. T. Ballot",
         ("2025-2026", "Rep. Ballot"): "Rep. Ted Ballot",
         # the docket's honorific, not the page's: a senator's House years
         ("2015-2016", "Rep. House"): "Rep. Jane House", ("2015-2016", "Rep. Gone"): "Rep. Mark Gone",
@@ -1880,6 +1882,113 @@ def _movers_across_the_switch(narrative, who_sat):
     return "ok", ("2025-2026's Rep. Long is the freshman who sat in it, during the switch and once "
                   "the roster has turned; neither a former member elected again nor a senator "
                   "elected to the House is a mover of it")
+
+
+# THE BALLOTS OF THE CHECK BELOW, as data/member_votes.json names them, the member's last of the
+# term (read 30 November 2026), and the seat floor_record.json's seats give them in it: what the
+# bill page's own linker is handed (sponsors.term_voters). {(term, number): (name, party, seat)}
+_MOVER_VOTES = {
+    ("2015-2016", "540"): ("Long, Patrick", "D", "Rep. Patrick Long (D - Hills 10)"),
+    ("2015-2016", "879"): ("Long, Douglas", "R", "Rep. Douglas Long (R - Merr 4)"),
+    ("2015-2016", "895"): ("Gannon, William", "R", "Rep. William Gannon (R - Rock 4)"),
+    ("2015-2016", "425"): ("Packard, Sherman", "R", "Rep. Sherman Packard (R - Rock 5)"),
+    ("2019-2020", "540"): ("Long, Patrick", "D", "Rep. Patrick Long (D - Hills 10)"),
+    ("2019-2020", "425"): ("Packard, Sherman", "R", "Rep. Sherman Packard (R - Rock 5)")}
+
+
+def _mover_link(B, rows, votes):
+    """The bill page's linker as build_bills asks it (mover_pool, mover_member), over `votes`
+    ({(term, number): (name, party, seat)}) and the members' `rows`: {number: page} and a function
+    of (term, words) to the label and the page the words link to, or None."""
+    people = {str(i): r for r in rows for i in {r["id"], *(r.get("member_ids") or ())}}
+    by, seats = {}, {}
+    for (term, mid), (name, party, seat) in votes.items():
+        by.setdefault(mid, []).append({
+            "member_id": mid, "name": name, "party": party, "year": term[5:],
+            "date": f"{term[5:]}-06-16", "body": "S" if seat.startswith("Sen.") else "H",
+            "label": seat, "vote": "Yea", "bill": "HB1", "vote_number": "1"})
+        seats.setdefault(term, {})[mid] = seat
+    voters = B.term_voters(by, seats)
+
+    def linked(term, words):
+        pool, pages = B.mover_pool(term, "2025-2026", {}, {}, people, voters)
+        got = B.mover_member(words, "S" if words.startswith("Sen.") else "H", pool, pages=pages)
+        return (got["label"], got["slug"]) if got else None
+    return linked
+
+
+def _movers_linked(N, B, lookup, roster, rows, votes, asks):
+    """For each (term, the docket's words) of `asks`: what a history prints and what the bill page
+    links, beside what `asks` says of both ({(term, words): (printed, linked or None)}); and a
+    line for every mover whose link the docket's words have and the printed ones lose."""
+    keep = (N.MEMBERS, N.SEATED, N.TERM)
+    keep_slugs, keep_spell = dict(B._OWN_SLUG), list(B._SPELLINGS)
+    bad = []
+    try:
+        N.MEMBERS, N.SEATED = dict(roster), lookup
+        B._SPELLINGS[:] = [{}]
+        B._OWN_SLUG.clear()
+        linked = _mover_link(B, rows, votes)
+        for (term, said), (want, page) in asks.items():
+            N.TERM = term
+            got = N.expand_mover(said)
+            was, now = linked(term, said), linked(term, got)
+            if got != want:
+                bad.append(f"{said!r} of {term} is printed {got!r}, not {want!r}")
+            if now != page:
+                bad.append(f"{got!r} of {term} is linked {now!r}, not {page!r}")
+            if was and (now is None or now[1] != was[1]):
+                bad.append(f"{said!r} of {term} is linked {was!r} and printed {got!r}, linked {now!r}")
+    finally:
+        N.MEMBERS, N.SEATED, N.TERM = keep
+        B._OWN_SLUG.clear()
+        B._OWN_SLUG.update(keep_slugs)
+        B._SPELLINGS[:] = keep_spell
+    return bad
+
+
+@check("narrative", "spelling a motion's mover out never costs the link the bill page gives the "
+                    "docket's words",
+       needs=("narrative", "who_sat", "build_site_v2"))
+def _movers_keep_their_link(narrative, who_sat, build_site_v2):
+    """A BILL PAGE LINKS THE MOVERS ITS STORY AND ITS VOTES TAB NAME (the owner, 10 October and 19
+    November 2026) among the term's own voters, by a surname one of them has or by the given name
+    and the surname their ballots print (sponsors.mover_member), and draws the link as the member
+    by the seat of the term. A history that prints another name loses it: "Rep. Long" of 2019 is
+    "Rep. Patrick Long (D - Hills 10)", linked to the page of Sen. Pat Long, whose ballots of the
+    House are Patrick Long's, and "Rep. Pat Long" is plain words; "Rep. Gannon" of SB 4 in 2016
+    the same, Sen. Bill Gannon's ballots being William's. There the docket's surname stands
+    (who_sat.Members.other_given). With an initial the docket's words are linked to nobody, so
+    "Rep. P. Long" of 2016 is spelled out, and a member whose row and ballots agree is spelled
+    out and linked. Printed by expand_mover and linked by the build's own linker, on the real
+    rows, ballots and seats."""
+    N, WS, B = narrative, who_sat, build_site_v2
+    gannon = {"id": "8745", "slug": "bill-gannon-sd-23", "name": "Gannon, Bill", "chamber": "S",
+              "display_full": "Sen. Bill Gannon (R - SD23)", "member_ids": ["8745", "895"]}
+    ballots = {t: {m: s for (u, m), (_n, _p, s) in _MOVER_VOTES.items() if u == t}
+               for t in ("2015-2016", "2019-2020")}
+    sitting = [*_MOVER_SITTING, gannon]
+    m = _movers_lookup(WS, sitting, _MOVER_FORMER, _mover_careers(), ballots)
+    long_ = ("Rep. Patrick Long (D - Hills 10)", "pat-long-sd-20")
+    bad = _movers_linked(N, B, m, {**_MOVER_ROSTER, "8745": ("Gannon", "Bill")},
+                         [*sitting, *_MOVER_FORMER], _MOVER_VOTES, {
+        ("2019-2020", "Rep. Long"): ("Rep. Long", long_),
+        ("2015-2016", "Rep. P. Long"): ("Rep. Pat Long", None),
+        ("2015-2016", "Rep. Gannon"): ("Rep. Gannon", ("Rep. William Gannon (R - Rock 4)",
+                                                       "bill-gannon-sd-23")),
+        ("2019-2020", "Rep. Packard"): ("Rep. Sherman Packard", ("Rep. Sherman Packard (R - Rock 5)",
+                                                                 "sherman-packard-rock-16")),
+        ("2015-2016", "Rep. S. Packard"): ("Rep. Sherman Packard", ("Rep. Sherman Packard (R - Rock 5)",
+                                                                    "sherman-packard-rock-16"))})
+    m.term = "2019-2020"
+    if not m.other_given("pat-long-sd-20", "H") or m.other_given("sherman-packard-rock-16", "H") \
+            or m.other_given("pat-long-sd-20", "S"):
+        bad.append("other_given: Sen. Pat Long's House ballots say Patrick, Packard's say Sherman, and a "
+                   "term with no ballot of theirs in the chamber says nothing")
+    assert not bad, "a mover's link: " + "; ".join(bad)
+    return "ok", ("\"Rep. Long\" of 2019 and \"Rep. Gannon\" of 2016 keep the docket's surname, which "
+                  "the page links by the seat of the term; \"Rep. P. Long\" and Packard are spelled out, "
+                  "and no link is lost")
 
 
 @check("narrative", "both history steps read whom the record has from the site data step's rows, "
