@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.6
+# GRANITE_VERSION: 2026-11-16.7
 """
 The runner: what `python3 preflight.py` does with its checks.
 
@@ -40,7 +40,14 @@ MAIN_REF = "refs/heads/main"
 # _nightly_review_says, reading the night's page lines, found the gate-on
 # wording where its fixture expects shadow's. A laptop run never has the word,
 # so no run here could see it. A check that wants the gate on sets it itself.
-WORKFLOW_WORDS = ("DRY_RUN", "GITHUB_REF", "GITHUB_REF_NAME", "REVIEW_GATE")
+# WHO STARTED THE NIGHT IS THE NIGHT'S, NOT THE CHECKS' (2 December 2026). The workflow
+# names who started a run (nightly.STARTED_BY_ENV and the two beside it) for every job, the
+# code checks' included, and a fixture's made-up night read it as its own: GitHub's schedule,
+# which ran the night of 2 December at 05:49 UTC because the timer had not yet, gave every such
+# night "the night's timer started no night", and seven checks failed on it. So a night the
+# schedule starts could never pass its code checks, and published nothing.
+WORKFLOW_WORDS = ("DRY_RUN", "GITHUB_REF", "GITHUB_REF_NAME", "REVIEW_GATE",
+                  "STARTED_BY", "STARTED_AT", "STARTED_LOOKED")
 CHECKS_REF = ("GITHUB_REF", MAIN_REF)
 # THE RUN'S OWN FILES ARE NOT THE CHECKS' EITHER (13 November 2026). GitHub
 # names for every step the file behind the run's page (GITHUB_STEP_SUMMARY),

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.34
+# GRANITE_VERSION: 2026-11-16.35
 """
 preflight's checks of the browser's scripts (app.js, find.js, components.js, map.js).
 
@@ -7159,7 +7159,7 @@ def _testify_from_the_search():
   const keptOlder = body.querySelectorAll(".testifyin")[0] === one;
   const afterRedraw = body.querySelectorAll(".testifyin").length;
   scope.dropFocusActions();
-  return {asked, kids, count: drawn.length, html: one ? one.innerHTML : "", cls: one ? one.className : "",
+  return {asked, first, kids, count: drawn.length, html: one ? one.innerHTML : "", cls: one ? one.className : "",
           keptRight, keptOlder, afterRedraw,
           rowLeft: !!document.getElementById("pageacts"), left: body.querySelectorAll(".testifyin").length};
 })()""", names=("focusActions", "dropFocusActions", "mountTestify", "sittingTerm", "IDX", "detail", "dkey",
@@ -7167,8 +7167,11 @@ def _testify_from_the_search():
     if got is None:
         return "skip", "node, app.js or dom_stub.js is not here"
     said = " ".join(re.sub(r"<[^>]+>", " ", got["html"]).split())
-    assert got["asked"] and got["asked"][0].endswith("/bill/2025/hb104"), (
-        f"focusActions did not ask for the bill's own page: {got['asked']}")
+    # The sitting term's first year, by the day the check runs (sittingTerm): 2025 to
+    # Organization Day 2026, and 2027 from it -- written as 2025 until 2 December 2026, when it
+    # failed every run of the day though the page was right.
+    assert got["asked"] and got["asked"][0].endswith(f"/bill/{got['first']}/hb104"), (
+        f"focusActions did not ask for the bill's own page, of {got['first']}: {got['asked']}")
     assert got["count"] == 1, f"a bill opened from the search has {got['count']} Testify buttons in its row"
     assert got["kids"] == ["pcite", "followbox", "testifyin tliverow", "reportbox"], (
         f"the row of a bill opened from the search reads {got['kids']}")
@@ -7184,8 +7187,8 @@ def _testify_from_the_search():
         f"reader opened (kept with the right row: {got['keptRight']}, with the earlier term's: {got['keptOlder']})")
     assert not got["rowLeft"] and got["left"] == 0, (
         f"the list came back and left {got['left']} Testify on the page (the row: {got['rowLeft']})")
-    return "ok", ("one live Testify after Follow, \"The public hearing on HB 104-FN\" with 2023's HB 104 first "
-                  "in the index; a redraw with either row leaves it; gone with the row")
+    return "ok", (f"one live Testify after Follow, \"The public hearing on HB 104-FN\" with {got['first'] - 2}'s HB 104 "
+                  "first in the index; a redraw with either row leaves it; gone with the row")
 
 
 @check("frontend", "Testify tells a bill that can no longer be heard so: never \"has not opened yet\" or "
