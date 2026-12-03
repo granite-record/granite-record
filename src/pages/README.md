@@ -383,7 +383,10 @@ The helpers the builders share:
 - `rsa_links`: where a statute citation links;
 - `constitution_tab`: the Constitution as a tab of the Laws page;
 - `constitution_history`: an article's History and citations fold there;
-- `seating`: the House floor's seats, as a diagram.
+- `seating`: the House floor's seats, as a diagram;
+- `prior_roster`: the term before's members, from its freeze, while the new
+  term's committee assignments and House seats are not announced
+  (`proceedings.assignments_pending`).
 
 Run by a person, not by a step:
 

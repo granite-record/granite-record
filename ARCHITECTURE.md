@@ -2122,7 +2122,10 @@ person's, can give the days it does not, and nothing writes it.
 
 Three things read it. `build_site_v2.build_officers` writes `/officers.json`,
 every tenure with the member it names, and gives `member_office` the officers
-sitting today -- the Speaker is still the member in seat 6002. `app.js` names
+sitting today -- the Speaker is the one the record names today, and the member in seat 6002
+only where it names none (Organization Day 2026: the House elected Rep. Alexis Simpson while
+the roster still seated Rep. Sherman Packard there). The party leaders are offices too, from a
+person's entry alone. `app.js` names
 the office beside a presiding ballot from that file (`presidingOffice`).
 `build_session_pages` heads the chair's turns in a printed debate by
 `officers.chair_label`: the House Journal heads whoever is in the chair

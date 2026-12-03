@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.306
+# GRANITE_VERSION: 2026-09-04.307
 """
 Build the pages the navigation links to: legislators, town lookup, how it
 works, and about.
@@ -49,6 +49,8 @@ import committee_acts as CA
 # A room in the words the rest of the site uses ("Granite Place 231" for the
 # clerk's "GP 231"), for the Calendar's cards: plain_action.place.
 import plain_action as PA
+import prior_roster as _prior
+import proceedings as _P
 import seating
 import site_read as SR
 import strip_js
@@ -2799,6 +2801,19 @@ def officials_pages(out, legs, C):
         """
         H = sorted((m for m in legs if m.get("chamber") == "H"),
                    key=lambda m: int(m.get("seat") or 0))
+        # THE TERM BEFORE'S SEATS UNTIL THE NEW TERM'S ARE ANNOUNCED (proceedings.ANNOUNCED; the
+        # owner, 2 December 2026: seats are not official until the House Calendar of late
+        # December). The chart, its list and its dropdown are the term before's, under a note:
+        # today's rows while the installed files are still its own, its freeze once they hold
+        # the new House (prior_roster). The roster by name and by county is the sitting one.
+        prior = _P.assignments_pending("seats")
+        turned = _prior.rows(prior, out) if prior else None
+        HS = sorted((m for m in (turned or {}).values() if m.get("chamber") == "H"),
+                    key=lambda m: int(m.get("seat") or 0)) if turned else H
+        seats_note = (say(lang, "roster.seats_pending", "Seats for {term} are assigned in the House "
+                          "Calendar in late December. Until then, this chart shows the seats of {prior}.",
+                          term=_components.term_words(_P.term_on(build_date.today().isoformat())),
+                          prior=_components.term_words(prior)) if prior else "")
         S = sorted((m for m in legs if m.get("chamber") == "S"),
                    key=lambda m: int(str(m.get("district") or 0) or 0))
         # THE FIRST LETTER, UPPERCASED, which is what the rest of the site
@@ -2819,7 +2834,7 @@ def officials_pages(out, legs, C):
                                     "dist": " ".join(str(x) for x in (m.get("county"), m.get("district"))
                                                      if x),
                                     "slug": m.get("slug") or ""}
-                   for m in H if m.get("seat")}
+                   for m in HS if m.get("seat")}
 
         def surname(m):
             n = (m.get("name") or "")
@@ -2862,7 +2877,7 @@ def officials_pages(out, legs, C):
         opts = "".join(
             f'<option value="{esc(str(m["seat"]))}">{esc(seating.plate(m["seat"]))} '
             f'&mdash; {esc(m.get("display_plain") or m.get("name"))}</option>'
-            for m in H if m.get("seat"))
+            for m in HS if m.get("seat"))
 
         # TWO NUMBERS THAT LOOK LIKE ONE. 382 of the House's 400 members hold
         # a seat, so 18 seats are vacant -- but the Speaker's chair is on the
@@ -2902,7 +2917,7 @@ def officials_pages(out, legs, C):
         by_last = (alpha_block(S, say(lang, "comp.senate", "Senate"))
                    + alpha_block(H, say(lang, "comp.house", "House")))
         by_seat_rows = seat_columns(
-            H, lambda m: seat_row_tag(li(m, seating.plate(m["seat"]) if m.get("seat") else "")), lang)
+            HS, lambda m: seat_row_tag(li(m, seating.plate(m["seat"]) if m.get("seat") else "")), lang)
         senate_rows = "".join(li(m, say(lang, "off.district", "District {d}", d=m.get("district")))
                               for m in S)
 
@@ -2933,6 +2948,7 @@ def officials_pages(out, legs, C):
 
 <div class="rpane" id="pane-seat" role="tabpanel" aria-labelledby="tab-seat">
 <h2>{say(lang, "roster.where", "Where they sit")}</h2>
+{f'<p class="src fill rnote">{seats_note}</p>' if seats_note else ""}
 <p class="src">{say(lang, "roster.seat_about", "Every representative has a numbered seat in Representatives\nHall, and it is the number on their license plate. Tap a seat to see who is in\nit; tapping does not leave the page, and the name it gives you is the link. This is a diagram of the\nfive divisions, not a drawing of the room: it is faithful to which division a\nseat is in and to the seat&rsquo;s number, and not to the true distances.")}
 {seats_said}
 {say(lang, "roster.rostrum", "The Speaker&rsquo;s chair is on the rostrum rather than on the floor, so\n{empty} of the places drawn below are empty.", empty=empty_places)}</p>

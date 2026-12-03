@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.21
+# GRANITE_VERSION: 2026-09-05.22
 """
 Read proceedings.csv. Every tool that needs to know what happened on which
 recording imports this and nothing else.
@@ -259,6 +259,42 @@ def switch_day(year):
     import datetime as _dt
     org = organization_day(year)
     return org + _dt.timedelta(days=1) if org else None
+
+
+# THE NEW TERM'S ASSIGNMENTS, AS THE GENERAL COURT ANNOUNCES THEM (the owner, 2 December 2026:
+# "Committee assignments and seat assignments aren't official until the calendar released around
+# late December", and "Committees can open with the former roster with a disclosure that
+# committees are not yet assigned and bills are not referred to committees until late December or
+# early January"). From the switch day, a term's own committee rosters and House seats are not
+# the General Court's until it publishes them. Until the day this table gives, a committee page
+# lists the term before's members under a note, and the seating chart shows the term before's
+# seats under one (assignments_pending). A person sets the day when the calendar is out. A term
+# the table does not name, after its first, waits the same way; a term before it never does.
+ANNOUNCED = {"2027-2028": {"committees": "", "seats": ""}}
+
+
+def assignments_pending(what, today=None):
+    """The term whose `what` -- "committees" or "seats" -- the site still shows because the term
+    the day falls in has not had its own announced: the term before, from the switch day until
+    ANNOUNCED's day for the day's term; "" otherwise. `today` is a date or "YYYY-MM-DD", the
+    build's day by default."""
+    import datetime as _dt
+    if today is None:
+        import build_date
+        day = build_date.today()
+    else:
+        day = today if isinstance(today, _dt.date) else _dt.date.fromisoformat(str(today)[:10])
+    term = term_on(day.isoformat())
+    if not term or term < min(ANNOUNCED):
+        return ""
+    first = int(term[:4])
+    begun = switch_day(first - 1)
+    if not begun or day < begun:
+        return ""
+    when = str((ANNOUNCED.get(term) or {}).get(what) or "")
+    if when and day.isoformat() >= when:
+        return ""
+    return term_of_year(first - 2)
 
 
 def vote_day(when):

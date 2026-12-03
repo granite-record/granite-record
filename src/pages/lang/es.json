@@ -26575,6 +26575,11 @@
    "es": "Número de escaño&hellip;",
    "state": "draft"
   },
+  "roster.seats_pending": {
+   "en": "Seats for {term} are assigned in the House Calendar in late December. Until then, this chart shows the seats of {prior}.",
+   "es": "Los escaños de {term} se asignan en el Calendario de la Cámara a fines de diciembre. Hasta entonces, este diagrama muestra los escaños de {prior}.",
+   "state": "draft"
+  },
   "roster.senate": {
    "en": "The Senate",
    "es": "El Senado",
