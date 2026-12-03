@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-07.75
+# GRANITE_VERSION: 2026-09-07.76
 """
 A page's worth of data for every committee.
 
@@ -812,7 +812,7 @@ def roster_note(prior, today=None):
     if not prior:
         return ""
     import datetime as _dt
-    day = today or __import__("build_date").today()
+    day = today or build_date.today()
     term = P.term_on(day.isoformat() if isinstance(day, _dt.date) else str(day))
     return (f"Committee assignments for the {C.term_words(term)} term have not been made yet. "
             f"Until they are, this page lists the committee's members in {C.term_words(prior)}. "

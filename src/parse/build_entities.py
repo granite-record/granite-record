@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.12
+# GRANITE_VERSION: 2026-11-16.13
 """
 The model of people, offices, terms, districts and elections, written to data/entities/ from
 the files on disk (src/lib/entities.py says what the model is).
@@ -181,8 +181,10 @@ SLOTS = (
     (("county", "counties", "*", "register_of_deeds"), "register-of-deeds"),
     (("county", "counties", "*", "register_of_probate"), "register-of-probate"),
 )
-# Named groups that are not holders: a court is named, and so is a county.
-NOT_HOLDERS = (("judicial", "*"), ("county", "counties", "*"))
+# Named groups that are not holders: a court is named, and so is a county. And the legislative
+# officers a person enters (2 December 2026): officers.py reads them, and the model takes them as
+# the chair's offices, from site/officers.json (officer_tenures), with every other officer.
+NOT_HOLDERS = (("judicial", "*"), ("county", "counties", "*"), ("legislative_officers", "entries", "#"))
 # The first offices with pages (the design's question 3): a holder of one of these with no
 # General Court number is who gr_register.py --offices would give a gr- id.
 FIRST_OFFICES = ("governor", "executive-council", "us-house", "us-senate", "secretary-of-state",
