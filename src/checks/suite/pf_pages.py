@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.41
+# GRANITE_VERSION: 2026-11-16.42
 """
 preflight's checks of the pages the builders write, the shell, exports, feeds and the built site read back.
 
@@ -17310,7 +17310,11 @@ def _elect_refused_on_the_day(CS):
                  capture_output=True, text=True, timeout=120,
                  env={"GRANITE_BUILD_DATE": "2026-12-03"})
         said = (r.stdout or "") + (r.stderr or "")
-        assert r.returncode != 0 and "members_elect.json is still in the site on 2026-12-03" in said, (
+        # BY THE LATER OF THE BUILD'S DAY AND THE CLOCK'S, as members_elect() judges: this
+        # expected 2026-12-03 by name, the stated day, and so failed every run from 4 December
+        # 2026, when the clock's day is the later.
+        named = re.search(r"members_elect\.json is still in the site on (\d{4}-\d\d-\d\d)", said)
+        assert r.returncode != 0 and named and named.group(1) >= "2026-12-03", (
             "check_site.py, run on a site dated 3 December with members_elect.json in it, does "
             "not refuse it by name: " + said[-300:])
     finally:
