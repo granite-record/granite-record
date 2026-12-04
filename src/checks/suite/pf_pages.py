@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.42
+# GRANITE_VERSION: 2026-11-16.43
 """
 preflight's checks of the pages the builders write, the shell, exports, feeds and the built site read back.
 
@@ -15464,9 +15464,11 @@ def _row_key(href):
     return page.rstrip("/") + rest
 
 
-def _row_menu(t):
-    """[(href, attributes, inner)] of the phone menu's links (.navall)."""
-    m = re.search(r'<div class="navall">.*?</div></div></div>', t, re.S)
+def _row_map(t):
+    """[(href, attributes, inner)] of the footer map's links (chrome.site_map):
+    every section and all its pages, on every page, as the phone's menu had
+    them too until the owner's word of 4 December 2026."""
+    m = re.search(r'<nav class="smap".*?</nav>', t, re.S)
     return re.findall(r'<a href="([^"]*)"([^>]*)>(.*?)</a>', m.group(0), re.S) if m else []
 
 
@@ -15565,11 +15567,11 @@ def _row_lights():
                   f"section's one row, {len(rows)} rows across the sections and languages")
 
 
-@check("frontend", "every link in the header's row and the phone's menu answers: a page that was "
+@check("frontend", "every link in the header's row and the footer's map answers: a page that was "
                    "built, a tab its hub has, a heading its page has; and every item of chrome.ROWS is "
                    "drawn, or waits on a page the build did not write")
 def _row_links_resolve():
-    """The header rows' second rule. Every address a row or the phone menu
+    """The header rows' second rule. Every address a row or the footer's map
     gives -- on every page the fixture's builders wrote -- is a page in the
     site; one with a #fragment names a tab of that hub (its tablist's
     data-pane) or an element with that id; and a hub item's data-pane is a
@@ -15598,7 +15600,7 @@ def _row_links_resolve():
             return cache[p]
         n = 0
         for rel, t in _row_pages(site):
-            links = [(h, a) for h, a, _i in _row_menu(t)]
+            links = [(h, a) for h, a, _i in _row_map(t)]
             _lit, items, _sec = _row_read(t)
             links += [(h, a) for h, a, _l, _o in (items or [])]
             for href, attrs in links:
@@ -15651,7 +15653,7 @@ def _row_links_resolve():
                                         if excused else "")
                     + (f", {len(waiting)} items waiting on their page ({', '.join(waiting)})"
                        if waiting else ""))
-    return "ok", "every row and menu link answers: " + "; ".join(said)
+    return "ok", "every row and map link answers: " + "; ".join(said)
 
 
 @check("frontend", "the hubs' in-page tab addresses still answer, now that the row is their tabs")
@@ -15718,18 +15720,23 @@ def _row_comes_and_goes():
     calendars and journals; and Live now, only while the owner's switch is on
     (build_live.LINKED; the owner, 20 November 2026: "drawn only while
     LINKED is on"). Each is judged from a file every page builder runs after,
-    or from the source a later step builds from, so the row and the phone's
-    menu are one on every page, and none links a page the run did not write
-    -- check_site would call it broken and hold the night. Today LINKED is
-    off, so no page the fixture built links /live in its header. And every
-    row label has a Spanish draft in lang/es.json."""
+    or from the source a later step builds from, so the row and the footer's
+    map are one on every page, and none links a page the run did not write
+    -- check_site would call it broken and hold the night. Held on each
+    section's header and on the footer. Today LINKED is off, so no page the
+    fixture built links /live in its header. And every row label has a
+    Spanish draft in lang/es.json."""
     import build_live
     import chrome as CH
     import i18n
     none = {k: None for k in set(CH.COMES_AND_GOES.values())}
     some = {"requests": {"term": "2027-requests", "year": "2027"}, "elect_until": "2099-12-01",
             "elections": True, "former": True, "documents": True, "live": True}
-    off, on = CH.nav("bills.html", facts=none), CH.nav("bills.html", facts=some)
+    # Each section's header draws its own row (the phone's menu, which drew
+    # every section's, holds the six sections alone since 4 December 2026),
+    # and the footer's map every section's.
+    off, on = ("".join(CH.nav(s, facts=f) for s, _l, _g in CH.NAV_TABS) + CH.footer_html("en", facts=f)
+               for f in (none, some))
     for href, words in (("bills.html?term=2027-requests", "2027 bill requests"),
                         ("officials.html#members-elect", "Members-elect"),
                         ("elections/index.html", "Elections"),
@@ -15776,7 +15783,7 @@ def _row_comes_and_goes():
     assert not missing, f"lang/es.json has no draft for {missing}"
     assert len(keys) == sum(len(v) for v in CH.ROWS.values()), (
         "chrome.row_words does not name every item of chrome.ROWS")
-    return "ok", (f"the six come and go with their pages, in the row and the menu; LINKED is "
+    return "ok", (f"the six come and go with their pages, in the rows and the footer's map; LINKED is "
                   f"{'on' if build_live.LINKED else 'off'} and {len(live)} fixture pages link Live now; "
                   f"all {len(keys)} row labels have a Spanish draft")
 
@@ -15796,7 +15803,7 @@ def _row_requests_follow_the_search(CH):
     the row its requests item on 3 November 2026 and on 8 January 2027, once
     they are introduced, and none on 4 November 2026 or 10 December; and on a
     day with none, a request's page marks Search bills and links no
-    requests item, in the row, the phone's menu and the footer's map."""
+    requests item, in the row and the footer's map."""
     from build_members_elect import general_election
     R = {"term": "2027-requests", "label": "2027 Bill Requests", "year": 2027, "n": 302, "withdrawn": 4}
     published = ["2027-2028", "2025-2026"]
@@ -15870,10 +15877,10 @@ def _row_requests_follow_the_search(CH):
                 facts=dict(facts, requests={"term": "2027-requests", "year": "2027"}))
     marked = lambda t: re.findall(r'<a href="([^"]*)"[^>]*aria-current="page"[^>]*>', t)  # noqa: E731
     assert "?term=2027-requests" not in off + CH.footer_html("en", facts=facts) \
-        and marked(off) == ["bills.html", "bills.html", "bills.html"], (
+        and marked(off) == ["bills.html", "bills.html"], (
             f"on a day the row draws no requests item, a request's page marks {marked(off)} "
-            "(its tab, its row and its menu should mark Search bills) or links them")
-    assert marked(on) == ["bills.html", "bills.html?term=2027-requests", "bills.html?term=2027-requests"], (
+            "(its tab and its row should mark Search bills) or links them")
+    assert marked(on) == ["bills.html", "bills.html?term=2027-requests"], (
         f"on a day the row draws the requests, a request's page marks {marked(on)}")
     return "ok", (f"chrome and app.js answer alike on all {len(cases)} cases"
                   + ("" if got is not None else " (node or app.js not here: chrome's own answers only)")
@@ -15882,19 +15889,20 @@ def _row_requests_follow_the_search(CH):
                   "Search bills on a day with none")
 
 
-@check("frontend", "on a page in another language the phone's menu and the footer's map mark a link to a "
-                   "page that is in English only \"(en inglés)\", and the row does not")
+@check("frontend", "on a page in another language the footer's map marks a link to a page that is in "
+                   "English only \"(en inglés)\", and the row does not")
 def _row_marks_english():
     """The owner, 20 November 2026: on Spanish pages, links to English-only
     pages are marked "(en inglés)" in the footer map and the phone menu, not
-    in the row. Held on chrome's header in Spanish, with every page that
-    comes and goes drawn: each menu link to a page lang/es.json's pages
-    (i18n.PAGES) do not hold says "(en inglés)", in the catalog's own words
-    (guides.in_english), and carries hreflang="en"; each to a Spanish page
-    says neither; the row says neither, however its pages are; and an
-    English page marks nothing. The same of the footer's map (chrome.site_map),
-    in Spanish and in English. Then on every Spanish page the fixture built,
-    the menu and the map are marked so."""
+    in the row -- and the phone's menu has named no section's pages since 4
+    December 2026, so the map alone. Held on chrome's footer in Spanish, with
+    every page that comes and goes drawn: each map link to a page
+    lang/es.json's pages (i18n.PAGES) do not hold says "(en inglés)", in the
+    catalog's own words (guides.in_english), and carries hreflang="en"; each
+    to a Spanish page says neither; and an English page marks nothing. The
+    header's row says neither, however its pages are, in either language.
+    Then on every Spanish page the fixture built, the map is marked so and
+    the row is not."""
     import chrome as CH
     import i18n
     some = {"requests": {"term": "2027-requests", "year": "2027"}, "elect_until": "2099-12-01",
@@ -15906,7 +15914,7 @@ def _row_marks_english():
         out, n = [], 0
         smap = re.search(r'<nav class="smap".*?</nav>', t, re.S)
         mapped = re.findall(r'<li[^>]*><a href="([^"]*)"([^>]*)>(.*?)</a></li>', smap.group(0), re.S) if smap else []
-        for href, attrs, inner in _row_menu(t) + mapped:
+        for href, attrs, inner in mapped:
             page = (CH._split(_row_key(href))[0] or "index") + ".html"
             english = lang != "en" and not i18n.has(lang, page)
             n += english
@@ -15918,9 +15926,8 @@ def _row_marks_english():
         return out, n
     bad = []
     for sec in ("bills.html", "officials.html", "resources.html"):
-        f, n = faults(CH.nav(sec, lang="es", facts=some), "es")
-        bad += f
-        assert n, f"the Spanish menu on {sec} names no English page"
+        # The header: its row, never marked; its menu is the six sections.
+        bad += faults(CH.nav(sec, lang="es", facts=some), "es")[0]
         bad += faults(CH.nav(sec, facts=some), "en")[0]
     f, n = faults(CH.footer_html("es", facts=some), "es")
     assert n, "the Spanish footer's map names no English page"
@@ -15934,24 +15941,25 @@ def _row_marks_english():
         bad += [f"{rel}: {x}" for x in faults(t, "es")[0]]
     assert spanish, "the fixture built no Spanish page"
     assert not bad, f"{len(bad)} faults: " + "; ".join(bad[:6])
-    return "ok", (f"the Spanish menu and footer map mark every English-only page {word} with "
+    return "ok", (f"the Spanish footer map marks every English-only page {word} with "
                   f"hreflang=\"en\" and no Spanish one, the row none; so on all {spanish} Spanish pages "
                   "the fixture built")
 
 
-@check("frontend", "the footer's map of the site is chrome.ROWS, as the header's row and the phone's menu are: "
+@check("frontend", "the footer's map of the site is chrome.ROWS, as the header's row is: "
                    "every section, every page of its row, in the row's order and words")
 def _footer_map_one_table():
     """The owner, 20 November 2026 (navigation option A, answer 4): a footer
     site map on every page, drawn from the same table as the rows, so the
-    row, the phone's menu and the footer cannot come to disagree. Held, in
-    both languages and with every page that comes and goes drawn and with
-    none: chrome.footer_html's map has the six sections of NAV_TABS in their
+    row and the footer cannot come to disagree. Held, in both languages and
+    with every page that comes and goes drawn and with none:
+    chrome.footer_html's map has the six sections of NAV_TABS in their
     order, each a heading over exactly the links row_items gives its row --
-    the same addresses, attributes and words, in the same order -- and the
-    phone's menu (chrome.menu_all) has the same; nothing in either is marked
-    as the page a reader is on, so the footer is one on every page; and the
-    map sits above the footer's three columns."""
+    the same addresses, attributes and words, in the same order; nothing in
+    it is marked as the page a reader is on, so the footer is one on every
+    page; and the map sits above the footer's three columns. (The phone's
+    menu drew the same until 4 December 2026, and holds the six sections
+    alone now: _phone_menu_is_the_sections.)"""
     import chrome as CH
     some = {"requests": {"term": "2027-requests", "year": "2027"}, "elect_until": "2099-12-01",
             "elections": True, "former": True, "documents": True, "live": True}
@@ -15960,7 +15968,6 @@ def _footer_map_one_table():
     for lang in ("en", "es"):
         for facts in (some, none):
             foot = CH.footer_html(lang, facts=facts)
-            menu = CH.nav("bills.html", lang=lang, facts=facts)
             smap = re.search(r'<nav class="smap"[^>]*>.*?</nav>', foot, re.S)
             assert smap, "the footer has no map of the site"
             assert foot.index('<nav class="smap"') < foot.index('<div class="fcols">'), (
@@ -15968,8 +15975,8 @@ def _footer_map_one_table():
             heads = re.findall(r'<h2 class="smh" id="fm-([a-z]+)">', smap.group(0))
             assert heads == [h[:-5] for h, _l, _g in CH.NAV_TABS], f"the map's sections are {heads}"
             cols = re.findall(r'<div class="smcol">(.*?)</ul></div>', smap.group(0), re.S)
-            secs = re.findall(r'<div class="nvsec">(.*?)</div></div>', menu, re.S)
-            for (sec, _l, _g), col, msec in zip(CH.NAV_TABS, cols, secs):
+            assert len(cols) == len(CH.NAV_TABS), f"the map has {len(cols)} sections' lists"
+            for (sec, _l, _g), col in zip(CH.NAV_TABS, cols):
                 want = [(h, extra) for _i, _label, h, extra, _en in CH.row_items(sec, lang, facts)]
                 # The members-elect's data-elect is the list item's, so that taking
                 # out what carries it leaves no empty item (chrome._elect_part).
@@ -15979,13 +15986,68 @@ def _footer_map_one_table():
                 labels = [lab for _i, lab, _h, _e, _en in CH.row_items(sec, lang, facts)]
                 said = [re.sub(r"\s*<span.*", "", x) for x in re.findall(r"<li[^>]*><a [^>]*>(.*?)</a></li>", col)]
                 assert said == labels, f"{lang}: the footer's {sec} says {said}, not {labels}"
-                in_menu = re.findall(r'<div class="nvpages">.*', msec, re.S)[0]
-                assert [h for h, _a in re.findall(r'<a href="([^"]*)"([^>]*)>', in_menu)] == [h for h, _e in want], (
-                    f"{lang}: the phone's menu and the footer differ on {sec}")
                 n += len(want)
             assert 'aria-current' not in smap.group(0), "the footer's map marks a page as the one a reader is on"
-    return "ok", (f"the footer's map and the phone's menu are chrome.ROWS in both languages, with and "
-                  f"without the pages that come and go: {n} links compared, none marked current")
+    return "ok", (f"the footer's map is chrome.ROWS in both languages, with and without the pages "
+                  f"that come and go: {n} links compared, none marked current")
+
+
+@check("frontend", "the phone's menu is the six sections and the site's settings, and none of a "
+                   "section's pages: those are the strip's under the bar and the footer map's")
+def _phone_menu_is_the_sections():
+    """The owner, 4 December 2026: "remove subtabs from the hamburger menu
+    since it makes it very cluttered". From 20 November the phone's menu
+    (chrome.menu_all, .navall) held every section with all its pages; now the
+    panel the menu button opens (.navdrop) holds the six tabs and the theme
+    control, which find.js gathers with Your town into the site's settings.
+    Held on chrome's header for every section and for a page in none, in both
+    languages, with every page that comes and goes drawn: the panel's links
+    are NAV_TABS' six, in their order, and nothing else; and a section's page
+    still draws its row after the bar, the strip on a phone, so its pages are
+    a tap away there. app.css keeps no rule of the menu that was, and still
+    draws the strip on a phone. Then on every page the fixture built, the
+    panel holds the six and no more."""
+    import chrome as CH
+    import i18n
+    some = {"requests": {"term": "2027-requests", "year": "2027"}, "elect_until": "2099-12-01",
+            "elections": True, "former": True, "documents": True, "live": True}
+    six = [h for h, _l, _g in CH.NAV_TABS]
+
+    def panel(t):
+        m = re.search(r'<div class="navdrop" id="navdrop">(.*?)<button class="navmenu"', t, re.S)
+        return [_row_key(h) for h in re.findall(r'<a href="([^"]*)"', m.group(1))] if m else None
+
+    want = [_row_key(h) for h in six]
+    bad = []
+    for lang in ("en", "es"):
+        for page in six + [""]:
+            t = CH.nav(page, lang=lang, facts=some)
+            got = panel(t)
+            if got != want:
+                bad.append(f"{lang} {page or 'a page in no section'}: the menu holds {got}")
+            if page and '<nav class="subnav"' not in t:
+                bad.append(f"{lang} {page}: no row after the bar, so its pages are not in the header")
+    css = _source("src/pages/app.css")
+    for gone in (".navall", ".nvsec", ".nvhead", ".nvpages", ".navdrop .navtabs{display:none}"):
+        if gone in css:
+            bad.append(f"app.css still has {gone}, of the menu that was")
+    strip = re.search(r"/\* THE PHONE'S STRIP AND MENU.*?\n\}\n", css, re.S)
+    if not strip or ".sublab{display:block" not in strip.group(0):
+        bad.append("app.css no longer draws the strip, a section's pages, on a phone")
+    site = _fixture_site_shared()[0] / "site"
+    n = 0
+    for rel, t in _row_pages(site):
+        got = panel(t)
+        if got is None:
+            continue
+        n += 1
+        if got != want:
+            bad.append(f"{rel}: the menu holds {got}")
+    assert n > 20, f"only {n} fixture pages with the header's menu"
+    assert not bad, f"{len(bad)} faults: " + "; ".join(bad[:6])
+    return "ok", (f"the phone's menu is the six sections in both languages, on each section's page and "
+                  f"on a page in none, and on all {n} pages the fixture built; each section's page keeps "
+                  "its row, and app.css keeps no rule of the menu that was")
 
 
 @check("frontend", "Elections and Votes are one click from every page: the footer's map links both "

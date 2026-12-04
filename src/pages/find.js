@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-09-16.77
+// GRANITE_VERSION: 2026-09-16.78
 /* FIND ANYTHING, FROM THE HEADER (16 September, asked for in these words:
    "a search icon in the header that lets you search for anything including
    legislators, committees, towns, and bills ... searching Litchfield would
@@ -1570,8 +1570,8 @@ function menuMount(){
   // puts focus on its first link.
   const open=()=>{
     nav.classList.add("open");btn.setAttribute("aria-expanded","true");
-    // The first link a reader can see: on a phone the tabs are folded away
-    // and the menu is every section's pages (.navall, chrome.menu_all).
+    // The first link a reader can see: on a phone, the first of the six
+    // sections, which are all the menu holds (the owner, 4 December 2026).
     const all=drop.querySelectorAll?[...drop.querySelectorAll("a[href]")]:[];
     const first=all.find(a=>a.offsetParent!==null)||drop.querySelector("a[href]");
     if(first)first.focus();
@@ -1602,9 +1602,9 @@ function menuMount(){
 }
 
 /* THE ROW FOLLOWS THE PAGE (the header rows, November 2026). The header's
-   second row and the phone menu mark the page a reader is on as the build
-   wrote it; on a page whose row items are parts of the page itself, which
-   one is current is the page's to say, and changes without a load:
+   second row marks the page a reader is on as the build wrote it; on a page
+   whose row items are parts of the page itself, which one is current is the
+   page's to say, and changes without a load:
    - a hub's tabs (Laws, Officials, Resources: data-pane). The hub's own
      script opens a panel -- from an address, a link inside another panel, a
      member-elect tab handing over to Legislators on the day it retires --
@@ -1616,7 +1616,7 @@ function menuMount(){
 function rowMount(){
   const norm=p=>(p||"").replace(/\.html$/,"").replace(/\/index$/,"/").replace(/(.)\/$/,"$1");
   const here=norm(location.pathname);
-  const mine=[...document.querySelectorAll(".subrow a,.nvpages a")].filter(a=>norm(a.pathname)===here);
+  const mine=[...document.querySelectorAll(".subrow a")].filter(a=>norm(a.pathname)===here);
   if(!mine.length)return;
   const light=pick=>mine.forEach(a=>{
     if(pick(a))a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
@@ -1638,10 +1638,6 @@ function rowMount(){
       if(t)a.addEventListener("click",e=>{
         if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
         e.preventDefault();t.click();
-        // From the phone's menu, a reader may be far down the panel they
-        // were in: the one they chose starts at the top of the page.
-        const row=document.querySelector("nav.subnav");
-        if(row&&row.getBoundingClientRect().bottom<0)window.scrollTo(0,0);
       });
     });
     return;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-23.19
+# GRANITE_VERSION: 2026-10-23.20
 """
 The frame every page shares, written once: the head's fonts, icons, share
 card, theme script and stylesheet; the header and its sections; the footer;
@@ -96,13 +96,16 @@ def tab_words(lang="en"):
 # "Section rows", on 20 November 2026). Under the six tabs, the pages of the
 # section a reader is in, sentence case, the one they are on marked with the
 # tab's own underline; on a phone a strip under the bar that names the
-# section and scrolls sideways, and in the open menu every section with all
-# its pages. AND THE FOOTER'S SITE MAP, on every page: each section with its
-# row's pages, so a page two levels down -- Elections, Votes -- is one click
-# from anywhere. One table, drawn by row(), menu_all() and site_map(), so the
-# row, the phone menu and the footer cannot come to disagree, and drawn by
-# nav() and footer_html() for both emitters -- shell.page()'s 34,000 record
-# pages and build_pages.shell()'s five.
+# section and scrolls sideways. THE PHONE'S MENU IS THE SIX SECTIONS ALONE
+# (the owner, 4 December 2026: "remove subtabs from the hamburger menu since
+# it makes it very cluttered"; from 20 November it had held every section with
+# all its pages): a section's pages are its strip's, once a reader is in it,
+# and the footer's. AND THE FOOTER'S SITE MAP, on every page: each section
+# with its row's pages, so a page two levels down -- Elections, Votes -- is
+# one click from anywhere. One table, drawn by row() and site_map(), so the
+# row and the footer cannot come to disagree, and drawn by nav() and
+# footer_html() for both emitters -- shell.page()'s 34,000 record pages and
+# build_pages.shell()'s five.
 #
 # Each entry is (id, address). The address is a page here, as NAV_TABS
 # writes one, or a hub's tab at its existing address ("officials.html
@@ -410,16 +413,17 @@ def written(address, facts=None):
 def _in_english(lang, english):
     """After a link to a page that is English only, on a page in another
     language: "(en inglés)", as the hub's lists mark one (the owner, 20
-    November 2026: in the footer's map and the phone's menu, not the row)."""
+    November 2026: in the footer's map and the phone's menu, not the row; the
+    menu has named no pages since 4 December 2026, so the map alone)."""
     if not english or lang == i18n.DEFAULT:
         return ""
     return ' <span class="r-en">(' + say(lang, "guides.in_english", "in English") + ")</span>"
 
 
 def _link(href, extra, label, current=False, lang="en", english=False):
-    """One page of a row, the menu or the footer: hreflang="en" where it is
-    English on a page that is not, and its mark where the menu or the footer
-    says so (_in_english)."""
+    """One page of a row or the footer's map: hreflang="en" where it is
+    English on a page that is not, and its mark where the map says so
+    (_in_english)."""
     hl = ' hreflang="en"' if english and lang != i18n.DEFAULT else ""
     cur = ' aria-current="page"' if current else ""
     return f'<a href="{href}"{extra}{hl}{cur}>{label}</a>'
@@ -515,7 +519,7 @@ def row(section, item=None, lang="en", facts=None):
     strip, and hidden from a screen reader there, which has the landmark's.
     Plain links: Tab moves through them, and no arrow keys to learn. The row
     leads to the English page where there is no other and does not say so:
-    the footer's map and the phone's menu do, where there is room."""
+    the footer's map does, where there is room."""
     items = row_items(section, lang, facts)
     if not section or not items:
         return ""
@@ -525,25 +529,6 @@ def row(section, item=None, lang="en", facts=None):
     return (f'<nav class="subnav" aria-label="{name}" data-section="{section}"><div class="in">'
             f'<span class="sublab" aria-hidden="true">{name}</span>'
             f'<div class="subrow">{links}</div></div></nav>')
-
-
-def menu_all(page="", item=None, lang="en", facts=None):
-    """The phone's open menu: every section as a heading link, its pages
-    under it in two columns (app.css hides it from 45em, where the tabs and
-    the row do this). Folded into .navdrop beside the tabs, so the one menu
-    button opens both, and the tabs alone are hidden there."""
-    cur = ' aria-current="page"'
-    words = tab_words(lang)
-    to = (lambda h: h) if lang == i18n.DEFAULT else (lambda h: i18n.href(lang, h))
-    out = []
-    for href, _label, glyph in NAV_TABS:
-        pages = "".join(_link(h, extra, label + _in_english(lang, en), href == page and iid == item,
-                              lang, en)
-                        for iid, label, h, extra, en in row_items(href, lang, facts))
-        out.append(f'<div class="nvsec"><a class="nvhead" href="{to(href)}"'
-                   f'{cur if href == page and not item else ""}>{icon(glyph)}{words[href]}</a>'
-                   f'<div class="nvpages">{pages}</div></div>')
-    return '<div class="navall">' + "".join(out) + "</div>"
 
 
 def _elect_part(extra):
@@ -561,7 +546,7 @@ def site_map(lang="en", facts=None):
     """The footer's map of the site: the six sections as headings, each with
     its row's pages (the owner, 20 November 2026). The same on every page --
     nothing in it is marked as the page a reader is on -- and drawn from
-    ROWS, as the row and the menu are. On a phone each section folds under
+    ROWS, as the row is. On a phone each section folds under
     its heading (find.js, smapMount); without the script every one is open.
     Its headings are the serif over the links' sans, so they outrank what
     they head."""
@@ -885,8 +870,9 @@ def nav(page="", home=False, lang="en", item=None, facts=None):
     .navtabs exists so the strip wraps as one unit; .navdrop wraps the
     sections and the theme control so a phone can fold both behind one button
     without the markup being written twice (app.css, THE HEADER TABS). On a
-    phone the folded panel shows .navall, every section with its pages,
-    instead of the tabs alone (menu_all).
+    phone the folded panel is the six sections and the site's settings, and
+    none of a section's pages (the owner, 4 December 2026): those are the
+    strip's under the bar (row) and the footer map's.
 
     In another language the words are that language's and every link is to
     the page in it where there is one (i18n.href), the English page where
@@ -916,7 +902,6 @@ def nav(page="", home=False, lang="en", item=None, facts=None):
     return (f'<nav class="top" aria-label="{sections}"><div class="in">\n'
             f'<a class="brand" href="{to("index.html")}"{brand_cur} translate="no">Granite Record</a>\n'
             f'<div class="navdrop" id="navdrop"><div class="navtabs">{tabs}</div>\n'
-            f'{menu_all(section, item, lang, facts)}\n'
             f'{THEMER_BTN}</div>\n'
             f'{menu_btn(lang)}\n'
             '</div></nav>' + row(section, item, lang, facts))
