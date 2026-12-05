@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-29.9
+# GRANITE_VERSION: 2026-11-29.10
 """
 Whom the record has in a chamber in a term, and the one member a name can mean.
 
@@ -182,7 +182,8 @@ def _switch(site):
 # own pages and the search already did: each town's page and places.json (build_town_pages),
 # the district map (build_district_map), the directory (build_indexes), the Officials page's
 # Legislators tab, its overview's counts and the county conventions (build_pages), the Votes
-# page's member picker, and legislators.csv and people.json's "sitting" (build_exports). Each
+# page's member picker, legislators.csv and people.json's "sitting" (build_exports), and the
+# Learn pages' counts of the members seated, vacant and with an email (build_civics). Each
 # reads them here (sitting_now) and nowhere else: the roster as the switch leaves it, and each
 # new member from their provisional page. site/legislators.json stays the General Court's
 # roster, which the night's census counts; and the committee pages and the House seat chart

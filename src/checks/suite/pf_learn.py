@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.29
+# GRANITE_VERSION: 2026-11-16.30
 """
 preflight's checks of Learn, the guides, civics and the numbers pages.
 
@@ -529,6 +529,131 @@ def _learn_rules(civics, learn_numbers, build_civics):
                   "thresholds recomputed; veto_pending, the closest votes and the "
                   "hearings-on-video year right on a fixture, an unheard bill of "
                   "the sitting term included")
+
+
+@check("build", "the Learn pages count the members sitting now: from the day after Organization Day "
+                "the House's and the Senate's seated, the sitting members and those with an email "
+                "are the members the election seated, as every list of who holds a seat counts "
+                "them, and at every other time the roster's",
+       needs=("build_civics",))
+def _learn_counts_sitting_now(build_civics):
+    """The owner's "Switch them now" (5 December 2026), for the counts the Learn pages state:
+    "[[house_seats]] seats and [[house_sitting]] sitting members ... with [[house_vacant]]
+    vacant", the seats figure's hollow squares, and "[[members_email]] of the
+    [[members_sitting]] sitting members publish an email address". They read
+    site/legislators.json, which stays the General Court's roster until it turns, so from the
+    day after Organization Day they counted the members of the term that ended while the
+    Officials page and every list of who holds a seat named the ones the election seated.
+    record_figures reads them through members_now (who_sat.sitting_now).
+
+    Over a site made up here: a House of five seats -- Rockingham 1 of three, Rockingham 2,
+    and the floterial Rockingham 36 over both, with Danville the worked example -- and a
+    Senate of two; a roster of four, every one with an email: Abbott and Burke for Rockingham
+    1, Cole for Rockingham 36, and Dunn for SD22, SD23 vacant. The switch takes Burke out,
+    moves Cole to Rockingham 2, brings Ford back for Rockingham 1, and seats three new members
+    from their provisional pages, Hart for SD23. Held, in every language's seats figure too:
+
+      no switch on file (the provisional pages on disk all the same): the roster's -- three
+        of five seated, two vacant, the Senate one short, four members, four with an email;
+      the switch: five of five, none vacant, the Senate full, seven members, three with an
+        email, the returning and the new members having none on file yet;
+      no roster on disk: nobody counted, and no stop."""
+    import tempfile as _tf
+
+    def member(i, name, ch, district, email):
+        return {"id": i, "name": name, "chamber": ch, "party": "Democrat",
+                "county": "Rockingham" if ch == "H" else "", "district": district,
+                "slug": f"{name.split(',')[0].lower()}-{i}", "email": email}
+
+    def page(name, ch, district):
+        county = "Rockingham" if ch == "H" else ""
+        return {"slug": "-".join(name.lower().split()) + f"-{ch.lower()}{district}", "name": name,
+                "party": "D", "chamber": ch, "county": county, "district": district,
+                "race": f"S|{district}" if ch == "S" else f"H|{county}|{district}",
+                "towns": ["Danville"]}
+
+    def seat(district, n, flot=False):
+        return {"county": "Rockingham", "district": district, "seats": n, "floterial": flot}
+
+    abbott = member("1", "Abbott, Ann", "H", "1", "ann.abbott@example.org")
+    burke = member("2", "Burke, Bob", "H", "1", "bob.burke@example.org")
+    cole = member("3", "Cole, Cy", "H", "36", "cy.cole@example.org")
+    dunn = member("4", "Dunn, Di", "S", "22", "di.dunn@example.org")
+    switch = {"day": "2026-12-03", "election": "2026-11-03", "term": "2027-2028",
+              "leaving": [dict(burke, email="", former=True)],
+              "moved": [dict(cole, district="2")],
+              "returning": [member("5", "Ford, Flo", "H", "1", "")]}
+    real_load = build_civics.P.load
+    notice_cache = build_civics._notice.__defaults__[0]
+    saved_cache = dict(notice_cache)
+    with _tf.TemporaryDirectory() as tmp:
+        site = Path(tmp)
+
+        def put(name, doc):
+            (site / name).write_text(json.dumps(doc), encoding="utf-8")
+        _bill_index_write(site, [{"term": "2025-2026", "id": "HB1", "year": 2026, "nrc": 1}])
+        put("rollcalls.json", {"2025-2026": {"HB1": [
+            {"body": "H", "year": 2026, "date": "2026-03-12", "procedural": False,
+             "question": "Ought to Pass", "yeas": 200, "nays": 150}]}})
+        put("districts.json", {
+            "Danville": {"0": {"house": [seat("1", 3), seat("36", 1, True)],
+                               "senate": 22, "council": 3, "congress": 2}},
+            "Fremont": {"0": {"house": [seat("2", 1), seat("36", 1, True)],
+                              "senate": 23, "council": 3, "congress": 2}}})
+        put("legislators.json", [abbott, burke, cole, dunn])
+        put("elect_pages.json", {"election": "2026-11-03", "takes_office": "2026-12-02",
+                                 "pages": [page("Gil Grant", "H", "1"), page("Ida Irwin", "H", "36"),
+                                           page("Hal Hart", "S", "23")]})
+        build_civics.P.load = lambda *a, **k: []
+
+        def counts():
+            try:
+                f = build_civics.record_figures(site, site)
+            except SystemExit as e:
+                raise AssertionError(f"record_figures stopped on a record it should build: {e}")
+            figs = {k: v for k, v in f.items() if k == "fig_seats" or k.startswith("fig_seats@")}
+            return ({k: f[k] for k in ("house_seats", "house_sitting", "house_vacant",
+                                       "members_sitting", "members_email")},
+                    {k: v.count('class="is-v"') for k, v in figs.items()},
+                    re.search(r'aria-label="([^"]*)"', f["fig_seats"]).group(1))
+        try:
+            before = counts()
+            put("seat_switch.json", switch)
+            after = counts()
+            for name in ("legislators.json", "seat_switch.json"):
+                (site / name).unlink()
+            nobody = counts()
+        finally:
+            build_civics.P.load = real_load
+            notice_cache.clear()
+            notice_cache.update(saved_cache)
+    langs = len(before[1])
+    want = {"no switch": (before, {"house_seats": "5", "house_sitting": "3", "house_vacant": "2",
+                                   "members_sitting": "4", "members_email": "4"}, 3,
+                          "The House has 5 seats, 2 of them vacant as the record stands; "
+                          "the Senate has 2, 1 of them vacant."),
+            "the switch": (after, {"house_seats": "5", "house_sitting": "5", "house_vacant": "0",
+                                   "members_sitting": "7", "members_email": "3"}, 0,
+                           "The House has 5 seats; the Senate has 2."),
+            "no roster": (nobody, {"house_seats": "5", "house_sitting": "0", "house_vacant": "5",
+                                   "members_sitting": "0", "members_email": "0"}, 7,
+                          "The House has 5 seats, 5 of them vacant as the record stands; "
+                          "the Senate has 2, 2 of them vacant.")}
+    bad = []
+    for case, ((got, hollow, label), figures_, squares, words) in want.items():
+        if got != figures_:
+            bad.append(f"{case}: the counts are {got}, want {figures_}")
+        if set(hollow.values()) != {squares}:
+            bad.append(f"{case}: the seats figure's hollow squares are {hollow}, want {squares} in each")
+        if label != words:
+            bad.append(f"{case}: the seats figure says {label!r}, want {words!r}")
+    assert langs > 1, f"the seats figure is drawn in {langs} language(s); the Learn pages have two"
+    assert not bad, "; ".join(bad)
+    return "ok", ("the Learn pages' counts on a site made up here: with no switch the roster's "
+                  "(the House 3 of 5 seated, 2 vacant; the Senate 1 of 2; 4 members, 4 with an "
+                  "email); with the switch the members the election seated (5 of 5, none vacant; "
+                  "2 of 2; 7 members, 3 with an email); with no roster nobody, and no stop; the "
+                  f"seats figure's hollow squares alike in {langs} languages")
 
 
 # THE PAGE OF NUMBERS, FIGURE BY FIGURE (7 October 2026). The person's notes

@@ -2002,7 +2002,9 @@ the directory (`build_indexes`), the Officials page's Legislators tab, its
 overview's counts and each county's convention (`build_pages`, which counts them
 again by `build_site_v2.build_composition`'s own rule, `composition_now`),
 `legislators.csv` (its members with an id) and `people.json`'s `sitting`
-(`build_exports`). The two lists a reader's browser draws -- the Legislators
+(`build_exports`), and the Learn pages' counts of the members seated, vacant
+and with an email (`build_civics.members_now`). The two lists a reader's
+browser draws -- the Legislators
 tab's By county view and search box, and the Votes page's member picker --
 read the same members from `site/sitting.json` (`who_sat.write_sitting`, with
 the members not returning beside them as `left`), which `build_pages` writes
