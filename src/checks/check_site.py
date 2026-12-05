@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.28
+# GRANITE_VERSION: 2026-09-04.29
 """
 Check the site is fit to publish before uploading it.
 
@@ -40,6 +40,8 @@ import build_date
 from build_pages import BRAND_FILES
 import site_read
 from shell import canon
+import terms as TM
+import who_sat as WS
 
 # A JSON file here whose emptiness is a fact about the record rather than a
 # build that produced nothing. Every other empty one is a failure: silence is
@@ -233,6 +235,75 @@ def members_elect(site, errors, today=None):
                       "writes none from that day; run the build again")
         return ""
     return until
+
+
+def sitting_file(site, errors):
+    """site/sitting.json (who_sat.SITTING) held to the seat switch it is written for (WHO SITS
+    NOW, who_sat.py; the owner, 5 December 2026: "Switch them now"). While
+    site/seat_switch.json switches the seats to a term -- from the day after Organization Day
+    until the General Court's new roster turns it -- the file is there and whole: the switch's
+    own day and term, "members" a list of members each with a slug, a name and a chamber (H
+    or S) and none of them twice, and "left" a list. At any other time it is not there.
+
+    The Officials page's Legislators tab and the Votes page's member box read it where their
+    page names it (build_pages, build_votes_page): missing in those weeks, they would not draw
+    the members sitting now; left over after them, they would draw the members an election
+    seated beside the roster that has replaced them. Returns how many members it holds, or 0
+    where there is none or it is refused."""
+    site = Path(site)
+    try:
+        sw = WS.read_switch(site)
+    except SystemExit:
+        # A switch that will not read stopped the steps that read it, which holds the night,
+        # and one that does not parse the JSON check above has already refused.
+        return 0
+    p = site / WS.SITTING
+    switching = TM.is_key(sw.get("term"))
+    if not p.exists():
+        if switching:
+            errors.append(f"{WS.SEAT_SWITCH} switches the seats to {sw.get('term')} and {WS.SITTING} "
+                          "is not in the site: the Legislators tab and the Votes page's member box "
+                          "would not draw the members sitting now. build_pages writes it "
+                          "(who_sat.write_sitting); run the build again")
+        return 0
+    if not switching:
+        errors.append(f"{WS.SITTING} is still in the site and no {WS.SEAT_SWITCH} switches the "
+                      "seats: the Legislators tab and the Votes page's member box would draw the "
+                      "members an election seated beside the roster that has replaced them. "
+                      "build_pages takes it out (who_sat.write_sitting); run the build again")
+        return 0
+    try:
+        doc = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return 0            # the JSON check above has already refused it
+    if not isinstance(doc, dict):
+        faults = ["it is not an object"]
+        rows = []
+    else:
+        faults = []
+        if (doc.get("day"), doc.get("term")) != (sw.get("day"), sw.get("term")):
+            faults.append(f"its day and term are {doc.get('day')} and {doc.get('term')}, and the "
+                          f"switch's {sw.get('day')} and {sw.get('term')}")
+        rows = doc.get("members") if isinstance(doc.get("members"), list) else []
+        if not rows:
+            faults.append("it holds no list of members")
+        unfit = [r for r in rows if not isinstance(r, dict) or r.get("chamber") not in ("H", "S")
+                 or not str(r.get("slug") or "").strip() or not str(r.get("name") or "").strip()]
+        if unfit:
+            faults.append(f"{len(unfit)} of its {len(rows)} members want a slug, a name or a "
+                          "chamber, H or S")
+        twice = sorted(s for s, n in Counter(r.get("slug") for r in rows
+                                             if isinstance(r, dict) and r.get("slug")).items()
+                       if n > 1)
+        if twice:
+            faults.append(f"{len(twice)} member(s) in it twice ({', '.join(map(str, twice[:3]))})")
+        if not isinstance(doc.get("left"), list):
+            faults.append('its "left", the members not returning, is not a list')
+    if faults:
+        errors.append(f"{WS.SITTING} is not whole: " + "; ".join(faults) + ". build_pages writes "
+                      "it (who_sat.write_sitting); run the build again")
+        return 0
+    return len(rows)
 
 
 def redirect_rules(site):
@@ -556,6 +627,12 @@ def main():
     until = members_elect(site, errors)
     if until:
         print(f"\nmembers-elect: shown until {until}")
+
+    # ---- who sits now, while the seats switch by date -------------------------
+    sitting = sitting_file(site, errors)
+    if sitting:
+        print(f"\nwho sits now: {sitting:,} members in {WS.SITTING}, the seats as the election "
+              "left them")
 
     # ---- the logo and the icons ---------------------------------------------
     # ONE PLAIN ERROR, NOT TEN BROKEN LINKS. Without this a site built from a

@@ -2010,7 +2010,9 @@ read the same members from `site/sitting.json` (`who_sat.write_sitting`, with
 the members not returning beside them as `left`), which `build_pages` writes
 only in those weeks and each page names in its `data-members`; outside them
 the file is removed, no page names it, and every list is the roster's rows,
-as before. A page keeps its address until
+as before. `src/checks/check_site.py` refuses a site whose `sitting.json` is
+missing or not whole while `site/seat_switch.json` switches the seats, or is
+still there when it does not (`sitting_file`). A page keeps its address until
 the turn, when `members.turned_addresses` moves it with a 301 -- a former member
 elected again's too, from the address of their former member's page
 (`former_rows_had`), since no frozen roster holds them. None is written

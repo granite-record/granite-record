@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.53
+# GRANITE_VERSION: 2026-11-16.54
 """
 preflight's checks of the pages the builders write, the shell, exports, feeds and the built site read back.
 
@@ -18316,6 +18316,100 @@ def _elect_refused_on_the_day(CS):
     return "ok", ("passed on 20 November, 1 December and Organization Day, refused on 3 December and "
                   "after, a file's own until read, and refused with no takes_office; main() refuses "
                   "it by name")
+
+
+@check("build", "check_site holds site/sitting.json to the seat switch: there and whole while "
+                "site/seat_switch.json switches the seats, and not there at any other time",
+       needs=("check_site",))
+def _sitting_file_checked(CS):
+    """The owner's "Switch them now" (5 December 2026). The Legislators tab's By county view
+    and search box and the Votes page's member box read site/sitting.json where their page
+    names it (who_sat.write_sitting, which build_pages runs): missing in the switch weeks they
+    would not draw the members sitting now, and left over after them they would draw the
+    members an election seated beside the roster that replaced them. On a site made up here:
+
+      with a switch on file, a whole file passes and check_site says how many it holds; no
+        file is refused, and so is one of another day or another term, one that is not an
+        object, one with no members, a member without a slug, a name or a chamber H or S, a
+        member twice, and no "left";
+      with no switch -- no file, or one that names no term -- no sitting.json passes and one
+        left over is refused;
+      and main() runs it: a site with a switch and no sitting.json is refused by name."""
+    root = Path(tempfile.mkdtemp(prefix="gr-sitting-check-"))
+    try:
+        site = root / "site"
+        site.mkdir()
+        sw, p = site / "seat_switch.json", site / "sitting.json"
+        gone = {"id": "11601", "slug": "jodi-nelson-rock-13", "name": "Nelson, Jodi", "chamber": "H",
+                "former": True}
+        switch = {"day": "2026-12-03", "election": "2026-11-03", "term": "2027-2028",
+                  "leaving": [gone], "moved": [], "returning": []}
+        members = [{"id": "11603", "slug": "debra-altschiller-sd-24", "name": "Altschiller, Debra",
+                    "chamber": "S"},
+                   {"id": "", "slug": "ann-other-rock-13", "name": "Other, Ann", "chamber": "H"}]
+        whole = {"day": "2026-12-03", "term": "2027-2028", "members": members, "left": [gone]}
+
+        def judge(doc):
+            """check_site's errors and answer of site/ with sitting.json `doc` (None: no file)."""
+            if doc is None:
+                p.unlink(missing_ok=True)
+            else:
+                p.write_text(json.dumps(doc), encoding="utf-8")
+            errors = []
+            return errors, CS.sitting_file(site, errors)
+        sw.write_text(json.dumps(switch), encoding="utf-8")
+        errors, n = judge(whole)
+        assert not errors and n == 2, f"check_site refuses a whole sitting.json in the switch: {errors}"
+        refused = {"no file": None,
+                   "another day": dict(whole, day="2026-12-02"),
+                   "another term": dict(whole, term="2025-2026"),
+                   "not an object": [whole],
+                   "no members": dict(whole, members=[]),
+                   "members not a list": dict(whole, members={"11603": members[0]}),
+                   "a member with no slug": dict(whole, members=[dict(members[0], slug="")] + members[1:]),
+                   "a member with no name": dict(whole, members=[dict(members[0], name=" ")] + members[1:]),
+                   "a member with no chamber": dict(whole, members=[dict(members[0], chamber="X")]
+                                                    + members[1:]),
+                   "a member twice": dict(whole, members=members + [dict(members[1])]),
+                   "no left": {k: v for k, v in whole.items() if k != "left"}}
+        passed = []
+        for case, doc in refused.items():
+            errors, n = judge(doc)
+            if not errors or n:
+                passed.append(case)
+        assert not passed, f"check_site passes sitting.json in the switch with {', '.join(passed)}"
+        errors, _n = judge(None)
+        assert "is not in the site" in errors[0], f"check_site's words for a missing file: {errors}"
+        # No switch: none on file, and one that names no term (who_sat.write_sitting's own rule).
+        for what, doc in (("no switch on file", None), ("a switch naming no term", dict(switch, term=None))):
+            if doc is None:
+                sw.unlink()
+            else:
+                sw.write_text(json.dumps(doc), encoding="utf-8")
+            errors, n = judge(None)
+            assert not errors and not n, f"check_site refuses no sitting.json with {what}: {errors}"
+            errors, n = judge(whole)
+            assert errors and "still in the site" in errors[0] and not n, (
+                f"check_site passes a sitting.json left over with {what}: {errors}")
+        # main(): a site with a switch and no sitting.json, the files every site must hold
+        # as stand-ins, so that the refusal is among the first errors it prints.
+        sw.write_text(json.dumps(switch), encoding="utf-8")
+        p.unlink()
+        for name in CS.REQUIRED:
+            (site / name).write_text('{"x": 1}' if name.endswith(".json") else "<p>x</p>",
+                                     encoding="utf-8")
+        r = _run([sys.executable, _paths.script("check_site.py"), "--site", str(site)],
+                 capture_output=True, text=True, timeout=120)
+        said = (r.stdout or "") + (r.stderr or "")
+        want = "x seat_switch.json switches the seats to 2027-2028 and sitting.json is not in the site"
+        assert r.returncode != 0 and want in said, (
+            "check_site.py, run on a site with a switch and no sitting.json, does not refuse it by "
+            "name: " + said[-300:])
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    return "ok", (f"with a switch on file a whole sitting.json passes and {len(refused)} faults are "
+                  "refused, a missing file among them; with none, or one naming no term, no file "
+                  "passes and one left over is refused; main() refuses a missing one by name")
 
 
 @check("data", "the measures the search page left out read as their records say, and "
