@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-18.42
+# GRANITE_VERSION: 2026-09-18.43
 """
 Next session's bill requests, as a term the bill search can open.
 
@@ -35,7 +35,9 @@ WHAT THIS WRITES
                                 so the bill search reads them with the code it
                                 already has rather than a second path
   site/meta.json                one key merged in: "requests", which names the
-                                term, its label, its year and how many there are
+                                term, its label, its year and how many there are,
+                                and who they name: the prime sponsors and the
+                                co-sponsors, by their pages (named_counts)
 
 THE YEAR IS THE REQUESTS' OWN (18 October 2026). It was two literals, "2027-
 requests" and "2027 Bill Requests", and app.js said "for 2027", so the requests
@@ -1399,6 +1401,29 @@ def with_topics(rows, bills):
     return sum(n for t, n in got.items() if t != request_topics.MISC)
 
 
+def named_counts(rows):
+    """Who the requests name, by the slug of their page, for meta.json's
+    "requests": (by_slug, co_by_slug), each sorted by slug.
+
+    by_slug: each matched prime sponsor and how many requests are theirs, so
+    a member's page knows to offer the requests term, and opens on it,
+    without asking for the list first (Alice, 7 November 2026). co_by_slug:
+    each co-sponsor a request names by their page (its cosponsors' "slug")
+    and how many requests name them, a request once however often it names
+    them -- the count their Co-sponsored tab lists (app.js
+    renderMemberRequests) -- so a member who only co-sponsors is offered the
+    requests too and opens on that tab (the owner, 1 December 2026, "Should a
+    member who only co-sponsors requests see them on their page?": "Yes,
+    co-sponsors too"; app.js recordTerms and landingTab)."""
+    by, co = {}, {}
+    for r in rows:
+        if r.get("sponsor_slug"):
+            by[r["sponsor_slug"]] = by.get(r["sponsor_slug"], 0) + 1
+        for s in {c.get("slug") for c in r.get("cosponsors") or [] if c.get("slug")}:
+            co[s] = co.get(s, 0) + 1
+    return dict(sorted(by.items())), dict(sorted(co.items()))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--site", default="site")
@@ -1464,13 +1489,7 @@ def main():
     assert mj.exists(), ("meta.json is not written yet -- this step runs after "
                          "build_site_v2.py, which writes it")
     meta = json.loads(mj.read_text(encoding="utf-8"))
-    # by_slug: each matched sponsor's slug and how many requests are theirs,
-    # so a member's page knows to offer the requests term, and opens on it,
-    # without asking for the list first (Alice, 7 November 2026).
-    by_slug = {}
-    for r in rows:
-        if r["sponsor_slug"]:
-            by_slug[r["sponsor_slug"]] = by_slug.get(r["sponsor_slug"], 0) + 1
+    by_slug, co_by_slug = named_counts(rows)
     meta["requests"] = {"term": term, "label": label, "year": year, "n": len(rows),
                         "abbr": ABBR,
                         "withdrawn": sum(1 for r in rows if r["withdrawn"]),
@@ -1486,7 +1505,7 @@ def main():
                         "introduced_in_session": sum(
                             1 for r in rows if str(r.get("introduced_on") or "")[:4] == str(year)),
                         "dropped": sorted(r["address"] for r in dropped),
-                        "by_slug": dict(sorted(by_slug.items()))}
+                        "by_slug": by_slug, "co_by_slug": co_by_slug}
     mj.write_text(json.dumps(meta), encoding="utf-8")
 
     by = {}

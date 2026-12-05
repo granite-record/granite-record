@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.52
+# GRANITE_VERSION: 2026-09-04.53
 """
 An address for every sitting legislator, and the sitemap entries for them.
 
@@ -504,22 +504,30 @@ def request_card(r):
                         if to else num, 1)
 
 
-def elect_requests_pane(reqs, req_meta):
+def elect_requests_pane(reqs, req_meta, co=()):
     """The requests tab: the member page's own words for a term of requests
-    (app.js renderMemberRequests) and their cards; or, where the requests'
-    list names none of theirs, that none is filed yet (the owner, 16 November
-    2026: "whether they have filed any LSRs yet")."""
+    (app.js renderMemberRequests) and their cards -- `reqs`, the ones they
+    filed, then `co`, the ones that name them a co-sponsor, counted in their
+    Co-sponsored tab's words (the owner, 1 December 2026: "Yes, co-sponsors
+    too"); where the requests' list names none of their own, that none is
+    filed yet (the owner, 16 November 2026: "whether they have filed any LSRs
+    yet"), above any they co-sponsor."""
     year = C.esc((req_meta or {}).get("year") or "")
-    if not reqs:
-        return f'<p class="src">No bill requests filed for {year} yet.</p>'
-    left = sum(1 for r in reqs if r.get("withdrawn"))
     # Alice's two sentences, as the bill search says them, and how many are theirs.
-    return ('<p class="src lsrnote"><b>Requests, not bills yet.</b> Each one, called an LSR '
+    note = ('<p class="src lsrnote"><b>Requests, not bills yet.</b> Each one, called an LSR '
             "(Legislative Service Request), is a member&rsquo;s request to have a bill drafted: "
             "a title and a sponsor, nothing more, until it is filed as a numbered "
-            f"{year} bill. Some are withdrawn first. {len(reqs):,} filed for {year}"
-            + (f", {left:,} of them withdrawn" if left else "") + ".</p>"
-            '<div class="cards">' + "".join(request_card(r) for r in reqs) + "</div>")
+            f"{year} bill. Some are withdrawn first. ")
+
+    def counted(rows, said):
+        left = sum(1 for r in rows if r.get("withdrawn"))
+        return (said + (f", {left:,} of them withdrawn" if left else "") + ".</p>"
+                '<div class="cards">' + "".join(request_card(r) for r in rows) + "</div>")
+    out = (note + counted(reqs, f"{len(reqs):,} filed for {year}") if reqs
+           else f'<p class="src">No bill requests filed for {year} yet.</p>')
+    if co:
+        out += ('<p class="src">' if reqs else note) + counted(co, f"{len(co):,} co-sponsored for {year}")
+    return out
 
 
 UP_NAMES = {"filing": "Filing period for the primary", "primary": "State primary",
@@ -592,7 +600,7 @@ def elect_elections_pane(p, doc):
     return "".join(out)
 
 
-def elect_body(p, doc, reqs, req_meta, places, today, path="", base=""):
+def elect_body(p, doc, reqs, req_meta, places, today, path="", base="", co=()):
     """A new member-elect's provisional page (build_elect_pages.py), in the
     member page's own parts and words (the owner, 16 November 2026: "labeled
     as such with whatever information that is possible to fill out like
@@ -610,7 +618,8 @@ def elect_body(p, doc, reqs, req_meta, places, today, path="", base=""):
         publishes them;
       the record's tab strip, its panes built ahead (as a request's own
         page has them): their requests for the next session, as a member's
-        page lists them, or that none is filed yet; and the race that
+        page lists them, or that none is filed yet, and then `co`, the ones
+        that name them a co-sponsor, the tab counting both; and the race that
         elected them, as a member's Elections tab draws it, with any seats
         still not final and the source and its day.
 
@@ -666,8 +675,8 @@ def elect_body(p, doc, reqs, req_meta, places, today, path="", base=""):
                "Court publishes them.</p>")
     panes = []
     if (req_meta or {}).get("term"):
-        panes.append(("requests", (req_meta or {}).get("label") or "Bill Requests", len(reqs),
-                      elect_requests_pane(reqs, req_meta)))
+        panes.append(("requests", (req_meta or {}).get("label") or "Bill Requests",
+                      len(reqs) + len(co), elect_requests_pane(reqs, req_meta, co)))
     race = elect_elections_pane(p, doc)
     if race:
         panes.append(("elections", "Elections", 1, race))
@@ -717,6 +726,10 @@ def write_elect_pages(site, out, t, base, written_slugs, pages_of_towns, today):
             continue
         path = f"/legislator/{slug}.html"
         reqs = [r for r in rows if r.get("sponsor_slug") == slug]
+        # And the ones naming them a co-sponsor, as their Co-sponsored tab
+        # finds them (app.js memberRequests), one of their own not twice.
+        co = [r for r in rows if r.get("sponsor_slug") != slug
+              and any(c.get("slug") == slug for c in r.get("cosponsors") or [])]
         places = towns_linked(p.get("towns") or [], pages_of_towns)
         who = f"{p['name']}" + (f" ({p['party']})" if p.get("party") else "")
         gone = BME.until_of(doc)
@@ -732,7 +745,7 @@ def write_elect_pages(site, out, t, base, written_slugs, pages_of_towns, today):
                       globals={"GR_STATIC": True}, noscript="", cite=False,
                       skip_label="Skip to this member-elect", nav_current="officials.html",
                       nav_item="members-elect", sr_title="")
-        body = elect_body(p, doc, reqs, req_meta, places, today, path, base)
+        body = elect_body(p, doc, reqs, req_meta, places, today, path, base, co)
         page = page.replace('<div id="results"></div>', f'<div id="results">{body}</div>', 1)
         page = page.replace('<link rel="canonical"', ELECT_ROBOTS + '\n<link rel="canonical"', 1)
         assert ELECT_ROBOTS in page, f"{path}: the template has no canonical link to put noindex before"

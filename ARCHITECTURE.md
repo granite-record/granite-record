@@ -2918,7 +2918,8 @@ the results print under their title spelled out, "Representative-elect
 Heather Deiner (D)" -- `build_legislator_pages.elect_heading`, and `GR_ELECT`'s
 title in `app.js` -- since the owner asked for it on 16 November 2026), the
 district's towns, the election's line, a tab of
-their requests as a member's page lists them (or that none is filed yet) and
+their requests as a member's page lists them, then the ones naming them a
+co-sponsor (or that none is filed yet), and
 a tab of the race as the Elections tab draws it (`build_member_elections.race_row`),
 with any seats not final and the day the race's results file was saved.
 From the day after Organization Day it says they took office (on Organization
@@ -3325,7 +3326,14 @@ and its card, with its sponsors as a bill's Summary opens with its own (`app.js`
 prime sponsor first and labelled, each chamber under its heading where they
 are of both, the count under the chips; neither has a Sponsors tab, as a bill
 has none since 19 November 2026. A member's Co-sponsored tab in the requests'
-term lists the requests that name them (`app.js` `renderMemberRequests`).
+term lists the requests that name them (`app.js` `renderMemberRequests`), and
+a member the requests name only as a co-sponsor is offered that term too (the
+owner, 1 December 2026: "Yes, co-sponsors too"): `meta.requests` carries
+`co_by_slug` beside `by_slug` (`build_lsrs.named_counts`), `recordTerms` reads
+either, and such a member's page, arriving at its own address in that term,
+opens on their Co-sponsored tab (`landingTab`). A new member-elect's
+provisional page lists the ones naming them after their own
+(`build_legislator_pages.elect_requests_pane`).
 
 A request's card is a bill card drawn from its row (`app.js`, `lsrCardHtml`),
 and its page a bill page's head (`build_request_pages.head`). Both draw the

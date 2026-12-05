@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.61
+# GRANITE_VERSION: 2026-11-16.62
 """
 preflight's checks of members-elect and election results.
 
@@ -130,12 +130,17 @@ def _elect_provisional():
             {"lsr": "2027-0010", "title": "relative to tides.", "sponsor": "Jane Doe", "body": "HB"},
             {"lsr": "2027-0011", "title": "relative to dunes.", "sponsor": "Jane Doe", "body": "SB"},
             {"lsr": "2027-0012", "title": "relative to lakes.", "sponsor": "Lee Park", "body": "CACR"},
-            {"lsr": "2027-0013", "title": "relative to roads.", "sponsor": "Jodi Nelson", "body": "HB"}],
+            {"lsr": "2027-0013", "title": "relative to roads.", "sponsor": "Jodi Nelson", "body": "HB",
+             "cosponsors": ["Jane Doe"]}],
             who, year=2027)
         by = {r["n"]: r["sponsor_slug"] for r in rows}
         assert by == {"LSR 2027-0010": "jane-doe-rock-13", "LSR 2027-0011": "",
                       "LSR 2027-0012": park, "LSR 2027-0013": "jodi-nelson-rock-13"}, (
             f"the requests are matched {by}")
+        # And Jane Doe co-sponsors Jodi Nelson's (the owner, 1 December 2026: "Yes,
+        # co-sponsors too"; _elect_page_cosponsored_requests holds how it is listed).
+        assert [c.get("slug") for c in rows[3].get("cosponsors") or []] == ["jane-doe-rock-13"], (
+            f"Jodi Nelson's request names its co-sponsor {rows[3].get('cosponsors')}")
         (site / "idx" / "2027-requests.json").write_text(json.dumps(rows), encoding="utf-8")
         # The template every page is drawn from, as the build has it in site/.
         (site / "bills.html").write_text(_source("src/pages/bills.html"),
@@ -161,10 +166,17 @@ def _elect_provisional():
         assert "Took office December 2, 2026." in page and "LSR 2027-0010" in page \
             and "LSR 2027-0011" not in page and "GR_MEMBER" not in page, (
             "a provisional page after Organization Day does not say they took office, list their "
-            "own request alone, or keeps a member id")
+            "own request, or keeps a member id")
+        assert -1 < page.find("LSR 2027-0010") < page.find("1 co-sponsored for") < page.find("LSR 2027-0013"), (
+            "a provisional page does not list the request naming them a co-sponsor after their own")
+        park_page = (site / "legislator" / f"{park}.html").read_text(encoding="utf-8")
+        assert "LSR 2027-0012" in park_page and "LSR 2027-0013" not in park_page \
+            and "co-sponsored" not in park_page, (
+            "a provisional page lists a request that does not name them")
     return "ok", ("new people alone get a page, at the roster's address, never at a member's; "
                   "numbered at the same address the page gives way, at another only with a 301; "
-                  "noindex, no id, their requests matched by name and chamber")
+                  "noindex, no id, their requests matched by name and chamber, and the ones naming "
+                  "them a co-sponsor after their own")
 
 
 @check("build", "a member-elect whose name ends Jr., Sr. or a numeral is addressed with the suffix last, "
@@ -553,6 +565,90 @@ def _elect_page_member_form(LP):
                   "final and the source's day, and a member who took office from the day"
                   + (", its row, cards and head the ones app.js draws" if got is not None
                      else " (node not here: the comparisons with app.js not made)"))
+
+
+@check("build", "a new member-elect's provisional page lists the requests naming them a co-sponsor after "
+                "their own, counted in the Co-sponsored tab's words, the tab counting both; one who only "
+                "co-sponsors is told none is filed yet above them", needs=("build_legislator_pages",))
+def _elect_page_cosponsored_requests(LP):
+    """The owner, 1 December 2026 ("Should a member who only co-sponsors requests see them on
+    their page?": "Yes, co-sponsors too"). A new member-elect's provisional page has one tab of
+    requests, which listed only the ones they filed: on the live list of 5 December 2026, 24
+    provisional pages are of members the requests name as co-sponsors, 13 of whom file none and
+    were told "No bill requests filed for 2027 yet." alone. build_legislator_pages.elect_body is
+    held, with `co`, the requests naming them (write_elect_pages finds them as app.js
+    memberRequests does; _elect_provisional holds that):
+
+      one who files and co-sponsors: their own under the note and their count as before, then
+        "1 co-sponsored for 2027." and that card, the tab counting 3;
+      one who only co-sponsors: "No bill requests filed for 2027 yet.", then the note and
+        "1 co-sponsored for 2027." and the card, the tab counting 1;
+      none of either: the page as it was;
+      and the note with the co-sponsored count is, word for word, the one their Co-sponsored tab
+        says on a member's page (app.js renderMemberRequests, in node where it is here)."""
+    path, base = "/legislator/bob-mclean-belk-6.html", "https://graniterecord.org"
+    p = {"slug": "bob-mclean-belk-6", "name": "Bob McLean", "party": "D", "chamber": "H",
+         "county": "Belknap", "district": "6", "race": "H|Belknap|6", "towns": ["Gilford"],
+         "result": {"d": "2026-11-03", "k": "H|Belknap|6", "a": "r-h-belknap-6", "r": "won", "v": 3436,
+                    "s": 4, "pl": 2, "of": 8},
+         "source": {"url": _ME_URL, "saved": "2026-11-05"}}
+    doc = {"election": "2026-11-03", "takes_office": "2026-12-02"}
+    meta = {"term": "2027-requests", "label": "2027 Bill Requests", "year": 2027}
+    row = {"id": "LSR20270090", "n": "LSR 2027-0090", "year": 2027, "title": "naming a section of Route 3.",
+           "sponsor": "Bob McLean", "sponsor_label": "Bob McLean (D)", "sponsor_slug": p["slug"],
+           "sponsor_party": "D", "body": "HB", "body_label": "House bill request", "committee": "",
+           "committees": [], "topic": "Transportation", "topic_by": "title", "kind": "",
+           "status": "Requested", "withdrawn": False, "term": "2027-requests", "lsr": True,
+           "votedays": [], "last_action": "", "address": "request/2027-0090", "rail": []}
+    gone = dict(row, id="LSR20270091", n="LSR 2027-0091", status="Withdrawn", withdrawn=True,
+                address="request/2027-0091")
+    cosp = dict(row, id="LSR20270120", n="LSR 2027-0120", title="relative to ferries.", sponsor="Ann Ames",
+                sponsor_label="Rep. Ann Ames (R)", sponsor_slug="ann-ames-belk-6", sponsor_party="R",
+                address="request/2027-0120",
+                cosponsors=[{"label": "Bob McLean (D)", "slug": p["slug"], "name": "Bob McLean"}])
+    body = lambda own, co: LP.elect_body(p, doc, own, meta, {}, "2026-11-20", path, base, co)
+    both, only, neither = body([row, gone], [cosp]), body([], [cosp]), body([], [])
+    count = lambda n: (f'aria-selected="true" data-t="requests" data-sstab="">2027 Bill Requests<span class="tn">'
+                       f'<span class="tnp"> (</span>{n}<span class="tnp">)</span></span></button>')
+    note = '<p class="src lsrnote"><b>Requests, not bills yet.</b>'
+    card = lambda n: f'<a href="request/2027-{n}">LSR 2027-{n}</a>'
+    at = lambda h, *xs: [h.find(x) for x in xs]
+    bad = []
+    for what, ok in (
+            ("one who files and co-sponsors: their own, then the one naming them, the tab counting 3",
+             count(3) in both and "2 filed for 2027, 1 of them withdrawn.</p>" in both
+             and '<p class="src">1 co-sponsored for 2027.</p>' in both
+             and -1 < at(both, card("0090"))[0] < at(both, card("0091"))[0]
+             < at(both, "1 co-sponsored for 2027.")[0] < at(both, card("0120"))[0]
+             and both.count(note) == 1 and "No bill requests filed" not in both),
+            ("one who only co-sponsors: none filed yet, then the note, the count and the card, the tab "
+             "counting 1",
+             count(1) in only and '<p class="src">No bill requests filed for 2027 yet.</p>' + note in only
+             and "Some are withdrawn first. 1 co-sponsored for 2027.</p>" in only and card("0120") in only
+             and "filed for 2027," not in only),
+            ("none of either: none filed yet, the requests' tab uncounted, no note",
+             '<p class="src">No bill requests filed for 2027 yet.</p>' in neither and note not in neither
+             and "co-sponsored" not in neither
+             and 'data-t="requests" data-sstab="">2027 Bill Requests</button>' in neither)):
+        if not ok:
+            bad.append(what)
+    req = dict(meta, n=1, withdrawn=0)
+    js = ("(() => { scope.setMeta({requests: " + json.dumps(req) + "}); scope.IDX.length = 0; "
+          "scope.IDX.push(" + json.dumps(cosp) + "); scope.LOADED.add('2027-requests'); "
+          "return scope.renderMemberRequests({slug: " + json.dumps(p["slug"]) + "}, false); })()")
+    got = _app_js(js, names=("renderMemberRequests", "IDX", "LOADED", "setMeta: x => (META = x)"))
+    if got is not None:
+        plain = lambda h: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", h)).strip()
+        said = lambda h: plain((re.search(r'<p class="src lsrnote">.*?</p>', h, re.S) or [""])[0])
+        if not said(got) or said(only) != said(got):
+            bad.append(f"the provisional page's count is not the Co-sponsored tab's: {said(only)!r} != "
+                       f"{said(got)!r}")
+    assert not bad, "; ".join(bad)
+    return "ok", ("a member-elect who files and co-sponsors is listed their own, then '1 co-sponsored "
+                  "for 2027.' and its card, the tab counting 3; one who only co-sponsors is told none is "
+                  "filed yet above it, the tab counting 1; one with neither as before"
+                  + (", the words the Co-sponsored tab's" if got is not None
+                     else " (node not here: the words not compared with app.js)"))
 
 
 @check("build", "the elections page links a new winner to their provisional page, on the race's card and "
