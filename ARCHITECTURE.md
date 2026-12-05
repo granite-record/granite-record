@@ -1122,8 +1122,14 @@ wrangler and no login, and marks each read, so her page shows when it was
 read and what became of it; `--wrangler` keeps the old read as a fallback,
 `--brief` is the reminder's few-line read, and `--send` writes the
 dashboard's releases, roadmap and issues from files in `private/admin/`.
-What nothing measures yet (uptime, visits, the nights) the dashboard says is
-not measured.
+Its Home and Site tabs also show what the watch measured: `workers/watch/`,
+a Worker with no address whose cron, every five minutes, loads the home page
+and `/build.json`, every hour reads Healthchecks' checks and the nightly's
+runs on GitHub, and every morning the day before's visits and page views and
+the follower count, and writes them to the bench's database, where
+`watchView` (`workers/bench/admin.js`) reads them. What it has not measured
+yet, or does not measure, the dashboard says is not measured.
+`workers/watch/README.md` has its secrets and the deploy.
 
 `workers/bench/README.md` has the routes, the limits and the commands.
 

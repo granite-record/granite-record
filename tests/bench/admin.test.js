@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-05.2
+// GRANITE_VERSION: 2026-12-05.3
 // Her dashboard's reads (functions/api/bench/admin.js, workers/bench/admin.js), on the fake D1:
 // her own link's alone; Home's what waits and the first three, Claude's last read from the
 // receipts, followers as two counts and nothing else, the open issues, the latest update and
@@ -13,7 +13,7 @@ import { onRequest as asksFn } from "../../functions/api/bench/asks.js";
 import { onRequest as linksFn } from "../../functions/api/bench/links.js";
 import { onRequest as nextFn } from "../../functions/api/bench/next.js";
 import { onRequest as managerFn } from "../../functions/api/bench/manager.js";
-import { NIGHT_CRON, nextNight } from "../../workers/bench/admin.js";
+import { NIGHT_CRON, downPeriods, followTrend, nextNight, visitsOf } from "../../workers/bench/admin.js";
 import { FakeD1 } from "../follow/fake_d1.js";
 import { ADMIN_TEST_EMAIL, SITE, T0, addLink, addManagerKey, askCard, benchBeforeDashboard, loadAsks, loadPack, makeBench,
          signedIn } from "./world.js";
@@ -207,6 +207,105 @@ test("the activity log: her changes and Claude's, newest first, what and which, 
     assert.deepEqual([next.data.rows.length, next.data.more], [15, false]);
     assert.ok(next.data.rows[0].id < first.data.rows.at(-1).id);
   } finally { w.close(); }
+});
+
+// The watch's rows (workers/watch/), straight into its tables as it writes them.
+const NIGHTLY = "1234abcd".repeat(5), SENDER = "5678ef01".repeat(5);
+function watched(d1) {
+  const put = (sql, ...a) => d1.sql.prepare(sql).run(...a);
+  for (const [at, home, ms, commit, built, since] of [
+    ["2026-08-01T00:00:00.000Z", 200, 300, null, null, null],               // past 90 days: not counted
+    ["2026-10-01T00:00:00.000Z", 200, 350, null, null, null],
+    ["2026-11-20T14:50:00.000Z", 200, 412, "a".repeat(40), "2026-11-20T09:12:44", "2026-11-20T09:30:00.000Z"],
+    ["2026-11-20T14:55:00.000Z", 503, 80, null, null, null]])
+    put("INSERT INTO watch_probes (at, home_status, home_ms, build_status, build_ms, commit_sha, built, since) " +
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)", at, home, ms, home, ms, commit, built, since);
+  // Fourteen days counted: 80 a day, then 100; and how many followed, on two days of the last 30.
+  for (let i = 6; i <= 19; i++)
+    put("INSERT INTO watch_days (day, visits, views, read_at) VALUES (?, ?, 300, ?)", `2026-11-${String(i).padStart(2, "0")}`,
+        i <= 12 ? 80 : 100, T0);
+  put("UPDATE watch_days SET followers = 30 WHERE day = '2026-11-06'");
+  put("INSERT INTO watch_days (day, followers, read_at) VALUES ('2026-11-20', 41, ?)", T0);
+  for (const [id, title, branch, status, conclusion, started, updated] of [
+    [800, "nightly (scheduled)", "main", "completed", "failure", "2026-11-19T08:17:00.000Z", "2026-11-19T08:40:00.000Z"],
+    [900, "nightly (scheduled, by the timer)", "main", "completed", "success", "2026-11-20T08:17:03.000Z",
+     "2026-11-20T09:02:00.000Z"],
+    [901, "nightly (dry run: not main)", "dev", "in_progress", null, "2026-11-20T13:00:00.000Z", "2026-11-20T13:05:00.000Z"],
+    [902, "nightly (dry run)", "main", "completed", "success", "2026-11-20T13:30:00.000Z", "2026-11-20T14:10:00.000Z"]])
+    put("INSERT INTO watch_nights (run_id, title, event, branch, status, conclusion, started_at, updated_at) " +
+        "VALUES (?, ?, 'workflow_dispatch', ?, ?, ?, ?, ?)", id, title, branch, status, conclusion, started, updated);
+  put("INSERT INTO watch_checks (key, label, status, last_ping, read_at) VALUES (?, 'graniterecord nightly', 'up', " +
+      "'2026-11-20T09:02:00.000Z', '2026-11-20T14:40:00.000Z')", NIGHTLY);
+  put("INSERT INTO watch_checks (key, label, status, last_ping, read_at) VALUES (?, 'follow sender', 'down', " +
+      "'2026-11-20T12:00:00.000Z', '2026-11-20T14:40:00.000Z')", SENDER);
+  for (const [key, at, up] of [[NIGHTLY, "2026-08-01T09:00:00.000Z", 0], [NIGHTLY, "2026-11-01T09:00:00.000Z", 0],
+                               [NIGHTLY, "2026-11-01T15:30:00.000Z", 1], [SENDER, "2026-11-20T13:00:00.000Z", 0]])
+    put("INSERT INTO watch_flips (check_key, at, up) VALUES (?, ?, ?)", key, at, up);
+  put("INSERT INTO watch_tasks (task, at, ok, said, ok_at) VALUES ('checks', '2026-11-20T14:40:00.000Z', 1, 'ok 2', " +
+      "'2026-11-20T14:40:00.000Z')");
+  put("INSERT INTO watch_tasks (task, at, ok, said, ok_at) VALUES ('visits', '2026-11-20T11:05:00.000Z', 0, 'no-token', NULL)");
+}
+
+test("what the watch measured: nothing until it writes, then Home's look, build, night and visits, and Site's uptime, checks, runs and reads", async () => {
+  const w = await world();
+  try {
+    let home = (await w.admin("home")).data.watch, site = (await w.admin("site")).data;
+    assert.deepEqual(home, { look: null, published: null, nights: null, visits: null, days: null, follow30: null },
+                     "a table loaded and empty is not measured yet: no number stands in");
+    assert.deepEqual([site.watch.uptime, site.watch.checks, site.watch.nights, site.watch.tasks, site.watch.visits],
+                     [null, null, null, null, null]);
+    assert.equal(site.now, T0);
+    watched(w.d1);
+    home = (await w.admin("home")).data.watch;
+    assert.deepEqual(home.look, { at: "2026-11-20T14:55:00.000Z", home_status: 503, home_ms: 80, build_status: 503, build_ms: 80 });
+    assert.deepEqual(home.published, { commit: "a".repeat(40), built: "2026-11-20T09:12:44", since: "2026-11-20T09:30:00.000Z" },
+                     "the build the last look that named one named, through a look that could not read it");
+    assert.deepEqual([home.nights.main.run_id, home.nights.main.conclusion], [900, "success"],
+                     "the last night on main, and a dry run on main is not one");
+    assert.equal(home.nights.last, undefined, "Home is given the last night alone");
+    assert.deepEqual(home.visits, { avg: 100, views: 300, days: 7, through: "2026-11-19", before: 80 });
+    assert.deepEqual([home.days.length, home.days[0].day, home.days.at(-1)], [15, "2026-11-06",
+      { day: "2026-11-20", visits: null, views: null, followers: 41 }]);
+    assert.deepEqual(home.follow30, { now: 41, then: 30, since: "2026-11-06" });
+    assert.equal(home.uptime, undefined, "uptime, the checks and the runs are Site's");
+    site = (await w.admin("site")).data.watch;
+    assert.deepEqual(site.uptime, { d30: { looks: 2, up: 1 }, d90: { looks: 3, up: 2 }, first: "2026-08-01T00:00:00.000Z",
+                                    down: { at: "2026-11-20T14:55:00.000Z", status: 503 } });
+    assert.deepEqual([site.from, site.to], ["2026-08-22T15:00:00.000Z", T0]);
+    assert.deepEqual(site.checks.map(c => [c.label, c.status, c.down]), [
+      ["follow sender", "down", [["2026-11-20T13:00:00.000Z", null]]],
+      ["graniterecord nightly", "up", [["2026-11-01T09:00:00.000Z", "2026-11-01T15:30:00.000Z"]]]],
+      "a flip past 90 days is not drawn; a check down now is down to now");
+    assert.deepEqual(site.nights.last.map(n => [n.run_id, n.branch]), [[902, "main"], [901, "dev"], [900, "main"], [800, "main"]],
+                     "Site lists every run, dry runs too");
+    assert.deepEqual(site.nights.d30, { failure: 1, in_progress: 1, success: 2 });
+    assert.equal(site.nights.main.run_id, 900);
+    assert.deepEqual(site.tasks, { checks: { at: "2026-11-20T14:40:00.000Z", ok: true, said: "ok 2", ok_at: "2026-11-20T14:40:00.000Z" },
+                                   visits: { at: "2026-11-20T11:05:00.000Z", ok: false, said: "no-token", ok_at: null } });
+    // Before the dashboard's tables, and so before the watch's: nothing, and Home and Site as they were.
+    const before = await world({ before: true });
+    try {
+      assert.equal((await before.admin("home")).data.watch, null);
+      assert.equal((await before.admin("site")).data.watch, null);
+    } finally { before.close(); }
+  } finally { w.close(); }
+});
+
+test("a check's down periods, the week's visits and the month's followers, worked out", () => {
+  const from = "2026-09-01T00:00:00.000Z";
+  assert.deepEqual(downPeriods([], "up", from), [], "never down");
+  assert.deepEqual(downPeriods([], "down", from), [[from, null]], "down all along, and still");
+  assert.deepEqual(downPeriods([{ at: "2026-09-03T00:00:00.000Z", up: 1 }], "up", from), [[from, "2026-09-03T00:00:00.000Z"]],
+                   "down from before the 90 days until its first flip up");
+  assert.deepEqual(downPeriods([{ at: "2026-09-03T00:00:00.000Z", up: 0 }, { at: "2026-09-03T01:00:00.000Z", up: 1 },
+                                { at: "2026-09-05T00:00:00.000Z", up: 0 }], "down", from),
+                   [["2026-09-03T00:00:00.000Z", "2026-09-03T01:00:00.000Z"], ["2026-09-05T00:00:00.000Z", null]]);
+  assert.equal(visitsOf([{ day: "2026-11-01", visits: null }]), null, "no day counted");
+  assert.deepEqual(visitsOf([{ day: "2026-11-01", visits: 10, views: 30 }, { day: "2026-11-03", visits: 20, views: 50 }]),
+                   { avg: 15, views: 40, days: 2, through: "2026-11-03", before: null }, "two days: their average, none to compare");
+  assert.equal(followTrend([{ day: "2026-11-19", followers: 40 }], "2026-11-20"), null, "one count is no trend");
+  assert.equal(followTrend([{ day: "2026-10-01", followers: 2 }, { day: "2026-11-19", followers: 40 }], "2026-11-20"), null,
+               "a count past 30 days is not the month's");
 });
 
 test("a database made before the dashboard's tables: Home, her list, her links and the bench as they were", async () => {

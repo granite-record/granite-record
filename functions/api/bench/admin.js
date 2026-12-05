@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-05.2
+// GRANITE_VERSION: 2026-12-05.3
 /*
  * POST /api/bench/admin -- what the admin dashboard's tabs read (the owner,
  * 5 December 2026: "rework the bench into more of an admin dashboard for me"),
@@ -13,17 +13,21 @@
  *                        asked for it, its key, her items in progress and
  *                        done), followers (a count, and how many joined this
  *                        week), the open issues, the latest update and one
- *                        waiting, when the next night starts, and the
- *                        bench's clock (`now`), which the page counts "ago" from
+ *                        waiting, when the next night starts, what the watch
+ *                        measured (`watch`: its last look, the build published,
+ *                        the last night, the days' visits), and the bench's
+ *                        clock (`now`), which the page counts "ago" from
  *   updates              every release: waiting first, then newest first
  *   roadmap              every item, lane by lane, and the entries it waits on
- *   site                 every issue, open first, and followers
+ *   site                 every issue, open first, followers, what the watch
+ *                        measured with uptime, the health checks, the last runs
+ *                        and its reads besides, and `now`
  *   activity  before     the log, newest first, 50 at a time
- * What is not measured yet -- uptime, the health checks' history, visits, the
- * nights -- is not in any answer: the page says so.
+ * What the watch Worker (workers/watch/) has not measured yet is sent as
+ * nothing (workers/bench/admin.js watchView), and the page says so.
  */
 
-import { activityList, followers, homeView, records, roadmapView } from "../../../workers/bench/admin.js";
+import { activityList, followers, homeView, records, roadmapView, watchView } from "../../../workers/bench/admin.js";
 import { ownerDevice } from "../../../workers/bench/device.js";
 import { askWaiting, iso, linkFor, touch } from "../../../workers/bench/store.js";
 import { clock, errName, json, note, notHere, plain, readJson, rightPlace, sameSite }
@@ -49,7 +53,9 @@ export async function onRequest({ request, env }) {
     }
     if (action === "updates") return json(200, { releases: await records(db, "release") });
     if (action === "roadmap") return json(200, await roadmapView(db));
-    if (action === "site") return json(200, { issues: await records(db, "issue"), followers: await followers(env, now) });
+    if (action === "site")
+      return json(200, { issues: await records(db, "issue"), followers: await followers(env, now),
+                         watch: await watchView(db, now, { site: true }), now: iso(now) });
     if (action === "activity") return json(200, await activityList(db, body.before));
     return json(400, { why: "no such action" });
   } catch (e) {

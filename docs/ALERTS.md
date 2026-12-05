@@ -23,6 +23,7 @@ the second block happened (CLAUDE.md, "Before assuming nothing is running").
 | graniterecord.org published | the publish job | Yes, if it says a night is waiting for approval |
 | follow sender | the email sender, every hour | Rarely |
 | graniterecord-live | the live Worker, every 2 minutes (coming with the live layer) | Rarely |
+| graniterecord-watch | the watch Worker, every 5 minutes (once it is deployed) | Rarely |
 | a refusal is yours | the nightly and the knock (coming with outage recovery) | **Always** |
 
 ---
@@ -140,6 +141,24 @@ day, plain or `/fail`, and the ping's body says why (index.js:62, 94-105, 385-38
   - "YouTube refused the key …". **Yes**, for a new key: put `all-off.json`, wait one run (2 minutes), then put `sql-off.json` (README.md:163-166).
   - "{n} looks at YouTube in a row have failed". No: it clears on a good look (youtube.js:352).
   - "votes held for the day: …" or "votes held for 30 minutes: …" (votes.js:202-213). No: "each ending by the next New Hampshire day at the latest, none needing a person" (votes.js:40-41). The exception: "the published password may have changed; read the PDF again".
+
+## graniterecord-watch (`HEALTHCHECK_URL` on the watch Worker)
+
+**Once it is deployed** (`workers/watch/`, the admin dashboard's watch, 5 December 2026). The check is set up
+with period 5 minutes and grace 15 minutes (workers/watch/README.md, *Setting it up*, step 2). Every run
+pings it: a plain ping whose body is the run's codes, or `/fail` only where the look could not be recorded,
+which is the watch itself failing (`run` and `ping` in workers/watch/index.js; the codes are the README's
+*Its log*). A site the watch finds down does not email: her dashboard says so (Home's "Up or down", Site's
+Uptime), and the watch is working when it sees it.
+
+| Email says | Means | Needs you? | What to do | Fixes itself? |
+|---|---|---|---|---|
+| *(down, no body)* | The pings stopped: the Worker is not running, or its `HEALTHCHECK_URL` is gone or is not a Healthchecks address. | Look once. | Cloudflare → Workers & Pages → graniterecord-watch: its logs carry each run's line. Or, on the laptop, `npx.cmd wrangler tail --config workers/watch/wrangler.toml`. | Yes, when its runs ping again. |
+| `no-database` | The Worker has no `BENCH_DB` bound. | **Yes.** | Deploy it again from the repository: `npx.cmd wrangler deploy --config workers/watch/wrangler.toml`, whose configuration binds it. | No. |
+| `look-unrecorded …` | The look was made and could not be written, most often because the bench's watch tables are not there yet. | **Yes**, if it repeats. | Load the bench's schema again (the README's step 1). | Yes, once a look is written. |
+
+A read that fails -- Healthchecks, GitHub, Cloudflare's visits, the follower count -- does not fail the ping.
+Her dashboard's Site tab, *The watch*, says which read last worked and the code of the one that did not.
 
 ## a refusal is yours (`HEALTHCHECKS_PERSON_URL`)
 

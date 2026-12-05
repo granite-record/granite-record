@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-05.2
+// GRANITE_VERSION: 2026-12-05.3
 /*
  * The admin dashboard's database calls (schema.sql, THE ADMIN DASHBOARD of
  * 5 December 2026), on BENCH_DB: what her own link's five tabs read
@@ -16,9 +16,13 @@
  * A DATABASE MADE BEFORE THESE TABLES reads as holding nothing yet (store.js
  * orNone): no key, no messages, no trail, no records, and her bench as it was.
  *
- * WHAT IS NOT MEASURED YET is not here at all: uptime, the health checks'
- * history, visits and the nights are the watch Worker's (the design's D5, a
- * later stage), and the page says "not measured yet" for each, never a number.
+ * WHAT THE WATCH MEASURED (watchView): the watch Worker (workers/watch/, the
+ * design's D5) writes its looks at the site, Healthchecks' checks, the nights
+ * and the days' visits and followers to this database, and Home and Site read
+ * them here. What it has not measured -- a table not loaded, or no row in it
+ * yet -- is sent as nothing, and the page says "not measured yet", never a
+ * number. What nothing measures (the bills' refresh, the most-read pages, the
+ * reports waiting, the files deployed) is in no answer at all.
  */
 
 import { hashToken } from "../follow/address.js";
@@ -337,8 +341,117 @@ export function nextNight(now) {
   return iso(t);
 }
 
+// ---- what the watch measured (workers/watch/; the design's D5) ----------------------------------
+
+const DAY_MS = 24 * 3600 * 1000;
+// How far back Site's uptime, strips and days reach, and the runs it lists.
+export const WATCH_DAYS = 90;
+export const NIGHTS_SHOWN = 14;
+// A look is up where the home page answered 2xx or 3xx (the watch follows a redirect).
+const UP = "home_status BETWEEN 200 AND 399";
+
+// A check's down periods from `from` on, out of its flips (oldest first, { at, up }) and its
+// state now: before its first flip it was what that flip left, and with no flip it has been
+// as it is now all along. [[start, end]], end null where it is down still.
+export function downPeriods(flips, status, from) {
+  const out = [];
+  let down = flips.length ? Number(flips[0].up) === 1 : status === "down";
+  let start = down ? from : null;
+  for (const f of flips) {
+    const up = Number(f.up) === 1;
+    if (!up && !down) { down = true; start = f.at < from ? from : f.at; }
+    else if (up && down) { out.push([start, f.at]); down = false; }
+  }
+  if (down) out.push([start, null]);
+  return out;
+}
+
+const sumOf = (L, k) => L.reduce((n, d) => n + (Number(d[k]) || 0), 0);
+
+// Visits and page views a day: the average of the last seven days counted (to the latest
+// counted, `through`; fewer where fewer are), and of the seven before, where all seven are.
+export function visitsOf(days) {
+  const counted = days.filter(d => d.visits !== null && d.visits !== undefined);
+  if (!counted.length) return null;
+  const through = counted[counted.length - 1].day;
+  const week = counted.filter(d => d.day > addDays(through, -7));
+  const prior = counted.filter(d => d.day > addDays(through, -14) && d.day <= addDays(through, -7));
+  return { avg: Math.round(sumOf(week, "visits") / week.length), views: Math.round(sumOf(week, "views") / week.length),
+           days: week.length, through, before: prior.length === 7 ? Math.round(sumOf(prior, "visits") / 7) : null };
+}
+
+// How many follow bills now and 30 days ago, as the watch counted them each day: the first
+// and the latest count of the last 30 days, where there are two.
+export function followTrend(days, today) {
+  const f = days.filter(d => d.followers !== null && d.followers !== undefined && d.day >= addDays(today, -30));
+  if (f.length < 2) return null;
+  return { now: Number(f[f.length - 1].followers), then: Number(f[0].followers), since: f[0].day };
+}
+
+const all = async stmt => (await stmt.all()).results || [];
+
+// WHAT THE WATCH MEASURED, as Home reads it -- its last look, the build published and since
+// when, the last night on main, and the days' visits and followers -- and Site besides (site
+// true): uptime over 30 and 90 days, the health checks and their down periods, the last runs
+// and 30 days' outcomes, and when each of the watch's reads last ran. Each part null until the
+// watch has written one; the whole null on a database made before its tables.
+export async function watchView(db, now, { site = false } = {}) {
+  return await orNone(async () => {
+    const back = days => iso(new Date(now.getTime() - days * DAY_MS));
+    const from = back(WATCH_DAYS), today = nhClock(now).date;
+    const look = await db.prepare("SELECT at, home_status, home_ms, build_status, build_ms FROM watch_probes " +
+      "ORDER BY at DESC LIMIT 1").first();
+    const pub = await db.prepare("SELECT commit_sha, built, since FROM watch_probes WHERE built IS NOT NULL " +
+      "ORDER BY at DESC LIMIT 1").first();
+    const days = await all(db.prepare("SELECT day, visits, views, followers FROM watch_days WHERE day > ?1 ORDER BY day")
+      .bind(addDays(today, -WATCH_DAYS)));
+    // The last night: the latest run on main that is not a dry run, by the name nightly.yml's
+    // run-name gives a dry run ("nightly (dry run)"), which publishes nothing.
+    const main = await db.prepare("SELECT run_id, title, event, branch, status, conclusion, started_at, updated_at " +
+      "FROM watch_nights WHERE branch = 'main' AND title NOT LIKE '%dry run%' ORDER BY started_at DESC, run_id DESC " +
+      "LIMIT 1").first();
+    const out = {
+      look: look || null,
+      published: pub ? { commit: pub.commit_sha || null, built: pub.built, since: pub.since || null } : null,
+      nights: main ? { main } : null,
+      visits: visitsOf(days),
+      days: days.length ? days : null,
+      follow30: followTrend(days, today),
+    };
+    if (!site) return out;
+    const share = async since => db.prepare(`SELECT COUNT(*) AS looks, COALESCE(SUM(CASE WHEN ${UP} THEN 1 ELSE 0 END), 0) ` +
+      "AS up FROM watch_probes WHERE at >= ?1").bind(since).first();
+    const d30 = await share(back(30)), d90 = await share(from);
+    const first = await db.prepare("SELECT MIN(at) AS at FROM watch_probes").first("at");
+    const down = await db.prepare(`SELECT at, home_status FROM watch_probes WHERE at >= ?1 AND NOT (${UP}) ` +
+      "ORDER BY at DESC LIMIT 1").bind(from).first();
+    const checks = await all(db.prepare("SELECT key, label, status, last_ping, read_at FROM watch_checks ORDER BY label, key"));
+    const flips = await all(db.prepare("SELECT check_key, at, up FROM watch_flips WHERE at >= ?1 ORDER BY check_key, at")
+      .bind(from));
+    const runs = await all(db.prepare("SELECT run_id, title, event, branch, status, conclusion, started_at, updated_at " +
+      "FROM watch_nights ORDER BY started_at DESC, run_id DESC LIMIT ?1").bind(NIGHTS_SHOWN));
+    const ends = await all(db.prepare("SELECT COALESCE(conclusion, status) AS o, COUNT(*) AS n FROM watch_nights " +
+      "WHERE started_at >= ?1 GROUP BY o ORDER BY o").bind(back(30)));
+    const tasks = await all(db.prepare("SELECT task, at, ok, said, ok_at FROM watch_tasks ORDER BY task"));
+    return {
+      ...out,
+      to: iso(now), from,
+      uptime: Number(d90.looks) ? {
+        d30: { looks: Number(d30.looks), up: Number(d30.up) }, d90: { looks: Number(d90.looks), up: Number(d90.up) },
+        first, down: down ? { at: down.at, status: down.home_status } : null } : null,
+      checks: checks.length ? checks.map(c => ({ ...c, down: downPeriods(flips.filter(f => f.check_key === c.key), c.status,
+                                                                         from) })) : null,
+      nights: runs.length ? { main: main || null, last: runs,
+                              d30: Object.fromEntries(ends.map(e => [e.o, Number(e.n)])) } : null,
+      tasks: tasks.length ? Object.fromEntries(tasks.map(t => [t.task, { at: t.at, ok: Number(t.ok) === 1, said: t.said,
+                                                                         ok_at: t.ok_at || null }])) : null,
+    };
+  }, null);
+}
+
 // HOME: what waits (the count, and the first three in her list's order), the manager's state,
-// followers, the open issues, the latest update and one waiting, and the next night.
+// followers, the open issues, the latest update and one waiting, the next night, and what the
+// watch measured.
 export async function homeView(db, env, now, waiting) {
   const top = await orNone(async () => (await db.prepare(
     "SELECT a.key, a.card FROM asks a WHERE a.state = 'open' AND NOT EXISTS (SELECT 1 FROM ask_answers x " +
@@ -360,6 +473,7 @@ export async function homeView(db, env, now, waiting) {
     release: live ? { key: live.key, title: live.title, live_at: live.live_at } : null,
     waiting_release: held ? { key: held.key, title: held.title, preview: held.preview || "" } : null,
     night: nextNight(now),
+    watch: await watchView(db, now),
   };
 }
 

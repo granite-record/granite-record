@@ -28,7 +28,7 @@ request, which is why a contact address on the page only resolves once a
 Cloudflare script has run. Those two are dashboard switches rather than
 anything this repository emits, and `src/checks/check_live.py` reports both.
 
-**In this project's own code there are six exceptions**, and each says so
+**In this project's own code there are seven exceptions**, and each says so
 in its own header or README:
 
 - `functions/api/report.js`, the endpoint behind the "report a problem" box
@@ -92,6 +92,18 @@ in its own header or README:
   contributor's, spends at most 2,000 writes a day, and the owner turns it
   off from her Links menu.
   `workers/bench/README.md` says what it keeps and what each part does.
+- `workers/watch/` (5 December 2026), a Worker with no address whose cron,
+  every five minutes, loads the home page and `/build.json` as anyone could
+  and pings its own Healthchecks check; every hour it reads Healthchecks'
+  checks and the nightly's runs on GitHub, and every morning the day
+  before's visits and page views from Cloudflare Web Analytics and the
+  follower count `/api/follow/count` already publishes, for the owner's
+  dashboard. It answers no request, is bound to the bench's database and no
+  other, keeps of readers counts alone, and deletes its looks after 90 days.
+  Its three keys and its check's ping address are secrets on the Worker,
+  each sent to its own host alone. Each key is made to read and nothing
+  more, as `workers/watch/README.md` says how, and a Healthchecks key that
+  could change the checks is refused.
 
 If you are looking for something to attack, it is the first two, and the
 bench once its database is bound.

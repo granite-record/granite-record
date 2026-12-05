@@ -370,7 +370,7 @@ CREATE TABLE IF NOT EXISTS watch_probes (
 CREATE TABLE IF NOT EXISTS watch_checks (
   key        TEXT PRIMARY KEY,                -- the check's unique_key, a read-only key's name for it
   label      TEXT NOT NULL,                   -- the check's name in Healthchecks, 100 characters at most
-  status     TEXT NOT NULL,                   -- new, up, grace, down or paused: Healthchecks' words
+  status     TEXT NOT NULL,                   -- new, started, up, grace, down or paused (Healthchecks' words); other for anything else
   last_ping  TEXT,
   read_at    TEXT NOT NULL
 );
@@ -408,8 +408,8 @@ CREATE TABLE IF NOT EXISTS watch_days (
 );
 
 -- When each of the watch's reads last ran, whether it worked, and the last time it did: a
--- code alone, never a secret, an address or anything an answer said (probe, checks, nights,
--- visits, followers, prune).
+-- code alone, never a secret, an address or anything an answer said (checks, nights, visits,
+-- followers, prune; the look itself is watch_probes).
 CREATE TABLE IF NOT EXISTS watch_tasks (
   task   TEXT PRIMARY KEY,
   at     TEXT NOT NULL,

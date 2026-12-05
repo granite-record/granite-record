@@ -42,9 +42,13 @@
  * the manager's key and its switch), Devices (below) and Activity. The page lands on Home, the
  * first time it asks the bench. Your input gains a Message Claude box at its
  * top, filters, and each answer's and message's trail: sent, read by Claude
- * and when, in progress or done, and the reply. What is not measured yet --
- * uptime, the health checks, visits, the nights -- says so, and never shows a
- * number in its place. Times are the state's clock's (ZONE). A contributor's
+ * and when, in progress or done, and the reply. What the watch Worker measures
+ * (workers/watch/, the design's D5) -- up or down, the build published, the
+ * nights, uptime, the health checks, visits -- is drawn once it has measured
+ * it: a 90 days' line of visits and a strip of each check's down periods, each
+ * with its titles and its words beside it. Until then, and for what nothing
+ * measures, it says "not measured yet", and never shows a number in its place.
+ * Times are the state's clock's (ZONE). A contributor's
  * link opens the judging bench alone, as before: no tab, no menu, and nothing
  * of the dashboard asked for.
  *
@@ -333,6 +337,35 @@ main.own.judging{padding-bottom:150px}
 white-space:nowrap;background:var(--wash);color:var(--ink-2);vertical-align:2px}
 .flag.amber{background:var(--amber-soft);color:var(--amber)}
 .flag.ok{background:var(--ok-soft);color:var(--ok)}
+.flag.bad{background:var(--brick-soft);color:var(--brick)}
+.rows dd small{display:block;margin-top:2px;font:500 13px/1.3 var(--sans);color:var(--ink-2)}
+.delta{margin:0 0 4px}
+.spark{display:block;width:100%;max-width:520px;height:auto;margin:8px 0 0;overflow:visible}
+.spark .base{stroke:var(--rule);stroke-width:1}
+.spark path{fill:none;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.spark .all{stroke:var(--edge);stroke-width:1.5}
+.spark .week{stroke:var(--pine);stroke-width:2}
+.spark .end{fill:var(--pine);stroke:var(--surface);stroke-width:2}
+.spark .base,.spark path,.spark .end{pointer-events:none}
+.spark .hit{fill:transparent}
+.spark .hit:hover{fill:var(--wash)}
+.axis{display:flex;justify-content:space-between;max-width:520px;margin:2px 0 0;font:500 12px/1.3 var(--sans);color:var(--ink-2)}
+.tv{margin:8px 0 0}
+.tv summary{cursor:pointer;min-height:36px;font:600 14px/2.4 var(--sans);color:var(--pine)}
+.tv table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.tv th,.tv td{padding:4px 16px 4px 0;text-align:right;border-bottom:1px solid var(--rule)}
+.tv th{font:600 13px/1.3 var(--sans);color:var(--ink-2)}
+.tv th:first-child,.tv td:first-child{text-align:left}
+.hc{list-style:none;margin:0;padding:0;display:grid;gap:16px}
+.hc .small{margin:6px 0 0}
+.strip{display:block;width:100%;height:10px;margin:8px 0 0}
+.strip .track{fill:var(--rule)}
+.strip .down{fill:var(--brick)}
+.nights{list-style:none;margin:0;padding:0}
+.nights li{padding:9px 0;border-bottom:1px solid var(--rule);font-size:14.5px}
+.nights .at{margin-left:8px;color:var(--ink-2);font:500 13px/1.4 var(--sans);font-variant-numeric:tabular-nums}
+.nights li>span:last-child{display:block;margin-top:4px;overflow-wrap:anywhere}
+.nights small{color:var(--ink-2)}
 .tops{margin:0;padding-left:22px;display:grid;gap:6px}
 .tops button,.goask{padding:0;border:0;background:none;text-align:left;color:var(--pine);font:600 15px/1.4 var(--sans);
 text-decoration:underline;text-underline-offset:3px}
@@ -417,7 +450,8 @@ const OUTALL_ASK = "Sign out every device, this one too? Each one opens your das
 const INPUT_LEDE = "Things waiting on your word, one at a time, and a box for anything else. Only you see your " +
   "answers, notes and messages here; Claude reads them on the laptop, and they never become part of Granite " +
   "Record’s open data.";
-// What the dashboard says of what nothing measures yet (the watch Worker, a later stage).
+// What the dashboard says of what nothing measures yet: what the watch Worker has not measured
+// (workers/watch/), and what nothing measures at all.
 const UNMEASURED = "Not measured yet";
 
 // THE ADDRESSES AN ENTRY MAY SEND HER TO (the list's format, ASKS_FORMAT.md): https on
@@ -786,12 +820,128 @@ return '<span class="flag'+(f?" "+f[0]:"")+'">'+esc(w)+"</span>";}
 function follows(f){return f?num(f.count)+(f.week?" ("+num(f.week)+" this week)":""):'<span class="none">Not readable here</span>';}
 function goAsk(key){S.goto=key;tab("input");}
 
+// ---- what the watch measured (workers/watch/; the design's D5) ----------------------------
+// Each part says "not measured yet" until the watch has written one, never a number in its
+// place. A look older than STALE is not what the site is doing now, and says so.
+var STALE=20*60*1000,DAYMS=864e5;
+function clockNow(){return Date.now()+S.skew;}
+function isUp(s){return s>=200&&s<400;}
+function secs(ms){if(ms==null||isNaN(ms))return "";return ms<1000?Math.round(ms)+" ms":(Math.round(ms/100)/10)+" s";}
+function dayNo(d){var m=/^(\d{4})-(\d\d)-(\d\d)/.exec(d||"");return m?Math.round(Date.UTC(+m[1],+m[2]-1,+m[3])/DAYMS):NaN;}
+function isoDay(n){return new Date(n*DAYMS).toISOString().slice(0,10);}
+function dur(a,b){var s=(new Date(b)-new Date(a))/1000;if(!(s>=0))return "";var m=Math.round(s/60);
+if(m<1)return "under a minute";return m<60?m+" min":Math.floor(m/60)+" h"+(m%60?" "+m%60+" min":"");}
+function ownOf(o,k){return Object.prototype.hasOwnProperty.call(o,k)?o[k]:null;}
+function flagIn(f,w){return '<span class="flag'+(f?" "+f:"")+'">'+esc(w)+"</span>";}
+// Home's Up or down: the last look at the home page, how long it took and when.
+function upDown(L){if(!L)return none();var t=new Date(L.at).getTime();
+if(isNaN(t)||clockNow()-t>STALE)return flagIn("amber","No look since")+" <small>"+esc(when(L.at))+"</small>";
+return (isUp(L.home_status)?flagIn("ok","Up")+" <small>"+esc(secs(L.home_ms)):flagIn("bad","Down")+" <small>"+
+(L.home_status?"it answered "+esc(L.home_status):"no answer"))+", "+esc(ago(L.at))+"</small>";}
+// The build published: since when the watch has seen it (or before the watch began), and its commit.
+function published(P){if(!P)return none();return (P.since?esc(when(P.since)):"Before the watch began")+
+(P.commit?" <small>"+esc(String(P.commit).slice(0,7))+"</small>":"");}
+// A run of the nightly: its outcome in one word, its colour only beside that word.
+var RAN={success:["ok","Succeeded"],failure:["bad","Failed"],timed_out:["bad","Timed out"],
+startup_failure:["bad","Failed to start"],cancelled:["","Cancelled"],skipped:["","Skipped"],neutral:["","Neutral"],
+stale:["","Stale"],in_progress:["amber","Running"],queued:["amber","Queued"],requested:["amber","Queued"],
+pending:["amber","Queued"],waiting:["amber","Waiting for approval"],action_required:["amber","Needs action"]};
+function ran(n){var k=n.conclusion||n.status,f=ownOf(RAN,k)||["",k||"Unknown"];return flagIn(f[0],f[1]);}
+function lastNight(N){var n=N&&N.main;if(!n)return none();
+return ran(n)+" <small>"+esc(when(n.started_at))+(n.status==="completed"?", "+esc(dur(n.started_at,n.updated_at)):"")+"</small>";}
+// Visits a day: the 7 days' average, against the 7 before where all seven were counted.
+function delta(V){if(!V.before)return "";var p=Math.round((V.avg-V.before)/V.before*100);
+return (p>0?"Up "+p+"% on":p<0?"Down "+(-p)+"% on":"Level with")+" the 7 days before ("+num(V.before)+" a day)";}
+function upTo(V){return (V.days<7?"over "+V.days+(V.days===1?" day":" days"):"7-day average")+" to "+day(V.through);}
+// THE 90 DAYS' LINE: visits a day, the earlier days in the edge's grey, the last seven in pine,
+// the last day a dot ringed in the tile's surface. A day not counted is a gap, never a nought.
+// Each day is a column with its own title, lit under the pointer; and the days are a table too.
+function spark(D,through){var L=(D||[]).filter(function(d){return d.visits!=null;});if(L.length<2)return "";
+var W=300,H=56,P=5,last=dayNo(through),first=last-89,wk=last-6,max=1,all="",week="",hits="",prev=null,end=null;
+L.forEach(function(d){if(d.visits>max)max=d.visits;});
+function X(n){return P+(n-first)/89*(W-2*P);}function Y(v){return H-P-v/max*(H-2*P);}
+L.forEach(function(d){var n=dayNo(d.day);if(!(n>=first&&n<=last))return;var x=X(n).toFixed(1),y=Y(d.visits).toFixed(1),
+on=prev!==null&&n-prev===1;all+=(on?"L":"M")+x+" "+y;if(n>=wk)week+=(on&&prev>=wk?"L":"M")+x+" "+y;prev=n;end=[x,y];
+hits+='<rect class="hit" x="'+(X(n)-W/180).toFixed(1)+'" y="0" width="'+(W/90).toFixed(1)+'" height="'+H+'"><title>'+
+esc(day(d.day)+": "+num(d.visits)+" visits, "+num(d.views)+" page views")+"</title></rect>";});
+return '<svg class="spark" viewBox="0 0 '+W+" "+H+'" role="img" aria-label="'+esc("Visits a day, the 90 days to "+day(through))+
+'"><line class="base" x1="0" x2="'+W+'" y1="'+(H-P)+'" y2="'+(H-P)+'"/>'+hits+'<path class="all" d="'+all+'"/>'+
+(week?'<path class="week" d="'+week+'"/>':"")+(end?'<circle class="end" cx="'+end[0]+'" cy="'+end[1]+'" r="4"/>':"")+"</svg>"+
+'<p class="axis"><span>'+esc(day(isoDay(first)))+"</span><span>"+esc(day(through))+"</span></p>";}
+function daysTable(D){var L=(D||[]).filter(function(d){return d.visits!=null;}).reverse();if(!L.length)return "";
+return '<details class="tv"><summary>Each day</summary><table><thead><tr><th scope="col">Day</th><th scope="col">Visits</th>'+
+'<th scope="col">Page views</th></tr></thead><tbody>'+L.map(function(d){return "<tr><td>"+esc(day(d.day))+"</td><td>"+
+esc(num(d.visits))+"</td><td>"+esc(num(d.views))+"</td></tr>";}).join("")+"</tbody></table></details>";}
+function visitsTile(W,F){var V=W&&W.visits,f='<dl class="rows">'+row("People following bills",F)+"</dl>";
+if(!V)return '<h2>Visits a day</h2><p class="none">${UNMEASURED}</p><p class="small">The 7-day average and its 90-day line come from Cloudflare’s count of visits once the watch Worker runs.</p>'+f;
+var d=delta(V);return '<h2>Visits a day</h2><p class="big">'+esc(num(V.avg))+"<small>"+esc(upTo(V))+"</small></p>"+
+(d?'<p class="small delta">'+esc(d)+"</p>":"")+spark(W.days,V.through)+daysTable(W.days)+f;}
+// UPTIME: the share of the watch's looks that found the home page up, floored, so that 100% is
+// said only where every look found it up.
+function pct(up,n){if(!n)return "";var p=Math.floor(up/n*10000)/100;return (p===100?"100":p.toFixed(2))+"%";}
+function looks(x){return x&&x.looks?esc(pct(x.up,x.looks))+" <small>of "+esc(num(x.looks))+" looks</small>":none();}
+function uptimeTile(U){if(!U)return '<h2>Uptime</h2><p class="none">${UNMEASURED}</p><p class="small">The last 30 and 90 days, from a check of the site every five minutes, once the watch Worker runs.</p>';
+var began=U.first&&clockNow()-new Date(U.first).getTime()<90*DAYMS;
+return '<h2>Uptime</h2><dl class="rows">'+row("Last 30 days",looks(U.d30))+row("Last 90 days",looks(U.d90))+
+row("Last found down",U.down?esc(when(U.down.at))+" <small>"+(U.down.status?"it answered "+esc(U.down.status):"no answer")+
+"</small>":"None")+"</dl>"+(began?'<p class="small">The watch began '+esc(when(U.first))+": the days before it are not counted.</p>":"");}
+// THE HEALTH CHECKS: each one's state now in a word, its 90 days as a strip -- a track, and
+// each down period a brick mark at least two pixels wide with its own title -- and in words.
+var HC={up:["ok","Up"],down:["bad","Down"],grace:["amber","Late"],paused:["","Paused"],"new":["","New"],started:["","Running"]};
+function hcFlag(s){var f=ownOf(HC,s)||["","Unknown"];return flagIn(f[0],f[1]);}
+function period(P){P=P||[];if(!P.length)return "Not down in 90 days";var l=P[P.length-1];
+if(!l[1])return "Down since "+when(l[0]);
+return (P.length===1?"Down once in 90 days: ":"Down "+P.length+" times in 90 days; the last ")+when(l[0])+", for "+dur(l[0],l[1]);}
+function strip(c,from,to){var a=new Date(from).getTime(),b=new Date(to).getTime(),W=900,span=b-a;if(!(span>0))return "";
+var m=(c.down||[]).map(function(p){var s=Math.max(a,new Date(p[0]).getTime()),e=p[1]?Math.min(b,new Date(p[1]).getTime()):b;
+if(isNaN(s)||isNaN(e)||e<s)return "";var x=(s-a)/span*W,w=Math.max(5,(e-s)/span*W);if(x+w>W)x=W-w;
+return '<rect class="down" x="'+x.toFixed(1)+'" y="0" width="'+w.toFixed(1)+'" height="10"><title>'+
+esc("Down "+when(p[0])+(p[1]?" to "+when(p[1]):", and still"))+"</title></rect>";}).join("");
+return '<svg class="strip" viewBox="0 0 '+W+' 10" preserveAspectRatio="none" role="img" aria-label="'+esc(period(c.down))+
+'"><rect class="track" x="0" y="0" width="'+W+'" height="10"/>'+m+"</svg>";}
+function checksTile(K,from,to){if(!K)return '<h2>Health checks</h2><p class="none">${UNMEASURED}</p><p class="small">Each check’s state now and its down periods over 90 days, from Healthchecks, once the watch Worker runs.</p>';
+return '<h2>Health checks</h2><ul class="hc">'+K.map(function(c){return '<li><div class="recrow"><b>'+esc(c.label)+"</b>"+
+hcFlag(c.status)+"</div>"+strip(c,from,to)+'<p class="small">'+esc(period(c.down))+(c.last_ping?" &middot; last ping "+
+esc(ago(c.last_ping)):"")+"</p></li>";}).join("")+'</ul><p class="small">Read from Healthchecks '+esc(ago(K[0].read_at))+
+"; each strip runs from "+esc(zoneDay(from))+" to now.</p>";}
+// THE NIGHTS: the last runs of the nightly on GitHub, newest first, and 30 days' outcomes.
+function nightsTile(N){if(!N)return '<h2>Nights</h2><p class="none">${UNMEASURED}</p><p class="small">The nightly’s runs on GitHub, once the watch Worker reads them.</p>';
+var c=N.d30||{},o=0;Object.keys(c).forEach(function(k){if(k!=="success"&&k!=="failure")o+=Number(c[k])||0;});
+return '<h2>Nights</h2><ul class="nights">'+(N.last||[]).map(function(n){return "<li>"+ran(n)+'<span class="at">'+
+esc(when(n.started_at))+(n.status==="completed"?", "+esc(dur(n.started_at,n.updated_at)):"")+"</span><span>"+esc(n.title)+
+" <small>"+esc(n.branch)+"</small></span></li>";}).join("")+'</ul><p class="small">'+esc("In 30 days: "+num(c.success||0)+
+" succeeded, "+num(c.failure||0)+" failed"+(o?", "+num(o)+" other":"")+".")+"</p>";}
+// How many follow bills, against 30 days before.
+function trend(T){if(!T)return none();var d=T.now-T.then;
+return esc((d>0?"Up "+num(d):d<0?"Down "+num(-d):"Level")+" since "+day(T.since));}
+function numbersTile(X){var W=X.watch,V=W&&W.visits,by=V?" <small>"+esc(upTo(V))+"</small>":"";
+return '<h2>Numbers</h2><dl class="rows">'+row("Visits a day",V?esc(num(V.avg))+by:none())+
+row("Page views a day",V?esc(num(V.views))+by:none())+row("Most-read pages this week",none())+
+row("People following bills",follows(X.followers))+row("Change in 30 days",trend(W&&W.follow30))+
+row("Reader reports waiting",none())+row("Files deployed, of the 100,000 allowed",none())+"</dl>";}
+// THE WATCH ITSELF: its last look, and when each of its reads last ran, or why it did not.
+var TASKS=[["checks","Health checks, hourly"],["nights","Nights, hourly"],["visits","Visits, each morning"],
+["followers","Followers, daily"],["prune","Old rows cleared, daily"]];
+function taskWords(s){s=String(s||"");var m=/^flips-unread (\d+)$/.exec(s),h=/^http-(\d+)$/.exec(s);
+return s==="no-key"?"its key is not set":s==="no-token"?"its token is not set":
+s==="key-not-read-only"?"the key can change checks: it needs a read-only one":
+m?m[1]+(m[1]==="1"?" check’s history":" checks’ history")+" not read":s==="query-refused"?"Cloudflare refused the query":
+s==="bad-id"?"an account or site id is not one":s==="unreadable"?"its answer could not be read":
+s==="http-0"?"no answer":h?"refused ("+h[1]+")":"it failed";}
+function watchTile(W){if(!W||!(W.tasks||W.look))return '<h2>The watch</h2><p class="none">Not running yet</p><p class="small">The watch Worker looks at the site every five minutes once it is deployed; its README lists what it needs.</p>';
+var T=W.tasks||{};return '<h2>The watch</h2><dl class="rows">'+row("Last look",W.look?esc(ago(W.look.at)):none())+
+TASKS.map(function(t){var x=ownOf(T,t[0]);return row(t[1],!x?'<span class="none">Not yet</span>':x.ok?esc(ago(x.at)):
+flagIn("amber","Not read")+" <small>"+esc(taskWords(x.said))+(x.ok_at?"; last read "+esc(ago(x.ok_at)):"")+"</small>");}).join("")+"</dl>";}
+
 // HOME: one screen. What nothing measures yet says so.
 function drawHome(){var H=S.admin.home,b=$("homebody");if(!H){b.innerHTML=paneWait("home");return;}
-var cl=H.claude,top=H.top||[],iss=H.issues||[],rel=H.release,wr=H.waiting_release,h="";
-h+='<section class="tile"><h2>The site</h2><dl class="rows">'+row("Up or down",none())+row("Last published",none())+
-row("Bills last refreshed",none())+row("Next night starts",esc(when(H.night)))+"</dl>"+
-'<p class="small">Up or down, the last publish and the bills’ refresh come from a check of the site every five minutes, which is not running yet.</p></section>';
+var cl=H.claude,top=H.top||[],iss=H.issues||[],rel=H.release,wr=H.waiting_release,W=H.watch||null,h="";
+h+='<section class="tile"><h2>The site</h2><dl class="rows">'+row("Up or down",upDown(W&&W.look))+
+row("Last published",published(W&&W.published))+row("Bills last refreshed",none())+row("Last night",lastNight(W&&W.nights))+
+row("Next night starts",esc(when(H.night)))+"</dl>"+'<p class="small">'+(W&&W.look?
+"Up or down and the last publish come from the watch’s look at the site every five minutes; the bills’ refresh is not measured yet.":
+"Up or down, the last publish and the bills’ refresh come from a check of the site every five minutes, which is not running yet.")+
+"</p></section>";
 h+='<section class="tile"><h2>Needs you</h2>'+(H.waiting===null||H.waiting===undefined?'<p class="none">Your list is not loaded yet.</p>':
 '<p class="big">'+num(H.waiting)+"<small>waiting</small></p>"+(top.length?'<ol class="tops">'+top.map(function(x){
 return '<li><button type="button" data-goask="'+esc(x.key)+'">'+esc(x.title)+"</button></li>";}).join("")+"</ol>":""))+"</section>";
@@ -802,8 +952,7 @@ row("Your items in progress",num(cl.progress))+row("Done",num(cl.done)+(cl.done_
 (cl.key==="active"?"":'<p class="small">'+(cl.key==="paused"?"Claude’s key is paused: nothing is read until you resume it on Links.":
 cl.key==="off"?"Claude’s key is turned off: nothing is read until a new one is made.":
 "Claude has no key yet: a read is recorded here once one is made.")+"</p>"))+"</section>";
-h+='<section class="tile"><h2>Visits a day</h2><p class="none">${UNMEASURED}</p><p class="small">The 7-day average and its 90-day line come from Cloudflare’s count of visits once the watch Worker runs.</p>'+
-'<dl class="rows">'+row("People following bills",follows(H.followers))+"</dl></section>";
+h+='<section class="tile">'+visitsTile(W,follows(H.followers))+"</section>";
 h+='<section class="tile"><h2>Open issues</h2>'+(iss.length?'<ul class="lines">'+iss.map(function(x){
 return "<li>"+esc(x.title)+" "+flagOf("issue",x.status)+"</li>";}).join("")+"</ul>":'<p class="none">None recorded</p>')+
 '<p><button type="button" class="goask" data-tab="site">The site’s issues</button></p></section>';
@@ -841,7 +990,8 @@ return q&&q.open?'<button type="button" class="goask" data-goask="'+esc(key)+'">
 esc(q?q.title:key)+(q?" (withdrawn)":"");}).join(", ")+"</p>":"")+
 (x.note?'<p class="small">'+esc(x.note)+"</p>":"")+"</li>";}).join("")+"</ul></section>";}).join("");}
 
-// SITE: uptime and the health checks (not measured yet), the numbers, and every issue.
+// SITE: uptime, the health checks and the nights, as the watch measured them; the numbers; the
+// watch's own reads; and every issue.
 function issueHtml(x){var fixed=x.status==="fixed",C=Array.isArray(x.checks)?x.checks:[];
 return '<article class="rec"><div class="recrow"><h3>'+esc(x.title)+"</h3>"+flagOf("issue",x.status)+"</div>"+
 '<p class="small">'+esc(when(x.began_at))+(x.ended_at?" to "+esc(when(x.ended_at)):"")+"</p><dl>"+
@@ -849,12 +999,12 @@ return '<article class="rec"><div class="recrow"><h3>'+esc(x.title)+"</h3>"+flag
 (x.back?"<dt>"+(fixed?"How it came back":"How it is coming back")+"</dt><dd>"+esc(x.back)+"</dd>":"")+
 (x.check_added?"<dt>The check added so it cannot happen again</dt><dd>"+esc(x.check_added)+"</dd>":"")+"</dl>"+
 (C.length?'<p class="small">Explains the down periods of: '+C.map(function(s){return esc(s);}).join(", ")+"</p>":"")+"</article>";}
-function drawSite(){var X=S.admin.site,b=$("sitebody");if(!X){b.innerHTML=paneWait("site");return;}var I=X.issues||[];
-b.innerHTML='<section class="tile"><h2>Uptime</h2><p class="none">${UNMEASURED}</p><p class="small">The last 30 and 90 days, from a check of the site every five minutes, once the watch Worker runs.</p></section>'+
-'<section class="tile"><h2>Health checks</h2><p class="none">${UNMEASURED}</p><p class="small">Each check’s state now and its down periods over 90 days, from Healthchecks, once the watch Worker runs.</p></section>'+
-'<section class="tile"><h2>Numbers</h2><dl class="rows">'+row("Visits a day",none())+row("Page views a day",none())+
-row("Most-read pages this week",none())+row("People following bills",follows(X.followers))+row("Reader reports waiting",none())+
-row("Files deployed, of the 100,000 allowed",none())+"</dl></section>"+
+function drawSite(){var X=S.admin.site,b=$("sitebody");if(!X){b.innerHTML=paneWait("site");return;}
+var I=X.issues||[],W=X.watch||null;
+b.innerHTML='<section class="tile">'+uptimeTile(W&&W.uptime)+"</section>"+
+'<section class="tile">'+checksTile(W&&W.checks,W&&W.from,W&&W.to)+"</section>"+
+'<section class="tile">'+nightsTile(W&&W.nights&&W.nights.last?W.nights:null)+"</section>"+
+'<section class="tile">'+numbersTile(X)+"</section>"+'<section class="tile">'+watchTile(W)+"</section>"+
 '<section class="tile wide"><h2>Issues</h2>'+(I.length?I.map(issueHtml).join(""):'<p class="none">None recorded yet</p>')+"</section>";}
 
 // ACTIVITY: every change, hers and Claude's, newest first: what and which, never the words.

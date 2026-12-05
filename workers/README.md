@@ -24,6 +24,14 @@ the night.
   code its Pages Functions share (approved by the person on 17 November
   2026), kept outside `functions/` as `follow/`'s is so that none of it can
   become a route; its README says what it keeps and how its database is made.
+- `watch/`: the owner's dashboard's watch (approved by the person on
+  5 December 2026). Every five minutes it loads the home page and
+  `/build.json` and pings its own Healthchecks check; every hour it reads
+  Healthchecks' checks and the nightly's runs on GitHub; every morning,
+  yesterday's visits and page views and how many people follow bills --
+  counts alone. It writes only to the bench's database, which is where her
+  dashboard reads it. Its README lists each secret and where it comes from,
+  and preflight's `_watch_worker` holds it.
 
 Does not belong here: a page endpoint (`functions/`, which Cloudflare Pages
 requires at the root), anything the build runs (`src/`).

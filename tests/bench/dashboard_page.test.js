@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-05.2
+// GRANITE_VERSION: 2026-12-05.3
 // Her admin dashboard, on the page (workers/bench/page.js; the owner, 5 December 2026): the
 // page's own script run in a context of its own, on a stub of its elements and of fetch, as
 // input_page.test.js runs it. Her link lands on Home, with five tabs and a menu of four; a
@@ -87,6 +87,38 @@ const DEVICES = [
     this: true },
   { id: "saf567", label: "Safari on iPhone", signed_in_at: "2026-12-01T15:00:00.000Z", last_at: READ,
     expires_at: "2026-12-31T15:00:00.000Z" }];
+// WHAT THE WATCH MEASURED (workers/bench/admin.js watchView): a day uncounted on 20 November, then
+// seven days at 90 visits and seven at 96, to 4 December; followers on two days.
+const isoAdd = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
+const DAYS = [{ day: "2026-11-19", visits: 50, views: 120, followers: null },
+              { day: "2026-11-20", visits: null, views: null, followers: null },
+              ...Array.from({ length: 14 }, (_, i) => ({ day: isoAdd("2026-11-21", i), visits: i < 7 ? 90 : 96, views: 300,
+                                                          followers: i === 0 ? 35 : null })),
+              { day: "2026-12-05", visits: null, views: null, followers: 41 }];
+const NIGHT = { run_id: 900, title: "nightly", event: "workflow_dispatch", branch: "main", status: "completed",
+                conclusion: "success", started_at: "2026-12-04T08:17:03.000Z", updated_at: "2026-12-04T09:02:00.000Z" };
+const WATCH = {
+  look: { at: "2026-12-05T06:05:00.000Z", home_status: 200, home_ms: 412, build_status: 200, build_ms: 95 },
+  published: { commit: "abcdef1" + "0".repeat(33), built: "2026-12-05T03:40:00", since: "2026-12-05T03:45:00.000Z" },
+  nights: { main: NIGHT }, visits: { avg: 96, views: 300, days: 7, through: "2026-12-04", before: 90 }, days: DAYS,
+  follow30: { now: 41, then: 35, since: "2026-11-21" } };
+const WATCH_SITE = { ...WATCH, from: "2026-09-06T06:10:00.000Z", to: NOW,
+  uptime: { d30: { looks: 8640, up: 8637 }, d90: { looks: 25920, up: 25900 }, first: "2026-09-01T00:00:00.000Z",
+            down: { at: "2026-12-04T03:05:00.000Z", status: 0 } },
+  checks: [
+    { key: "k1", label: "follow sender <b>", status: "down", last_ping: "2026-12-05T05:10:00.000Z",
+      read_at: "2026-12-05T05:40:00.000Z", down: [["2026-12-05T05:30:00.000Z", null]] },
+    { key: "k2", label: "graniterecord nightly", status: "up", last_ping: "2026-12-04T09:02:00.000Z",
+      read_at: "2026-12-05T05:40:00.000Z", down: [["2026-11-01T09:00:00.000Z", "2026-11-01T15:30:00.000Z"],
+                                                  ["2026-11-20T09:00:00.000Z", "2026-11-20T09:20:00.000Z"]] },
+    { key: "k3", label: "calendar", status: "grace", last_ping: null, read_at: "2026-12-05T05:40:00.000Z", down: [] }],
+  nights: { main: NIGHT, d30: { cancelled: 1, failure: 2, success: 28 }, last: [
+    { run_id: 901, title: "nightly <i>", event: "workflow_dispatch", branch: "dev", status: "waiting", conclusion: null,
+      started_at: "2026-12-05T05:00:00.000Z", updated_at: "2026-12-05T05:30:00.000Z" }, NIGHT,
+    { ...NIGHT, run_id: 800, conclusion: "failure", started_at: "2026-12-03T08:17:00.000Z", updated_at: "2026-12-03T10:20:00.000Z" }] },
+  tasks: { checks: { at: "2026-12-05T05:40:00.000Z", ok: true, said: "ok 3", ok_at: "2026-12-05T05:40:00.000Z" },
+           nights: { at: "2026-12-05T05:40:00.000Z", ok: false, said: "http-401", ok_at: "2026-12-04T05:40:00.000Z" },
+           visits: { at: "2026-12-05T05:40:00.000Z", ok: false, said: "no-token", ok_at: null } } };
 
 function run({ view = OWNER, data = {}, respond = null, confirmed = true, hash = "", stored = TOKEN } = {}) {
   const sent = [], els = {}, on = {};
@@ -349,11 +381,78 @@ test("Updates, Roadmap, Site and Activity, from the records: a link the page's r
   assert.match(down.els.roadmapbody.innerHTML, /This cannot be read just now\. Try again in a minute\.[^]*data-do="adminretry"/);
 });
 
+test("what the watch measured: Home's look, publish, night and visits; Site's uptime, checks, nights, numbers and the watch's reads", async () => {
+  const h = (await at("home", { data: { home: home({ watch: WATCH }) } })).els.homebody.innerHTML;
+  assert.match(h, /<dt>Up or down<\/dt><dd><span class="flag ok">Up<\/span> <small>412 ms, 5 min ago<\/small><\/dd>/);
+  assert.match(h, /<dt>Last published<\/dt><dd>Fri 4 Dec, 10:45 pm <small>abcdef1<\/small><\/dd>/);
+  assert.match(h, /<dt>Bills last refreshed<\/dt><dd><span class="none">Not measured yet<\/span><\/dd>/, "nothing measures it");
+  assert.match(h, /<dt>Last night<\/dt><dd><span class="flag ok">Succeeded<\/span> <small>Fri 4 Dec, 3:17 am, 45 min<\/small><\/dd>/);
+  assert.match(h, /the bills’ refresh is not measured yet\./);
+  assert.match(h, /<h2>Visits a day<\/h2><p class="big">96<small>7-day average to 4 Dec<\/small><\/p><p class="small delta">Up 7% on the 7 days before \(90 a day\)<\/p><svg class="spark"/);
+  const svg = h.slice(h.indexOf('<svg class="spark"'), h.indexOf("</svg>") + 6);
+  assert.match(svg, /role="img" aria-label="Visits a day, the 90 days to 4 Dec"/);
+  assert.equal((svg.match(/<rect class="hit"/g) || []).length, 15, "a column for each day counted");
+  assert.match(svg, /<title>4 Dec: 96 visits, 300 page views<\/title>/);
+  const all = /<path class="all" d="([^"]+)"/.exec(svg)[1], week = /<path class="week" d="([^"]+)"/.exec(svg)[1];
+  assert.equal(all.match(/M/g).length, 2, "the day not counted is a gap in the line, never a nought");
+  assert.equal(week.match(/[ML]/g).length, 7, "the last seven days, in pine");
+  assert.match(svg, /<circle class="end" cx="295\.0" cy="[\d.]+" r="4"\/>/, "the last day a dot, at the line's end");
+  assert.match(h, /<p class="axis"><span>6 Sep<\/span><span>4 Dec<\/span><\/p>/);
+  assert.match(h, /<details class="tv"><summary>Each day<\/summary><table>[^]*<tbody><tr><td>4 Dec<\/td><td>96<\/td><td>300<\/td><\/tr>/,
+               "the days as a table, newest first");
+  assert.doesNotMatch(h, /<td>20 Nov<\/td>/, "a day not counted is not a row of nought");
+  // A look too old to be what the site is doing now; the site down; a build published before the watch.
+  const stale = await at("home", { data: { home: home({ watch: { ...WATCH, look: { ...WATCH.look, at: "2026-12-05T05:40:00.000Z" } } }) } });
+  assert.match(stale.els.homebody.innerHTML, /<dt>Up or down<\/dt><dd><span class="flag amber">No look since<\/span> <small>Sat 5 Dec, 12:40 am<\/small><\/dd>/);
+  for (const [status, words] of [[503, "it answered 503"], [0, "no answer"]]) {
+    const down = await at("home", { data: { home: home({ watch: { ...WATCH, look: { ...WATCH.look, home_status: status } } }) } });
+    assert.match(down.els.homebody.innerHTML, new RegExp(`<dd><span class="flag bad">Down</span> <small>${words}, 5 min ago</small></dd>`));
+  }
+  const before = await at("home", { data: { home: home({ watch: { ...WATCH, published: { ...WATCH.published, since: null } } }) } });
+  assert.match(before.els.homebody.innerHTML, /<dt>Last published<\/dt><dd>Before the watch began <small>abcdef1<\/small><\/dd>/);
+  // Site.
+  const s = (await at("site", { data: { site: { ...SITE, watch: WATCH_SITE } } })).els.sitebody.innerHTML;
+  assert.match(s, /<h2>Uptime<\/h2><dl class="rows"><div><dt>Last 30 days<\/dt><dd>99\.96% <small>of 8,640 looks<\/small><\/dd><\/div><div><dt>Last 90 days<\/dt><dd>99\.92% <small>of 25,920 looks<\/small><\/dd><\/div><div><dt>Last found down<\/dt><dd>Thu 3 Dec, 10:05 pm <small>no answer<\/small><\/dd>/);
+  assert.doesNotMatch(s, /The watch began/, "a watch older than 90 days counts all of them");
+  assert.match(s, /<li><div class="recrow"><b>follow sender &lt;b&gt;<\/b><span class="flag bad">Down<\/span><\/div><svg class="strip" viewBox="0 0 900 10" preserveAspectRatio="none" role="img" aria-label="Down since Sat 5 Dec, 12:30 am"><rect class="track" x="0" y="0" width="900" height="10"\/><rect class="down" x="895\.0" y="0" width="5\.0" height="10"><title>Down Sat 5 Dec, 12:30 am, and still<\/title><\/rect><\/svg><p class="small">Down since Sat 5 Dec, 12:30 am &middot; last ping 60 min ago<\/p><\/li>/,
+               "a period of forty minutes is still a mark two pixels wide, inside the strip");
+  assert.match(s, /<p class="small">Down 2 times in 90 days; the last Fri 20 Nov, 4:00 am, for 20 min &middot; last ping/);
+  assert.equal((s.match(/<rect class="down"/g) || []).length, 3);
+  assert.match(s, /<b>calendar<\/b><span class="flag amber">Late<\/span><\/div><svg class="strip"[^>]*><rect class="track"[^>]*\/><\/svg><p class="small">Not down in 90 days<\/p>/);
+  assert.match(s, /Read from Healthchecks 30 min ago; each strip runs from 6 Sep to now\./);
+  assert.match(s, /<li><span class="flag amber">Waiting for approval<\/span><span class="at">Sat 5 Dec, 12:00 am<\/span><span>nightly &lt;i&gt; <small>dev<\/small><\/span><\/li>/);
+  assert.match(s, /<span class="flag bad">Failed<\/span><span class="at">Thu 3 Dec, 3:17 am, 2 h 3 min<\/span>/);
+  assert.match(s, /In 30 days: 28 succeeded, 2 failed, 1 other\./);
+  assert.match(s, /<dt>Visits a day<\/dt><dd>96 <small>7-day average to 4 Dec<\/small><\/dd>/);
+  assert.match(s, /<dt>Page views a day<\/dt><dd>300 <small>7-day average to 4 Dec<\/small><\/dd>/);
+  assert.match(s, /<dt>Change in 30 days<\/dt><dd>Up 6 since 21 Nov<\/dd>/);
+  for (const what of ["Most-read pages this week", "Reader reports waiting", "Files deployed, of the 100,000 allowed"])
+    assert.match(s, new RegExp(`<dt>${what}</dt><dd><span class="none">Not measured yet</span></dd>`), `${what}: nothing measures it`);
+  assert.match(s, /<h2>The watch<\/h2><dl class="rows"><div><dt>Last look<\/dt><dd>5 min ago<\/dd><\/div><div><dt>Health checks, hourly<\/dt><dd>30 min ago<\/dd>/);
+  assert.match(s, /<dt>Nights, hourly<\/dt><dd><span class="flag amber">Not read<\/span> <small>refused \(401\); last read 25 hours ago<\/small><\/dd>/);
+  assert.match(s, /<dt>Visits, each morning<\/dt><dd><span class="flag amber">Not read<\/span> <small>its token is not set<\/small><\/dd>/);
+  assert.match(s, /<dt>Followers, daily<\/dt><dd><span class="none">Not yet<\/span><\/dd>/);
+  // Measured, every flag carries its word, and the uptime said 100% only where every look was up.
+  for (const m of s.matchAll(/<span class="flag( \w+)?">([^<]*)<\/span>/g)) assert.ok(m[2].trim(), "a flag always carries its word");
+  const full = (await at("site", { data: { site: { ...SITE, watch: { ...WATCH_SITE,
+    uptime: { ...WATCH_SITE.uptime, d30: { looks: 8640, up: 8640 }, d90: { looks: 100000, up: 99999 },
+              first: "2026-11-01T00:00:00.000Z" } } } } })).els.sitebody.innerHTML;
+  assert.match(full, /<dd>100% <small>of 8,640 looks<\/small><\/dd>/);
+  assert.match(full, /<dd>99\.99% <small>of 100,000 looks<\/small><\/dd>/, "never rounded up to 100%");
+  assert.match(full, /The watch began Sat 31 Oct, 8:00 pm: the days before it are not counted\./);
+  // Before the watch runs, its tile says so, and nothing else stands in.
+  const none = (await at("site")).els.sitebody.innerHTML;
+  assert.match(none, /<h2>The watch<\/h2><p class="none">Not running yet<\/p>/);
+  assert.match(none, /<h2>Nights<\/h2><p class="none">Not measured yet<\/p>/);
+  assert.match(none, /<dt>Change in 30 days<\/dt><dd><span class="none">Not measured yet<\/span><\/dd>/);
+});
+
 test("every word either of us writes is drawn as text: an <img onerror> in every field", async () => {
   const deep = v => (typeof v === "string" ? (/^\d{4}-|^https:/.test(v) || /^[a-z-]+$/.test(v) ? v : BAD + v)
     : Array.isArray(v) ? v.map(deep) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) =>
       [k, ["key", "status", "state", "lane", "actor", "what", "answer"].includes(k) ? x : deep(x)])) : v);
-  const data = { home: deep(home()), updates: deep(UPDATES), roadmap: deep(ROADMAP), site: deep(SITE),
+  const data = { home: deep(home({ watch: WATCH })), updates: deep(UPDATES), roadmap: deep(ROADMAP),
+                 site: deep({ ...SITE, watch: WATCH_SITE }),
                  activity: deep({ rows: ACTIVITY, more: false, ready: true }), asks: deep(ASKS), messages: deep(MESSAGES),
                  keys: [{ id: BAD, state: BAD, made_on: BAD, last_at: "", checked_at: "" }], devices: deep(DEVICES) };
   const seen = [];
@@ -432,7 +531,9 @@ test("every value of the dashboard reaches the page through esc(), and its colou
   const fields = ["x.title", "x.note", "x.saw", "x.why", "x.back", "x.check_added", "x.slip_why", "x.preview", "x.key",
                   "g.label", "g.url", "t.reply", "m.note", "y.id", "q.title", "rel.title", "wr.title",
                   // her devices
-                  "v.label", "v.id"];
+                  "v.label", "v.id",
+                  // what the watch read from Healthchecks and GitHub
+                  "c.label", "n.title", "n.branch"];
   for (const f of fields) {
     const hits = [...src.matchAll(new RegExp(`\\b${f.replace(".", "\\.")}\\b(?!\\s*[?=!&|])`, "g"))];
     assert.ok(hits.length, `${f} is drawn somewhere`);

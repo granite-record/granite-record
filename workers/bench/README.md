@@ -203,10 +203,17 @@ three, when Claude last read her input (from the receipts) and last looked for
 it, her items in progress and done, the open issues, the latest update and
 one waiting, the next night (`NIGHT_CRON`, which preflight holds to
 `workers/night-timer/`'s cron), and how many follow bills (a count from the
-follow database, where it is bound). What nothing measures yet -- up or down,
-the last publish and refresh, uptime and the health checks' history, visits
-and page views -- says "Not measured yet", never a number: stage 4's watch
-Worker is what will measure them.
+follow database, where it is bound). The rest is what the watch measured
+(`workers/watch/`, every five minutes, into this database's `watch_*` tables;
+`admin.js`'s `watchView` reads them): on Home, up or down at the last look,
+the build last published and since when, the last night on `main`, and
+visits a day with their 90-day line; on Site, uptime over 30 and 90 days,
+each health check and its down periods, the nightly's last 14 runs, visits,
+page views and the followers' month, and when each of the watch's reads last
+worked. Each says "Not measured yet", never a number, until the watch has
+written its row, and four say so still because nothing measures them: when
+the bills were last refreshed, the most-read pages, reader reports waiting,
+and the files deployed.
 
 Everything either of them writes -- her notes and messages, the manager's
 replies and records -- is drawn as plain text (`esc()`), and a link only
