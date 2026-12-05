@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-10.24
+# GRANITE_VERSION: 2026-11-10.25
 """
 Each member's Elections tab: the general elections on file in which the member
 is recorded, newest first (the owner's design of 10 November 2026,
@@ -59,6 +59,16 @@ THE MATCHING (the owner's approval of 10 November 2026):
   "Michael Costable". The rest of the rule is unchanged -- the very seat held
   in the term before or after, one member only -- so the file ties a name,
   never a race.
+
+  A MISPRINTED SURNAME (the owner, 5 December 2026: "Yes, add them", of the
+  surnames the State Primary's files print otherwise than the record, 2016's
+  Republican Merrimack 24 printing "Leavitte" for Leavitt). A file that
+  prints surnames alone misprints a surname, and a surname alone is no whole
+  name, so the owner ties it for the races it is printed in: an entry of her
+  file with `in`, each "<day> <race key>" (build_lsrs.name_forms), is read in
+  that race on that day only, and by the surname rule below -- the seat held,
+  the party, no other candidate of the surname, one member only -- as if the
+  file had printed the record's surname. The card still prints the file's.
 
   The same rule reads a race that is not final -- all of them, until the
   recount deadline has passed -- because members_elect draws no winner for
@@ -272,14 +282,16 @@ class Roster:
                 for sur in {x for x, _f in p["readings"]}:
                     self.surnames[sur].append(p)
 
-    def surname_match(self, name, key, window, race, party):
+    def surname_match(self, name, key, window, race, party, printed=None):
         """([members], why not) for a candidate the results print as a surname
         (race["surnames"]: a general's House race of 2016-2022, and a State
         Primary's House or Senate race of those years). The weaker kind of match,
         said so in the report: the surname, the very seat held in the term
         before or after the election, the party the candidate filed under
         where both give one, and no other candidate of the surname in the race.
-        One member only is a match."""
+        One member only is a match. `printed` is the name as the race prints
+        it where `name` is the owner's form of it (certain), so that the
+        candidate is not taken for their own namesake."""
         rd, sfx = BME.surname_readings(name)
         if len(str(name).split()) > 1:
             rd = rd + BME.readings(name)[0]
@@ -289,7 +301,8 @@ class Roster:
         fits = [p for p in fits if not p["party"] or not letters or p["party"] in letters]
         sur = {s for s, _f in rd}
         twins = [c for c in (race or {}).get("candidates") or []
-                 if c["name"] != name and sur & {s for s, _f in BME.surname_readings(c["name"])[0]}]
+                 if c["name"] != (printed or name)
+                 and sur & {s for s, _f in BME.surname_readings(c["name"])[0]}]
         if twins and fits:
             return [], "another candidate of that surname is in the race"
         if len(fits) == 1:
@@ -355,10 +368,13 @@ class Roster:
         given = window is not None
         if not given:
             window = {t for t in (BME.term_before(after), after) if BME.on_this_map(t, year)}
+        # A form the owner tied for this race, on this day, is read as that one first -- a
+        # surname-only file's misprint (A MISPRINTED SURNAME) -- and on a race of whole names
+        # a form she tied everywhere (TWO FORMS OF ONE NAME).
+        scoped = self.forms.get((election, key, BL._fold(name)))
         if (race or {}).get("surnames"):
-            return self.surname_match(name, key, window, race, party)
-        # A form the owner tied to another is read as that one (TWO FORMS OF ONE NAME).
-        name = self.forms.get(BL._fold(name), name)
+            return self.surname_match(scoped or name, key, window, race, party, printed=name)
+        name = scoped or self.forms.get(BL._fold(name), name)
         same = self.by_name.get(nfc_fold(name), [])
         fits = [p for p in same if any((t, key) in p["held"] for t in window)]
         if len(fits) == 1:

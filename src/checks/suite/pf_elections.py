@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.65
+# GRANITE_VERSION: 2026-11-16.66
 """
 preflight's checks of members-elect and election results.
 
@@ -4224,6 +4224,131 @@ def _election_name_forms(BMEL, BL):
         assert made and all("name_forms()" in m for m in made), f"{rel} makes a Roster without the name forms: {made}"
     return "ok", ("Marty Jack is Martin Jack (733) in Hillsborough 10 and nobody in 11; Michael Costable Jr. is "
                   "8389 in Carroll 8; neither without the forms; all three builders pass them")
+
+
+@check("build", "a surname the State's surname-only files misprint is read as the record's only in the race and "
+       "on the day the owner's name forms name (`in`), by the surname rule -- the seat, the party, no namesake, "
+       "one member -- and nowhere else; a surname alone with no race, or a race named amiss, stops the build; "
+       "each such entry of hers names a race on file that prints its form",
+       needs=("build_member_elections", "build_lsrs"))
+def _election_surname_forms(BMEL, BL):
+    """The owner, 5 December 2026, "Yes, add them", of the surnames the State Primary's files print
+    otherwise than the record: 2016's Republican Merrimack 24 prints "Leavitte" (717, nominated) for
+    John Leavitt, who won the seat that November, and the tab placed nobody. Those files print a
+    surname alone, which the whole-name forms of _election_name_forms cannot tie, so an entry of
+    corrections/name_forms.json may name its races, `in`: ["<day> <race key>"], and holds there only
+    (build_lsrs.name_forms keys it (day, race key, folded form); Roster.certain reads it). The form
+    ties a name and never a seat: on the record of 5 December 2026 it would place nobody, since no
+    seat of John Leavitt's is on record for 2015-2016 or 2017-2018 (he printed none on a bill), and
+    the made-up court below gives him one.
+
+    The loader: such an entry is keyed by its race, never by its form alone, so no bill request's
+    sponsor is matched by it; a surname alone with no `in`, a day that is no day, a primary's key
+    with its party ("R|H|Merrimack|24"), an empty `in`, and an `in` that is a string or a mapping
+    and not a list each stop the build. On a made-up court: "Leavitte" is nobody without the form and John Leavitt (4401) with it;
+    nobody on the general's day, or in Merrimack 20, where a Mary Leavitt held the seat; nobody where
+    the race prints a Leavitt too; "Leavitt, X", a misprinted initial, is Jane Leavitt (4403) by its
+    form and not taken for her own namesake; a whole name tied for one race holds there and not on
+    another day. primary_rows puts the race on 4401's tab, its card printing the file's "Leavitte",
+    marked and linked to his page. And each entry of the owner's file that names a race names one on
+    file (collected/primary_<year>.json or election_<year>.json of that day) printing its form, so an
+    entry that ties nothing fails here instead of doing nothing."""
+    tmp = Path(tempfile.mkdtemp(prefix="gr-surname-forms-"))
+    word = {"said": "Yes, add them", "by": "the owner", "on": "2026-12-05", "evidence": "made up"}
+
+    def read(*entries):
+        (tmp / "f.json").write_text(json.dumps({"forms": [dict(word, **e) for e in entries]}), encoding="utf-8")
+        return BL.name_forms(tmp / "f.json")
+
+    def stops(entry):
+        try:
+            read(entry)
+        except AssertionError:
+            return True
+        return False
+    lv = {"form": "Leavitte", "is": "Leavitt"}
+    try:
+        forms = read(dict(lv, **{"in": ["2016-09-13 H|Merrimack|24"]}),
+                     {"form": "Leavitt, X", "is": "Leavitt, J", "in": ["2016-09-13 H|Merrimack|22"]},
+                     {"form": "Marty Jack", "is": "Martin Jack", "in": ["2024-09-10 H|Hillsborough|10"]})
+        bad = {"a surname alone with no race": lv,
+               "a day that is no day": dict(lv, **{"in": ["2016-13-09 H|Merrimack|24"]}),
+               "a primary's key with its party": dict(lv, **{"in": ["2016-09-13 R|H|Merrimack|24"]}),
+               "an empty in": dict(lv, **{"in": []}),
+               "an in that is not a list": dict(lv, **{"in": "2016-09-13 H|Merrimack|24"}),
+               "an in that is a mapping": dict(lv, **{"in": {"2016-09-13 H|Merrimack|24": True}})}
+        read_anyway = [why for why, e in bad.items() if not stops(e)]
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    assert forms == {("2016-09-13", "H|Merrimack|24", "leavitte"): "Leavitt",
+                     ("2016-09-13", "H|Merrimack|22", "leavittx"): "Leavitt, J",
+                     ("2024-09-10", "H|Hillsborough|10", "martyjack"): "Martin Jack"}, (
+        f"the entries for named races are not keyed by their race alone: {forms}")
+    assert not read_anyway, f"read, where it should stop the build: {read_anyway}"
+
+    leavitts = [_mel_member("4401", "Leavitt", "John", "H", "Merrimack", "24"),
+                _mel_member("4402", "Leavitt", "Mary", "H", "Merrimack", "20"),
+                _mel_member("4403", "Leavitt", "Jane", "H", "Merrimack", "22")]
+    court = BMEL.Roster(leavitts, [], ["2017-2018", "2015-2016"], forms=forms)
+    plain = BMEL.Roster(leavitts, [], ["2017-2018", "2015-2016"])
+
+    def race(*names, surnames=True):
+        out = {"party": "r", "seats": 2, "floterial": False, "towns": ["Alpha"], "scatter": 0,
+               "candidates": [{"name": n, "party": "r", "votes": v, "write_in": False, "nominated": i < 2}
+                              for i, (n, v) in enumerate(names)]}
+        return dict(out, surnames=True) if surnames else out
+
+    def who(roster, name, key, day, r):
+        return [m["id"] for m in roster.certain(name, key, day, r, "r", initials=True)[0]]
+    m24 = race(("Kotowski", 850), ("Leavitte", 717), ("Winterton", 171))
+    assert who(plain, "Leavitte", "H|Merrimack|24", "2016-09-13", m24) == [], "a misprint matched with no form"
+    assert who(court, "Leavitte", "H|Merrimack|24", "2016-09-13", m24) == ["4401"], "the form for the race was not read"
+    assert who(court, "Leavitte", "H|Merrimack|24", "2016-11-08", m24) == [], "the form held on another day"
+    assert who(court, "Leavitte", "H|Merrimack|20", "2016-09-13", m24) == [], (
+        "the form held in another race, where another Leavitt held the seat")
+    twin = race(("Kotowski", 850), ("Leavitte", 717), ("Leavitt", 171))
+    assert who(court, "Leavitte", "H|Merrimack|24", "2016-09-13", twin) == [], (
+        "matched where the race prints a Leavitt too")
+    m22 = race(("Kotowski", 850), ("Leavitt, X", 717), ("Winterton", 171))
+    assert who(plain, "Leavitt, X", "H|Merrimack|22", "2016-09-13", m22) == [] and \
+        who(court, "Leavitt, X", "H|Merrimack|22", "2016-09-13", m22) == ["4403"], (
+        "a misprinted initial: nobody without its form, and the candidate taken for her own namesake with it")
+    jack = BMEL.Roster([dict(_mel_member("733", "Jack", "Martin", "H", "Hillsborough", "10"), party="D")], [],
+                       ["2025-2026", "2023-2024"], forms=forms)
+    h10 = race(("Marty Jack", 900), ("Roe", 800), ("Doe", 100), surnames=False)
+    assert [m["id"] for m in jack.certain("Marty Jack", "H|Hillsborough|10", "2024-09-10", h10, "d",
+                                          initials=True)[0]] == ["733"] and \
+        jack.certain("Marty Jack", "H|Hillsborough|10", "2026-09-08", h10, "d", initials=True)[0] == [], (
+        "a whole name tied for one race: matched otherwise than there, on that day")
+    doc = {"election": "2016-09-13", "general": "2016-11-08", "races": {"R|H|Merrimack|24": m24}}
+    rows, _rep = BMEL.primary_rows("2016-09-13", doc, court)
+    got = [(r["k"], r["r"], r["v"]) for r in rows.get("4401", [])]
+    assert got == [("H|Merrimack|24", "most", 717)], f"John Leavitt's tab: {got}"
+    card = rows["4401"][0]["c"]
+    me = re.findall(r'<li class="er-row er-me">(.*?)</li>', card)
+    assert len(me) == 1 and "Leavitte" in me[0] and 'href="legislator/john-leavitt"' in me[0] \
+        and not re.search(r"Leavitt(?!e)", card), f"the card's row for the misprint: {me}"
+
+    real = sorted(k for k in BL.name_forms() if isinstance(k, tuple))
+    if not real:
+        return "ok", ("Leavitte is John Leavitt only in 2016's Merrimack 24 primary, by its form, and nobody "
+                      "without it, on the general's day, in another seat or beside a Leavitt; a misprinted "
+                      "initial is not its own namesake; a whole name holds in its race; the tab and card hold; "
+                      "six ill-made entries stop the build; the owner's file ties no surname for a race yet")
+    printed = {}
+    for p in sorted(Path("collected").glob("primary_*.json")) + sorted(Path("collected").glob("election_*.json")):
+        d = json.loads(p.read_text(encoding="utf-8"))
+        for k, r in (d.get("races") or {}).items():
+            g = k if k[:2] in ("H|", "S|") else k.split("|", 1)[-1]
+            printed.setdefault((d.get("election"), g), set()).update(
+                BL._fold(c.get("name")) for c in r.get("candidates") or [])
+    idle = [k for k in real if k[2] not in printed.get(k[:2], ())]
+    assert not idle, f"corrections/name_forms.json names a race on file that prints no such name: {idle}"
+    return "ok", ("Leavitte is John Leavitt only in 2016's Merrimack 24 primary, by its form, and nobody without "
+                  "it, on the general's day, in another seat or beside a Leavitt; a misprinted initial is not its "
+                  "own namesake; a whole name holds in its race; the tab and card hold; six ill-made entries stop "
+                  f"the build; the owner's file ties {len(real)} name(s) for a race, each printed there: "
+                  + "; ".join(f"{d} {k} {f}" for d, k, f in real))
 
 
 @check("data", "on today's roster, results and roll calls, the incumbents' marks fall where the record says: "

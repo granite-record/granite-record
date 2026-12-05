@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-18.43
+# GRANITE_VERSION: 2026-09-18.44
 """
 Next session's bill requests, as a term the bill search can open.
 
@@ -459,16 +459,43 @@ def name_forms(path=None):
     """{folded form: the form it is matched under} from corrections/
     name_forms.json; {} where there is no file. An entry lacking a field the
     file's _how names, or naming less than a whole name, stops the build:
-    the file is a person's word, and a half-written word is not one."""
+    the file is a person's word, and a half-written word is not one.
+
+    A FORM FOR NAMED RACES (the owner, 5 December 2026, "Yes, add them", of
+    surnames the State Primary's files of 2016 and 2018 print otherwise than
+    the record: "Leavitte" for Leavitt). Those files print a candidate's
+    surname alone, so their misprint is a surname, which is nobody's whole
+    name. An entry that names its races, `in`: ["<day> <race key>", ...] --
+    the day of the results, and the seat as a general election's results
+    key it, "2016-09-13 H|Merrimack|24", which is the same for every party's
+    ballot of a primary day -- may tie a surname alone, and holds in those
+    races and nowhere else: it is keyed (day, race key, folded form), which
+    no bill request's sponsor is ever looked up by. Its `in` not a list of
+    such, a day that is no day, or a key written otherwise (a primary
+    file's own "R|H|Merrimack|24"), stops the build too."""
     p = Path(path) if path else NAME_FORMS
     if not p.exists():
         return {}
+    import build_members_elect as BME
     out = {}
     for e in json.loads(p.read_text(encoding="utf-8")).get("forms") or []:
         missing = [k for k in ("form", "is", "said", "by", "on", "evidence") if not e.get(k)]
         assert not missing, f"{p}: an entry lacks {', '.join(missing)}: {e}"
-        assert _parts(e["form"]) and _parts(e["is"]), f"{p}: not a whole name: {e}"
-        out[_fold(e["form"])] = e["is"]
+        if "in" not in e:
+            assert _parts(e["form"]) and _parts(e["is"]), f"{p}: not a whole name: {e}"
+            out[_fold(e["form"])] = e["is"]
+            continue
+        races = e["in"]
+        assert isinstance(races, list) and races and _fold(e["form"]) and _fold(e["is"]), (
+            f"{p}: `in` names no race, or a name has no letter: {e}")
+        for r in races:
+            day, _sp, key = str(r).partition(" ")
+            try:
+                ok = datetime.date.fromisoformat(day).isoformat() == day
+            except ValueError:
+                ok = False
+            assert ok and BME.KEY_RE.match(key), f"{p}: {r!r} is not \"<day> <race key>\": {e}"
+            out[(day, key, _fold(e["form"]))] = e["is"]
     return out
 
 

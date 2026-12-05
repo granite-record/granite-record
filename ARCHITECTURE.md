@@ -2830,7 +2830,16 @@ and the document gave him none (`_primary_stray_counts`).
 Every race of 2016-2022 is marked `"surnames"`, the Senate's as
 the House's: the primary's files of those years print a surname for each
 candidate, where the general's Senate files print the whole name, and the tab
-places such a race by the surname rule (`Roster.surname_match`).
+places such a race by the surname rule (`Roster.surname_match`). A surname a
+file misprints (2016's Republican Merrimack 24 prints "Leavitte" for Leavitt)
+is read as the record's only where the owner's `corrections/name_forms.json`
+ties it for that race: an entry with `in`, each `"<day> <race key>"`, the
+seat keyed as a general's results key it (`"2016-09-13 H|Merrimack|24"`, for
+every party's ballot that day), holds in that race on that day and nowhere
+else, a surname alone being nobody's whole name, and the surname rule then
+asks the seat, the party and the rest as ever (`build_lsrs.name_forms`,
+`Roster.certain`; the owner, 5 December 2026). The card still prints the
+file's spelling.
 The primaries for Governor, United States Senator, Congress, the Council and
 the county offices are read by `src/parse/parse_sos_primary_offices.py` into
 the same file (keys `R|governor`, `D|us-house|1`, `R|sheriff|Belknap`), which
