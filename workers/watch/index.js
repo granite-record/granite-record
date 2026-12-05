@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-05.1
+// GRANITE_VERSION: 2026-12-05.2
 /*
  * THE WATCH (the design's D5; the owner approved it on 5 December 2026). A Worker with no
  * address whose cron, every five minutes, looks at graniterecord.org and writes what it saw
@@ -34,7 +34,8 @@
  * asked only where it is https on hc-ping.com or healthchecks.io. A Healthchecks key that can
  * change the checks -- its answer carries a check's ping, update, pause or resume address, or
  * its uuid -- is refused, and nothing of its answer kept. Every answer is waited for 10
- * seconds and read to 1 MiB at most.
+ * seconds and read to 1 MiB at most, and none is followed where it redirects: a redirect is
+ * the answer, so a secret never goes on to a host it was not sent to.
  *
  * WHO IS TOLD WHEN IT BREAKS. Every run pings HEALTHCHECK_URL: a plain ping, its body the
  * run's codes; /fail only where the look could not be recorded (no database bound, or a
@@ -102,11 +103,13 @@ const count = x => {
 // ---- asking ---------------------------------------------------------------------------------
 
 // One request: its status (0 where no answer came in time), how long it took to its last byte
-// read, and its body as text, read to BODY_MOST (`whole` false, and no text, past it).
+// read, and its body as text, read to BODY_MOST (`whole` false, and no text, past it). A
+// redirect is not followed: its 3xx is the answer, and the secret a header carries stays with
+// the host it was sent to.
 export async function ask(net, url, { method = "GET", headers = {}, body } = {}) {
   const t0 = net.tick();
   try {
-    const r = await net.fetchImpl(url, { method, body, redirect: "follow",
+    const r = await net.fetchImpl(url, { method, body, redirect: "manual",
       headers: { "User-Agent": AGENT, ...headers }, signal: AbortSignal.timeout(net.timeoutMs) });
     const { text, whole } = await readBody(r);
     return { status: Number(r.status) || 0, ms: Math.max(0, Math.round(net.tick() - t0)), text, whole };

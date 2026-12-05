@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-05.1
+// GRANITE_VERSION: 2026-12-05.2
 // The watch (workers/watch/index.js; the design's D5), on the bench's own schema in the
 // follow tests' fake D1, against an internet that is a function: the site, Healthchecks,
 // GitHub and Cloudflare each answering in the shape its documentation gives. What it looks
@@ -66,7 +66,7 @@ function world({ env = SECRETS, answers = {} } = {}) {
   const fetchImpl = async (url, init = {}) => {
     const u = new URL(url);
     asked.push({ url: String(url), host: u.hostname, path: u.pathname, search: u.search, method: init.method || "GET",
-                 headers: { ...(init.headers || {}) }, body: init.body });
+                 headers: { ...(init.headers || {}) }, body: init.body, redirect: init.redirect });
     const flips = /^\/api\/v3\/checks\/([^/]+)\/flips\/$/.exec(u.pathname);
     const route = u.hostname === "graniterecord.org"
       ? { "/": "home", "/build.json": "build", "/api/follow/count": "count" }[u.pathname]
@@ -162,6 +162,8 @@ test("it asks five hosts alone, and each is sent its own secret and no other", a
   assert.deepEqual(where("cfsitetag0001"), ["api.cloudflare.com"]);
   assert.deepEqual(where("PINGKEYWATCH"), ["hc-ping.com"]);
   assert.ok(w.asked.every(a => a.headers["User-Agent"] === "graniterecord-watch"), "every request names the watch");
+  assert.ok(w.asked.every(a => a.redirect === "manual"),
+            "no redirect is followed, so a secret never goes on to a host it was not sent to");
   for (const a of w.asked.filter(x => x.host === "graniterecord.org"))
     assert.deepEqual(Object.keys(a.headers).filter(k => !["User-Agent", "Cache-Control", "Accept"].includes(k)), [], a.path);
   // A ping address anywhere but Healthchecks' own hosts, or not https, is never asked.
