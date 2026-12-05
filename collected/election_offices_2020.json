@@ -19,7 +19,7 @@
    "2020-ge-county-coos.xls, sheet 'coos county offices', row 92: Success prints only a 0 under county-commissioner|Coos|1, whose other cells it leaves empty; read as no row of that race",
    "2020-ge-county-grafton.xlsx, sheet 'grafton county offices', row 95: Mirski has an empty cell for Livermore; read as none, as the other places already pass the Totals (the disagreement is recorded)",
    "2020-ge-county-hillsborough.xls, sheet 'Hillsborough county offices', row 168: the file's footnote '*corrections received'; the figures are those it prints",
-   "2020-ge-county-strafford.xls, sheet 'sullivan county offices', row 35: county-commissioner|Strafford elects more than one at large and the file prints no number of seats, so the count is kept and no one is marked elected",
+   "2020-ge-county-strafford.xls, sheet 'sullivan county offices', row 35: county-commissioner|Strafford elects 3 at large, a number the file does not print: RSA 662:4, \"Except for Strafford county where 3 county commissioners shall be elected at large\", as Laws of 2012, 17:1 and Laws of 2022, 4:1 reenacted it, until Laws of 2023, 177 drew districts for the 2024 state general election",
    "2020-ge-county-sullivan.xls, sheet 'sullivan county offices', row 68: the file's footnote '*corrections received'; the figures are those it prints",
    "Refused, and not written: register-of-probate|Grafton -- 2020-ge-county-grafton.xlsx, sheet 'grafton county offices', row 52: the write-ins the file does not name come to 494, and the last seat was won with 174 -- one of them may have won, and this does not guess who"
  ],
@@ -3553,11 +3553,11 @@
     ["Strafford", "Strafford", [1363, 4], "2020-ge-county-strafford.xls", "sullivan county offices", 62]],
    "printed": [
     ["Totals", [44816, 231], "2020-ge-county-strafford.xls", "sullivan county offices", 63]]},
-  "county-commissioner|Strafford": {"office": "county-commissioner", "district": null, "seats": null, "contest": "2020-11-03.general.county-commissioner.strafford", "count_from": "the places' sum", "columns": ["Rollo, d/r", "Maglaras, d/r", "Watson, d/r", "write_ins_scattered"], "scatter": 172, "undervotes": null, "overvotes": null, "county": "Strafford",
+  "county-commissioner|Strafford": {"office": "county-commissioner", "district": null, "seats": 3, "contest": "2020-11-03.general.county-commissioner.strafford", "count_from": "the places' sum", "columns": ["Rollo, d/r", "Maglaras, d/r", "Watson, d/r", "write_ins_scattered"], "scatter": 172, "undervotes": null, "overvotes": null, "county": "Strafford",
    "candidates": [
-    {"name": "Rollo", "party": "d/r", "votes": 58342, "write_in": false, "elected": null, "id": "2020-11-03.general.county-commissioner.strafford.rollo-d-r"},
-    {"name": "Maglaras", "party": "d/r", "votes": 57767, "write_in": false, "elected": null, "id": "2020-11-03.general.county-commissioner.strafford.maglaras-d-r"},
-    {"name": "Watson", "party": "d/r", "votes": 58336, "write_in": false, "elected": null, "id": "2020-11-03.general.county-commissioner.strafford.watson-d-r"}],
+    {"name": "Rollo", "party": "d/r", "votes": 58342, "write_in": false, "elected": true, "id": "2020-11-03.general.county-commissioner.strafford.rollo-d-r"},
+    {"name": "Maglaras", "party": "d/r", "votes": 57767, "write_in": false, "elected": true, "id": "2020-11-03.general.county-commissioner.strafford.maglaras-d-r"},
+    {"name": "Watson", "party": "d/r", "votes": 58336, "write_in": false, "elected": true, "id": "2020-11-03.general.county-commissioner.strafford.watson-d-r"}],
    "places": [
     ["Strafford", "Barrington", [4912, 4863, 4934, 13], "2020-ge-county-strafford.xls", "sullivan county offices", 36],
     ["Strafford", "Dover Ward 1", [2534, 2509, 2469, 7], "2020-ge-county-strafford.xls", "sullivan county offices", 37],

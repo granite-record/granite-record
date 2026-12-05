@@ -158,10 +158,9 @@
    "2022-09-13.primary-r.county-commissioner.merrimack-3: R|county-commissioner|Merrimack|3: David Lovlien not settled by the count -- a tie for the last place, or the write-ins nobody named (162) could have taken it",
    "2022-sp-merrimack-county-republican.xls, sheet 'rmerrimack', row 89: R|county-commissioner|Merrimack|1: No Election; no race is read",
    "2022-sp-rockingham-county-republican.xls, sheet 'rrockingham', row 96: R|county-commissioner|Rockingham|3: No Election; no race is read",
-   "2022-sp-strafford-county-republican_0.xls, sheet 'rstrafford', row 66: county-commissioner|Strafford elects more than one at large and the file prints no number of seats, so the count is kept and no one is marked elected",
+   "2022-sp-strafford-county-republican_0.xls, sheet 'rstrafford', row 66: county-commissioner|Strafford elects 3 at large, a number the file does not print: RSA 662:4, \"Except for Strafford county where 3 county commissioners shall be elected at large\", as Laws of 2012, 17:1 and Laws of 2022, 4:1 reenacted it, until Laws of 2023, 177 drew districts for the 2024 state general election",
    "2022-09-13.primary-r.sheriff.strafford: R|sheriff|Strafford: Brave not settled by the count -- a tie for the last place, or the write-ins nobody named (320) could have taken it",
    "2022-09-13.primary-r.county-attorney.strafford: R|county-attorney|Strafford: Velardi not settled by the count -- a tie for the last place, or the write-ins nobody named (124) could have taken it",
-   "2022-09-13.primary-r.county-commissioner.strafford: R|county-commissioner|Strafford: Cullen, Otterson, DeLemus, Rollo, Maglaras, Watson not settled by the count -- a tie for the last place, or the write-ins nobody named (58) could have taken it",
    "2022-sp-sullivan-county-democratic.xls, sheet 'rsullivan', row 4: the header prints 'Hathaway r', read as Hathaway, r",
    "2022-09-13.primary-d.sheriff.sullivan: D|sheriff|Sullivan: Simonds not settled by the count -- a tie for the last place, or the write-ins nobody named (55) could have taken it",
    "2022-09-13.primary-d.county-treasurer.sullivan: D|county-treasurer|Sullivan: Sanderson not settled by the count -- a tie for the last place, or the write-ins nobody named (29) could have taken it",
@@ -2866,13 +2865,13 @@
     {"name": "Coyle", "party": "d", "votes": 20, "write_in": false, "nominated": false, "id": "2022-09-13.primary-r.sheriff.rockingham.coyle-d"}]},
   "R|county-attorney|Strafford": {"party": "r", "office": "county-attorney", "district": null, "seats": 1, "contest": "2022-09-13.primary-r.county-attorney.strafford", "count_from": "the places' sum", "scatter": 124, "undervotes": null, "overvotes": null, "printed_totals": 2, "county": "Strafford", "candidates": [
     {"name": "Velardi", "party": "d", "votes": 58, "write_in": false, "nominated": null, "id": "2022-09-13.primary-r.county-attorney.strafford.velardi-d"}]},
-  "R|county-commissioner|Strafford": {"party": "r", "office": "county-commissioner", "district": null, "seats": null, "contest": "2022-09-13.primary-r.county-commissioner.strafford", "count_from": "the places' sum", "scatter": 58, "undervotes": null, "overvotes": null, "printed_totals": 7, "county": "Strafford", "candidates": [
-    {"name": "Cullen", "party": "r", "votes": 5842, "write_in": false, "nominated": null, "id": "2022-09-13.primary-r.county-commissioner.strafford.cullen-r"},
-    {"name": "Otterson", "party": "r", "votes": 5615, "write_in": false, "nominated": null, "id": "2022-09-13.primary-r.county-commissioner.strafford.otterson-r"},
-    {"name": "DeLemus", "party": "r", "votes": 6097, "write_in": false, "nominated": null, "id": "2022-09-13.primary-r.county-commissioner.strafford.delemus-r"},
-    {"name": "Rollo", "party": "d", "votes": 17, "write_in": false, "nominated": null, "id": "2022-09-13.primary-r.county-commissioner.strafford.rollo-d"},
-    {"name": "Maglaras", "party": "d", "votes": 27, "write_in": false, "nominated": null, "id": "2022-09-13.primary-r.county-commissioner.strafford.maglaras-d"},
-    {"name": "Watson", "party": "d", "votes": 20, "write_in": false, "nominated": null, "id": "2022-09-13.primary-r.county-commissioner.strafford.watson-d"}]},
+  "R|county-commissioner|Strafford": {"party": "r", "office": "county-commissioner", "district": null, "seats": 3, "contest": "2022-09-13.primary-r.county-commissioner.strafford", "count_from": "the places' sum", "scatter": 58, "undervotes": null, "overvotes": null, "printed_totals": 7, "county": "Strafford", "candidates": [
+    {"name": "Cullen", "party": "r", "votes": 5842, "write_in": false, "nominated": true, "id": "2022-09-13.primary-r.county-commissioner.strafford.cullen-r"},
+    {"name": "Otterson", "party": "r", "votes": 5615, "write_in": false, "nominated": true, "id": "2022-09-13.primary-r.county-commissioner.strafford.otterson-r"},
+    {"name": "DeLemus", "party": "r", "votes": 6097, "write_in": false, "nominated": true, "id": "2022-09-13.primary-r.county-commissioner.strafford.delemus-r"},
+    {"name": "Rollo", "party": "d", "votes": 17, "write_in": false, "nominated": false, "id": "2022-09-13.primary-r.county-commissioner.strafford.rollo-d"},
+    {"name": "Maglaras", "party": "d", "votes": 27, "write_in": false, "nominated": false, "id": "2022-09-13.primary-r.county-commissioner.strafford.maglaras-d"},
+    {"name": "Watson", "party": "d", "votes": 20, "write_in": false, "nominated": false, "id": "2022-09-13.primary-r.county-commissioner.strafford.watson-d"}]},
   "R|county-treasurer|Strafford": {"party": "r", "office": "county-treasurer", "district": null, "seats": 1, "contest": "2022-09-13.primary-r.county-treasurer.strafford", "count_from": "the places' sum", "scatter": 26, "undervotes": null, "overvotes": null, "printed_totals": 3, "county": "Strafford", "candidates": [
     {"name": "Beaudoin", "party": "r", "votes": 7056, "write_in": false, "nominated": true, "id": "2022-09-13.primary-r.county-treasurer.strafford.beaudoin-r"},
     {"name": "Arnold", "party": "d", "votes": 13, "write_in": false, "nominated": false, "id": "2022-09-13.primary-r.county-treasurer.strafford.arnold-d"}]},

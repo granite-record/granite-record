@@ -299,15 +299,14 @@
    "2018-sp-rockingham-county-libertarian_0.xls, sheet 'lrockingham', row 104: Derry prints only a 0 under county-commissioner|Rockingham|3, whose other cells it leaves empty; read as no row of that race",
    "2018-09-11.primary-l.county-commissioner.rockingham-3: L|county-commissioner|Rockingham|3: Coyle not settled by the count -- a tie for the last place, or the write-ins nobody named (1) could have taken it",
    "2018-sp-rockingham-county-libertarian_0.xls, sheet 'lrockingham', row 96: L|county-commissioner|Rockingham|1: No Election; no race is read",
-   "2018-sp-strafford-county-democratic_0.xls, sheet 'dstrafford', row 35: county-commissioner|Strafford elects more than one at large and the file prints no number of seats, so the count is kept and no one is marked elected",
-   "2018-09-11.primary-d.county-commissioner.strafford: D|county-commissioner|Strafford: Rollo, Maglaras, Watson not settled by the count -- a tie for the last place, or the write-ins nobody named (59) could have taken it",
-   "2018-sp-strafford-county-libertarian_0.xls, sheet 'lstrafford', row 35: county-commissioner|Strafford elects more than one at large and the file prints no number of seats, so the count is kept and no one is marked elected",
+   "2018-sp-strafford-county-democratic_0.xls, sheet 'dstrafford', row 35: county-commissioner|Strafford elects 3 at large, a number the file does not print: RSA 662:4, \"Except for Strafford county where 3 county commissioners shall be elected at large\", as Laws of 2012, 17:1 and Laws of 2022, 4:1 reenacted it, until Laws of 2023, 177 drew districts for the 2024 state general election",
+   "2018-sp-strafford-county-libertarian_0.xls, sheet 'lstrafford', row 35: county-commissioner|Strafford elects 3 at large, a number the file does not print: RSA 662:4, \"Except for Strafford county where 3 county commissioners shall be elected at large\", as Laws of 2012, 17:1 and Laws of 2022, 4:1 reenacted it, until Laws of 2023, 177 drew districts for the 2024 state general election",
    "2018-09-11.primary-l.sheriff.strafford: L|sheriff|Strafford: Dubois not settled by the count -- a tie for the last place, or the write-ins nobody named (7) could have taken it",
    "2018-09-11.primary-l.county-attorney.strafford: L|county-attorney|Strafford: 1 place(s) no named candidate won; the write-ins nobody named come to 3, and whether one of them was nominated is not in the file",
    "2018-09-11.primary-l.county-treasurer.strafford: L|county-treasurer|Strafford: 1 place(s) no named candidate won; the write-ins nobody named come to 3, and whether one of them was nominated is not in the file",
    "2018-09-11.primary-l.register-of-deeds.strafford: L|register-of-deeds|Strafford: 1 place(s) no named candidate won; the write-ins nobody named come to 5, and whether one of them was nominated is not in the file",
    "2018-09-11.primary-l.register-of-probate.strafford: L|register-of-probate|Strafford: 1 place(s) no named candidate won; the write-ins nobody named come to 4, and whether one of them was nominated is not in the file",
-   "2018-09-11.primary-l.county-commissioner.strafford: L|county-commissioner|Strafford: Rollo, Maglaras, Watson not settled by the count -- a tie for the last place, or the write-ins nobody named (7) could have taken it",
+   "2018-09-11.primary-l.county-commissioner.strafford: L|county-commissioner|Strafford: 3 place(s) no named candidate won; the write-ins nobody named come to 7, and whether one of them was nominated is not in the file",
    "2018-sp-sullivan-county-republican_0.xls, sheet 'rsullivan', row 26: R|county-commissioner|Sullivan|2: No Election; no race is read"
  ],
  "_refused": [
@@ -4171,14 +4170,14 @@
     {"name": "Velardi", "party": "d", "votes": 10896, "write_in": false, "nominated": true, "id": "2018-09-11.primary-d.county-attorney.strafford.velardi-d"}]},
   "L|county-attorney|Strafford": {"party": "l", "office": "county-attorney", "district": null, "seats": 1, "contest": "2018-09-11.primary-l.county-attorney.strafford", "count_from": "the places' sum", "scatter": 3, "undervotes": null, "overvotes": null, "printed_totals": 2, "county": "Strafford", "open": 1, "candidates": [
     {"name": "Velardi", "party": "d", "votes": 0, "write_in": false, "nominated": false, "id": "2018-09-11.primary-l.county-attorney.strafford.velardi-d"}]},
-  "D|county-commissioner|Strafford": {"party": "d", "office": "county-commissioner", "district": null, "seats": null, "contest": "2018-09-11.primary-d.county-commissioner.strafford", "count_from": "the places' sum", "scatter": 59, "undervotes": null, "overvotes": null, "printed_totals": 4, "county": "Strafford", "candidates": [
-    {"name": "Rollo", "party": "d", "votes": 9567, "write_in": false, "nominated": null, "id": "2018-09-11.primary-d.county-commissioner.strafford.rollo-d"},
-    {"name": "Maglaras", "party": "d", "votes": 9029, "write_in": false, "nominated": null, "id": "2018-09-11.primary-d.county-commissioner.strafford.maglaras-d"},
-    {"name": "Watson", "party": "d", "votes": 8749, "write_in": false, "nominated": null, "id": "2018-09-11.primary-d.county-commissioner.strafford.watson-d"}]},
-  "L|county-commissioner|Strafford": {"party": "l", "office": "county-commissioner", "district": null, "seats": null, "contest": "2018-09-11.primary-l.county-commissioner.strafford", "count_from": "the places' sum", "scatter": 7, "undervotes": null, "overvotes": null, "printed_totals": 4, "county": "Strafford", "candidates": [
-    {"name": "Rollo", "party": "d", "votes": 0, "write_in": false, "nominated": null, "id": "2018-09-11.primary-l.county-commissioner.strafford.rollo-d"},
-    {"name": "Maglaras", "party": "d", "votes": 0, "write_in": false, "nominated": null, "id": "2018-09-11.primary-l.county-commissioner.strafford.maglaras-d"},
-    {"name": "Watson", "party": "d", "votes": 0, "write_in": false, "nominated": null, "id": "2018-09-11.primary-l.county-commissioner.strafford.watson-d"}]},
+  "D|county-commissioner|Strafford": {"party": "d", "office": "county-commissioner", "district": null, "seats": 3, "contest": "2018-09-11.primary-d.county-commissioner.strafford", "count_from": "the places' sum", "scatter": 59, "undervotes": null, "overvotes": null, "printed_totals": 4, "county": "Strafford", "candidates": [
+    {"name": "Rollo", "party": "d", "votes": 9567, "write_in": false, "nominated": true, "id": "2018-09-11.primary-d.county-commissioner.strafford.rollo-d"},
+    {"name": "Maglaras", "party": "d", "votes": 9029, "write_in": false, "nominated": true, "id": "2018-09-11.primary-d.county-commissioner.strafford.maglaras-d"},
+    {"name": "Watson", "party": "d", "votes": 8749, "write_in": false, "nominated": true, "id": "2018-09-11.primary-d.county-commissioner.strafford.watson-d"}]},
+  "L|county-commissioner|Strafford": {"party": "l", "office": "county-commissioner", "district": null, "seats": 3, "contest": "2018-09-11.primary-l.county-commissioner.strafford", "count_from": "the places' sum", "scatter": 7, "undervotes": null, "overvotes": null, "printed_totals": 4, "county": "Strafford", "open": 3, "candidates": [
+    {"name": "Rollo", "party": "d", "votes": 0, "write_in": false, "nominated": false, "id": "2018-09-11.primary-l.county-commissioner.strafford.rollo-d"},
+    {"name": "Maglaras", "party": "d", "votes": 0, "write_in": false, "nominated": false, "id": "2018-09-11.primary-l.county-commissioner.strafford.maglaras-d"},
+    {"name": "Watson", "party": "d", "votes": 0, "write_in": false, "nominated": false, "id": "2018-09-11.primary-l.county-commissioner.strafford.watson-d"}]},
   "D|county-treasurer|Strafford": {"party": "d", "office": "county-treasurer", "district": null, "seats": 1, "contest": "2018-09-11.primary-d.county-treasurer.strafford", "count_from": "the places' sum", "scatter": 11, "undervotes": null, "overvotes": null, "printed_totals": 3, "county": "Strafford", "candidates": [
     {"name": "Arnold", "party": "d", "votes": 11082, "write_in": false, "nominated": true, "id": "2018-09-11.primary-d.county-treasurer.strafford.arnold-d"},
     {"name": "Karoutas", "party": "r", "votes": 4, "write_in": false, "nominated": false, "id": "2018-09-11.primary-d.county-treasurer.strafford.karoutas-r"}]},

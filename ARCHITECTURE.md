@@ -2774,8 +2774,14 @@ is its places' sum, as the House reader's is. A county's offices are printed
 side by side under a row of labels, and a label opens a race that runs to
 the next; a commissioner district's race is the places that print a count
 under it, a district marked "No Election" is listed and read as no race,
-Strafford's at-large commissioners of 2016-2022 keep their count with no
-winner marked (the files print no number of seats), and a race the reader
+Strafford's at-large commissioners of 2016-2022 have three seats, which the
+files do not print and the law does (`AT_LARGE`: RSA 662:4 as Laws of 2012,
+17:1 and Laws of 2022, 4:1 reenacted it, until Laws of 2023, 177 drew
+districts for 2024; the owner, 5 December 2026), so the three most votes are
+elected and the State Primary's nominees marked, each file saying the law
+(`_offices_at_large_seats`; `_offices_at_large_law` holds its words to the
+saved acts under `legislation/`); an at-large race the law on hand gives no
+number for keeps its count with no winner marked; and a race the reader
 cannot settle is refused alone and listed in `_refused`.
 `_offices_read_again` holds the committed files to the saved ones.
 The State Primary's State Representative and State Senate races, 2016 to
@@ -2963,9 +2969,11 @@ tab's rows (`build_elections.candidate_rows`), a town page's
 (`town_elections.cand_rows`) and a tab row's result
 (`build_member_elections.result_of`) all ask it, and none reads a results file's
 `"elected": null`, which the other offices' reader also writes where a file
-prints no number of seats (Strafford's commissioners at large, 2016-2022: their
-cards mark no winner and say no tie; `_tie_only_on_record`,
-`_town_tie_only_on_record`). preflight holds the rule on made-up races
+prints no number of seats and the law on hand gives none (such a card marks no
+winner and says no tie; `_tie_only_on_record`, `_town_tie_only_on_record`).
+Strafford's commissioners at large of 2016-2022 were that until the law's three
+seats were read in; their town cards now check the three elected
+(`_town_at_large_commissioners_checked`). preflight holds the rule on made-up races
 (`_margin_rule`), every race on file against a second hand and the design's
 measure (`_margins_on_file`), the page and its script in node
 (`_elections_margins_page`) and a built site's pages against the data

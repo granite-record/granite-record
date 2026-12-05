@@ -32,7 +32,7 @@
    "2016-ge-strafford-county.xls, sheet 'sullivan county offices', row 65: the file's footnote '*correction received by clerk'; the figures are those it prints",
    "2016-ge-strafford-county.xls, sheet 'sullivan county offices', row 4: the header prints 'Dubois d/r', read as 'Dubois, d/r': the comma before the party letters is left out",
    "2016-ge-strafford-county.xls, sheet 'sullivan county offices', row 4: the header prints 'Velardi d/r', read as 'Velardi, d/r': the comma before the party letters is left out",
-   "2016-ge-strafford-county.xls, sheet 'sullivan county offices', row 35: county-commissioner|Strafford elects more than one at large and the file prints no number of seats, so the count is kept and no one is marked elected",
+   "2016-ge-strafford-county.xls, sheet 'sullivan county offices', row 35: county-commissioner|Strafford elects 3 at large, a number the file does not print: RSA 662:4, \"Except for Strafford county where 3 county commissioners shall be elected at large\", as Laws of 2012, 17:1 and Laws of 2022, 4:1 reenacted it, until Laws of 2023, 177 drew districts for the 2024 state general election",
    "2016-ge-sullivan-county.xls, sheet 'sullivan county offices', row 67: the file's footnote '*correction submitted by clerk'; the figures are those it prints",
    "Not on file for 2016: the county offices of Belknap, Merrimack -- no saved file of the office's results; nothing is filled from another source."
  ],
@@ -3185,11 +3185,11 @@
     ["Strafford", "Strafford", [1590, 2], "2016-ge-strafford-county.xls", "sullivan county offices", 62]],
    "printed": [
     ["Totals", [41020, 177], "2016-ge-strafford-county.xls", "sullivan county offices", 63]]},
-  "county-commissioner|Strafford": {"office": "county-commissioner", "district": null, "seats": null, "contest": "2016-11-08.general.county-commissioner.strafford", "count_from": "the places' sum", "columns": ["Lessard, d", "Maglaras, d", "Watson, d", "write_ins_scattered"], "scatter": 165, "undervotes": null, "overvotes": null, "county": "Strafford",
+  "county-commissioner|Strafford": {"office": "county-commissioner", "district": null, "seats": 3, "contest": "2016-11-08.general.county-commissioner.strafford", "count_from": "the places' sum", "columns": ["Lessard, d", "Maglaras, d", "Watson, d", "write_ins_scattered"], "scatter": 165, "undervotes": null, "overvotes": null, "county": "Strafford",
    "candidates": [
-    {"name": "Lessard", "party": "d", "votes": 51940, "write_in": false, "elected": null, "id": "2016-11-08.general.county-commissioner.strafford.lessard-d"},
-    {"name": "Maglaras", "party": "d", "votes": 49810, "write_in": false, "elected": null, "id": "2016-11-08.general.county-commissioner.strafford.maglaras-d"},
-    {"name": "Watson", "party": "d", "votes": 51892, "write_in": false, "elected": null, "id": "2016-11-08.general.county-commissioner.strafford.watson-d"}],
+    {"name": "Lessard", "party": "d", "votes": 51940, "write_in": false, "elected": true, "id": "2016-11-08.general.county-commissioner.strafford.lessard-d"},
+    {"name": "Maglaras", "party": "d", "votes": 49810, "write_in": false, "elected": true, "id": "2016-11-08.general.county-commissioner.strafford.maglaras-d"},
+    {"name": "Watson", "party": "d", "votes": 51892, "write_in": false, "elected": true, "id": "2016-11-08.general.county-commissioner.strafford.watson-d"}],
    "places": [
     ["Strafford", "Barrington", [4182, 4029, 4192, 15], "2016-ge-strafford-county.xls", "sullivan county offices", 36],
     ["Strafford", "Dover Ward 1", [2089, 2081, 2109, 20], "2016-ge-strafford-county.xls", "sullivan county offices", 37],

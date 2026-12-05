@@ -5,7 +5,7 @@
  ],
  "_notes": [
    "2022-ge-rockingham-county_0.xls, sheet 'rrockingham', row 93: the file's footnote \"*correction rec'd from clerk\"; the figures are those it prints",
-   "2022-ge-strafford-county.xls, sheet 'rstrafford', row 35: county-commissioner|Strafford elects more than one at large and the file prints no number of seats, so the count is kept and no one is marked elected",
+   "2022-ge-strafford-county.xls, sheet 'rstrafford', row 35: county-commissioner|Strafford elects 3 at large, a number the file does not print: RSA 662:4, \"Except for Strafford county where 3 county commissioners shall be elected at large\", as Laws of 2012, 17:1 and Laws of 2022, 4:1 reenacted it, until Laws of 2023, 177 drew districts for the 2024 state general election",
    "2022-ge-coos-county.xls, sheet 'rcoos', row 143: county-commissioner|Coos|1: Theberge, r, the places add up to 2,683, the file's Totals say 2,783; the race's count is the places' sum",
    "2022-ge-coos-county.xls, sheet 'rcoos', row 143: county-commissioner|Coos|1: write_ins_scattered, the places add up to 25, the file's Totals say 26; the race's count is the places' sum",
    "Not on file for 2022: the county offices of Merrimack -- no saved file of the office's results; nothing is filled from another source."
@@ -3308,14 +3308,14 @@
     ["Strafford", "Strafford", [1211, 937, 1], "2022-ge-strafford-county.xls", "rstrafford", 62]],
    "printed": [
     ["Totals", [23983, 29323, 32], "2022-ge-strafford-county.xls", "rstrafford", 63]]},
-  "county-commissioner|Strafford": {"office": "county-commissioner", "district": null, "seats": null, "contest": "2022-11-08.general.county-commissioner.strafford", "count_from": "the places' sum", "columns": ["Cullen, r", "Otterson, r", "DeLemus, r", "Rollo, d", "Maglaras, d", "Watson, d", "write_ins_scattered"], "scatter": 52, "undervotes": null, "overvotes": null, "county": "Strafford",
+  "county-commissioner|Strafford": {"office": "county-commissioner", "district": null, "seats": 3, "contest": "2022-11-08.general.county-commissioner.strafford", "count_from": "the places' sum", "columns": ["Cullen, r", "Otterson, r", "DeLemus, r", "Rollo, d", "Maglaras, d", "Watson, d", "write_ins_scattered"], "scatter": 52, "undervotes": null, "overvotes": null, "county": "Strafford",
    "candidates": [
-    {"name": "Cullen", "party": "r", "votes": 20710, "write_in": false, "elected": null, "id": "2022-11-08.general.county-commissioner.strafford.cullen-r"},
-    {"name": "Otterson", "party": "r", "votes": 19533, "write_in": false, "elected": null, "id": "2022-11-08.general.county-commissioner.strafford.otterson-r"},
-    {"name": "DeLemus", "party": "r", "votes": 21183, "write_in": false, "elected": null, "id": "2022-11-08.general.county-commissioner.strafford.delemus-r"},
-    {"name": "Rollo", "party": "d", "votes": 28832, "write_in": false, "elected": null, "id": "2022-11-08.general.county-commissioner.strafford.rollo-d"},
-    {"name": "Maglaras", "party": "d", "votes": 29970, "write_in": false, "elected": null, "id": "2022-11-08.general.county-commissioner.strafford.maglaras-d"},
-    {"name": "Watson", "party": "d", "votes": 28569, "write_in": false, "elected": null, "id": "2022-11-08.general.county-commissioner.strafford.watson-d"}],
+    {"name": "Cullen", "party": "r", "votes": 20710, "write_in": false, "elected": false, "id": "2022-11-08.general.county-commissioner.strafford.cullen-r"},
+    {"name": "Otterson", "party": "r", "votes": 19533, "write_in": false, "elected": false, "id": "2022-11-08.general.county-commissioner.strafford.otterson-r"},
+    {"name": "DeLemus", "party": "r", "votes": 21183, "write_in": false, "elected": false, "id": "2022-11-08.general.county-commissioner.strafford.delemus-r"},
+    {"name": "Rollo", "party": "d", "votes": 28832, "write_in": false, "elected": true, "id": "2022-11-08.general.county-commissioner.strafford.rollo-d"},
+    {"name": "Maglaras", "party": "d", "votes": 29970, "write_in": false, "elected": true, "id": "2022-11-08.general.county-commissioner.strafford.maglaras-d"},
+    {"name": "Watson", "party": "d", "votes": 28569, "write_in": false, "elected": true, "id": "2022-11-08.general.county-commissioner.strafford.watson-d"}],
    "places": [
     ["Strafford", "Barrington", [1978, 1933, 2044, 2232, 2311, 2248, null], "2022-ge-strafford-county.xls", "rstrafford", 36],
     ["Strafford", "Dover Ward 1", [494, 433, 481, 1597, 1643, 1545, 1], "2022-ge-strafford-county.xls", "rstrafford", 37],

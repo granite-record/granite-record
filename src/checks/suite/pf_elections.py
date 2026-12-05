@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.64
+# GRANITE_VERSION: 2026-11-16.65
 """
 preflight's checks of members-elect and election results.
 
@@ -1633,15 +1633,18 @@ def _margin_rule(EM, EN):
 
 @check("build", "a tie for the last seat is said only where the record shows one -- a seat count, and the "
        "count at the last seat shared -- by election_margin.tied, which every card and row asks: a race "
-       "the results leave unmarked with no seat count (Strafford's commissioners of 2016-2022) says none, "
+       "the results leave unmarked with no seat count (Strafford's commissioners of 2016-2022 as their files "
+       "print them) says none, "
        "nor does an unmarked race that is not level, and 2022's Strafford 8, 970 to 970, keeps it",
        needs=("election_margin", "build_elections", "build_member_elections"))
 def _tie_only_on_record(EM, BE, BMEL):
     """The owner's report of 27 November 2026, from the live site: Strafford County Commissioner
     cards of 2016-2022 on town pages said "Tied for the last seat" of every candidate, where
     nobody tied. The offices' results print no number of seats for those four races, so the
-    reader keeps the count and marks no one elected -- every "elected" null, which is also how
-    a results file writes a tie -- and each card read the null. Held here, with the real figures:
+    reader kept the count and marked no one elected -- every "elected" null, which is also how
+    a results file writes a tie -- and each card read the null. (Since 5 December 2026 the law
+    gives them three seats, parse_sos_offices.AT_LARGE, and the files mark their winners;
+    a race with no seat count stays a case the rule must hold.) Held here, with the real figures:
 
     - election_margin.tied: the 2022 commissioners (six candidates, no seat count) and the 2018
       (five) name nobody; 2022's Strafford 8, Walker and Grassie at 970 each for one seat, names
@@ -1715,7 +1718,7 @@ def _tie_only_on_record(EM, BE, BMEL):
             "and none; the row's tie and Result not final")
     if not files:
         return "ok", said + "; no results in this checkout to hold the rule to"
-    if any(f"{y} county-commissioner|Strafford" in bare for y in (2016, 2018, 2020, 2022)):
+    if any(p.name == "election_2022.json" for p in files):
         assert "2022 H|Strafford|8" in ties, f"the ties on file are {ties}, without 2022's Strafford 8"
     return "ok", said + (f"; on file {n:,} races: {len(ties)} tie(s) ({', '.join(ties) or 'none'}), each the "
                          f"results' own unmarked candidates, and {len(bare)} with no seat count "
@@ -1726,6 +1729,11 @@ def _tie_only_on_record(EM, BE, BMEL):
 # section 2), banded on the unrounded points; the page bands on the label's one decimal.
 _MG_DESIGN = {"under 1": 109, "1-5": 334, "5-10": 298, "10-20": 380, "20 or more": 313,
               "unopposed": 326, "tie": 1, "no_seats": 4}
+# What has moved since the design measured, and why. Strafford's four commissioner races at large
+# (2016-2022), the design's four "no_seats", carry the law's three seats since 5 December 2026
+# (parse_sos_offices.AT_LARGE): 2016 and 2020, three for three, are unopposed, and 2018 (Watson
+# 26,384 to Lachance 20,571, 12.4 points) and 2022 (Watson 28,569 to DeLemus 21,183, 14.8) are 10-20.
+_MG_SINCE = {"no_seats": -4, "unopposed": 2, "10-20": 2}
 
 
 @check("data", "every race on file has the margin worked out again by a second hand from "
@@ -1735,7 +1743,8 @@ def _margins_on_file(EM):
     """Each House, Senate and other office's general race of every collected file, its margin
     worked out here without election_margin (exact fractions, half up), held to EM.margin's: the
     status, gap, points, label and "over". Then 2016-2026, banded on the unrounded points as the
-    design measured them, are its 1,765 races exactly (_MG_DESIGN); and the page's bands, on the
+    design measured them, are its 1,765 races exactly (_MG_DESIGN), with what has moved since
+    and why (_MG_SINCE); and the page's bands, on the
     label, differ from those only by a race within a twentieth of a point below an edge."""
     from fractions import Fraction
     files = sorted(Path("collected").glob("election_*.json"))
@@ -1783,12 +1792,15 @@ def _margins_on_file(EM):
             page[EM.band(got) or "none"] = page.get(EM.band(got) or "none", 0) + 1
     if not all((Path("collected") / f"election_{y}.json").is_file() for y in range(2016, 2027, 2)):
         return "ok", f"{n} races worked out again alike; 2016-2026 not all here, so not held to the design"
-    assert raw == _MG_DESIGN, (
-        f"2016-2026 measure {raw}, not the design's {_MG_DESIGN}: a results file changed, or the "
-        "rule did; read which before changing _MG_DESIGN")
+    want = {k: _MG_DESIGN.get(k, 0) + _MG_SINCE.get(k, 0) for k in {**_MG_DESIGN, **_MG_SINCE}}
+    want = {k: v for k, v in want.items() if v}
+    assert raw == want, (
+        f"2016-2026 measure {raw}, not the design's {_MG_DESIGN} with what has moved since "
+        f"({_MG_SINCE}): a results file changed, or the rule did; read which before changing "
+        "_MG_SINCE, and say why beside it")
     return "ok", (f"{n} races worked out again alike; 2016-2026 are the design's {sum(raw.values())} "
-                  f"exactly; the page's bands {dict(sorted(page.items()))}, {len(moved)} moved up an "
-                  "edge by the label's rounding")
+                  f"exactly, with the moves since ({_MG_SINCE}); the page's bands "
+                  f"{dict(sorted(page.items()))}, {len(moved)} moved up an edge by the label's rounding")
 
 
 def _mg_tree(html):
@@ -2353,8 +2365,8 @@ def _election_one_seat_writeins(BE, TE):
         bar scaled to the most votes of a row shown, the write-ins' among them;
       a town page's card for one seat, the town's 900, 100 and 4 scattered: the row, the rows
         adding up to 1,004, and its bars scaled as the elections page's; for two seats, with a
-        winner held back, or with no seat count printed (Strafford's commissioners at large): no
-        row."""
+        winner held back, or with no seat count (a race at large that neither its file nor the
+        law on hand numbers): no row."""
     def race(seats, scatter, *cands):
         return {"seats": seats, "scatter": scatter, "towns": ["Keene Ward 1"], "candidates": [
             {"name": n, "party": p, "votes": v, "write_in": False, "elected": e} for n, p, v, e in cands]}
@@ -6219,7 +6231,8 @@ def _offices_county_logic(PSO):
     a commissioner district's race is the towns that print a count under it;
     a district marked No Election is listed and read as no race; the
     commissioners of an at-large race keep their count and no one is marked
-    elected, the file printing no number of seats. A Totals cell that
+    elected, the file printing no number of seats and the law on hand
+    (AT_LARGE, _offices_at_large_seats) giving none for Belknap. A Totals cell that
     disagrees is recorded with its row; a race the reader cannot settle --
     a write-in the file does not name who may have won, a place's empty cell
     the Totals leave room for -- is refused alone and listed; a No Election
@@ -6289,6 +6302,149 @@ def _offices_county_logic(PSO):
     return "ok", ("offices side by side split by their labels, a district's own towns read, No "
                   "Election listed, an at-large race left unmarked, a Totals cell recorded, two "
                   "races refused alone and a mark among candidates and another county refused")
+
+
+# Strafford's commissioners at large as the committed files read them with the law's three seats:
+# {year: [(name, party, votes, elected or nominated)]}, the general's, then each party's primary.
+_AT_LARGE_GENERAL = {
+    2016: [("Lessard", "d", 51940, True), ("Watson", "d", 51892, True), ("Maglaras", "d", 49810, True)],
+    2018: [("Maglaras", "d/r", 43543, True), ("Rollo", "d", 26730, True), ("Watson", "d", 26384, True),
+           ("Lachance", "r", 20571, False), ("Mayberry", "r", 19254, False)],
+    2020: [("Rollo", "d/r", 58342, True), ("Watson", "d/r", 58336, True), ("Maglaras", "d/r", 57767, True)],
+    2022: [("Maglaras", "d", 29970, True), ("Rollo", "d", 28832, True), ("Watson", "d", 28569, True),
+           ("DeLemus", "r", 21183, False), ("Cullen", "r", 20710, False), ("Otterson", "r", 19533, False)]}
+_AT_LARGE_PRIMARY = {
+    (2018, "D"): [("Rollo", "d", 9567, True), ("Maglaras", "d", 9029, True), ("Watson", "d", 8749, True)],
+    (2018, "L"): [("Maglaras", "d", 0, False), ("Rollo", "d", 0, False), ("Watson", "d", 0, False)],
+    (2020, "D"): [("Rollo", "d", 11324, True), ("Maglaras", "d", 10806, True), ("Watson", "d", 10468, True)],
+    (2020, "R"): [("Watson", "d", 417, True), ("Maglaras", "d", 97, True), ("Rollo", "d", 38, True),
+                  ("Cintavey", "", 30, False)],
+    (2022, "R"): [("DeLemus", "r", 6097, True), ("Cullen", "r", 5842, True), ("Otterson", "r", 5615, True),
+                  ("Maglaras", "d", 27, False), ("Watson", "d", 20, False), ("Rollo", "d", 17, False)]}
+
+
+@check("build", "other offices' results: Strafford's commissioners elected at large in 2016-2022 have "
+                "the law's three seats (parse_sos_offices.AT_LARGE), so the results mark the three "
+                "the count elects and the primaries the three each party nominates, and say the law; "
+                "any other county or year at large has no seat count",
+       needs=("parse_sos_offices",))
+def _offices_at_large_seats(PSO):
+    """The owner, 5 December 2026, on the cards that marked no winner ("Yes, find the source"):
+    the results files print no number of seats for Strafford's commissioners of 2016-2022, and
+    the law gives three -- RSA 662:4 as Laws of 2012, 17:1 and Laws of 2022, 4:1 reenacted it,
+    until Laws of 2023, 177 drew districts for the 2024 general election. Held:
+
+    - at_large: Strafford three, with the law's words, at every general and primary of
+      2012-2022; none for 2010, 2024 or 2026, nor for Belknap, whose at-large race (made up,
+      _offices_county_logic) the law on hand gives no number for;
+    - the committed results (collected/election_offices_<year>.json), each year's Strafford
+      race at large: seats 3, every candidate's count and mark as _AT_LARGE_GENERAL has them
+      (the three most votes elected, the rest not, none unsettled), and the note naming the
+      law in place of the one that said there was no number; 2024 and 2026 by district, a
+      seat each, and no race at large;
+    - the committed primaries (collected/primary_<year>.json) the same of _AT_LARGE_PRIMARY:
+      2018's Democrats nominate Rollo, Maglaras and Watson and its Libertarians nobody, three
+      places open to 7 unnamed write-ins; 2020's Democrats the same three, and its Republicans
+      the same three written in (417, 97, 38) over Cintavey's 30; 2022's Republicans DeLemus,
+      Cullen and Otterson over the three Democrats written in.
+    _offices_read_again and _primary_read_again hold those files to what the readers write from
+    the saved files, and _offices_at_large_law the law's words to the saved acts."""
+    import parse_sos_primary_results as PR
+    got = {y: PSO.at_large("Strafford", y) for y in (2010, 2012, 2016, 2018, 2020, 2022, 2024, 2026)}
+    assert all(got[y][0] == 3 and got[y][1].startswith("RSA 662:4, \"Except for Strafford county where "
+                                                       "3 county commissioners shall be elected at large\"")
+               for y in (2012, 2016, 2018, 2020, 2022)), f"Strafford at large: {got}"
+    assert all(got[y] == (None, None) for y in (2010, 2024, 2026)), f"Strafford outside 2012-2022: {got}"
+    assert PSO.at_large("Belknap", 2018) == (None, None), PSO.at_large("Belknap", 2018)
+
+    def rows(race, mark):
+        return sorted(((c["name"], c["party"], c["votes"], c[mark]) for c in race["candidates"]),
+                      key=lambda c: (-c[2], c[0]))
+    law = "county-commissioner|Strafford elects 3 at large, a number the file does not print: RSA 662:4"
+    old = "county-commissioner|Strafford elects more than one at large and the file prints no number"
+    said, held = [], 0
+    for y in (2016, 2018, 2020, 2022, 2024, 2026):
+        path = PSO.out_path(y)
+        if not path.is_file():
+            continue
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        held += 1
+        notes = doc.get("_notes") or []
+        mine = {k: r for k, r in doc["races"].items() if k.startswith("county-commissioner|Strafford")}
+        if y >= 2024:
+            assert sorted(mine) == [f"county-commissioner|Strafford|{d}" for d in (1, 2, 3)] and all(
+                r["seats"] == 1 for r in mine.values()), f"{y}'s Strafford commissioners: {sorted(mine)}"
+            continue
+        race = doc["races"].get("county-commissioner|Strafford")
+        assert race is not None and sorted(mine) == ["county-commissioner|Strafford"], (
+            f"{y}: Strafford's commissioners at large are not one race: {sorted(mine)}")
+        assert race["seats"] == 3 and rows(race, "elected") == _AT_LARGE_GENERAL[y], (
+            f"{y}'s Strafford commissioners at large: seats {race['seats']}, {rows(race, 'elected')}")
+        assert sum(law in n for n in notes) == 1 and not any(old in n for n in notes), (
+            f"{y}: the law is not said once in place of the note of no number: "
+            f"{[n for n in notes if 'Strafford elects' in n]}")
+        said.append(f"{y} " + ", ".join(n for n, _p, _v, e in _AT_LARGE_GENERAL[y] if e))
+    for (y, party), want in _AT_LARGE_PRIMARY.items():
+        path = PR.out_path(y)
+        if not path.is_file():
+            continue
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        race = doc["races"].get(f"{party}|county-commissioner|Strafford")
+        assert race is not None and race["seats"] == 3 and rows(race, "nominated") == want, (
+            f"{y}'s {party} primary for Strafford's commissioners: {race and (race['seats'], rows(race, 'nominated'))}")
+        assert race.get("open") == (3 if (y, party) == (2018, "L") else None), (
+            f"{y} {party}: places left open {race.get('open')}")
+        word = {"D": "democratic", "R": "republican", "L": "libertarian"}[party]
+        notes = doc.get("_notes") or []
+        assert any(n.startswith(f"{y}-sp-strafford-county-{word}") and law in n for n in notes) and not any(
+            old in n for n in notes), f"{y} {party}: the law is not said, or the note of no number is still there"
+        held += 1
+    assert held, "no committed results or primaries to hold"
+    return "ok", ("Strafford three at large with the law's words in 2012-2022 and none in 2010, 2024 or "
+                  "2026 or for Belknap; elected on file: " + "; ".join(said)
+                  + "; the primaries' nominees of 2018, 2020 and 2022 as the count gives three places, "
+                    "the Libertarians' three left open in 2018; the law said in place of no number")
+
+
+def _act_text(path):
+    """A saved act's words (legislation/<year>/<bill>.html): its styles and tags out, entities
+    read, every run of white space one space."""
+    import html as _html
+    t = Path(path).read_text(encoding="utf-8", errors="replace")
+    t = re.sub(r"(?s)<style.*?</style>", " ", t)
+    return re.sub(r"\s+", " ", _html.unescape(re.sub(r"<[^>]+>", " ", t)))
+
+
+@check("data", "other offices' results: the law AT_LARGE gives Strafford's commissioners their three "
+               "seats by is what the General Court's saved acts print, word for word",
+       needs=("parse_sos_offices",))
+def _offices_at_large_law(PSO):
+    """parse_sos_offices.AT_LARGE quotes the acts that give Strafford's commissioners at large
+    three seats: RSA 662:4 as Laws of 2012, 17:1 (HB 1717) and Laws of 2022, 4:1 (HB 54)
+    reenacted it, and Laws of 2023, 177 (HB 75), which struck it and drew districts for the
+    2024 general election. Each act's final version is saved under legislation/<year>/ (in the
+    kit, not in git: src/fetch/gc_web/fetch_legislation.py fetched them); every phrase the
+    table quotes from it is in it, its chapter and its effective day included, and the
+    words the law note says are in the 2012 and 2022 acts."""
+    pages = {p: words for law in PSO.AT_LARGE.values() for p, words in law["pages"].items()}
+    gone = [p for p in pages if not (_paths.ROOT / p).is_file()]
+    if gone:
+        return "skip", f"not here: {', '.join(gone)} (the General Court's saved acts, in the kit, not in git)"
+    missing, n = [], 0
+    for p, words in pages.items():
+        text = _act_text(_paths.ROOT / p)
+        for w in words:
+            n += 1
+            if w not in text:
+                missing.append(f"{p}: {w!r}")
+    assert not missing, "the saved acts do not print: " + "; ".join(missing)
+    quoted = re.search(r'"([^"]+)"', PSO.AT_LARGE["Strafford"]["law"]).group(1)
+    assert all(quoted in _act_text(_paths.ROOT / p) for p in ("legislation/2012/HB1717.html",
+                                                            "legislation/2022/HB0054.html")), (
+        f"the law note's words {quoted!r} are not in both reenactments")
+    return "ok", (f"{n} phrases in {len(pages)} saved acts, each printed there: chapter 17 of 2012 and chapter 4 "
+                  "of 2022 reenacting RSA 662:4's \"Except for Strafford county where 3 county commissioners shall "
+                  "be elected at large\", and chapter 177 of 2023 striking it for 2024")
 
 
 @check("data", "other offices' results: collected/election_offices_<year>.json is what the saved "
@@ -7800,7 +7956,8 @@ def _primary_read_again(P):
         unsettled = 0
         for key, race in doc["races"].items():
             won = sum(c["nominated"] is True for c in race["candidates"])
-            # The at-large commissioners of 2016-2022 print no number of seats.
+            # A race at large whose number of seats neither its file nor the law on hand gives
+            # has none (parse_sos_offices.AT_LARGE).
             assert race["seats"] is None or won <= race["seats"], (
                 f"{y} {key}: {won} nominated for {race['seats']} seat(s)")
             if any(c["nominated"] is None for c in race["candidates"]):

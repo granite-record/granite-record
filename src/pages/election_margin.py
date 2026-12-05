@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-19.3
+# GRANITE_VERSION: 2026-11-19.4
 """
 The margin of a race, defined once (the elections display design of 19 November 2026,
 reports/elections2-design/proposal.md section 2, approved in full by the owner that day).
@@ -41,8 +41,10 @@ THE STATUS (`status`):
   tie         the last winner and the first out have the same count. Label "Tied", no
               number; tied() names who is on that count, and a card says "Tied for the
               last seat" of them and of nobody else
-  no_seats    the file prints no seat count (Strafford's at-large commissioners,
-              2016-2022), so there is no last seat. No margin at all, and no tie
+  no_seats    the file prints no seat count and the law on hand gives none, so there is
+              no last seat. No margin at all, and no tie. (Strafford's at-large
+              commissioners of 2016-2022 were this until the other offices' reader
+              read in the law's three seats, its AT_LARGE, on 5 December 2026.)
 
 Figures only: nothing here, and no word built from it, says "close", "safe" or
 "competitive". Standard library and entities.py's ids only; reads no file.
@@ -151,8 +153,9 @@ def tied(race):
     record shows a winner and no tie.
 
     A race the file prints no seat count for (no_seats) has no last seat to tie for.
-    Strafford's at-large commissioners of 2016-2022 are that: the offices' reader keeps the
-    count and marks no one elected, every candidate's "elected" null, which is also how a
+    Strafford's at-large commissioners of 2016-2022 were that until the law's three seats
+    were read in (the offices' reader's AT_LARGE, 5 December 2026): the reader kept the
+    count and marked no one elected, every candidate's "elected" null, which is also how a
     results file writes a tie. A card that read the null drew "Tied for the last seat" on
     all of them, on 57 cards of 27 town pages. So every card and row that says a tie asks
     here, and none reads the null: build_elections.candidate_rows (the elections page and

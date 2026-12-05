@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-19.10
+# GRANITE_VERSION: 2026-11-19.11
 """
 A town page's Elections tab (the owner, 19 November 2026: "Town pages should
 also have an elections tab organized by election and year which should
@@ -62,10 +62,12 @@ special primary's nominee; the town's own leader is only the top row.
 A TIE IS SAID ONLY WHERE THE RECORD SHOWS ONE (27 November 2026): "Tied for the
 last seat" after a name is election_margin.tied's answer for the whole race --
 a seat count, and the count at the last seat shared -- as on the elections
-page, never a candidate the results leave unmarked. Strafford's commissioners
-of 2016-2022, elected at large from a file that prints no number of seats, are
-unmarked, every one ("elected": null), and are no tie: their card marks no
-winner and says no tie. (It read the null as a tie on 57 cards until then.)
+page, never a candidate the results leave unmarked. A race whose file prints no
+number of seats, and the law on hand gives none, is unmarked, every one
+("elected": null), and is no tie: its card marks no winner and says no tie. (It
+read the null as a tie on 57 cards of Strafford's commissioners of 2016-2022
+until then; since 5 December 2026 those carry the law's three seats,
+parse_sos_offices.AT_LARGE, and their cards check the three elected.)
 
 The card is the elections page's in all three of the owner's decisions of
 25 November 2026, which are the site's: the mark in place of the chips that
@@ -427,9 +429,10 @@ def add_offices(ledger, year, doc, final):
     from the race's place rows; the winner the file's most votes, shown as
     won only once the election's results are final (`final`), and a tie for
     the last seat said only then and only where the whole race is one
-    (election_margin.tied). A race the file prints no number of seats for
-    (Strafford's commissioners at large, 2016-2022: every "elected" null)
-    marks no winner and is no tie."""
+    (election_margin.tied). A race the file prints no number of seats for,
+    and the law on hand gives none (every "elected" null), marks no winner and
+    is no tie; Strafford's commissioners at large of 2016-2022 have the law's
+    three (parse_sos_offices.AT_LARGE)."""
     day = doc["election"]
     for key, race in (doc.get("races") or {}).items():
         cols = office_columns(race)
