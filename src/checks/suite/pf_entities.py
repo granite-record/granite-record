@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.39
+# GRANITE_VERSION: 2026-11-16.40
 """
 preflight's checks of the model of people, offices, terms, districts and elections
 (src/lib/entities.py, written by src/parse/build_entities.py into data/entities/).
@@ -2672,6 +2672,97 @@ def _districts_printed_today(BE, EN, ST):
     return "ok", (f"{n['resolved']:,} district spellings in {len(got['printed'])} files resolved to one id each, "
                   f"{n['era not on file']:,} of a term before every era on file; {got['disagreements_count']} "
                   f"disagreement(s), as the manifest lists{said}")
+
+
+@check("build", "the town search's members are read at the seat their label names, in the kind its own form says "
+                "and the era of the term they sit in: in the weeks the seats switch one elected to the other "
+                "chamber, or again after years away, resolves through the table, and no page's address is read "
+                "as a seat",
+       needs=("build_entities", "entities", "people", "state_settings"))
+def _districts_of_who_sits_now(BE, EN, PE, ST):
+    """places.json's members are who sits now (who_sat's rule), so the district table reads each at
+    the seat their label names (build_entities.printed_districts). On _district_tree's tree in the
+    weeks the seats switch (its term 2027-2028): Ada Newcomb, elected to the Senate seat that holds
+    Conway, keeps the address ada-newcomb-carr-1 and is labelled SD<n>; Then Back, a former member
+    of 2019-2020 elected again for Carroll 1, keeps then-back-carr-9, a district the 2022 lines do
+    not have. In Conway's list and in "people" each resolves to the seat their label names, of the
+    kind its own form says (entities.label_kinds), in the era of the term they sit in, and no
+    address is read: the file's faults are the made-up tree's own (Albany's Senate district 99,
+    Conway placed in Carroll 2) and nothing more. With the roster's term 2021-2022 (the 2012
+    lines, not on file here) and a switch to 2023-2024 they are read on the 2022 lines, and with
+    no switch on file on the roster's, counted of an era not on file. label_kinds reads the
+    settings' patterns: SD8 the Senate's, Hills 30, Belk. 8 and BELK 08 the House's, Senate
+    District 8, S|8 and 8 no kind's."""
+    S = ST.SETTINGS
+    kinds = {t: EN.label_kinds(t, S) for t in ("SD8", "Hills 30", "Belk. 8", "BELK 08", "Senate District 8",
+                                                 "S|8", "8")}
+    assert kinds == {"SD8": ["senate"], "Hills 30": ["house"], "Belk. 8": ["house"], "BELK 08": ["house"],
+                     "Senate District 8": [], "S|8": [], "8": []}, kinds
+    tmp = Path(tempfile.mkdtemp(prefix="gr-sitsdist-"))
+    try:
+        _copy_tracked(tmp, [n for n in TRACKED if n.startswith("records/")])
+        districts, places = BE.districts_and_places(tmp, S)
+        model = {"district": districts, "place": places}
+        shutil.rmtree(tmp)
+        tmp.mkdir()
+        _district_tree(tmp, BE, EN, PE, model)
+        D = {d["district"]: d for d in districts}
+        conway = next(p for p in places if p["place"] == "conway|0")
+        sd = next(D[x]["number"] for x in conway["in"]["2022"] if D[x]["kind"] == "senate")
+        assert "conway|0" in D["house:2022:carroll-1"]["places"] and "house:2022:carroll-9" not in D, (
+            "the tracked lists no longer have Conway in Carroll 1 and no Carroll 9")
+        pj = tmp / "site" / "places.json"
+        doc = json.loads(pj.read_text(encoding="utf-8"))
+        next(p for p in doc["places"] if p["s"] == "conway")["m"] = ["then-back-carr-9", "ada-newcomb-carr-1"]
+        doc["people"] = {"ada-newcomb-carr-1": [f"Sen. Ada Newcomb (R - SD{sd})", "R"],
+                         "then-back-carr-9": ["Rep. Then Back (D - Carr 1)", "D"],
+                         "cy-lund-sd-15": ["Sen. Cy Lund (R - SD15)", "R"]}
+        pj.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+        switch = dict(_SWITCH, leaving=[],
+                      moved=[dict(_SWITCH["moved"][0], district=str(sd), label=f"Sen. Ada Newcomb (R - SD{sd})")],
+                      returning=[{"id": "376041", "name": "Back, Then", "chamber": "H", "county": "Carroll",
+                                  "district": "1", "slug": "then-back-carr-9", "label": "Rep. Then Back (D - Carr 1)"}])
+        (tmp / "site" / "seat_switch.json").write_text(json.dumps(switch), encoding="utf-8")
+        pr, missing = BE.printed_districts(tmp, S)
+        dr = BE.district_report(model, pr, S, missing)
+        mine = {(x["where"], x["spelling"]): (x["kind"], x["form"], x["era"]) for x in pr
+                if x["file"] == "site/places.json" and ("ada-newcomb" in x["record"] or "then-back" in x["record"])}
+        assert mine == {("conway", f"SD{sd}"): ("senate", "label", "2022"), ("conway", "Carr 1"): ("house", "label", "2022"),
+                        ("people.ada-newcomb-carr-1", f"SD{sd}"): ("senate", "label", "2022"),
+                        ("people.then-back-carr-9", "Carr 1"): ("house", "label", "2022")}, mine
+        assert not [x for x in pr if x["file"] == "site/places.json" and x["form"] == "slug"], (
+            "a member's page address was read as their seat")
+        assert [x["where"] for x in dr["unresolved"]] == ["site/places.json albany"], dr["unresolved"]
+        got = sorted((x["what"], x["where"]) for x in dr["disagreements"])
+        assert got == sorted([
+            ("a place in a district that does not hold it", "site/places.json conway"),
+            ("a district's seats, two ways", "collected/election_2026.json H|Carroll|1"),
+            ("a district's towns, two ways", "collected/election_2026.json H|Carroll|1"),
+            ("a district floterial one way and not the other", "collected/election_2026.json H|Belknap|8"),
+            ("a district floterial one way and not the other", "site/district_map.json layers.float.CA1"),
+            ("one record whose spellings name two districts", "former member 376040"),
+            ("one record whose spellings name two districts", "member 11800")]), got
+        # The era of the term they sit in, and not the roster's.
+        (tmp / "site" / "meta.json").write_text(json.dumps({"terms": ["2021-2022"]}), encoding="utf-8")
+        (tmp / "site" / "seat_switch.json").write_text(json.dumps(dict(switch, term="2023-2024")), encoding="utf-8")
+        eras = {}
+        for label in ("a switch to 2023-2024", "no switch"):
+            pr, missing = BE.printed_districts(tmp, S)
+            ours = [x for x in pr if x["file"] == "site/places.json" and x["form"] == "label"]
+            eras[label] = (sorted({x["era"] for x in ours}), len(ours),
+                           BE.district_report(model, pr, S, missing)["printed"]["site/places.json"])
+            (tmp / "site" / "seat_switch.json").unlink(missing_ok=True)
+        n = eras["no switch"][1]
+        assert eras["a switch to 2023-2024"][:2] == (["2022"], n) and eras["no switch"][0] == ["2012"] \
+            and eras["no switch"][2]["era not on file"] == n \
+            and eras["a switch to 2023-2024"][2]["resolved"] == eras["no switch"][2]["resolved"] + n, eras
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return "ok", (f"in the switch weeks Newcomb's SD{sd} and Back's Carr 1 resolve in Conway's list and in "
+                  "\"people\" at the seats their labels name, no address read as a seat, and only the tree's "
+                  f"own faults said; the {n} labels read on the 2022 lines of a switch to 2023-2024 and counted "
+                  "of the roster's 2012 lines with none; SD8, Hills 30, Belk. 8 and BELK 08 of their kinds, "
+                  "Senate District 8, S|8 and 8 of none")
 
 
 # THE HOLDERS OF THE GOVERNOR'S OFFICE, THE COUNCIL AND THE DELEGATION (the model's step 7,

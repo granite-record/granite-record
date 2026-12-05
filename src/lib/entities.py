@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.15
+# GRANITE_VERSION: 2026-11-16.16
 """
 One model of the people, offices, terms, districts and elections the site's files describe:
 the shape of each kind of record, the rules a model holds to, and the views that give today's
@@ -883,6 +883,24 @@ def district_keys(kind, fill):
         if kind.get(f) and all(fill.get(name) not in ("", None)
                                for _t, name, _s, _c in string.Formatter().parse(kind[f]) if name):
             out[f] = kind[f].format(**fill)
+    return out
+
+
+def label_kinds(text, settings=None):
+    """The kinds of district whose label pattern (district_kinds' "label") `text` has the form of,
+    in the settings' order: ["senate"] for "SD8" ("SD{n}"), ["house"] for "Hills 30" or "Belk. 8"
+    ("{county_abbr} {n}"), [] for a form no kind's label has ("Senate District 8", "S|8"): a
+    number for {n}, one word for any other part. A label says its own kind, whatever else is
+    printed beside it -- the address of a member's page, made for a seat they held before
+    (build_entities.printed_districts)."""
+    out = []
+    for name, kind in _settings(settings)["district_kinds"].items():
+        if not kind.get("label"):
+            continue
+        rx = "".join(re.escape(lit) + ("" if field is None else r"\d+" if field == "n" else r"\S+?")
+                     for lit, field, _s, _c in string.Formatter().parse(kind["label"]))
+        if re.fullmatch(rx, " ".join(str(text or "").split()), re.I):
+            out.append(name)
     return out
 
 
