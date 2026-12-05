@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.14
+# GRANITE_VERSION: 2026-11-16.15
 """
 One model of the people, offices, terms, districts and elections the site's files describe:
 the shape of each kind of record, the rules a model holds to, and the views that give today's
@@ -33,7 +33,8 @@ build_site_v2.printed_record read printed_tenures (18 November 2026).
 
 THE KINDS. Every record is a JSON object whose first field is its id, named for its kind:
 
-  person     a person: the General Court's numbers for them, their name, the site's ids and page
+  person     a person: the General Court's numbers for them, their name, the site's ids and page,
+             and whether they sit now
   office     an office, from the state's settings (src/lib/state_settings.json "offices") and the
              hand file's own offices (a department, a court)
   district   a district of one era, with its seats and its places; a floterial district says
@@ -181,6 +182,12 @@ SHAPES = {
             # where the roster gives none (build_data.py).
             "member_ids": _NUMS,
             "page": _SN,
+            # Whether they sit now, as every list of who holds a seat draws the members sitting
+            # now (src/pages/who_sat.py, WHO SITS NOW): on today's roster, and from the day after
+            # Organization Day until the roster turns, as the election left the seats. A person's,
+            # since the new term's seats are no record here until the roster turns; a tenure's
+            # "sitting" is the roster's seat. people.json's "sitting" (view_people).
+            "sits_now": _TRUE,
             "provisional": _TRUE,
             "granite_id": {"type": "string", "pattern": GR},
             "replaced_by": {"type": "string", "pattern": PERSON},
@@ -1012,14 +1019,13 @@ def _careers_tenures(model):
 def view_people(model):
     """site/data/people.json's "people" (src/lib/people.py's build), from the people and the
     tenures careers.json gives them: each person's chambers and first and last terms are their
-    General Court numbers' tenures, and sitting is a tenure on today's roster."""
+    General Court numbers' tenures, and sitting is whether the person sits now ("sits_now", by
+    who_sat's rule: from the day after Organization Day until the roster turns, as the election
+    left the seats)."""
     code = _code(model)
-    by_num, sitting = {}, set()
+    by_num = {}
     for t in _careers_tenures(model):
         by_num.setdefault(t["gc_employee_number"], []).append(t)
-    for t in model.get("tenure") or []:
-        if t.get("sitting") and t.get("person"):
-            sitting.add(t["person"])
     out = []
     for p in model.get("person") or []:
         if p.get("replaced_by"):
@@ -1036,7 +1042,7 @@ def view_people(model):
                  "person_ids": list(p.get("gc_person_ids") or []),
                  "member_ids": list(p.get("member_ids") or []),
                  "page": p.get("page"),
-                 "sitting": p["person"] in sitting,
+                 "sitting": bool(p.get("sits_now")),
                  "chambers": sorted({code[t["office"]] for t in ts}),
                  "first_term": terms[0] if terms else None,
                  "last_term": terms[-1] if terms else None}

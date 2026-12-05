@@ -2002,8 +2002,10 @@ the directory (`build_indexes`), the Officials page's Legislators tab, its
 overview's counts and each county's convention (`build_pages`, which counts them
 again by `build_site_v2.build_composition`'s own rule, `composition_now`),
 `legislators.csv` (its members with an id) and `people.json`'s `sitting`
-(`build_exports`), and the Learn pages' counts of the members seated, vacant
-and with an email (`build_civics.members_now`). The two lists a reader's
+(`build_exports`, by their ids, `who_sat.sitting_ids`), and the Learn pages'
+counts of the members seated, vacant and with an email
+(`build_civics.members_now`). The people model reads the same
+ids into each person's `sits_now`, so that `people.json` stays its view. The two lists a reader's
 browser draws -- the Legislators
 tab's By county view and search box, and the Votes page's member picker --
 read the same members from `site/sitting.json` (`who_sat.write_sitting`, with
@@ -3483,6 +3485,10 @@ not give back and where the files disagree. It reads `site/data/people.json`,
 `generated/careers.json`, the roster, `corrections/officials.json` (through
 its one reader, `read_officials`, on a day before every successor's, so that
 it holds each one), `site/officers.json`, `site/members_elect.json` where it is on disk,
+`site/seat_switch.json` where it is on disk (who sits now, by `who_sat`'s one
+rule: each person's `sits_now`, of which `people.json`'s `sitting` is the view;
+a person's, since the new term's seats are no record of the model until the
+roster turns, while a tenure's `sitting` stays the roster's seat),
 `records/districts/` and, only to compare, the Secretary of State's county
 roster. The shapes, the rules a model holds to and the views that give the
 files back are `src/lib/entities.py`'s, and name nothing of New Hampshire:

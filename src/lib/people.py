@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-30.11
+# GRANITE_VERSION: 2026-10-30.12
 """
 One entry a person, joining every number the General Court uses for them.
 
@@ -197,9 +197,10 @@ def build(site, data, db, careers, register, links=None, sitting=None):
     """(people, report). people is the list people.json publishes; report is
     what a person should know: the joins left undone and why, the register's
     disagreements with tonight, and the provisional numbers. `sitting` is the
-    member ids sitting now (who_sat.sitting_now's, which build_exports gives),
+    member ids sitting now (who_sat.sitting_ids, which build_exports gives),
     each person's "sitting"; where none is given, the roster's
-    (site/legislators.json)."""
+    (site/legislators.json). The people model reads the same ids
+    (build_entities), and people.json is its view (entities.view_people)."""
     site, data = Path(site), Path(data)
     e2p = emp_to_pid(db) or {}
     # A HAND LINK (load_links) is read as the roster would be. It stops where

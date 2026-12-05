@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.14
+# GRANITE_VERSION: 2026-11-16.15
 """
 The model of people, offices, terms, districts and elections, written to data/entities/ from
 the files on disk (src/lib/entities.py says what the model is).
@@ -17,6 +17,9 @@ of that day). It reads, and never writes:
   site/data/people.json           the people, and every number the General Court uses for them
   generated/careers.json          every term each of them served, by employee number and chamber
   site/legislators.json           today's roster: who sits, in which district, for which party
+  site/seat_switch.json           the seats as the election left them, from the day after
+                                  Organization Day until the roster turns: who sits now
+                                  (who_sat.sitting_ids), where the file is on disk
   site/meta.json                  the terms the site describes; the newest is the roster's
   corrections/officials.json      the offices no General Court file names, and who holds each
   site/officers.json              who held the chair's offices, from the journals
@@ -121,6 +124,10 @@ META = "site/meta.json"
 HAND = "corrections/officials.json, through read_officials"
 OFFICERS = "site/officers.json"
 ELECT = "site/members_elect.json"
+# THE SEATS AS THE ELECTION LEFT THEM (who_sat's WHO SITS NOW), from the day after Organization
+# Day until the roster turns: read through who_sat's one rule and nothing else, for who sits now
+# (each person's "sits_now", people.json's "sitting"). There only in those weeks.
+SEAT_SWITCH = "site/seat_switch.json"
 DISTRICTS = "records/districts"
 DISTRICTS_JSON = "site/districts.json"
 REGISTER = "generated/gr_ids.json"
@@ -223,6 +230,23 @@ def _hand(root):
         raise Refused(str(e))
 
 
+def _who_sits(root):
+    """(the member ids sitting now, the switch's term or None): who_sat's one rule over the
+    site's roster and SEAT_SWITCH (sitting_ids, read_switch), the term None and the ids the
+    roster's own where the site does not switch by date. A switch that will not read stops the
+    step, as it stops every list that reads it."""
+    import terms as TM
+    import who_sat as WS
+    site = Path(root) / "site"
+    try:
+        term = WS.read_switch(site).get("term")
+        return WS.sitting_ids(site), (term if TM.is_key(term) else None)
+    except SystemExit as e:
+        raise Refused(str(e))
+    except ValueError as e:
+        raise Refused(f"{ROSTER} will not read as JSON ({e})")
+
+
 def _match(path, pattern):
     return len(path) == len(pattern) and all(
         p == "*" and isinstance(k, str) or p == "#" and isinstance(k, int) or p == k
@@ -238,7 +262,8 @@ def _dotted(path):
 def people_and_service(root, settings, report):
     """(persons, tenures, numbers): the people of site/data/people.json, every term
     generated/careers.json gives each number, and today's roster's seats (site/legislators.json)
-    on the newest term's tenures."""
+    on the newest term's tenures; and who of the people sits now (their "sits_now"), by who_sat's
+    one rule over the roster and the seat switch (_who_sits)."""
     doc = _read(root, PEOPLE)
     careers = _read(root, CAREERS)
     roster = _read(root, ROSTER)
@@ -361,6 +386,21 @@ def people_and_service(root, settings, report):
         t["party"] = str(r.get("party") or "")
         t["sitting"] = True
         t["files"] = t["files"] + [ROSTER]
+    # WHO SITS NOW, by who_sat's one rule (_who_sits), which people.json's "sitting" reads too:
+    # today's roster, and from the day after Organization Day until it turns, the seats as the
+    # election left them -- a member not returning sits no more, and a former member elected
+    # again sits. The person's, not a tenure's: the new term's seats are no record of the model
+    # until the roster turns, and a tenure's "sitting" stays the roster's seat.
+    ids, _term = _who_sits(root)
+    on_roster = {str(r.get("id")) for r in roster}
+    for mid in sorted(ids):
+        p = by_mid.get(mid)
+        if p is not None:
+            p["sits_now"] = True
+        elif mid not in on_roster:
+            report["disagreements"].append({
+                "what": "a member sitting now the people file does not hold", "where": f"{SEAT_SWITCH} {mid}",
+                "says": "sits now, as the election left the seats", "other": f"{PEOPLE} gives that id to no person"})
     return persons, tenures, by_mid, term
 
 
@@ -1833,7 +1873,7 @@ def manifest(model, report, root):
     a model built from other files), and what it could not hold or place. No clock's seconds:
     two builds of the same files on one stated day are the same bytes."""
     root = Path(root)
-    read = [n for n in NEEDED + (ELECT, REGISTER, COUNTY_ROSTER) + LINK_EVIDENCE + (OFFICIALS_LINKS,)
+    read = [n for n in NEEDED + (ELECT, SEAT_SWITCH, REGISTER, COUNTY_ROSTER) + LINK_EVIDENCE + (OFFICIALS_LINKS,)
             + tuple(p for p in PRINTED if p not in NEEDED + (ELECT,) + LINK_EVIDENCE)
             if (root / n).is_file()]
     read += _results_files(root)

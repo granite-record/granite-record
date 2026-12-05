@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.38
+# GRANITE_VERSION: 2026-11-16.39
 """
 preflight's checks of the model of people, offices, terms, districts and elections
 (src/lib/entities.py, written by src/parse/build_entities.py into data/entities/).
@@ -578,7 +578,7 @@ def _entities_round_trip(BE, EN, PE, GR, BME):
         assert moe.get("sitting") and moe["files"] == ["site/legislators.json"], moe
         # A model that has lost something is seen, file by file.
         for what, change, rel in (
-                ("a sitting member", lambda m: next(t for t in m["tenure"] if t.get("sitting")).pop("sitting"),
+                ("a sitting member", lambda m: next(p for p in m["person"] if p.get("sits_now")).pop("sits_now"),
                  "site/data/people.json"),
                 ("a member-elect's mark", lambda m: next(x for x in m["candidacy"] if x.get("own")).pop("own"),
                  "site/members_elect.json"),
@@ -1123,6 +1123,90 @@ def _entities_give_back_today(BE, EN, GR, BME):
     return "ok", (f"{', '.join(shown)} given back from the model of {manifest.get('built_on')} "
                   f"({sum(manifest.get('counts', {}).values()):,} records); "
                   f"{len(manifest.get('disagreements') or [])} place(s) where the files disagree, as the manifest lists")
+
+
+# The seats as a made-up election left _world's members (site/seat_switch.json, in the shape
+# members.build_legislators writes it): Di Moe not returning, Ada Newcomb elected to the Senate,
+# Bo Hart elected again, and a winner the people file does not hold.
+_SWITCH = {
+    "day": "2026-12-03", "election": "2026-11-03", "term": "2027-2028",
+    "leaving": [{"id": "11800", "name": "Moe, Di", "chamber": "H", "county": "Carroll", "district": "1",
+                 "slug": "di-moe-carr-1", "former": True}],
+    "moved": [{"id": "11600", "name": "Newcomb, Ada", "chamber": "S", "party": "Republican", "county": "",
+               "district": "3", "slug": "ada-newcomb-carr-1", "label": "Sen. Ada Newcomb (R - SD3)"}],
+    "returning": [{"id": "376002", "name": "Hart, Bo", "chamber": "H", "party": "Democrat", "county": "Carroll",
+                   "district": "1", "slug": "bo-hart-carr-1", "label": "Rep. Bo Hart (D - Carr 1)",
+                   "took": {"election": "2026-11-03", "day": "2026-12-02", "key": "H|Carroll|1"}},
+                  {"id": "999999", "name": "Unheld, Al", "chamber": "H", "party": "Democrat", "county": "Carroll",
+                   "district": "2", "slug": "al-unheld-carr-2", "label": "Rep. Al Unheld (D - Carr 2)"}]}
+
+
+@check("build", "the model's people sit now as every list of who holds a seat draws them, and people.json's "
+                "\"sitting\" made the night's way is its view: in the weeks the seats switch a member not "
+                "returning sits no more and one elected again sits, and at any other time the roster's sit",
+       needs=("build_entities", "entities", "people", "who_sat"))
+def _entities_sit_now(BE, EN, PE, WS):
+    """WHO SITS NOW in the model (who_sat's rule; the owner's "Switch them now" of 5 December
+    2026). On _world's tree people.json is made as the night makes it (build_exports.people_join:
+    src/lib/people.py's build over who_sat.sitting_ids), and the model built from the tree gives
+    it back byte for byte: with no switch on file, the roster's members sit and the file is the
+    one the roster alone made; with one (_SWITCH), Di Moe, not returning, sits no more, Bo Hart,
+    a former member elected again, sits, Ada Newcomb, elected to the Senate, still sits, each
+    person's "sits_now" says so while each tenure's "sitting" stays the roster's seat, the
+    manifest names the switch among the files read, and the winner the people file does not hold
+    is said. A model whose person lost "sits_now", one built before the switch was on file, and a
+    people.json made from the roster in the switch weeks are each seen."""
+    tmp = Path(tempfile.mkdtemp(prefix="gr-sitsnow-"))
+    try:
+        _world(tmp, PE)
+        site = tmp / "site"
+        careers = json.loads((tmp / "generated" / "careers.json").read_text(encoding="utf-8"))
+        rostered = (site / "data" / "people.json").read_bytes()
+
+        def night(sitting="ids"):
+            people, _rep = PE.build(site, tmp / "data", tmp / "db", careers, None,
+                                    sitting=WS.sitting_ids(site) if sitting == "ids" else None)
+            PE.write(people, site / "data")
+            return {p["person"]: p["sitting"] for p in people if "sitting" in p}
+
+        def given_back(model, layouts):
+            return {rel: ok for rel, ok, _w in BE.rebuilt(model, layouts, tmp)}["site/data/people.json"]
+
+        off = night()
+        assert (site / "data" / "people.json").read_bytes() == rostered, (
+            "with no switch on file people.json made the night's way is not the one the roster made")
+        assert off == {"11600": True, "11700": True, "11800": True, "201723": False, "376002": False}, off
+        model, layouts, report = BE.build(tmp)
+        assert given_back(model, layouts) is True, "with no switch on file people.json is not the model's view"
+        before = model
+        (site / "seat_switch.json").write_text(json.dumps(_SWITCH), encoding="utf-8")
+        on = night()
+        assert on == {"11600": True, "11700": True, "11800": False, "201723": False, "376002": True}, on
+        model, layouts, report = BE.build(tmp)
+        assert given_back(model, layouts) is True, "in the switch weeks people.json is not the model's view"
+        P = {p["person"]: p for p in model["person"]}
+        assert {k: P[k].get("sits_now") for k in on} == {k: (True if v else None) for k, v in on.items()}, (
+            {k: P[k].get("sits_now") for k in on})
+        T = {t["tenure"]: t for t in model["tenure"]}
+        assert T["house:2025-2026:11800"].get("sitting") is True, "a tenure's sitting is no longer the roster's seat"
+        assert BE.SEAT_SWITCH in BE.manifest(model, report, tmp)["read"], "the manifest does not name the switch"
+        said = [d for d in report["disagreements"] if d["what"] == "a member sitting now the people file does not hold"]
+        assert [d["where"] for d in said] == ["site/seat_switch.json 999999"], said
+        assert not EN.problems(model), EN.problems(model)[:3]
+        # Each way the two could part is seen.
+        lost = copy.deepcopy(model)
+        lost["person"][next(i for i, p in enumerate(lost["person"]) if p["person"] == "376002")].pop("sits_now")
+        assert given_back(lost, layouts) is False, "a model whose person lost sits_now still gave people.json back"
+        assert given_back(before, layouts) is False, "a model built before the switch gave the switch's people.json back"
+        night(sitting="roster")
+        assert given_back(model, layouts) is False, "people.json made from the roster in the switch weeks was given back"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return "ok", ("with no switch on file the roster's members sit and people.json made the night's way is the "
+                  "roster's, byte for byte; with one, Moe out, Hart back and Newcomb at her new seat, each "
+                  "person's sits_now so and each tenure's sitting the roster's, people.json the model's view, "
+                  "the switch among the files read and the winner no person holds said; a lost sits_now, a "
+                  "model from before the switch and a people.json from the roster each seen")
 
 
 # ---- the officials linked to the record (src/parse/office_links.py) ----------------------------
