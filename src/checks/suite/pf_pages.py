@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.54
+# GRANITE_VERSION: 2026-11-16.55
 """
 preflight's checks of the pages the builders write, the shell, exports, feeds and the built site read back.
 
@@ -3602,7 +3602,7 @@ def _search_polish(BP):
         bad.append(f"Return in the header's box: {e}")
     # 5. The note, and its Spanish a draft.
     note = ("<b>Requests, not bills yet.</b> Each one, called an LSR (Legislative Service Request), is a member&rsquo;s request to have a bill drafted: "
-            "a title and a sponsor, nothing more, until it is filed as a numbered 2027 bill. Some "
+            "a title and its sponsors, nothing more, until it is filed as a numbered 2027 bill. Some "
             "are withdrawn first.")
     if got["note"] != note:
         bad.append(f"the requests' note reads {got['note']!r}")

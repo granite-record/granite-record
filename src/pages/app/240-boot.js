@@ -742,7 +742,7 @@ function render(more){
   const req=META.requests&&term===META.requests.term;
   $("#summary").className=req?"count lsrnote":"count";
   if(req){
-    $("#summary").innerHTML=tr("bills.requests_note","<b>Requests, not bills yet.</b> Each one, called an LSR (Legislative Service Request), is a member&rsquo;s request to have a bill drafted: a title and a sponsor, nothing more, until it is filed as a numbered {year} bill. Some are withdrawn first.",{year:esc(reqYear())});
+    $("#summary").innerHTML=tr("bills.requests_note","<b>Requests, not bills yet.</b> Each one, called an LSR (Legislative Service Request), is a member&rsquo;s request to have a bill drafted: a title and its sponsors, nothing more, until it is filed as a numbered {year} bill. Some are withdrawn first.",{year:esc(reqYear())});
   }else if(!fb&&!(ids&&ids.length>1)&&requestsAhead()){
     // NEXT SESSION'S REQUESTS, OFFERED FROM THE TERM THE SEARCH OPENS ON
     // (Alice, 7 November 2026): the search stays on the newest term, and this

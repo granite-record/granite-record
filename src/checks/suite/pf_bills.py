@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.64
+# GRANITE_VERSION: 2026-11-16.65
 """
 preflight's checks of the bill pages, versions, requests and topics (build_site_v2.py).
 
@@ -1761,6 +1761,63 @@ def _request_card_summary_explains(build_lsrs):
     return "ok", ("three requests' pages (requested with a co-sponsor, withdrawn, filed as HB 5) carry About "
                   "Requests in their Summary, and each one's opened card the same section in its Summary, "
                   "byte for byte, after the sponsors and Filed As and before the link to the page")
+
+
+@check("build", "wherever the site says what a request is, it is 'a title and its sponsors': a request's "
+                "page and card, a member's and a member-elect's requests, the bill search's note and its "
+                "Spanish", needs=("build_lsrs", "build_legislator_pages"))
+def _request_note_says_its_sponsors(build_lsrs, LP):
+    """The owner, 1 December 2026, on "The requests note says 'a title and a
+    sponsor, nothing more'": "Yes, change it" -- to "a title and its
+    sponsors, nothing more", in the note, in each request card's About
+    Requests and in its Spanish, since a request names its co-sponsors where
+    the General Court's list does. Held on what each place draws: a
+    request's own page (build_request_pages.explain), a member-elect's page
+    (build_legislator_pages.elect_requests_pane), and, in node, the card's
+    About Requests (app.js lsrAbout) and a member's requests tab
+    (renderMemberRequests), each saying "a title and its sponsors, nothing
+    more" and none "a title and a sponsor"; app.js gives the note's key,
+    bills.requests_note, one English in both places it draws it (the bill
+    search's note is the other; _search_polish holds its words there) and
+    says "a title and a sponsor" nowhere; and the Spanish catalogue has that
+    English for the key, with a Spanish naming "sus patrocinadores" and no
+    longer "un patrocinador"."""
+    import build_request_pages as RP
+    new, old = "a title and its sponsors, nothing more", "a title and a sponsor"
+    meta = {"term": "2027-requests", "label": "2027 Bill Requests", "year": 2027}
+    row = {"id": "LSR20270001", "n": "LSR 2027-0001", "year": 2027, "title": "relative to dunes.",
+           "sponsor": "Ann Lee", "sponsor_label": "Rep. Ann Lee (D)", "sponsor_slug": "ann-lee-hills-1",
+           "sponsor_party": "D", "body": "HB", "body_label": "House bill request", "committee": "",
+           "committees": [], "topic": "", "kind": "", "status": "Requested", "withdrawn": False,
+           "term": "2027-requests", "lsr": True, "votedays": [], "last_action": "",
+           "address": "request/2027-0001", "rail": []}
+    said = {"a request's own page (explain)": RP.explain(2027, build_lsrs.ABBR),
+            "a member-elect's page (elect_requests_pane)": LP.elect_requests_pane([row], meta)}
+    js = ("(() => { scope.setMeta({requests: " + json.dumps(dict(meta, n=1, withdrawn=0)) + "}); "
+          "scope.IDX.length = 0; scope.IDX.push(" + json.dumps(row) + "); scope.LOADED.add('2027-requests'); "
+          "return [scope.lsrAbout(" + json.dumps(row) + "), "
+          "scope.renderMemberRequests({slug: 'ann-lee-hills-1'}, true)]; })()")
+    got = _app_js(js, names=("lsrAbout", "renderMemberRequests", "IDX", "LOADED", "setMeta: x => (META = x)"))
+    if got is not None:
+        said["a request's card (lsrAbout)"], said["a member's requests tab (renderMemberRequests)"] = got
+    bad = [f"{where} says {text[:400]!r}" for where, text in said.items() if new not in text or old in text]
+    app = _source("src/pages/app.js")
+    english = re.findall(r'tr\("bills\.requests_note","([^"]*)"', app)
+    if len(english) != 2 or len(set(english)) != 1 or new not in english[0]:
+        bad.append(f"app.js gives bills.requests_note {len(english)} uses and these English: {sorted(set(english))}")
+    if old in app:
+        bad.append(f"app.js still says {old!r}: {app[app.index(old) - 200:app.index(old) + 60]!r}")
+    es = json.loads(_source("src/pages/lang/es.json"))["strings"].get("bills.requests_note") or {}
+    if not english or es.get("en") != english[0] or "sus patrocinadores" not in es.get("es", "") \
+            or "un patrocinador" in es.get("es", ""):
+        bad.append(f"the Spanish catalogue's bills.requests_note is {es}")
+    assert not bad, "; ".join(bad)
+    return "ok", ("a request's page and a member-elect's page say 'a title and its sponsors, nothing more' and "
+                  "not 'a title and a sponsor'" + (", and so do a request's card and a member's requests tab"
+                                                    if got is not None else
+                                                    " (node not here: the card and a member's tab not drawn)")
+                  + "; app.js gives bills.requests_note one English in its two uses and says the old words "
+                  "nowhere; the Spanish has that English and 'sus patrocinadores'")
 
 
 @check("frontend", "a bill's page and card and a request's card draw their tabs with the record's one "

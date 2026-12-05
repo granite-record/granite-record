@@ -264,7 +264,7 @@ function lsrTextPane(b){
 // meta.requests's abbr -- with no id, since a list opens many cards.
 function lsrAbout(b){
   const year=String(b.year||reqYear()),abbr=(META.requests||{}).abbr||{};
-  return section("About Requests",`<p class="lsrnote"><b>Requests, not bills yet.</b> Each is a member&rsquo;s request to have a bill drafted: a title and a sponsor, nothing more, until it is filed as a numbered ${
+  return section("About Requests",`<p class="lsrnote"><b>Requests, not bills yet.</b> Each is a member&rsquo;s request to have a bill drafted: a title and its sponsors, nothing more, until it is filed as a numbered ${
     esc(year)} bill. Some are withdrawn first.${Object.entries(abbr).map(([k,v])=>` ${esc(k)} stands for ${esc(v)}.`).join("")}</p>`);
 }
 function lsrPane(b,t){

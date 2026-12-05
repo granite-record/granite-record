@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.53
+# GRANITE_VERSION: 2026-09-04.54
 """
 An address for every sitting legislator, and the sitemap entries for them.
 
@@ -516,7 +516,7 @@ def elect_requests_pane(reqs, req_meta, co=()):
     # Alice's two sentences, as the bill search says them, and how many are theirs.
     note = ('<p class="src lsrnote"><b>Requests, not bills yet.</b> Each one, called an LSR '
             "(Legislative Service Request), is a member&rsquo;s request to have a bill drafted: "
-            "a title and a sponsor, nothing more, until it is filed as a numbered "
+            "a title and its sponsors, nothing more, until it is filed as a numbered "
             f"{year} bill. Some are withdrawn first. ")
 
     def counted(rows, said):

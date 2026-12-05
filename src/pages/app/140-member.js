@@ -143,7 +143,7 @@ function renderMemberRequests(m,prime){
   const left=rows.filter(b=>b.withdrawn).length;
   // Alice's two sentences, the bill search's own note (bills.requests_note),
   // and then how many are this member's.
-  return `<p class="src lsrnote">${tr("bills.requests_note","<b>Requests, not bills yet.</b> Each one, called an LSR (Legislative Service Request), is a member&rsquo;s request to have a bill drafted: a title and a sponsor, nothing more, until it is filed as a numbered {year} bill. Some are withdrawn first.",{year:esc(reqYear())})}
+  return `<p class="src lsrnote">${tr("bills.requests_note","<b>Requests, not bills yet.</b> Each one, called an LSR (Legislative Service Request), is a member&rsquo;s request to have a bill drafted: a title and its sponsors, nothing more, until it is filed as a numbered {year} bill. Some are withdrawn first.",{year:esc(reqYear())})}
     ${prime?`${rows.length.toLocaleString()} filed for ${esc(reqYear())}`
     :tr("req.n_cosponsored","{n} co-sponsored for {year}",{n:rows.length.toLocaleString(),year:esc(reqYear())})}${
     left?`, ${left.toLocaleString()} of them withdrawn`:""}.</p>
