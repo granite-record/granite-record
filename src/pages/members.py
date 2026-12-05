@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-20.7
+# GRANITE_VERSION: 2026-11-20.8
 """
 A member of the General Court as the site has them: how a member is named,
 the roll calls and the floor as a member's record reads them, and the
@@ -1586,12 +1586,35 @@ def member_office(m, offices=None):
     of the Senate, the Deputy Speaker, the Speaker Pro Tempore -- read from
     the journals and calendars by officers.py. The Speaker is still the
     chair's: build_officers leaves the Speaker out and says so where the
-    record and the chair disagree."""
+    record and the chair disagree.
+
+    THE RECORD'S SPEAKER OVER THE CHAIR (Organization Day, 2 December 2026).
+    The House elected Rep. Alexis Simpson Speaker that morning, and the roster
+    still seated Rep. Sherman Packard in seat 6002, as it does until the
+    General Court turns it: the chair named a Speaker the House no longer had.
+    So where the record names today's Speaker (build_officers puts them in
+    `offices`), they are the Speaker and the chair's member is not; the chair
+    answers only where the record names no one."""
     if m.get("former"):
         return ""
+    mine = (offices or {}).get(str(m.get("id") or ""), "")
+    if mine or SPEAKER in (offices or {}).values():
+        return mine
     if m.get("chamber") == "H" and str(m.get("seat") or "") == str(SPEAKER_SEAT):
-        return "Speaker of the House"
-    return (offices or {}).get(str(m.get("id") or ""), "")
+        return SPEAKER
+    return ""
+
+
+SPEAKER = "Speaker of the House"
+
+
+def seat_said(m, today=None):
+    """The seat a member's own page names: theirs, except while the new term's House seats are
+    not announced (proceedings.assignments_pending), when it names none. The owner, 2 December
+    2026: seat assignments "aren't official until the calendar released around late December" --
+    so neither the term before's seat nor a new one the roster carries is drawn as theirs. The
+    seating chart shows the term before's under a note (build_pages)."""
+    return "" if P.assignments_pending("seats", today) else str(m.get("seat") or "")
 
 
 def build_officers(out, votes_by_member, legs, today=None):
@@ -1636,7 +1659,8 @@ def build_officers(out, votes_by_member, legs, today=None):
     (out / "officers.json").write_text(json.dumps({
         "_about": "Who held the chair's offices -- the Speaker, the Deputy Speaker "
                   "and the Speaker Pro Tempore of the House, and the President of the "
-                  "Senate -- from which day (from) until the day before `to`, as the "
+                  "Senate -- and the party leaders, "
+                  "from which day (from) until the day before `to`, as the "
                   "House and Senate Journals and the House Calendar on disk say, each "
                   "with the sentence it was read from (source). `s` is the member's "
                   "name as a roll call's ballots sort it, and `id` their member id. "
@@ -1669,13 +1693,12 @@ def build_officers(out, votes_by_member, legs, today=None):
             continue
         if title == "Speaker":
             chair = hit[0]
-            continue
         offices[str(hit[0])] = t["office"]
     seat = [mid for mid, m in seated.items() if str(m.get("seat") or "") == str(SPEAKER_SEAT)]
     if chair and seat and seat != [chair]:
-        print(f"  WARNING: the roster seats {seat} in the Speaker's chair and the record's "
-              f"Speaker today is {chair}; the page names the chair's")
-    print(f"officers today: {len(offices) + bool(seat)} sitting member(s) whose page "
+        print(f"  the roster seats {seat} in the Speaker's chair and the record's Speaker today "
+              f"is {chair}: the page names the record's (member_office)")
+    print(f"officers today: {len(offices) + bool(seat and not chair)} sitting member(s) whose page "
           "names an office: " + ", ".join(
               f"{seated[mid].get('name')} ({o})" for mid, o in sorted(offices.items())))
     return offices
@@ -1855,6 +1878,7 @@ def build_legislators(out, legs, votes_by_member, towns, unnamed,
         att = member_attendance(mv, attending)
         (out / "legislators" / f"{mid}.json").write_text(json.dumps({
             **m, **lab, "counts": dict(counts), **both,
+            "seat": seat_said(m),
             # The page's own address, as the roster row has it: the member's
             # page finds their next session's requests by it (build_lsrs'
             # sponsor_slug; Alice, 7 November 2026).

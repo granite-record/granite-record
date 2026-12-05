@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.18
+# GRANITE_VERSION: 2026-11-16.19
 """
 preflight's checks of sponsors, members and officials.
 
@@ -5106,3 +5106,209 @@ def _member_figures_passed(MF):
     assert not bad, "; ".join(bad[:6])
     return "ok", (f"{len(pairs)} chip words and kinds filed alike by app.js and member_figures"
                   if got is not None else "app.js or node is not here; the figures alone")
+
+
+@check("people", "the officers the owner named on Organization Day 2026 hold their offices from 2 December, "
+                 "the party leaders are offices, and the record's Speaker is named over the roster's chair",
+       needs=("officers", "build_site_v2"))
+def _officers_of_organization_day(OF, B):
+    """THE OWNER, 2 DECEMBER 2026: "Alexis Simpson was just elected speaker of the house and Rebecca
+    Perkins-Kwoka was elected president of the Senate. Jason Osborne is the house minority leader and
+    David Paige is the house majority leader", and the leaders shown on their pages "the way the
+    Speaker is shown". Nothing on disk names them yet, so corrections/officials.json does, her file,
+    and each entry reads whole: from 2 December to the next Organization Day, nobody before. The
+    roster still seats Rep. Sherman Packard in the Speaker's chair until the General Court turns it,
+    and the chair named a Speaker the House no longer had: where the record names today's Speaker,
+    they are the Speaker and the chair's member is not; the chair answers only where it names none."""
+    good, bad = OF.hand_entries()
+    assert not bad, f"corrections/officials.json's legislative_officers: {bad}"
+    by = {(e["body"], e["title"]): e for e in good}
+    want = {("H", "Speaker"): ("904", "Alexis Simpson", "Speaker of the House"),
+            ("S", "President"): ("9856", "Rebecca Perkins Kwoka", "President of the Senate"),
+            ("H", "Majority Leader"): ("10741", "David Paige", "House Majority Leader"),
+            ("H", "Minority Leader"): ("901", "Jason Osborne", "House Minority Leader")}
+    end = OF.term_end("2027-2028")
+    for k, (mid, name, office) in want.items():
+        e = by.get(k)
+        assert e and (e["member_id"], e["name"], e["office"], e["from"], e["to"]) == (
+            mid, name, office, "2026-12-02", end), f"{k}: {e}"
+    assert {t for _b, t in OF.OFFICE} <= set(OF.RANK), "an office with no rank: sorting tenures fails"
+    tens = OF.tenures([], good)
+    named = lambda day: {k: t["name"] for k, t in OF.holders(tens, [], day).items()}
+    assert named("2026-12-01") == {}, named("2026-12-01")
+    assert named("2026-12-03") == {k: v[1] for k, v in want.items()}, named("2026-12-03")
+    assert named(end) == {}, f"an officer of 2027-2028 holds the office past the term: {named(end)}"
+    # The record's Speaker over the chair, and the chair where the record names none.
+    packard = {"id": "425", "chamber": "H", "seat": "6002"}
+    simpson = {"id": "904", "chamber": "H", "seat": "1033"}
+    paige = {"id": "10741", "chamber": "H", "seat": "2010"}
+    offices = {"904": "Speaker of the House", "10741": "House Majority Leader"}
+    assert B.member_office(packard, offices) == "", "the chair named a Speaker the record does not"
+    assert B.member_office(simpson, offices) == "Speaker of the House"
+    assert B.member_office(paige, offices) == "House Majority Leader"
+    assert B.member_office(packard, {"35": "President of the Senate"}) == "Speaker of the House", (
+        "with no Speaker on the record, the chair's member is no longer the Speaker")
+    assert B.member_office({**simpson, "former": True}, offices) == ""
+    return "ok", ("Speaker Simpson, President Perkins Kwoka and the House's two leaders from 2 December "
+                  "to Organization Day 2028; the record's Speaker over the chair, the chair alone otherwise")
+
+
+@check("people", "from the switch day until the new term's committee assignments and House seats are "
+                 "announced, the site shows the term before's, and from the day they are, its own",
+       needs=("proceedings",))
+def _assignments_pending_by_day(P):
+    """THE OWNER, 2 DECEMBER 2026: "Committee assignments and seat assignments aren't official until
+    the calendar released around late December", and "Committees can open with the former roster with
+    a disclosure". proceedings.assignments_pending, by day: nothing on Organization Day or before,
+    the term before from the switch day, each of the two ending on the day ANNOUNCED gives it and
+    not before; a term before the table's first never waits, and a later one it does not name waits
+    the same way: on Organization Day 2028 the day's term is 2029-2030's, not yet begun, and nothing
+    is pending until the switch day after it."""
+    keep = {t: dict(v) for t, v in P.ANNOUNCED.items()}
+    try:
+        for t in P.ANNOUNCED:
+            P.ANNOUNCED[t] = {"committees": "", "seats": ""}
+        got = {d: (P.assignments_pending("committees", d), P.assignments_pending("seats", d))
+               for d in ("2026-06-01", "2026-12-02", "2026-12-03", "2027-03-01", "2028-12-06",
+                         "2028-12-07")}
+        assert got == {"2026-06-01": ("", ""), "2026-12-02": ("", ""),
+                       "2026-12-03": ("2025-2026", "2025-2026"), "2027-03-01": ("2025-2026", "2025-2026"),
+                       "2028-12-06": ("", ""), "2028-12-07": ("2027-2028", "2027-2028")}, got
+        P.ANNOUNCED["2027-2028"]["committees"] = "2026-12-22"
+        assert P.assignments_pending("committees", "2026-12-21") == "2025-2026"
+        assert P.assignments_pending("committees", "2026-12-22") == ""
+        assert P.assignments_pending("seats", "2026-12-22") == "2025-2026"
+    finally:
+        P.ANNOUNCED.clear()
+        P.ANNOUNCED.update(keep)
+    return "ok", ("nothing pending to Organization Day; 2025-2026's from 3 December 2026; each kind "
+                  "until its own day in ANNOUNCED; 2027-2028's from 7 December 2028")
+
+
+@check("people", "while the new term's committees are not announced, a committee page lists the term "
+                 "before's members under the owner's note, and only then",
+       needs=("build_committees",))
+def _committee_roster_note(BC):
+    """The wording is the owner's, approved 2 December 2026. The record carries it (roster_note) and
+    the term it names (roster_of); the page draws it over the members, and nothing where the record
+    carries none."""
+    said = BC.roster_note("2025-2026", "2026-12-03")
+    assert said == ("Committee assignments for the 2027\u20132028 term have not been made yet. Until "
+                    "they are, this page lists the committee's members in 2025\u20132026. Bills are "
+                    "referred to committees in late December or early January."), said
+    assert BC.roster_note("", "2026-12-03") == ""
+    m = {"name": "Rep. Ada Example", "label": "Rep. Ada Example (D - Hills 6)", "slug": "ada-example-hills-6",
+         "party_code": "D", "role": "Member"}
+    c = {"code": "H07", "name": "Judiciary", "chamber": "H", "members": [m], "officers": []}
+    got = _app_js("[scope.committeeSections(" + json.dumps({**c, "roster_note": said, "roster_of": "2025-2026"})
+                  + "), scope.committeeSections(" + json.dumps(c) + ")]", names=("committeeSections",))
+    if got is None:
+        return "ok", "the note's words; node or app.js is not here to draw it"
+    noted, plain = got
+    at, chips = noted.find('<p class="src fill rnote">'), noted.find('<p class="mlist">')
+    assert at != -1 and chips != -1 and at < chips and "in 2025\u20132026" in noted, noted[:500]
+    assert 'class="src fill rnote"' not in plain and '<p class="mlist">' in plain, plain[:400]
+    return "ok", "the owner's note over the term before's members, and no note without one"
+
+
+@check("people", "once the roster has turned and the new term's are not announced, the term before's "
+                 "members come from its freeze, with their committees and seats",
+       needs=("prior_roster",))
+def _prior_roster_from_the_freeze(PR):
+    """While the installed files are still the term before's, its members are today's rows and
+    prior_roster answers None. Once they hold the new House, its freeze is the term's roster:
+    frozen/<term>/day/legislators.txt for each member's seat, and its Members.txt -- saved as the
+    General Court last saved it, UTF-16 since 1 December 2026 -- for their committees, each joined
+    to their row on the site, sitting or former."""
+    tmp = Path(tempfile.mkdtemp(prefix="gr-prior-roster-"))
+    try:
+        day = tmp / "frozen" / "2025-2026" / "day"
+        day.mkdir(parents=True)
+        (day / "Counties.txt").write_text("08|Rockingham|Rock.\n06|Hillsborough|Hills.\n", encoding="utf-8")
+        (day / "legislators.txt").write_text(
+            "425|Packard|Sherman||H|6002|08|16|R|x|1 Main St|Londonderry|NH|03053|sherman.packard@gc.nh.gov\n"
+            "35|Carson|Sharon||S||08|14|R|x|2 Main St|Londonderry|NH|03053|sharon.carson@gc.nh.gov\n",
+            encoding="utf-8")
+        head = "LastName\tFirstName\tWorkEmail\tPersonTitle\tCommittee1\tCommittee2\r\n"
+        (day / "Members.txt").write_bytes(b"\xff\xfe" + (
+            head + "Packard\tSherman\tsherman.packard@gc.nh.gov\tRepresentative\tRules\t\r\n"
+            "Carson\tSharon\tsharon.carson@gc.nh.gov\tSenator\tJudiciary\tFinance\r\n").encode("utf-16-le"))
+        site = tmp / "site"
+        site.mkdir()
+        (site / "former.json").write_text(json.dumps([{"id": "425", "slug": "sherman-packard-rock-16",
+                                                        "display_full": "Rep. Sherman Packard (R - Rock 16)"}]),
+                                          encoding="utf-8")
+        (site / "legislators.json").write_text(json.dumps([{"id": "35", "slug": "sharon-carson-sd-14",
+                                                             "display_full": "Sen. Sharon Carson (R - SD14)"}]),
+                                               encoding="utf-8")
+        docket = tmp / "Docket.txt"
+        docket.write_text("2026|0001|1/7/2026 10:00:00 AM|HB1|H|Introduced|x\n", encoding="utf-8")
+        assert PR.rows("2025-2026", site, tmp) is None, "the installed files are still 2025-2026's"
+        docket.write_text("2027|0001|1/6/2027 10:00:00 AM|HR1|H|Introduced|x\n", encoding="utf-8")
+        got = PR.rows("2025-2026", site, tmp)
+        assert got and set(got) == {"425", "35"}, got
+        assert (got["425"]["seat"], got["425"]["committees"], got["425"]["slug"]) == (
+            "6002", ["Rules"], "sherman-packard-rock-16"), got["425"]
+        assert (got["35"]["committees"], got["35"]["display_full"], got["35"]["chamber"]) == (
+            ["Judiciary", "Finance"], "Sen. Sharon Carson (R - SD14)", "S"), got["35"]
+        assert PR.rows("2023-2024", site, tmp) is None, "a term with no freeze on disk"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return "ok", "None while the files are the term's; its freeze, with committees, seats and pages, after"
+
+
+@check("people", "until the new term's House seats are announced, the seating chart says it shows the term "
+                 "before's, in English and in Spanish, from the switch day and not before",
+       needs=("build_pages", "build_date"))
+def _seat_chart_note_by_day(BP, BD):
+    """The owner's choice of 2 December 2026: the 2025-2026 chart, under a note, until the House
+    Calendar of late December assigns the seats. The Officials page is built, alone, as of
+    Organization Day and as of the day after, in both of its languages: the note is over the chart
+    on the second and on neither page on the first, and the chart is the same members' either way."""
+    legs = [{"id": "425", "name": "Packard, Sherman", "chamber": "H", "seat": "6002", "party": "Republican",
+             "party_code": "R", "district": "16", "county": "Rockingham",
+             "display_full": "Rep. Sherman Packard (R - Rock 16)", "display_plain": "Sherman Packard",
+             "slug": "sherman-packard-rock-16"},
+            {"id": "904", "name": "Simpson, Alexis", "chamber": "H", "seat": "1033", "party": "Democratic",
+             "party_code": "D", "district": "33", "county": "Rockingham",
+             "display_full": "Rep. Alexis Simpson (D - Rock 33)", "display_plain": "Alexis Simpson",
+             "slug": "alexis-simpson-rock-33"},
+            {"id": "35", "name": "Carson, Sharon", "chamber": "S", "seat": "", "party": "Republican",
+             "party_code": "R", "district": "14", "county": "Rockingham",
+             "display_full": "Sen. Sharon Carson (R - SD14)", "slug": "sharon-carson-sd-14"}]
+    tmp = Path(tempfile.mkdtemp(prefix="gr-seat-note-"))
+    keep = os.environ.get(BD.ENV)
+    got = {}
+    try:
+        for day in ("2026-12-02", "2026-12-03"):
+            out = tmp / day
+            out.mkdir()
+            (out / "legislators.json").write_text(json.dumps(legs), encoding="utf-8")
+            os.environ[BD.ENV] = day
+            BP.officials_pages(out, legs, {})
+            got[day] = [(out / f).read_text(encoding="utf-8") for f in ("officials.html", "es/officials.html")]
+    finally:
+        if keep is None:
+            os.environ.pop(BD.ENV, None)
+        else:
+            os.environ[BD.ENV] = keep
+        shutil.rmtree(tmp, ignore_errors=True)
+    en = ("Seats for 2027\u20132028 are assigned in the House Calendar in late December. Until then, this "
+          "chart shows the seats of 2025\u20132026.")
+    es = "Los escaños de 2027\u20132028 se asignan en el Calendario de la Cámara a fines de diciembre."
+    (en2, es2), (en3, es3) = got["2026-12-02"], got["2026-12-03"]
+    assert en not in en2 and es not in es2, "the note is up on Organization Day itself"
+    at, chart = en3.find(en), en3.find('<div class="seatwrap">')
+    assert en3.find("Where they sit</h2>") < at < chart, "the note is not over the seating chart"
+    assert es3.find("Dónde se sientan</h2>") < es3.find(es) < es3.find('<div class="seatwrap">'), (
+        "the Spanish page has no note over its chart")
+    seats = lambda t: re.findall(r'data-seat="(\d+)"', t[t.find('<div class="seatwrap">'):])
+    assert seats(en2) and seats(en2) == seats(en3), "the chart's seats moved with the note"
+    # And a member's own page names no seat while they are pending, theirs before.
+    import members as MB
+    assert MB.seat_said(legs[1], "2026-12-02") == "1033" and MB.seat_said(legs[1], "2026-12-03") == "", (
+        "a member's own page names a seat that is not announced")
+    import inspect
+    assert '"seat": seat_said(m),' in inspect.getsource(MB.build_legislators), (
+        "build_legislators writes a member's own file without seat_said")
+    return "ok", "the note over the chart, in both languages, from 3 December 2026; the same seats either day"

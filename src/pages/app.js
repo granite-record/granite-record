@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-09-07.384
+// GRANITE_VERSION: 2026-09-07.385
 // esc, dateWords and dateSpan, clock, cmteLink and pchip are components.js's,
 // which every page loads before this file (the component plan's C1 and C2),
 // and so is WORDBOOK, the words of src/pages/words/ that the build writes into
@@ -12196,7 +12196,11 @@ function committeeSections(c){
   const extra=officers.filter(o=>!(o.slug&&members.some(x=>x.slug===o.slug)))
     .map(o=>mchip({name:o.name,label:o.label||o.name,slug:o.slug||"",role:o.role}));
   const S=[];
-  if(members.length||extra.length)S.push(section(`Members`,`<p class="mlist">${
+  // THE TERM BEFORE'S MEMBERS, SAID (the owner, 2 December 2026): from the switch day until
+  // the new term's assignments are announced, the record lists the term before's members and
+  // carries the note that says so (build_committees.roster_note).
+  if(members.length||extra.length)S.push(section(`Members`,`${c.roster_note?`<p class="src fill rnote">${
+    esc(c.roster_note)}</p>`:""}<p class="mlist">${
     members.map(mchip).concat(extra).join(" ")}</p>${emailCommittee(c)}`,"members")
     .replace('<h2 class="w4h">Members</h2>',`<h2 class="w4h">Members <span class="w4n">${members.length}</span></h2>`));
   if(rule)S.push(section("What It Does",`<p>${esc(rule.text||"")}</p>

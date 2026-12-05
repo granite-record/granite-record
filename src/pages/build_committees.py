@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-07.75
+# GRANITE_VERSION: 2026-09-07.77
 """
 A page's worth of data for every committee.
 
@@ -76,6 +76,7 @@ import shutil
 import types
 
 import proceedings as P
+import prior_roster as PR
 import bill_order as BO
 import build_date
 import committee_acts as CA
@@ -665,6 +666,15 @@ def who_sits(site, data):
     for c, nm in retired.items():
         codes[c] = {"code": c, "name": nm}
     legs = {str(m.get("id")): m for m in load(site / "legislators.json", [])}
+    # THE TERM BEFORE'S MEMBERS UNTIL THE NEW TERM'S ARE ANNOUNCED (proceedings.ANNOUNCED, the
+    # owner's of 2 December 2026). While the installed files are still that term's, today's rows
+    # are its own; once they hold the new House, its freeze is (prior_roster), and each seat is
+    # made from that roster's own rows below and from nothing else -- the database's table
+    # holds the new term's turn, not the term the page names.
+    prior = P.assignments_pending("committees")
+    turned = PR.rows(prior, site) if prior else None
+    if turned:
+        legs, seats = turned, {}
 
     # (chamber, name) -> code. NOT name alone: both chambers have a
     # Judiciary, a Finance and a Ways and Means, so a name-only map silently
@@ -796,7 +806,20 @@ def who_sits(site, data):
         return True if mine is None else code in mine
     return types.SimpleNamespace(web=web, seats=seats, codes=codes, retired=retired,
                                  legs=legs, by_name=by_name, bare=bare, code_of=code_of,
-                                 lead=lead, on_it_today=on_it_today)
+                                 lead=lead, on_it_today=on_it_today, prior=prior)
+
+
+def roster_note(prior, today=None):
+    """The note over a committee's members while the new term's are not announced (the owner's
+    wording, approved 2 December 2026), or "" where nothing is pending."""
+    if not prior:
+        return ""
+    import datetime as _dt
+    day = today or build_date.today()
+    term = P.term_on(day.isoformat() if isinstance(day, _dt.date) else str(day))
+    return (f"Committee assignments for the {C.term_words(term)} term have not been made yet. "
+            f"Until they are, this page lists the committee's members in {C.term_words(prior)}. "
+            "Bills are referred to committees in late December or early January.")
 
 
 def with_roster(site="site", data="data"):
@@ -1164,6 +1187,10 @@ def main():
     R = who_sits(site, data)
     seats, codes, retired, legs = R.seats, R.codes, R.retired, R.legs
     bare, code_of, lead, on_it_today = R.bare, R.code_of, R.lead, R.on_it_today
+    note = roster_note(R.prior)
+    if note:
+        print(f"  committees: the members of {R.prior}, under a note, until the new term's are "
+              "announced (proceedings.ANNOUNCED)")
     # Both files, CONCATENATED per bill rather than one shadowing the other.
     # setdefault kept only the first: a bill reported by a House committee and
     # then by a Senate one -- which is most bills that pass a chamber -- lost
@@ -1522,6 +1549,7 @@ def main():
         rec = {
             "code": code, "name": name, "chamber": chamber,
             **({"names": formerly} if formerly else {}),
+            **({"roster_of": R.prior, "roster_note": note} if note and members else {}),
             "chair": info.get("chair", ""), "vice_chair": info.get("vice_chair", ""),
             "clerk": info.get("clerk", ""), "officers": officers,
             "aide": info.get("aide", ""),

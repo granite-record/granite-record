@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.28
+# GRANITE_VERSION: 2026-11-16.29
 """
 preflight's checks of the night, the week and what runs them (nightly.py, build_all.py, handoff, the gate).
 
@@ -13206,6 +13206,10 @@ def _preflight_not_the_runs(NI, CL):
     assert NI.GATE_ENV in WORKFLOW_WORDS, (
         "the workflow's word for the gate is not taken out of the checks' environment, so on "
         "GitHub's machine a check reads the gate as on", NI.GATE_ENV, WORKFLOW_WORDS)
+    started = (NI.STARTED_BY_ENV, NI.STARTED_AT_ENV, NI.STARTED_LOOKED_ENV)
+    assert set(started) <= set(WORKFLOW_WORDS), (
+        "who started the run is not taken out of the checks' environment, so a night GitHub's "
+        "schedule starts fails its code checks", started, WORKFLOW_WORDS)
     saved = {k: os.environ.get(k) for k in ("GITHUB_ACTIONS",) + WORKFLOW_WORDS}
     try:
         # The gate, as the workflow sets it for every step since 1436c5c.
@@ -13213,6 +13217,13 @@ def _preflight_not_the_runs(NI, CL):
         assert NI.gate_on(), "nightly.gate_on() does not read the workflow's word"
         _not_the_runs()
         assert not NI.gate_on(), "the gate's word on GitHub's machine reaches the checks"
+        # GitHub's schedule, as it started the night of 2 December 2026 at 05:49 UTC.
+        os.environ.update({NI.STARTED_BY_ENV: "schedule", NI.STARTED_AT_ENV: "2026-12-02T05:49:23Z",
+                           NI.STARTED_LOOKED_ENV: "yes"})
+        assert NI.started_by_record()["by"] == "schedule", "nightly does not read who started the run"
+        _not_the_runs()
+        assert NI.started_by_record()["by"] == "unknown" and not any(os.environ.get(k) for k in started), (
+            "who started the run on GitHub's machine reaches the checks' fixtures", NI.started_by_record())
         # A dry run by the box, a run of dev with the box unticked, and a run
         # whose ref is missing -- not main's either -- as GitHub's machine
         # hands each to preflight.
@@ -13237,7 +13248,7 @@ def _preflight_not_the_runs(NI, CL):
         "preflight's main() runs its checks without first taking out the workflow's words"
     return "ok", (f"{', '.join(WORKFLOW_WORDS)} are taken out before any check runs, so the "
                   "fixtures' kit-ups, state-ups and nights are not a dry run's on GitHub's "
-                  "machine, by the box or by the branch")
+                  "machine, by the box or by the branch, nor a night GitHub's schedule started")
 
 
 @check("workflows", "preflight's checks never write the run's own page or step outputs: the files "

@@ -9,6 +9,8 @@ Shared by every stage:
 - `terms`: the term arithmetic by year (`term_of_year`), and which of the two
   term rules is which (the other, by date with Organization Day, is
   `proceedings.term_on`);
+- `gc_text`: the text of a file the General Court serves, UTF-8 or UTF-16,
+  and what it weighs as UTF-8;
 - `htmlesc`: the escapes that mirror components.js's `esc` byte for byte;
 - `site_read`: a record read back out of the built site, and the records the
   bill pages hand on to the steps after them (`site-records/`, beside `site/`);

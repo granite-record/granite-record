@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.13
+# GRANITE_VERSION: 2026-11-16.14
 """
 preflight's checks of the General Court's database and day files, and the fetchers' parsers.
 
@@ -3617,6 +3617,105 @@ def _db_roster_named(DF):
     return "ok", ("a third of the roster new stops a database night unless tonight's Members.txt "
                   "names it, and no more than four people besides, and the term's own roster is "
                   "frozen; then its joined and left are named")
+
+
+# Members.txt's text in each encoding a night can meet. The last, a UTF-16 file cut off
+# inside a letter, is one that did not arrive whole.
+_MEMBERS_AS = (("utf-8", lambda t: t.encode("utf-8")), ("utf-8 marked", lambda t: t.encode("utf-8-sig")),
+               ("utf-16 marked", lambda t: b"\xff\xfe" + t.encode("utf-16-le")),
+               ("utf-16 marked, big end first", lambda t: b"\xfe\xff" + t.encode("utf-16-be")),
+               ("utf-16 with no mark", lambda t: t.encode("utf-16-le")))
+
+
+@check("build", "Members.txt saved as UTF-16 is read and weighed as the same text saved as UTF-8",
+       needs=("gc_text", "build_data", "dayfiles_from_db", "snapshot_gencourt"))
+def _members_utf16(GT, BD, DF, SG):
+    """ON 1 DECEMBER 2026 THE GENERAL COURT'S Members.txt CAME AS UTF-16, the same text as the
+    night before in twice the bytes. build_data opened it as UTF-8, found no column it knows and
+    matched nobody, and nothing said so: every sitting member's committees and title were empty
+    on the site. Two more readings stood behind it: roster_named, which a database night takes a
+    new House by, read no name in it; and the shrink rule weighed its bytes, so that the next
+    file in the old encoding was half the installed one and would have stopped a whole night.
+
+    Here one text in each encoding: the roster's committees, title and phone, the roster named,
+    and a night's judgment, the same whichever it is saved as and whichever it replaces. A file
+    that is short by its text is still held, in the encoding that hides it too: half the members
+    in UTF-16 are as many bytes as all of them in UTF-8."""
+    def leg(i):
+        return f"{9000 + i}|Last{i}|First{i}||H|{1000 + i}|06|{i % 9 + 1}|R||1 Main St|Concord|NH|03301|m{i}@gc.nh.gov"
+    head = ["LastName", "FirstName", "electedStatus", "Phone", "WorkEmail", "PersonTitle",
+            *(f"Committee{n}" for n in range(1, 6))]
+    labor = "Labor, Industrial and Rehabilitative Services"
+
+    def text(n):
+        rows = [head] + [[f"Last{i}", f"First{i}", "Incumbent", "(603) 555-0100",
+                          "" if i == 1 else f"M{i}@gc.nh.gov", "Representative", f'"{labor}"' if i % 2 else "Judiciary",
+                          "Jos\u00e9's Committee", "", "", ""] for i in range(n)]
+        return "".join("\t".join(r) + "\r\n" for r in rows)
+    legs = [leg(i) for i in range(40)]
+    tmp, bad = Path(tempfile.mkdtemp(prefix="gr-members-utf16-")), []
+    try:
+        (tmp / "legislators.txt").write_text("\n".join(legs) + "\n", encoding="utf-8-sig")
+        (tmp / "Docket.txt").write_text("2026|0001|1/7/2026 10:00:00 AM|HB1|H|Introduced|x\n", encoding="utf-8")
+        read = {}
+        for name, enc in _MEMBERS_AS:
+            raw = enc(text(40))
+            if GT.decode(raw) != text(40) or GT.lines(raw) != text(40).split("\r\n"):
+                bad.append(f"{name}: decoded {GT.decode(raw)[:60]!r}")
+            if GT.weight(raw) not in (len(text(40).encode("utf-8")), len(text(40).encode("utf-8")) + 3):
+                bad.append(f"{name}: weighed {GT.weight(raw):,}")
+            (tmp / "Members.txt").write_bytes(raw)
+            got = BD.read_roster(tmp, {"06": {"name": "Hillsborough", "abbr": "Hills"}})
+            read[name] = {i: (m.get("committees"), m.get("title"), m.get("phone"), m.get("elected_status"))
+                          for i, m in got.items()}
+            ok, why = DF.roster_named(legs, raw)
+            if not ok:
+                bad.append(f"{name}: the roster is not named: {why}")
+            ok, why = DF.roster_named(legs + [leg(99)], raw)
+            if ok or "does not name 1 " not in why:
+                bad.append(f"{name}: a member it lacks is not missed: {why}")
+        want = read["utf-8"]
+        if len(want) != 40 or want["9000"] != (["Judiciary", "Jos\u00e9's Committee"], "Representative",
+                                               "(603) 555-0100", "Incumbent") or want["9001"][0][0] != labor:
+            bad.append(f"the roster read of the UTF-8 file: {want.get('9000')}, {want.get('9001')}")
+        bad += [f"{name}: the roster read otherwise than of the UTF-8 file" for name in read if read[name] != want]
+        # ... and a night's judgment, whichever copy is installed and whichever comes
+        others = {"Docket.txt": (tmp / "Docket.txt").read_bytes(), "legislators.txt": (tmp / "legislators.txt").read_bytes()}
+        for was, enc_was in _MEMBERS_AS:
+            (tmp / "Members.txt").write_bytes(enc_was(text(40)))
+            for now, enc_now in _MEMBERS_AS:
+                v = SG.judge({**others, "Members.txt": enc_now(text(40))}, tmp)
+                if not v["installed"]:
+                    bad.append(f"{was} to {now}, the same text: {v['lines']}")
+                v = SG.judge({**others, "Members.txt": enc_now(text(19))}, tmp)
+                if v["refused"] != "shrink":
+                    bad.append(f"{was} to {now}, half the members: {v['refused'] or 'installed'}")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    assert not bad, "; ".join(bad[:6])
+    return "ok", (f"{len(_MEMBERS_AS)} encodings of one Members.txt: 40 members' committees, title and phone the same, "
+                  f"the roster named, {len(_MEMBERS_AS) ** 2} nights installed and as many short files held")
+
+
+@check("data", "the sitting members' titles were read from the installed Members.txt")
+def _members_file_read():
+    """NOTHING SAID SO on 1 December 2026, when build_data matched none of 406 members to a
+    Members.txt it could not read (_members_utf16) and the site drew no member's committees.
+    Every row of the file carries its member's title, so a title is the row read. More than half
+    the roster must have one: at the turn a third of it is new, and the two files of one night
+    need not be of one day. On the night it warns (RECORD_CHECKS)."""
+    src, out = Path("Members.txt"), Path("data/legislators.json")
+    if not src.is_file() or not out.is_file():
+        return "skip", "no Members.txt with a build's data/legislators.json beside it"
+    import gc_text
+    n = sum(1 for ln in gc_text.lines(src.read_bytes())[1:] if ln.strip())
+    rows = json.loads(out.read_text(encoding="utf-8"))
+    titled, held = sum(1 for m in rows if m.get("title")), sum(1 for m in rows if m.get("committees"))
+    assert rows and 2 * titled > len(rows), (
+        f"{titled:,} of {len(rows):,} sitting members have a title from Members.txt, which has {n:,} rows: "
+        "the file's shape has changed, or it is another roster's, and their pages draw no committees")
+    return "ok", f"{titled:,} of {len(rows):,} sitting members named by its {n:,} rows, {held:,} with committees"
+
 
 # The export of the same state, as it would be installed. In another order
 # than the views give, as the real one is; the docket's seventh column is when

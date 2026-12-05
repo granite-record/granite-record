@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.8
+# GRANITE_VERSION: 2026-11-16.9
 """
 The runner: what `python3 preflight.py` does with its checks.
 
@@ -40,7 +40,14 @@ MAIN_REF = "refs/heads/main"
 # _nightly_review_says, reading the night's page lines, found the gate-on
 # wording where its fixture expects shadow's. A laptop run never has the word,
 # so no run here could see it. A check that wants the gate on sets it itself.
-WORKFLOW_WORDS = ("DRY_RUN", "GITHUB_REF", "GITHUB_REF_NAME", "REVIEW_GATE")
+# WHO STARTED THE NIGHT IS THE NIGHT'S, NOT THE CHECKS' (2 December 2026). The workflow
+# names who started a run (nightly.STARTED_BY_ENV and the two beside it) for every job, the
+# code checks' included, and a fixture's made-up night read it as its own: GitHub's schedule,
+# which ran the night of 2 December at 05:49 UTC because the timer had not yet, gave every such
+# night "the night's timer started no night", and seven checks failed on it. So a night the
+# schedule starts could never pass its code checks, and published nothing.
+WORKFLOW_WORDS = ("DRY_RUN", "GITHUB_REF", "GITHUB_REF_NAME", "REVIEW_GATE",
+                  "STARTED_BY", "STARTED_AT", "STARTED_LOOKED")
 CHECKS_REF = ("GITHUB_REF", MAIN_REF)
 # THE RUN'S OWN FILES ARE NOT THE CHECKS' EITHER (13 November 2026). GitHub
 # names for every step the file behind the run's page (GITHUB_STEP_SUMMARY),
@@ -155,6 +162,9 @@ RECORD_CHECKS = {
     # A row the record of who sat and the site's own rows read apart (30 November 2026): a
     # mover's name in a history to look at, never a site to hold back.
     "_who_sat_on_the_site",
+    # Members.txt in a shape the build does not read, or another roster's than the day's
+    # (1 December 2026): members' committees missing, said, never a site to hold back.
+    "_members_file_read",
     # A past election, against the Secretary of State's saved files and the
     # roll calls (17 October 2026): what they find is the record's, or the
     # rule's, and never last night's.

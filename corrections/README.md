@@ -48,6 +48,17 @@ drawn on the town offices card in place of NHDOT's. A town not named is as it
 was. `python3 src/towns/town_websites.py` says which entries the directories
 have caught up with; those may be taken out.
 
+## Legislative officers in `officials.json`
+
+`legislative_officers.entries` names an officer of the House or the Senate the
+record on disk does not name yet: the Speaker, the Deputy Speaker, the Speaker
+Pro Tempore, the President of the Senate, or either chamber's Majority or
+Minority Leader. Each entry is `chamber` (`H` or `S`), `title` (as
+`src/parse/officers.py`'s `OFFICE` spells it), `name`, `member_id`, `from` (the
+day it began, `YYYY-MM-DD`), an optional `to`, and `source`. It holds the
+office until the next term begins unless `to` says otherwise. The Organization
+Day officers of 2 December 2026 were entered from the owner's word that day.
+
 ## A successor in `officials.json`
 
 Since 23 October 2026 any office or seat in `officials.json` may name who

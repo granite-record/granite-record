@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.63
+# GRANITE_VERSION: 2026-11-16.64
 """
 preflight's checks of the bill pages, versions, requests and topics (build_site_v2.py).
 
@@ -8414,47 +8414,60 @@ def _speaker_page_built(B, OF):
             if o:
                 offices[r["id"]] = o
     speaker = {k for k, o in offices.items() if o == "Speaker of the House"}
+    of = Path("site/officers.json")
+    tens = (json.loads(of.read_text(encoding="utf-8")).get("officers") or []) if of.exists() else []
+    try:
+        built = str(json.loads(Path("site/build.json").read_text(encoding="utf-8"))
+                    .get("finished") or "")[:10]
+    except (OSError, ValueError, AttributeError):
+        built = ""
+
+    def holds(t):
+        if not built:
+            return True
+        if t["from"] > built:
+            return False
+        if t.get("kind") != "day":
+            return built < t["to"]
+        term = OF.term_of(built)
+        later = [u for u in tens if (u["b"], u["title"]) == (t["b"], t["title"])
+                 and u.get("kind") == "day" and t["from"] < u["from"] <= built
+                 and OF.term_of(u["from"]) == term]
+        return OF.term_of(t["from"]) == term and not later
+    # THE RECORD'S SPEAKER OVER THE CHAIR (Organization Day, 2 December 2026; members.member_office):
+    # where site/officers.json gives the office to a sitting member on the build's day -- Rep. Alexis
+    # Simpson, from her election that day, while the roster still seats Rep. Sherman Packard in seat
+    # 6002 -- that member is the Speaker on file, and the chair's member is not.
+    sitting = {str(r["id"]) for r in rows}
+    named = {str(t["id"]) for t in tens if t.get("office") == "Speaker of the House"
+             and str(t.get("id")) in sitting and holds(t)}
     # FROM THE DAY AFTER ORGANIZATION DAY UNTIL THE ROSTER TURNS (members.read_switch; the
     # owner, 25 November 2026): a member the election did not return is drawn as a former
     # member, and a former member's file names no office (members.member_office) -- the Speaker
     # of 2025-2026, Sherman Packard, from 3 December 2026, while legislators.json, the roster's,
-    # still seats him in the chair. The chair's member is then nobody's Speaker on the site
-    # until the roster seats the next one there (_speaker_page_through_the_switch).
+    # still seats him in the chair. Where the record names no Speaker, the chair's member is then
+    # nobody's Speaker on the site until the roster seats the next one there
+    # (_speaker_page_through_the_switch).
     import members as MEM
     gone = str(chair[0]["id"]) in MEM.read_switch(Path("site"))["leaving"]
-    assert speaker == (set() if gone else {str(chair[0]["id"])}), (
+    want = named or (set() if gone else {str(chair[0]["id"])})
+    assert speaker == want, (
         f"{chair[0].get('name')} sits in the Speaker's chair"
         + (", drawn as not returning (site/seat_switch.json)," if gone else ",")
+        + (f" the record names {sorted(named)} Speaker on {built or 'the build day'}," if named else "")
         + f" and the offices on file are {offices}: rebuild the site data")
     others = {k: o for k, o in offices.items() if k not in speaker}
     assert len(set(others.values())) == len(others), f"one office, two members: {others}"
-    of = Path("site/officers.json")
     if others:
         assert of.exists(), f"offices on file and no site/officers.json: {others}"
-        tens = json.loads(of.read_text(encoding="utf-8")).get("officers") or []
-        try:
-            built = str(json.loads(Path("site/build.json").read_text(encoding="utf-8"))
-                        .get("finished") or "")[:10]
-        except (OSError, ValueError, AttributeError):
-            built = ""
-
-        def holds(t):
-            if not built:
-                return True
-            if t["from"] > built:
-                return False
-            if t.get("kind") != "day":
-                return built < t["to"]
-            term = OF.term_of(built)
-            later = [u for u in tens if (u["b"], u["title"]) == (t["b"], t["title"])
-                     and u.get("kind") == "day" and t["from"] < u["from"] <= built
-                     and OF.term_of(u["from"]) == term]
-            return OF.term_of(t["from"]) == term and not later
         held = {(t["id"], t["office"]) for t in tens if holds(t)}
         stray = {k: o for k, o in others.items() if (k, o) not in held}
         assert not stray, (f"offices on file that officers.json gives nobody"
                            f"{' on ' + built if built else ''}: {stray}")
-    return "ok", ((f"{chair[0].get('name')}, in seat {B.SPEAKER_SEAT}, is not returning, and no "
+    first = lambda k: next((r.get("name") for r in rows if str(r["id"]) == k), k)
+    return "ok", ((f"{first(min(named))} is Speaker of the House by the record, over seat "
+                   f"{B.SPEAKER_SEAT}'s {chair[0].get('name')}" if named else
+                   f"{chair[0].get('name')}, in seat {B.SPEAKER_SEAT}, is not returning, and no "
                    "file names the Speaker until the roster turns" if gone else
                    f"{chair[0].get('name')}, in seat {B.SPEAKER_SEAT}, is Speaker of the House")
                   + "".join(f"; {next(r.get('name') for r in rows if r['id'] == k)}, {o}"
@@ -8481,11 +8494,19 @@ def _speaker_page_through_the_switch(B, OF, MEM):
     rows = [{"id": "425", "name": "Packard, Sherman", "chamber": "H", "seat": str(B.SPEAKER_SEAT)},
             {"id": "656", "name": "Smith, Steven", "chamber": "H", "seat": "1001"}]
 
-    def run(chair_office, leaving, other_office=None):
+    def run(chair_office, leaving, other_office=None, record=None):
         s = root / "site"
         shutil.rmtree(s, ignore_errors=True)
         (s / "legislators").mkdir(parents=True)
         (s / "legislators.json").write_text(json.dumps(rows), encoding="utf-8")
+        # The record's Speaker (Organization Day, 2 December 2026): officers.json gives the
+        # office to `record` from that day, and the site was built on the 3rd.
+        if record:
+            (s / "officers.json").write_text(json.dumps({"officers": [
+                {"b": "H", "office": "Speaker of the House", "title": "Speaker", "id": record,
+                 "from": "2026-12-02", "to": "2028-12-06", "kind": "hand"}]}), encoding="utf-8")
+            (s / "build.json").write_text(json.dumps({"finished": "2026-12-03T04:10:00"}),
+                                          encoding="utf-8")
         for r, o in ((rows[0], chair_office), (rows[1], other_office)):
             (s / "legislators" / f"{r['id']}.json").write_text(
                 json.dumps({**r, **({"office": o} if o else {})}), encoding="utf-8")
@@ -8506,16 +8527,25 @@ def _speaker_page_through_the_switch(B, OF, MEM):
                "leaving, none named": run(None, True),
                "none named, no switch": run(None, False),
                "leaving and still named": run("Speaker of the House", True),
-               "leaving, another named": run(None, True, "Speaker of the House")}
+               "leaving, another named": run(None, True, "Speaker of the House"),
+               "the record's, the chair leaving": run(None, True, "Speaker of the House", "656"),
+               "the record's, the chair staying": run(None, False, "Speaker of the House", "656"),
+               "the record's, the chair still named": run("Speaker of the House", True,
+                                                         "Speaker of the House", "656"),
+               "the record's, not on file": run(None, True, None, "656")}
     finally:
         os.chdir(here)
         shutil.rmtree(root, ignore_errors=True)
     assert got == {"the chair's, no switch": "ok", "leaving, none named": "ok",
                    "none named, no switch": "fails", "leaving and still named": "fails",
-                   "leaving, another named": "fails"}, f"_speaker_page_built says {got}"
+                   "leaving, another named": "fails", "the record's, the chair leaving": "ok",
+                   "the record's, the chair staying": "ok",
+                   "the record's, the chair still named": "fails",
+                   "the record's, not on file": "fails"}, f"_speaker_page_built says {got}"
     return "ok", ("the chair's Speaker passes; the chair's member leaving with no Speaker on file "
                   "passes; no Speaker and no switch, the leaving member still Speaker, and another "
-                  "member Speaker while the chair's leaves each fail")
+                  "member Speaker while the chair's leaves each fail; and where the record names the "
+                  "Speaker, its member on file passes, the chair's too or nobody fails")
 
 
 @check("status", "the rail's last stop carries a day: the day a law took effect, or the day the bill was killed",

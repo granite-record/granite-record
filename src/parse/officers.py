@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-09.6
+# GRANITE_VERSION: 2026-10-09.7
 """
 Who held the chair's offices, and on which days, from the record on disk.
 
@@ -62,6 +62,11 @@ tenure covers the day, and for an appointed office the member named in it
 latest in the day's term, so Rep. Kofalt is the Speaker Pro Tempore on the
 strength of the notice of 29 May 2026.
 
+THE PARTY LEADERS (2 December 2026). The House's and the Senate's majority and
+minority leaders are offices here too, named on a member's own page as the
+Deputy Speaker is; the record on disk names none, so only a person's entry
+gives one.
+
 Nothing here asks the network, and nothing is written but the mentions it
 keeps for the next reader (KEPT, below).
 """
@@ -96,11 +101,20 @@ HAND = None
 OFFICE = {("H", "Speaker"): "Speaker of the House",
           ("H", "Deputy Speaker"): "Deputy Speaker of the House",
           ("H", "Speaker Pro Tempore"): "Speaker Pro Tempore of the House",
-          ("S", "President"): "President of the Senate"}
+          ("S", "President"): "President of the Senate",
+          # THE PARTY LEADERS (the owner, 2 December 2026: "Jason Osborne is the house
+          # minority leader and David Paige is the house majority leader", and their page
+          # names it "the way the Speaker is shown"). Nothing on disk names them, so a
+          # person's entry is their only source (hand_entries).
+          ("H", "Majority Leader"): "House Majority Leader",
+          ("H", "Minority Leader"): "House Minority Leader",
+          ("S", "Majority Leader"): "Senate Majority Leader",
+          ("S", "Minority Leader"): "Senate Minority Leader"}
 ELECTED = (("H", "Speaker"), ("S", "President"))
 APPOINTED = (("H", "Deputy Speaker"), ("H", "Speaker Pro Tempore"))
 # When two offices are named for one person on one day, the higher first.
-RANK = {"Speaker": 0, "President": 0, "Deputy Speaker": 1, "Speaker Pro Tempore": 2}
+RANK = {"Speaker": 0, "President": 0, "Deputy Speaker": 1, "Speaker Pro Tempore": 2,
+        "Majority Leader": 3, "Minority Leader": 4}
 
 # A name as the record writes one: capitalised words, none of them a title
 # or the word that ends the phrase. "President of the Senate: Senator Sharon

@@ -1,4 +1,4 @@
-/* GRANITE_VERSION: 2026-09-07.435 */
+/* GRANITE_VERSION: 2026-09-07.436 */
 /* ONE STYLESHEET FOR EVERY PAGE (23 October 2026). Every page of the site
    links this file, /app.css: the record pages shell.page() makes from
    bills.html, and the five build_pages.py writes -- the home page, Officials,
@@ -1830,9 +1830,7 @@ font:500 .9375rem/1.2 var(--sans);color:var(--ink-2);text-decoration:none;white-
    opens a panel and its buttons are what each panel is labelled by. A town
    page's tabs are a town's own and stay. */
 .twntabs.oftabs,.twntabs.lw-tabs,.twntabs.r-tabs{display:none !important}
-/* THE PHONE'S ALL-SECTIONS MENU (chrome.menu_all): from 45em the tabs and
-   the row do its work. */
-.navall{display:none}
+/* THE PHONE'S STRIP AND MENU: from 45em the tabs and the row. */
 @media (max-width:45em){
   /* THE STRIP: the section's name, in the uppercase pine of a label, then
      its pages, scrolling sideways under the bar, a fade at the right edge
@@ -1846,27 +1844,14 @@ font:500 .9375rem/1.2 var(--sans);color:var(--ink-2);text-decoration:none;white-
   .subrow a{padding:0 10px}
   nav.subnav::after{content:"";position:absolute;top:0;right:0;bottom:1px;width:28px;
   background:linear-gradient(to right,transparent,var(--paper));pointer-events:none}
-  /* THE MENU: every section as a heading link, its pages under it in two
-     columns of 44px rows, the theme control at the end; the width of the
-     screen, and it scrolls inside itself when the sections are taller than
-     the window. */
-  .navdrop{left:var(--sp-5);max-height:calc(100vh - 5rem);max-height:calc(100dvh - 5rem);
-  overflow-y:auto}
-  .navdrop .navtabs{display:none}
-  .navall{display:block;padding:var(--sp-2) var(--sp-6) var(--sp-4)}
-  .nvsec{padding:var(--sp-4) 0 var(--sp-5);border-bottom:1px solid var(--rule)}
-  nav.top .nvhead{gap:var(--sp-4);min-height:44px;padding:0;border:0;font-size:var(--t-label);
-  text-transform:uppercase;color:var(--ink-2)}
-  nav.top .nvhead[aria-current]{color:var(--pine)}
-  .nvpages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--sp-4)}
-  /* A block, not the bar's flex row, so "(in English)" after an English-only
-     page runs on with its words rather than standing as a column of its own. */
-  nav.top .nvpages a{display:block;min-height:44px;padding:var(--sp-5) var(--sp-4);border:0;border-radius:0;
-  font:500 .9375rem/1.25 var(--sans);letter-spacing:normal;text-transform:none;
-  color:var(--ink);white-space:normal}
-  nav.top .nvpages a[aria-current]{font-weight:600;box-shadow:inset 3px 0 0 var(--pine);
-  background:var(--pine-soft)}
-  .navall a:focus-visible{outline-offset:-2px}
+  /* THE MENU IS THE SIX SECTIONS ALONE (the owner, 4 December 2026: from
+     20 November it held every section with all its pages, and "makes it
+     very cluttered"): the tabs, a 44px row each with its drawing, then the
+     site's settings, in the panel the bar's button opens (THE PHONE BAR IS
+     TWO CONTROLS, above). A section's pages are the strip's, once a reader
+     is in it, and the footer map's. The panel scrolls inside itself where
+     it is taller than the window, as on a phone turned on its side. */
+  .navdrop{max-height:calc(100vh - 5rem);max-height:calc(100dvh - 5rem);overflow-y:auto}
 }
 /* ==== /HUBS, SHARED ======================================================= */
 
