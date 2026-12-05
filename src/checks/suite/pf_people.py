@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.20
+# GRANITE_VERSION: 2026-11-16.21
 """
 preflight's checks of sponsors, members and officials.
 
@@ -2454,11 +2454,14 @@ def _who_sits_now(WS, BP, VPG, BX, PT):
         first of his ("I", as the map counts him), the seats nobody holds vacant;
       site/sitting.json (write_sitting): those members, Nelson as "left", the day and the term,
         which the Votes page names (members_file); legislators.csv's members those with a number
-        (build_exports.members_ids), and people.json's "sitting" Holt's and not Nelson's;
-      provisional pages of another election, or none on disk: no new member, and said;
+        (build_exports.members_ids), their ids who_sat.sitting_ids's, and people.json's "sitting"
+        Holt's and not Nelson's;
+      provisional pages of another election, or none on disk: no new member, and said, and the
+        same ids sitting now, which no page has;
       with no switch on file -- before the day, and once the roster has turned -- the roster's
         rows themselves, whatever pages are on disk; no site/sitting.json, one left from a night
-        before taken out; the Votes page naming none; people.json's "sitting" the roster's."""
+        before taken out; the Votes page naming none; the ids sitting now and people.json's
+        "sitting" the roster's."""
     import contextlib
     import io
     root = Path(tempfile.mkdtemp(prefix="gr-sitsnow-"))
@@ -2482,11 +2485,12 @@ def _who_sits_now(WS, BP, VPG, BX, PT):
             bad.append(f"with no switch on file sitting.json is named {off_named!r}, left on disk "
                        f"{(site / WS.SITTING).exists()}, and the Votes page names {VPG.members_file(site)!r}")
         if sorted(m["id"] for m in BX.members_ids(site)) != ["11601", "11602", "11603", "11604"] \
+                or sorted(WS.sitting_ids(site)) != ["11601", "11602", "11603", "11604"] \
                 or off_people != {"11601": True, "11602": True, "11603": True, "11604": True,
                                   "11605": False}:
             bad.append(f"with no switch on file legislators.csv holds "
-                       f"{sorted(m['id'] for m in BX.members_ids(site))} and people.json's sitting is "
-                       f"{off_people}")
+                       f"{sorted(m['id'] for m in BX.members_ids(site))}, the ids sitting now are "
+                       f"{sorted(WS.sitting_ids(site))} and people.json's sitting is {off_people}")
         # THE WEEKS THE SEATS SWITCH BY DATE.
         _sits_site(site)
         said = io.StringIO()
@@ -2548,11 +2552,12 @@ def _who_sits_now(WS, BP, VPG, BX, PT):
                        f"{[m.get('id') for m in doc.get('left') or []]}; the Votes page names "
                        f"{VPG.members_file(site)!r}")
         if sorted(m["id"] for m in BX.members_ids(site)) != ["11602", "11603", "11604", "11605"] \
+                or sorted(WS.sitting_ids(site)) != ["11602", "11603", "11604", "11605"] \
                 or on_people != {"11601": False, "11602": True, "11603": True, "11604": True,
                                  "11605": True}:
             bad.append(f"while the seats switch legislators.csv holds "
-                       f"{sorted(m['id'] for m in BX.members_ids(site))} and people.json's sitting is "
-                       f"{on_people}")
+                       f"{sorted(m['id'] for m in BX.members_ids(site))}, the ids sitting now are "
+                       f"{sorted(WS.sitting_ids(site))} and people.json's sitting is {on_people}")
         # PAGES OF ANOTHER ELECTION, OR NONE: no new member, and said.
         for label, kw in (("another election's pages", {"election": "2024-11-05"}),
                           ("no pages on disk", {"pages": False})):
@@ -2561,9 +2566,11 @@ def _who_sits_now(WS, BP, VPG, BX, PT):
             told = io.StringIO()
             with contextlib.redirect_stdout(told):
                 got = [m["name"] for m in WS.sitting_now(site)]
+                ids = sorted(WS.sitting_ids(site))
             if got != ["Altschiller, Debra", "Example, Pat", "Holt, Sam", "Vose, Michael"] \
-                    or "WARNING" not in told.getvalue():
-                bad.append(f"with {label} the members are {got}, and it said {told.getvalue()!r}")
+                    or "WARNING" not in told.getvalue() or ids != ["11602", "11603", "11604", "11605"]:
+                bad.append(f"with {label} the members are {got}, the ids sitting now {ids}, and it said "
+                           f"{told.getvalue()!r}")
     finally:
         os.chdir(was)
         shutil.rmtree(root, ignore_errors=True)

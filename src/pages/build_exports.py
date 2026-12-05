@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-10.77
+# GRANITE_VERSION: 2026-09-10.78
 """
 The record as CSV, for anyone who wants to work with it rather than read it.
 
@@ -1641,11 +1641,12 @@ def people_join(site, data, db="db", careers="generated/careers.json",
     # well formed, stops the build (PE.load_register), because without it the
     # register would quietly stop winning.
     reg = PE.load_register(register)
-    # Each person's "sitting" is whether they sit now (members_ids, legislators.csv's own),
-    # from the day after Organization Day as the election left the seats.
+    # Each person's "sitting" is whether they sit now (who_sat.sitting_ids, the ids of
+    # legislators.csv's members), from the day after Organization Day as the election left the
+    # seats; the people model reads the same ids (build_entities), and its view is this file.
     people, rep = PE.build(site, data, db, load(careers, {}), reg,
                            PE.load_links("generated/person_links.json"),
-                           sitting={str(m["id"]) for m in members_ids(site)})
+                           sitting=WS.sitting_ids(site))
     if not people:
         raise SystemExit("people.json would hold nobody: the join found no one. "
                          "Not writing an empty file.")

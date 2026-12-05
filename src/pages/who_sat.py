@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-29.10
+# GRANITE_VERSION: 2026-11-29.11
 """
 Whom the record has in a chamber in a term, and the one member a name can mean.
 
@@ -13,6 +13,8 @@ Whom the record has in a chamber in a term, and the one member a name can mean.
                                        # .of("2015-2016"), over build_who_sat.py's record
     WS.sitting_now(site)               # the members sitting now, as every list of who holds
                                        # a seat draws them (WHO SITS NOW)
+    WS.sitting_ids(site)               # their member ids, of those the General Court has
+                                       # numbered: whom people.json and the model say sit
 
 ONE RULE, TWO READERS (29 November 2026). A session day links the members its
 journal names (build_session_pages, since 27 November 2026), and a bill's
@@ -182,13 +184,14 @@ def _switch(site):
 # own pages and the search already did: each town's page and places.json (build_town_pages),
 # the district map (build_district_map), the directory (build_indexes), the Officials page's
 # Legislators tab, its overview's counts and the county conventions (build_pages), the Votes
-# page's member picker, legislators.csv and people.json's "sitting" (build_exports), and the
-# Learn pages' counts of the members seated, vacant and with an email (build_civics). Each
-# reads them here (sitting_now) and nowhere else: the roster as the switch leaves it, and each
-# new member from their provisional page. site/legislators.json stays the General Court's
-# roster, which the night's census counts; and the committee pages and the House seat chart
-# stay on it under their notes (the owner's answers of 2 December). Outside those weeks the
-# lists are the roster's rows, as they are.
+# page's member picker, legislators.csv and people.json's "sitting" (build_exports), the
+# Learn pages' counts of the members seated, vacant and with an email (build_civics), and the
+# people model's "sits_now" (build_entities), of which people.json's is a view. Each reads them
+# here (sitting_now, or sitting_ids for their ids) and nowhere else: the roster as the switch
+# leaves it, and each new member from their provisional page. site/legislators.json stays the
+# General Court's roster, which the night's census counts; and the committee pages and the
+# House seat chart stay on it under their notes (the owner's answers of 2 December). Outside
+# those weeks the lists are the roster's rows, as they are.
 ELECT_PAGES = "elect_pages.json"
 # The same members for the two scripts that draw them in a reader's browser -- the Legislators
 # tab's By county view and search box (build_pages.legfind.js) and the Votes page's member
@@ -308,6 +311,21 @@ def sitting_now(site):
     if not TM.is_key(sw.get("term")):
         return legs
     return seated(legs, sw, new_members(site, sw))
+
+
+def sitting_ids(site):
+    """The member ids of the members sitting now, sitting_now's rows that have one: seated's over
+    site/legislators.json and the switch (read_switch), which are the roster's own ids where the
+    site does not switch by date. A new member has none until the General Court numbers them, so
+    their provisional pages are not read. Empty where the site has no roster. Whether a person
+    sits now, in people.json (build_exports.people_join) and in the people model
+    (build_entities), is read here."""
+    site = Path(site)
+    if not (site / "legislators.json").is_file():
+        return set()
+    legs = json.loads((site / "legislators.json").read_text(encoding="utf-8"))
+    legs = list(legs.values()) if isinstance(legs, dict) else legs
+    return {str(m.get("id")) for m in seated(legs, read_switch(site)) if str(m.get("id") or "")}
 
 
 def write_sitting(site):
