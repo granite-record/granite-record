@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-08.12
+# GRANITE_VERSION: 2026-11-08.13
 """
 A provisional page for each new member-elect: who they are until the General
 Court numbers them.
@@ -58,7 +58,12 @@ KEPT APART FROM THE ROSTER. The rules of 16 October hold as they are: a
 member-elect is never in legislators.json, former.json, places.json or the
 census, and this writes none of them. It reads the roster only to keep an
 address from being a member's, and to see whether the person has been
-numbered.
+numbered. From the day after Organization Day, when they are members, every
+list of who holds a seat but the committee pages and the House seat chart
+names them from this file, until the General Court numbers them
+(who_sat.sitting_now; the owner, 5 December 2026: "Switch them now"): each
+town's page and places.json, the map, the directory, the Officials page's
+Legislators tab and its counts, and site/sitting.json.
 
 WHO GETS ONE. The winners build_members_elect.members_elect() calls new
 ("k": "new") in the newest general election's results, by its rules --

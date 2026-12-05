@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-13.41
+# GRANITE_VERSION: 2026-09-13.42
 """
 The whole record as plain lists: every bill of every term, every sitting
 legislator, every town -- each a link a person or a crawler can follow.
@@ -25,7 +25,8 @@ way to walk the record either. So:
 
     /directory                    the hub: every list below
     /directory/bills-2025-2026    one per term, every bill with its title and status
-    /directory/legislators        every sitting member, by chamber, surname first
+    /directory/legislators        every sitting member, by chamber, surname first: the
+                                  members sitting now (who_sat.sitting_now)
     /directory/towns              every town and ward page, by county
 
 Built from the same files the pages are (idx/<term>.json, legislators.json,
@@ -56,6 +57,7 @@ import members as MEM
 import officials_tabs as OT
 import shell as S
 import structured as LD
+import who_sat as WS
 from build_members_elect import read_officials
 
 # THE KINDS RUN IN THE SITE'S ORDER, bill_order's: House bills, House
@@ -932,7 +934,10 @@ def main():
     legs = json.loads((site / "legislators.json").read_text(encoding="utf-8"))
     assert all(m.get("slug") for m in legs), "a legislator has no slug in legislators.json"
     n_former = former_page(site, base, urls)
-    n_leg = legislators_page(site, base, legs, urls, former=n_former)
+    # THE MEMBERS SITTING NOW (who_sat.sitting_now; the owner, 5 December 2026: "Switch them
+    # now"): from the day after Organization Day until the roster turns, as the election left
+    # them, the new members among them, as former_page and the search already have them.
+    n_leg = legislators_page(site, base, WS.sitting_now(site), urls, former=n_former)
     towns = json.loads((site / "towns.json").read_text(encoding="utf-8"))
     n_town = towns_page(site, base, towns, urls)
     n_days = sessions_pages(site, base, urls)

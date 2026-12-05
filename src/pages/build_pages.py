@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.313
+# GRANITE_VERSION: 2026-09-04.314
 """
 Build the pages the navigation links to: legislators, town lookup, how it
 works, and about.
@@ -53,6 +53,8 @@ import prior_roster as _prior
 import proceedings as _P
 import seating
 import site_read as SR
+# Who sits now, which every list of who holds a seat reads (5 December 2026).
+import who_sat as WS
 import strip_js
 import json
 import legislative_year as _year
@@ -2616,12 +2618,18 @@ def headers_and_redirects(out):
         print("  _redirects: a tab's address serves its record's page")
 
 
-def officials_pages(out, legs, C):
-    """The Officials page, officials.html, in each language it has: the roster in
-    both chambers (`legs`, the sitting members) with the seating charts of the
-    party composition `C` (home.json's), the vacancies, the other offices, the
-    members-elect and the towns finder; and the old legislators.html removed.
-    A step of main, lifted out of it as it stood (20 November 2026)."""
+def officials_pages(out, legs, C, roster=None, members_file=""):
+    """The Officials page, officials.html, in each language it has: both
+    chambers (`legs`, the members sitting now: who_sat.sitting_now) with the
+    charts of their party composition `C`, the vacancies, the other offices,
+    the members-elect and the towns finder; and the old legislators.html
+    removed. `roster` is the General Court's roster (site/legislators.json),
+    whose House the seat chart draws until the term's seats are announced,
+    and `legs` where none is given; `members_file` the file of the members
+    sitting now that the tab's script reads in legislators.json's place
+    (who_sat.write_sitting), "" for legislators.json itself. A step of main,
+    lifted out of it as it stood (20 November 2026)."""
+    roster = legs if roster is None else roster
     esc = _home_esc
 
     def fd(d):
@@ -2763,10 +2771,14 @@ def officials_pages(out, legs, C):
         mounted it; without the script the roster below is the way in.
         Each party the roster holds is written into data-parties in the page's
         language (party_word), so a reader can find a party by its name in
-        that language and the script keeps no party table of its own."""
+        that language and the script keeps no party table of its own. And
+        while the seats are as the election left them, the file of the members
+        sitting now is written into data-members (members_file), which the
+        script reads, with the By county view, in legislators.json's place."""
         parties = {p: party_word(p, lang) for p in sorted({m.get("party") for m in legs if m.get("party")})}
         return ('<div class="ovtown lsbox" id="lsbox" data-parties="'
-                + esc(json.dumps(parties, ensure_ascii=False, separators=(",", ":"))) + '">'
+                + esc(json.dumps(parties, ensure_ascii=False, separators=(",", ":"))) + '"'
+                + (f' data-members="{esc(members_file)}"' if members_file else "") + '>'
                 '<form class="ovtform" role="search" action="officials.html#legislators">'
                 '<label for="lsq" class="ovtl">' + say(lang, "of.ls.find", "Find a legislator") + "</label>"
                 '<div class="ovtrow"><div class="ovtbox">'
@@ -2787,7 +2799,9 @@ def officials_pages(out, legs, C):
 
         By county is the listing this page already had, drawn into #out by the
         script from legislators.json, collapsible per county. It is unchanged:
-        "as they are now" was the instruction.
+        "as they are now" was the instruction. While the seats are as the
+        election left them, the script reads the members sitting now from the
+        file the search box names (legislator_box), as this list is drawn.
 
         By last name and By seat are written into the HTML. That costs 406
         rows twice, about 15 KB over the wire, and buys a roster a crawler and
@@ -2808,12 +2822,13 @@ def officials_pages(out, legs, C):
         # THE TERM BEFORE'S SEATS UNTIL THE NEW TERM'S ARE ANNOUNCED (proceedings.ANNOUNCED; the
         # owner, 2 December 2026: seats are not official until the House Calendar of late
         # December). The chart, its list and its dropdown are the term before's, under a note:
-        # today's rows while the installed files are still its own, its freeze once they hold
-        # the new House (prior_roster). The roster by name and by county is the sitting one.
+        # the roster's rows while the installed files are still its own (`roster`, the General
+        # Court's, not the members sitting now), its freeze once they hold the new House
+        # (prior_roster). The roster by name and by county is the members sitting now.
         prior = _P.assignments_pending("seats")
         turned = _prior.rows(prior, out) if prior else None
-        HS = sorted((m for m in (turned or {}).values() if m.get("chamber") == "H"),
-                    key=lambda m: int(m.get("seat") or 0)) if turned else H
+        HS = sorted((m for m in ((turned or {}).values() if turned else roster)
+                     if m.get("chamber") == "H"), key=lambda m: int(m.get("seat") or 0))
         seats_note = (say(lang, "roster.seats_pending", "Seats for {term} are assigned in the House "
                           "Calendar in late December. Until then, this chart shows the seats of {prior}.",
                           term=_components.term_words(_P.term_on(build_date.today().isoformat())),
@@ -3063,7 +3078,7 @@ def officials_pages(out, legs, C):
         gone = json.loads((out / "former.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         gone = []
-    member_pages = {str(m.get("slug")) for m in [*legs, *gone] if m.get("slug")}
+    member_pages = {str(m.get("slug")) for m in [*roster, *legs, *gone] if m.get("slug")}
     for r in (off.get("department_heads") or {}).get("departments") or []:
         if r.get("member") and r["member"] not in member_pages:
             print(f"  officials.html: {r.get('name')}'s member page {r['member']} is not in "
@@ -3384,6 +3399,25 @@ def not_found_pages(out):
     return example404
 
 
+def composition_now(out, rows):
+    """The party composition of the members sitting now (`rows`, who_sat.sitting_now's), as
+    home.json holds the roster's: build_site_v2.build_composition's own count, over the same
+    district table (site/districts.json), each member under their party's letter
+    (who_sat.party_letter: the roster's "Democrat" and a ballot's "D" alike). A cross-nomination
+    is counted under the first of the letters the ballot printed ("I/D" among the
+    Independents), as the district map fills and counts it (build_district_map.letter), so that
+    the map's statewide line and the tab's "Who holds the seats" say the same seats; the
+    member's chip is the neutral one their own page draws (who_sat.page_row)."""
+    from types import SimpleNamespace
+    import build_site_v2 as BS
+    comp, _vac = BS.build_composition(
+        SimpleNamespace(districts=str(Path(out) / "districts.json")),
+        {str(i): {"chamber": m.get("chamber"), "party_code": WS.party_letter(m.get("party")),
+                  "county": m.get("county"), "district": m.get("district")}
+         for i, m in enumerate(rows)})
+    return comp
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="site")
@@ -3399,6 +3433,12 @@ def main():
 
     legs = json.loads((out / "legislators.json").read_text(encoding="utf-8")) \
         if (out / "legislators.json").exists() else []
+    # THE MEMBERS SITTING NOW (who_sat.sitting_now; the owner, 5 December 2026: "Switch them
+    # now"): from the day after Organization Day until the roster turns, as the election left
+    # them, the new members among them; and their file for the tab's script (write_sitting).
+    # The roster itself (`legs`) stays the seat chart's.
+    now = WS.sitting_now(out) if legs else []
+    members_file = WS.write_sitting(out) if legs else ""
 
     # The "Your town" page was here. The finder it held is the top of the
     # legislators page, built from the same towns.json by the same finder,
@@ -3413,8 +3453,10 @@ def main():
         if (out / "home.json").exists() else {}
     S = H.get("status", {})
     C = H.get("composition", {})
+    if members_file:
+        C = composition_now(out, now)
 
-    officials_pages(out, legs, C)
+    officials_pages(out, now, C, roster=legs, members_file=members_file)
 
     home_pages(out, H, S, has_lockup)
 
@@ -3424,7 +3466,9 @@ def main():
 
     example404 = not_found_pages(out)
 
-    print(f"wrote officials.html ({len(legs)} members), "
+    print(f"wrote officials.html ({len(now)} members"
+          + (f", the seats as the election left them; {members_file} for its script" if members_file
+             else "") + "), "
           f"about.html, search.html, 404.html -> {out}/  (learn.html: build_civics.py)")
     print(f"  404.html's example: {example404}" if example404 else
           "  404.html gives no example: no bill in the index has a record to write a page from")

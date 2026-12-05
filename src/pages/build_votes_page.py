@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-13.4
+# GRANITE_VERSION: 2026-11-13.5
 """
 The votes page: /votes, a search of every roll call since 1999.
 
@@ -33,6 +33,13 @@ split the parties, no mark on a member who voted against theirs.
 Not a tab of the header: a top-level page, reached from the header search's
 row, a member's Votes tab, a bill's Votes tab and a session day.
 
+WHOSE VOTES THE MEMBER BOX FINDS: the sitting members (legislators.json) and
+those who have left (former.json), and from the day after Organization Day
+until the roster turns the members sitting now (who_sat.write_sitting's file,
+which build_pages writes and the page names in data-members; the owner, 5
+December 2026: "Switch them now") -- a member not returning among those who
+have left, a former member elected again among the sitting.
+
 Asks nobody anything: it writes a page of its own text.
 """
 
@@ -45,6 +52,7 @@ import _paths  # noqa: E402,F401
 import argparse
 
 import shell as S
+import who_sat as WS
 
 PATH = "votes.html"
 TITLE = "Votes"
@@ -68,8 +76,11 @@ NOTE = ("A voice vote or a division records no member&rsquo;s vote, and is on th
 TOGGLE = "Filter by chamber, date or member"
 
 
-def body():
-    return f"""<div class="vpage" id="vpage">
+def body(members_file=""):
+    """The page's own markup; `members_file`, the file of the members sitting now that its
+    Member box reads in legislators.json's place (members_file), named in data-members."""
+    named = f' data-members="{S.E(members_file)}"' if members_file else ""
+    return f"""<div class="vpage" id="vpage"{named}>
 <h1 id="vhead">{TITLE}</h1>
 <p class="lead">{LEAD}</p>
 <p class="src fill">{NOTE}</p>
@@ -89,6 +100,14 @@ def body():
 </div>"""
 
 
+def members_file(site):
+    """who_sat.SITTING where the site switches by date and build_pages has written the file, the
+    Officials page's step, which runs before this one; "" otherwise, when the Member box reads
+    legislators.json as before."""
+    on = WS.read_switch(site).get("term") and (Path(site) / WS.SITTING).is_file()
+    return WS.SITTING if on else ""
+
+
 def page(site, base):
     html = S.page(S.template(site), path="/" + PATH, base=base, title=f"{TITLE} | Granite Record",
                   og_title=TITLE, description=DESC, globals={"GR_STATIC": True, "GR_VOTES": True},
@@ -96,7 +115,7 @@ def page(site, base):
                   nav_current=PATH, sr_title="", cite=False)
     slot = '<div id="results"></div>'
     assert slot in html, f"{PATH}: the template has no results slot"
-    return S.clean_links(html.replace(slot, f'<div id="results">{body()}</div>', 1))
+    return S.clean_links(html.replace(slot, f'<div id="results">{body(members_file(site))}</div>', 1))
 
 
 def main():

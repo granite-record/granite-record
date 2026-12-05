@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-16.24
+# GRANITE_VERSION: 2026-10-16.25
 """
 Who November's election sent to the General Court, for the weeks before they sit.
 
@@ -46,7 +46,9 @@ reopen:
      file and say why. Retiring on 3 December holds even if the General
      Court's files have not turned by then: from that day the members they
      elected are drawn as the election seated them (members.seat_switch),
-     and the roster's lists show the old roster until the files turn.
+     and every list of who holds a seat but the committee pages and the
+     House seat chart names them, as they sit now, until the files turn
+     (who_sat.sitting_now; the owner, 5 December 2026: "Switch them now").
   3. A LINK ONLY ON A CERTAIN MATCH. A stranger's record under a
      member-elect's name is worse than a missing link (member_links.py says
      why, from the two Patrick Longs). A winner is linked to a page only as
@@ -1523,7 +1525,10 @@ def members_elect(results, sitting, former, districts, hand, today, settled=Fals
 # General Court's roster turns when it publishes the new House, which may be
 # days after the members are sworn in; until then legislators.json is still
 # the House of 2025-2026, and is left so -- the night's census counts it, and
-# every list of who holds a seat reads it. What switches by date is each
+# the committee pages and the House seat chart read it under their notes; every
+# other list of who holds a seat names the members sitting now, this switch's
+# rows and the new members' provisional pages (who_sat.sitting_now; the owner,
+# 5 December 2026: "Switch them now"). What switches by date is each
 # sitting member's own identity: a member not returning is drawn as a former
 # member (their own page, the search, the Former members list), and one
 # elected to another seat, or to the other chamber, with the seat they were

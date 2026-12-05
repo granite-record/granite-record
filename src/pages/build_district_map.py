@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-09.10
+# GRANITE_VERSION: 2026-10-09.11
 """
 The district map's data, and its script and stylesheet, into the site.
 
@@ -28,9 +28,12 @@ WHAT THE FILE HOLDS, and where each part comes from:
                          they lie in, with the point their name is drawn at and
                          the box it must fit in
     seats, who           each district's seats and who sits for it: the
-                         members from site/legislators.json, the Executive
-                         Council and the US House from corrections/officials.json
-                         (read, never written)
+                         members sitting now (who_sat.sitting_now: the roster,
+                         and from the day after Organization Day until it
+                         turns, the seats as the election left them, the new
+                         members among them), the Executive Council and the
+                         US House from corrections/officials.json (read, never
+                         written)
     fill                 the party each district is filled with: the letters
                          of its sitting members' parties, Republican first,
                          then Democratic, then Independent; "" where every
@@ -46,10 +49,14 @@ WHAT THE FILE HOLDS, and where each part comes from:
                          borders, less the rims of the gaps its town outlines
                          leave between two towns of one county
 
-THE PARTY IS THE RECORD'S. A member's party is site/legislators.json's, as
-every page shows it; a councillor's or a representative's is officials.json's,
-the person's hand-kept file. preflight holds every fill to those files
-("every district on the map is filled from the record's party").
+THE PARTY IS THE RECORD'S. A member's party is their row's -- the roster's, or
+the ballot's for a new member (who_sat.page_row) -- as every page shows it,
+and the first of its letters for a cross-nomination ("I/D"), as the Officials
+page counts one (build_pages.composition_now); a councillor's or a
+representative's is officials.json's, the person's hand-kept file. preflight
+holds every fill to those files ("every district on the map is filled from
+the record's party"), and the statewide line to the Officials page's "Who
+holds the seats".
 
 Asks nobody: it reads the site's own files and two tracked ones.
 """
@@ -70,6 +77,8 @@ import shutil
 import state_settings as ST
 import strip_js
 import town_boards
+# Who sits now, which every list of who holds a seat reads (5 December 2026).
+import who_sat as WS
 from slugs import slug
 # Who November's election sent, while there are any: the one reader of
 # site/members_elect.json, beside its one writer (16 October 2026). And the
@@ -420,7 +429,7 @@ def main():
         return json.loads(Path(p).read_text(encoding="utf-8"))
     geom_bytes = Path(a.geometry).read_bytes()
     data = build(geom_bytes, read(site / "districts.json"),
-                 read(site / "legislators.json"), read_officials(a.officials),
+                 WS.sitting_now(site), read_officials(a.officials),
                  members_elect(site))
     # A district every seat of which is vacant is drawn hatched, and a site
     # whose every district were so would be a roster that failed to load:

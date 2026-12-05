@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.5
+# GRANITE_VERSION: 2026-11-16.6
 """
 preflight's checks of roll calls and the votes pages.
 
@@ -1559,6 +1559,100 @@ def _votes_page_reads():
                   "follows dates, a day and a member, in the address alike; the member is named and their "
                   "yeas and nays counted; an unknown member is dropped; 'veto' finds an override; the Member "
                   "box keeps its letters and focus; a voice-only bill has no link")
+
+
+# The Votes page's member picker over the members' files (_votes_picker_reads_sitting): `node go.js
+# sitting.json` with the page naming that file, `node go.js` with it naming none.
+_VOTES_SITTING_JS = r"""
+require("./stub.js");
+const fs = require("fs");
+const named = process.argv[2] || "";
+const route = {}, asked = [], failed = [];
+process.on("unhandledRejection", e => { failed.push(String(e && e.message || e)); });
+globalThis.fetch = async u => {
+  asked.push(String(u).replace(/^.*[/]/, ""));
+  const k = Object.keys(route).find(x => String(u).endsWith(x));
+  const v = k ? route[k] : [];
+  return {ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(v)), text: async () => JSON.stringify(v)};
+};
+let s;
+try { s = (0, eval)(fs.readFileSync("./page.js", "utf8") + "; ({votesRead, votesNeedPeople, VT})"); }
+catch (e) { console.log("LOAD " + e.constructor.name + ": " + e.message); process.exit(1); }
+const vpage = {id: "vpage", dataset: named ? {members: named} : {}};
+const byId = document.getElementById.bind(document);
+document.getElementById = id => (id === "vpage" ? vpage : byId(id));
+const row = (id, slug, name, extra) => Object.assign({id, slug, name, display_plain: name}, extra || {});
+route["legislators.json"] = [row("377204", "jodi-nelson-rock-13", "Rep. Jodi Nelson"),
+                             row("377207", "debra-altschiller-sd-24", "Sen. Debra Altschiller")];
+route["former.json"] = [row("377310", "sam-holt-rock-11", "Rep. Sam Holt", {former: true}),
+                        row("200001", "old-hand-rock-1", "Rep. Old Hand", {former: true})];
+route["sitting.json"] = {day: "2026-12-03", term: "2027-2028",
+  members: [row("377207", "debra-altschiller-sd-24", "Sen. Debra Altschiller"),
+            row("377310", "sam-holt-rock-11", "Rep. Sam Holt", {former: null}),
+            row("", "ann-other-rock-13", "Rep. Ann Other")],
+  left: [row("377204", "jodi-nelson-rock-13", "Rep. Jodi Nelson", {former: true})]};
+const terms = ["2025-2026", "2023-2024"];
+s.VT.idx = {terms, close: {H: 5, S: 2}, counts: {}};
+s.VT.st = s.votesRead("", terms);
+const tick = async n => { for (let i = 0; i < (n || 12); i++) await new Promise(r => setImmediate(r)); };
+(async () => {
+  s.votesNeedPeople();
+  await tick();
+  process.stdout.write("\n@@" + JSON.stringify({asked: asked.filter(f => /^(sitting|legislators|former)[.]json$/.test(f)),
+    people: (s.VT.people || []).map(p => [p.slug, p.ids, p.former]), failed}));
+})().catch(e => { console.log("RUN " + e.constructor.name + ": " + e.message); process.exit(1); });
+"""
+
+
+@check("frontend", "from the day after Organization Day until the roster turns, the Votes page's member "
+       "picker reads the members sitting now from the file the page names, a member not returning "
+       "among those who have left")
+def _votes_picker_reads_sitting():
+    """The owner, 5 December 2026, of "Who sits: town pages and lists still show the 2025-2026
+    members": "Switch them now". While the seats are as the election left them the Votes page
+    names site/sitting.json (#vpage's data-members: build_votes_page.members_file, from
+    who_sat.write_sitting), and app.js's votesNeedPeople reads its members in legislators.json's
+    place. Run in node (_VOTES_SITTING_JS) over a roster of two -- Nelson, not returning, and
+    Altschiller -- former.json's Holt, elected again, and Hand, and a sitting.json of
+    Altschiller, Holt and a new member: with the page naming the file, it and former.json are
+    asked for, not legislators.json; Altschiller and Holt are sitting, Holt once; the new member,
+    who has no number and so no vote, is not offered; Nelson is among those who have left, with
+    Hand. With the page naming none, legislators.json and former.json are read as before."""
+    js = Path("src/pages/app.js")
+    node = shutil.which("node") or shutil.which("node.exe")
+    if not (js.exists() and Path("tests/dom_stub.js").exists() and node):
+        return "skip", "app.js, dom_stub.js or node is not here"
+    root = Path(tempfile.mkdtemp())
+    got = {}
+    try:
+        (root / "page.js").write_text(_with_components(_source(js)), encoding="utf-8")
+        (root / "stub.js").write_text(_source("tests/dom_stub.js"), encoding="utf-8")
+        (root / "go.js").write_text(_VOTES_SITTING_JS, encoding="utf-8")
+        for named in ("sitting.json", ""):
+            r = _run([node, "go.js"] + ([named] if named else []), cwd=root, capture_output=True,
+                     text=True, timeout=90)
+            assert r.returncode == 0 and "@@" in (r.stdout or ""), (
+                f"app.js's member picker did not run under node ({named or 'no file named'}): "
+                + (r.stderr or r.stdout or "")[-400:])
+            got[named] = json.loads(r.stdout.rsplit("@@", 1)[1])
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    s, n = got["sitting.json"], got[""]
+    bad = []
+    if sorted(s["asked"]) != ["former.json", "sitting.json"] or s["people"] != [
+            ["debra-altschiller-sd-24", ["377207"], False], ["sam-holt-rock-11", ["377310"], False],
+            ["old-hand-rock-1", ["200001"], True], ["jodi-nelson-rock-13", ["377204"], True]]:
+        bad.append(f"with the page naming sitting.json it asked for {s['asked']} and offers {s['people']}"
+                   + (f" ({s['failed']})" if s["failed"] else ""))
+    if sorted(n["asked"]) != ["former.json", "legislators.json"] or n["people"] != [
+            ["jodi-nelson-rock-13", ["377204"], False], ["debra-altschiller-sd-24", ["377207"], False],
+            ["sam-holt-rock-11", ["377310"], True], ["old-hand-rock-1", ["200001"], True]]:
+        bad.append(f"with the page naming no file it asked for {n['asked']} and offers {n['people']}"
+                   + (f" ({n['failed']})" if n["failed"] else ""))
+    assert not bad, "; ".join(bad)
+    return "ok", ("naming sitting.json, the picker reads it and former.json: its numbered members "
+                  "sitting, a returning member once, a new member not offered, the one leaving among "
+                  "those who have left; naming none, legislators.json and former.json as before")
 
 
 # THE VOTES PAGE'S FILTERS AS THE BILL SEARCH'S (the owner on the bench, 24 November 2026: "The votes

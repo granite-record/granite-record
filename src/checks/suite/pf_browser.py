@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.38
+# GRANITE_VERSION: 2026-11-16.39
 """
 preflight's checks of the browser's scripts (app.js, find.js, components.js, map.js).
 
@@ -10011,19 +10011,23 @@ def _map_county_line_where_counties_meet():
 
 
 @check("data", "the district map's published file is the committed geometry, with every "
-               "district filled from the roster's party")
+               "district filled from the party of the members sitting now")
 def _map_published():
     """The night's site/district_map.json, read against what it was made from,
     each side read here rather than through build_district_map.py: its
     geometry the committed file's, byte for byte by digest and in its arcs and
     layers; every district's fill the letters of the parties of the members
-    site/legislators.json seats there (a floterial's members by
-    site/districts.json's floterial codes) or of the councillor or
-    representative corrections/officials.json names; and map.js and map.css
-    the copies of src/pages/'s.
+    sitting now seats there (a floterial's members by site/districts.json's
+    floterial codes) or of the councillor or representative
+    corrections/officials.json names; and map.js and map.css the copies of
+    src/pages/'s. The members sitting now are site/legislators.json's, and
+    from the day after Organization Day until the roster turns those
+    site/sitting.json publishes, as the election left the seats (the owner, 5
+    December 2026: "Switch them now").
     """
     pub, geo = Path("site/district_map.json"), Path("generated/district_geometry.json")
     legs, dist = Path("site/legislators.json"), Path("site/districts.json")
+    sitting = Path("site/sitting.json")
     if not all(p.exists() for p in (pub, geo, legs, dist)):
         return "skip", "site/district_map.json and what it is made from are not all here"
     import hashlib
@@ -10039,7 +10043,8 @@ def _map_published():
     flo = {f"{code[h['county']]}{h['district']}" for t in json.loads(dist.read_text(encoding="utf-8")).values()
            for w in t.values() for h in w["house"] if h["floterial"]}
     seen = {}
-    roster = json.loads(legs.read_text(encoding="utf-8"))
+    roster = json.loads((sitting if sitting.is_file() else legs).read_text(encoding="utf-8"))
+    roster = roster.get("members") if sitting.is_file() else roster
     for m in roster if isinstance(roster, list) else roster.values():
         if m.get("chamber") == "H":
             c = f"{code[m['county']]}{int(m['district'])}"
@@ -10070,8 +10075,9 @@ def _map_published():
     assert site_css.exists() and site_css.read_bytes() == Path("src/pages/map.css").read_bytes(), \
         "site/map.css is not src/pages/map.css"
     vac = sum(1 for v in d["fill"]["base"].values() if not v)
-    return "ok", (f"{sum(len(v) for v in d['fill'].values())} districts filled as the roster "
-                  f"and officials.json have them; {vac} base districts with every seat vacant")
+    return "ok", (f"{sum(len(v) for v in d['fill'].values())} districts filled as "
+                  + ("site/sitting.json" if sitting.is_file() else "the roster")
+                  + f" and officials.json have them; {vac} base districts with every seat vacant")
 
 
 @check("frontend", "the bill search opens on the 2027 bill requests from the day after the election, and "

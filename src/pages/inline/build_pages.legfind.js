@@ -6,7 +6,10 @@
    your town" box. What is left draws the Legislators tab's By county view
    into #out from legislators.json, and since the owner's word of the same
    day ("The legislators tab should get its own search box") the tab's box
-   that finds a member by name, county, party or committee (lsMount). */
+   that finds a member by name, county, party or committee (lsMount). While
+   the seats are as the election left them, both read the members sitting now
+   from the file the box names (data-members: who_sat.write_sitting; the
+   owner, 5 December 2026: "Switch them now"), in legislators.json's place. */
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 // Anchored to the site root, not to the page. legislators.html is served at
 // /legislators, and a legislators/ folder of per-member data sits beside it --
@@ -188,13 +191,17 @@ let MEM=[];
 // find.js, which holds comboWire, is deferred: the box is mounted once it has run.
 const lsReady=new Promise(r=>document.readyState==="loading"
   ?document.addEventListener("DOMContentLoaded",r):r());
-fetch(DATA("legislators.json")).then(r=>r.json()).then(L=>{
+const LS_FILE=((document.getElementById("lsbox")||{}).dataset||{}).members||"legislators.json";
+fetch(DATA(LS_FILE)).then(r=>r.json()).then(L=>{
+  if(L&&Array.isArray(L.members))L=L.members;
   if(!Array.isArray(L))L=Object.values(L);
   MEM=L.map(m=>({
     slug:m.slug, chamber:m.chamber, county:m.county||"",
     district:m.district, sortname:m.sort||m.name||"",
     full:m.display_full||m.display_plain||m.name||"",
-    p:(m.party||"X")[0].toUpperCase(),
+    // The chip's ink, as pchip reads it: a new member's party_code first,
+    // the neutral "X" for a cross-nomination ("I/D"), then the party's letter.
+    p:String(m.party_code||m.party||"X")[0].toUpperCase(),
     // For the search box: the name as a reader says it, "Rep." left off;
     // the district as the chip says it; the party and the committees.
     plain:(m.display_plain||m.name||"").replace(/^(Rep|Sen)[.][ ]*/,""),

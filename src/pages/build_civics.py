@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-08.99
+# GRANITE_VERSION: 2026-09-08.100
 """
 The civics section: a hub and one page per topic, in order.
 
@@ -54,6 +54,7 @@ import proceedings as P
 import shell as S
 import structured as LD
 import site_read as SR
+import who_sat as WS
 
 
 def E(s):
@@ -77,6 +78,16 @@ def _follows_committee(narr):
 def _load(p, default):
     p = Path(p)
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else default
+
+
+def members_now(site):
+    """The members sitting now, as every list of who holds a seat names them
+    (who_sat.sitting_now; the owner, 5 December 2026: "Switch them now"): from
+    the day after Organization Day until the roster turns, the roster as the
+    newest general election left it, with each new member from their
+    provisional page; at every other time site/legislators.json's own rows.
+    Nobody where the site has no roster, as the counts read it before."""
+    return WS.sitting_now(site) if (Path(site) / "legislators.json").is_file() else []
 
 
 # "shall adopt rules", "may adopt rules pursuant to RSA 541-A" -- the sentence
@@ -633,7 +644,12 @@ def record_figures(site, root=Path(".")):
     prefix = Counter(re.match(r"[A-Z]*", r.get("id") or "").group(0) for r in cur)
 
     # The House from the district map, as build_composition counts it: seats per
-    # (county, district), and the sitting members from the roster.
+    # (county, district). The members are those sitting now (members_now): from
+    # the day after Organization Day until the roster turns, the ones the
+    # election seated, as the Officials page and every list of who holds a seat
+    # count them; the roster at any other time. The Senate's count, the members
+    # and their emails below are of them too.
+    now = members_now(site)
     house = {}
     senate = set()
     dist = _load(Path(site) / "districts.json", {})
@@ -654,7 +670,7 @@ def record_figures(site, root=Path(".")):
         raise SystemExit(f"districts.json names House districts in {', '.join(stray)}, which is none "
                          "of civics.COUNTY_RULES' ten counties; County Government's cards would "
                          "count them nowhere")
-    sitting = sum(1 for m in _load(Path(site) / "legislators.json", []) if m.get("chamber") == "H")
+    sitting = sum(1 for m in now if m.get("chamber") == "H")
 
     # How many members each House roll call of the term recorded, voting or not.
     first = term.split("-")[0]
@@ -665,8 +681,7 @@ def record_figures(site, root=Path(".")):
             if v.get("body") == "H" and str(v.get("year")) in years:
                 seated[(v.get("year"), v.get("vote_number"))] += 1
 
-    senate_sitting = sum(1 for m in _load(Path(site) / "legislators.json", [])
-                         if m.get("chamber") == "S")
+    senate_sitting = sum(1 for m in now if m.get("chamber") == "S")
     every_narr = _load(Path(root) / "narratives.json", {})
     narr = every_narr.get(term, {})
 
@@ -777,9 +792,8 @@ def record_figures(site, root=Path(".")):
         # the site can produce it, which is the rule that keeps this section
         # worth believing.
         "municipalities": len(_load(Path(root) / "collected" / "town_officials.json", {})),
-        "members_sitting": len(_load(Path(site) / "legislators.json", [])),
-        "members_email": sum(1 for m in _load(Path(site) / "legislators.json", [])
-                             if (m.get("email") or "").strip()),
+        "members_sitting": len(now),
+        "members_email": sum(1 for m in now if (m.get("email") or "").strip()),
         "floterial_seats": sum(h.get("seats") or 1 for h in house.values()
                                if h.get("floterial")),
         # Each county's state representatives and House districts, floterials

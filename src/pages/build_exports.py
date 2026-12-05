@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-10.76
+# GRANITE_VERSION: 2026-09-10.77
 """
 The record as CSV, for anyone who wants to work with it rather than read it.
 
@@ -50,6 +50,7 @@ import past_sponsors as PSP
 import shell
 import site_read as SR
 import text_sponsors as TS
+import who_sat as WS
 # The month the General Court's YouTube channels begin, as the About page and
 # the bill pages say it: one constant, so the three cannot drift apart.
 from about_figures import STREAM_START_WORDS
@@ -211,7 +212,11 @@ def bills(out, site):
 
 
 def legislators(out, site, person_of=None):
-    legs = load(site / "legislators.json", [])
+    # THE MEMBERS SITTING NOW (who_sat.sitting_now; the owner, 5 December 2026: "Switch them
+    # now"): from the day after Organization Day until the roster turns, as the election left
+    # them. id is the table's key, and a new member has none until the General Court numbers
+    # them (members_ids): they join the table then.
+    legs = members_ids(site)
     # No phone column (22 October 2026): a legislator's number is often their
     # own (build_site_v2, NO TELEPHONE FOR A LEGISLATOR).
     # person last (30 October 2026, the data API's branch 2): the person
@@ -229,10 +234,22 @@ def legislators(out, site, person_of=None):
              person_of.get(str(m.get("id")), "")]
             for m in sorted(legs, key=lambda m: str(m.get("name"))))
     return write(out, "legislators.csv", cols, rows,
-                 "The sitting roster, with district, contact details and "
-                 "committee seats. person is one number for the member across "
+                 "The members sitting now, with district, contact details and "
+                 "committee seats; from the day after Organization Day until the "
+                 "General Court publishes its new roster, the seats as the "
+                 "election left them, a new member here once it numbers them. "
+                 "person is one number for the member across "
                  "every number the General Court has given them: their earliest "
                  "PersonID, else their earliest employee number.")
+
+
+def members_ids(site):
+    """The rows of the members sitting now who have a member id (who_sat.sitting_now): the
+    roster's every row, and while the seats are as the election left them every member but
+    a new one, whom the General Court has not numbered yet; [] where the site has no roster."""
+    if not (Path(site) / "legislators.json").exists():
+        return []
+    return [m for m in WS.sitting_now(site) if str(m.get("id") or "")]
 
 
 def rollcalls(out):
@@ -568,7 +585,8 @@ JOINS = {
                     "member has no row there.",
     "proceedings.csv": "bill + term joins bills.csv. video_id is a YouTube id.",
     "legislators.csv": "id is member_id in the vote and sponsor files. Only "
-                       "the sitting members are here.",
+                       "the members sitting now are here, each once the "
+                       "General Court has numbered them.",
     "bills.csv": "bill + term is the key every other table refers to. A bill "
                  "number alone is not a key: HB100 names a different bill in "
                  "every biennium.",
@@ -1623,8 +1641,11 @@ def people_join(site, data, db="db", careers="generated/careers.json",
     # well formed, stops the build (PE.load_register), because without it the
     # register would quietly stop winning.
     reg = PE.load_register(register)
+    # Each person's "sitting" is whether they sit now (members_ids, legislators.csv's own),
+    # from the day after Organization Day as the election left the seats.
     people, rep = PE.build(site, data, db, load(careers, {}), reg,
-                           PE.load_links("generated/person_links.json"))
+                           PE.load_links("generated/person_links.json"),
+                           sitting={str(m["id"]) for m in members_ids(site)})
     if not people:
         raise SystemExit("people.json would hold nobody: the join found no one. "
                          "Not writing an empty file.")

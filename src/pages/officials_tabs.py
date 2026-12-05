@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-10.34
+# GRANITE_VERSION: 2026-10-10.35
 """
 The Officials page's tabs that are not the legislators' (Polish 3, the
 person's feedback of 9 October 2026, item 4, and the decisions of that day):
@@ -650,7 +650,8 @@ def ballot_line(today, lang="en", election=None):
 def county(off, legs, today=None, lang="en"):
     """Each county's elected officers: its three commissioners, then its
     sheriff, county attorney, treasurer and two registers; and its county
-    convention, the county's state representatives, counted from the roster."""
+    convention, the county's state representatives, counted from `legs`: the
+    members sitting now, which build_pages gives (who_sat.sitting_now)."""
     co = off.get("county") or {}
     counties = co.get("counties") or {}
     if not counties:
@@ -936,8 +937,9 @@ def elect_chamber(races, ch, lang="en"):
 
 
 def sitting_groups(x, lang="en"):
-    """The same groups for a chamber as it sits, from home.json's composition
-    (`x`, one chamber's): each party as the roster counts it, then the seats
+    """The same groups for a chamber as it sits, from its composition (`x`,
+    one chamber's: home.json's, or the members sitting now's, as
+    build_pages counts them): each party as it is counted, then the seats
     vacant ("V")."""
     from parts import party_word
     if not x:

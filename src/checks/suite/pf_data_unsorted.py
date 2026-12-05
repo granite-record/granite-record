@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.8
+# GRANITE_VERSION: 2026-11-16.9
 """
 preflight's checks of data checks with no module under test, for a person to sort.
 
@@ -2420,13 +2420,18 @@ def _member_links_built():
 def _map_totals_against(site):
     """("ok"|"skip", what was found) for `site`, a built site's folder: the
     totals map.js draws under the map's legend from its district_map.json,
-    against home.json's composition, which the Legislators tab draws as "Who
-    holds the seats" (build_pages.static_bar). Raises where they differ."""
-    dm, home = site / "district_map.json", site / "home.json"
+    against what the Legislators tab draws as "Who holds the seats"
+    (build_pages.static_bar): home.json's composition, and from the day after
+    Organization Day until the roster turns the members site/sitting.json
+    publishes, counted here over the same seats, each under the first letter
+    of their party (build_pages.composition_now; the owner, 5 December 2026:
+    "Switch them now"). Raises where they differ."""
+    dm, home, sitting = site / "district_map.json", site / "home.json", site / "sitting.json"
     if not (dm.is_file() and home.is_file()):
         return "skip", f"{dm.as_posix()} and {home.as_posix()} are not both here"
     comp = json.loads(home.read_text(encoding="utf-8")).get("composition") or {}
     assert comp.get("H") and comp.get("S"), "home.json carries no composition for the two chambers"
+    now = json.loads(sitting.read_text(encoding="utf-8"))["members"] if sitting.is_file() else None
     got = _map_totals_run({"night": json.loads(dm.read_text(encoding="utf-8"))})
     if got is None:
         return "skip", "node is not installed"
@@ -2435,6 +2440,11 @@ def _map_totals_against(site):
         t, c = got["night"]["totals"][lk], comp[ch]
         tab = {"seats": c["seats"], "held": c["sitting"], "vacant": c["vacant"],
                "parties": {p["code"]: p["n"] for p in c["parties"]}}
+        if now is not None:
+            ms = [m for m in now if m.get("chamber") == ch]
+            tab = {"seats": c["seats"], "held": len(ms), "vacant": max(c["seats"] - len(ms), 0),
+                   "parties": dict(Counter(str(m.get("party") or "?").strip()[:1].upper() or "?"
+                                           for m in ms))}
         if not t or {**t, "parties": dict(t["parties"])} != tab:
             bad.append(f"{c['chamber']}: the map counts {t}, the Legislators tab draws {tab}")
         said.append(_map_totals_text(got["night"]["lines"][lk]))
@@ -2450,9 +2460,12 @@ def _map_totals_published():
     map counts each chamber from site/district_map.json's sitting members
     (map.js, totals), the Legislators tab from site/legislators.json through
     home.json's composition (build_site_v2.build_composition), two roads
-    from one roster. They must say the same seats, the same members by party
-    and the same vacant seats; a member the map places in no district of its
-    own -- a county it has no code for -- shows here as a difference."""
+    from one roster -- and from the day after Organization Day until the
+    roster turns from the members sitting now, site/sitting.json's
+    (_map_totals_against). They must say the same seats, the same members by
+    party and the same vacant seats; a member the map places in no district
+    of its own -- a county it has no code for -- shows here as a
+    difference."""
     return _map_totals_against(Path("site"))
 
 
