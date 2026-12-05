@@ -14,8 +14,9 @@ enough to read in an afternoon.
 
 **graniterecord.org is files on a CDN.** Every page a reader asks for was built
 ahead of time by the scripts in this repository. There is no application
-server, no database any page waits on, no login, no session and no cookie set
-by this site.
+server, no database any page waits on, and no login, session or cookie for a
+reader. The one cookie this code sets is the owner's own, on a device she has
+signed in to her bench dashboard (below).
 
 What arrives is not quite byte-for-byte what the build produced, which is worth
 knowing before you go looking for the difference. The pages link Public Sans,
@@ -68,12 +69,21 @@ in its own header or README:
   invites check the site's work one item at a time: the page
   `functions/bench.js` (`/bench`), the endpoints under `functions/api/bench/`
   (next, judge, undo, hold, and the owner's links, her list of what waits
-  on her word and her dashboard), and `workers/bench/`, its
+  on her word, her dashboard and her devices), and `workers/bench/`, its
   database's schema and the code they share, on a D1 database of its own. It
   is reached only through a private link the owner sends, whose token travels
   after "#" and in request bodies, never in an address; it keeps of a person
   the name the owner gives the link and the day it was last used; and it
-  answers 404 everywhere until that database is bound. One endpoint there,
+  answers 404 everywhere until that database is bound. The owner's own link
+  (5 December 2026) opens her dashboard only on a device she has confirmed
+  by email: a one-time link sent to an address held as a secret on the Pages
+  project (`ADMIN_EMAIL`, never in the repository), good once, for 15
+  minutes, and only in the browser that asked, three an hour and ten a day
+  at most. The device then holds an HttpOnly, Secure, SameSite=Strict cookie
+  on `/api/bench` for 30 days; the bench keeps its SHA-256 and the browser's
+  and system's family, a word each, for her Devices menu, and no address.
+  Her link alone opens nothing of hers, a device alone opens nothing, and
+  without the secret nothing of hers opens at all. One endpoint there,
   `/api/bench/manager` (5 December 2026), is no page's: the laptop reads the
   owner's input and writes her dashboard's records through it with a key of
   its own, sent in an `Authorization` header and kept as its SHA-256 alone.
@@ -125,6 +135,9 @@ Worth saying in advance, so you do not spend an evening on them:
 - Anything that reads a follower's address or what they follow, sends mail
   to an address that never confirmed, or lets one reader's link change
   another reader's follows.
+- A way into the owner's bench dashboard without both her link and a device
+  she confirmed by email, or a way to make the bench send its sign-in email
+  anywhere but her own address.
 - A way to get the project's fetching to hammer the General Court. Their
   firewall has blocked this address twice already, and the cost of a third
   block falls on a Clerk's office as much as on us. Every script that asks

@@ -14,7 +14,7 @@ import { onRequest as linksFn } from "../../functions/api/bench/links.js";
 import { onRequest as asksFn } from "../../functions/api/bench/asks.js";
 import { onRequest as adminFn } from "../../functions/api/bench/admin.js";
 import { onRequest as managerFn } from "../../functions/api/bench/manager.js";
-import { SITE, T0, addLink, loadPack, makeBench } from "./world.js";
+import { ADMIN_TEST_EMAIL, SITE, T0, addLink, loadPack, makeBench, signedIn } from "./world.js";
 
 const ROUTES = { "/bench": page, "/api/bench/next": nextFn, "/api/bench/judge": judgeFn,
                  "/api/bench/undo": undoFn, "/api/bench/hold": holdFn, "/api/bench/links": linksFn,
@@ -39,13 +39,17 @@ async function world(opts = {}) {
   await loadPack(d1, opts);
   const owner = await addLink(d1, { id: "owner2", name: "You", role: "owner" });
   const sam = await addLink(d1, { id: "sam234", name: "Sam" });
-  const w = { d1, owner, sam, now: new Date(T0), logs: captureConsole() };
-  w.env = { BENCH_DB: d1, REPORT_ORIGINS: "graniterecord.org www.graniterecord.org", CLOCK: () => w.now.getTime() };
+  // Her device, signed in by email (the admin sign-in): its cookie goes with every call, as a
+  // browser sends it on every path of the bench's API; device.test.js holds the gate itself.
+  const device = await signedIn(d1, owner);
+  const w = { d1, owner, sam, device, now: new Date(T0), logs: captureConsole() };
+  w.env = { BENCH_DB: d1, REPORT_ORIGINS: "graniterecord.org www.graniterecord.org", CLOCK: () => w.now.getTime(),
+            ADMIN_EMAIL: ADMIN_TEST_EMAIL };
   w.later = s => { w.now = new Date(w.now.getTime() + s * 1000); };
   w.call = async (path, body, { method = "POST", origin = SITE, site = "same-origin", host = SITE,
-                                type = "application/json", env = w.env, raw = null } = {}) => {
+                                type = "application/json", env = w.env, raw = null, cookie = device.cookie } = {}) => {
     const headers = { ...(type ? { "Content-Type": type } : {}), ...(origin ? { Origin: origin } : {}),
-                      ...(site ? { "Sec-Fetch-Site": site } : {}) };
+                      ...(site ? { "Sec-Fetch-Site": site } : {}), ...(cookie ? { Cookie: cookie } : {}) };
     const req = new Request(host + path, { method, headers,
       ...(method === "POST" ? { body: raw ?? JSON.stringify(body ?? {}) } : {}) });
     const res = await ROUTES[path]({ request: req, env });

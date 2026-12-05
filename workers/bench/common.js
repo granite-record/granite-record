@@ -97,6 +97,15 @@ export function json(status, obj) {
     ...BASE, "Referrer-Policy": "same-origin", "Content-Type": "application/json; charset=utf-8" } });
 }
 
+// An answer that sets cookies, each its own Set-Cookie line: her device's sign-in
+// (workers/bench/device.js), and no other answer of the bench's.
+export function jsonCookies(status, obj, cookies) {
+  const headers = new Headers({ ...BASE, "Referrer-Policy": "same-origin",
+                                "Content-Type": "application/json; charset=utf-8" });
+  for (const c of cookies) headers.append("Set-Cookie", c);
+  return new Response(JSON.stringify(obj), { status, headers });
+}
+
 export function plain(status, body, extra = {}) {
   return new Response(body, { status, headers: {
     ...BASE, "Referrer-Policy": "same-origin", "Content-Type": "text/plain; charset=utf-8", ...extra } });

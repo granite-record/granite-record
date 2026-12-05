@@ -459,6 +459,13 @@ function button(href, words, margin = "20px 0") {
     `font-size:16px;color:${WHITE};text-decoration:none;border-radius:4px">${esc(words)}</a></td></tr></table>`;
 }
 
+// THE FRAME, THE BUTTON AND A PARAGRAPH'S STYLE, LENT (5 December 2026): the
+// bench's one email -- the owner's device sign-in, workers/bench/device.js
+// signInEmail -- looks as these emails look, so it is drawn with these and
+// not a copy of them. Nothing else here is lent, and no email of the follows
+// changes for it.
+export { button as mailButton, frame as mailFrame, P as MAIL_P };
+
 // today: New Hampshire's day, for the beta line; the day it is sent where
 // none is given (betaNote).
 export function confirmationEmail({ origin, label, title, token, today = "" }) {

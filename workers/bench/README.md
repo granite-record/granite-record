@@ -25,6 +25,9 @@ a route, as `workers/follow/`'s does.
 - `admin.js` -- the admin dashboard's calls (5 December 2026): the manager's
   key, her messages and what became of each item of hers, the dashboard's
   records, Home, and the log of changes.
+- `device.js` -- her device's sign-in by email (5 December 2026): the gate
+  every route her link uses asks, the one-time link and its email, the
+  cookies, and the Devices menu.
 - `page.js` -- the page itself, which `functions/bench.js` answers: the
   judging bench for a contributor's link, the admin dashboard for hers.
 
@@ -43,6 +46,7 @@ environment, and only at its own address on the site's own names:
 | `POST /api/bench/links` | the owner's Links menu: list, make, pause, resume, take back, turn off; the manager's key paused, resumed or turned off |
 | `POST /api/bench/asks` | the owner's Your input tab: her list, her answer to one entry, a message to the manager |
 | `POST /api/bench/admin` | the owner's dashboard: Home, Updates, Roadmap, Site, Activity (reads alone) |
+| `POST /api/bench/device` | the owner's device: a one-time link by email, the button that signs the device in, and her Devices menu (*Her device*, below) |
 | `POST /api/bench/manager` | the laptop's reader, with the manager's key: no page's route (below) |
 
 Each post but the manager's is JSON of at most 4 KiB (8 KiB to
@@ -50,9 +54,12 @@ Each post but the manager's is JSON of at most 4 KiB (8 KiB to
 (its Origin, and Sec-Fetch-Site where the browser sends it), carrying the
 token from after "#" in the link. A wrong token, or a link turned off, is one
 indexed read and the same 404 as no bench at all; so is any link but hers on
-`links`, `asks` and `admin`. `/api/bench/manager` is the other way round: a
-request that says it came from a page is refused, and the key travels in a
-header (*The manager's key*).
+`links`, `asks`, `admin` and `device`. Her own link answers on every route it
+uses only from a device she has signed in by email (*Her device*): 401 `{
+why: "device" }` from any other, and 503 `{ why: "setup" }` everywhere while
+the `ADMIN_EMAIL` secret is not set. `/api/bench/manager` is the other way
+round: a request that says it came from a page is refused, and the key
+travels in a header (*The manager's key*).
 
 ## What it keeps
 
@@ -61,6 +68,13 @@ day it was last used. No email, IP address, cookie, device or referrer; the
 token itself is never kept, only its SHA-256. An answer is kept with the
 link's id, and goes into the public ledger under that id, never the name,
 once the owner approves it on the laptop (`src/checks/bench_pull.py`).
+
+The one exception is the owner's own (her decision, 5 December 2026): of each
+device she signs in (`sign_ins` and `devices`), its browser's family and its
+system's, a word each from `device.js`'s fixed lists, and when it was asked,
+signed in, last used and signed out, with its cookie's and its one-time
+link's tokens as their SHA-256. Never the browser's own string, never an
+address, and never anything of a contributor's.
 
 The dashboard's tables keep the owner's own input and the manager's work, and
 nothing about anyone else: her messages, and for each answer and message of
@@ -74,7 +88,9 @@ On the device, the page keeps the token in the browser's own storage
 (`localStorage`, under `gr.bench`), so `/bench` alone opens the bench again
 there, until the link is turned off (the bench then answers 404 and the page
 forgets it) or "Forget this link on this device" is pressed. A token in the
-address always replaces the kept one. Nothing new is kept on the server.
+address always replaces the kept one. Nothing new is kept on the server. Her
+own device holds one cookie besides, the bench's (*Her device*), which the
+page's script cannot read.
 
 ## The limits
 
@@ -175,8 +191,9 @@ starts.
 What her own link opens (the design's D1 to D9 but D4, answered 5 December
 2026): five tabs -- Home, Your input, Updates, Roadmap and Site -- and a menu
 of Judging (the bench, as it was), Links (her links, and the manager's key
-with its switch) and Activity (every change, hers and the manager's, newest
-first: what and which, never the words). On a phone, one column and a bar of
+with its switch), Devices (the devices she has signed in, *Her device*) and
+Activity (every change, hers and the manager's, newest first: what and which,
+never the words). On a phone, one column and a bar of
 the five tabs at the foot; on a desktop, a rail at the left and Home as a
 grid. Times are Eastern. A contributor's link opens the judging bench alone,
 as before, and is told nothing of any of it.
@@ -194,6 +211,76 @@ Worker is what will measure them.
 Everything either of them writes -- her notes and messages, the manager's
 replies and records -- is drawn as plain text (`esc()`), and a link only
 where the page's own rule (`LINK_RULE`) takes the address.
+
+## Her device
+
+Her own link opens her dashboard only on a device she has confirmed by email
+(the design's D6; her answer of 5 December 2026: "Yes, 30 days";
+`device.js`). Every route her link uses -- `next`, `judge`, `undo`, `hold`,
+`links`, `asks` and `admin` -- asks for the device straight after the link is
+found, before anything of hers is read or touched. So her link alone opens
+nothing of hers, and a device alone opens nothing either: a device is bound
+to the link it signed in with, and a new link of hers (`bench_pull.py
+--owner-link`) means confirming each device again. A contributor's link is
+never asked, and the manager's key is not a link.
+
+1. **Confirm this device.** A device not signed in shows her that button
+   and nothing else of hers. Pressing it posts `ask`: a one-time link goes
+   to `ADMIN_EMAIL` through the follow feature's mail path
+   (`workers/follow/mail.js`, Resend), and this browser is given a pending
+   cookie, which the link is bound to.
+2. **The email.** Plain and short, in the follow emails' frame: what it is
+   for, the browser and system that asked and when, that it works once
+   within 15 minutes, and what to do if it was not her (make a new link,
+   which turns the old one off). Its one link is
+   `https://graniterecord.org/bench#confirm=<token>`: the token after "#",
+   which no request carries.
+3. **Sign in.** That address opens the page with one button, and the page
+   asks the bench nothing until it is pressed, so a mail scanner that opens
+   the link spends nothing. The button posts `confirm`, which spends the
+   link once, within 15 minutes, from the browser holding the pending
+   cookie, and gives the device its cookie for 30 days.
+
+| action | answers |
+|---|---|
+| `ask` | 200 `{ sent, minutes }` and the pending cookie; 429 `{ why: "hour" \| "day", next }` past 3 an hour or 10 a day for her link, with no email sent; 502 `{ why: "mail" }` where the email could not be sent (counted all the same, and its link unusable); 409 `{ why: "unready" }` before the tables |
+| `confirm`, `c` | 200 `{ signed, device }` and the device's cookie; 409 `{ why: "unknown" \| "used" \| "expired" \| "elsewhere" }`, each spending nothing |
+| `list` | her devices signed in: each as `Firefox on Windows`, when it signed in, when it was last used, until when, and which is this one |
+| `out`, `id` | one signed out (this one's cookie cleared where it is this one); 409 for one not hers or out already |
+| `outall` | every one, this one with them, and every one-time link not yet spent |
+
+`list`, `out` and `outall` need this device signed in too. The cookies are
+the bench's own and the page's script never reads them: `__Secure-bench-device`
+on `Path=/api/bench` for 30 days, and the pending `__Secure-bench-ask` on
+`Path=/api/bench/device` for 15 minutes, each HttpOnly, Secure and
+SameSite=Strict. Activity records "asked to sign in", "signed in" and "signed
+out", with which device, never an address. One-time links, and devices
+signed out or run out, are deleted after 90 days.
+
+`ADMIN_EMAIL` is a secret on the Pages project, read from env alone: it is in
+no file here, no answer, no page and no log line, and no test holds a real
+one (`admin@example.test`). Without it, or with anything but one address in
+it, every route of hers answers 503 `{ why: "setup" }` and her page says
+device sign-in needs the secret, naming no address: nothing of hers opens.
+
+**Going live, in this order** (the person's steps; the assistant runs no
+wrangler):
+
+1. Load the schema again on each database, which makes `sign_ins` and
+   `devices` (and the watch's tables) and changes nothing else:
+
+       npx wrangler d1 execute graniterecord-bench-preview --remote --file workers/bench/schema.sql
+       npx wrangler d1 execute graniterecord-bench --remote --file workers/bench/schema.sql
+
+2. Set the secret, for Production and for Preview, typing the address at the
+   prompt so it is in no command line or history:
+
+       npx wrangler pages secret put ADMIN_EMAIL --project-name graniterecord
+       npx wrangler pages secret put ADMIN_EMAIL --project-name graniterecord --env preview
+
+3. Then deploy. Deployed before the secret, her dashboard says the secret is
+   missing and opens nothing of hers until it is set; before the schema, her
+   link reads as a device not signed in, and asking says it is not ready.
 
 ## The manager's key
 
@@ -328,4 +415,7 @@ tests/bench/index.js`), on the follow tests' fake D1 with this schema;
 preflight's `_bench_tests` runs them. The laptop's reader is tested against
 the route itself, answering over a pipe (`tests/bench/manager_pipe.js`), by
 preflight's `_bench_reader`, `_bench_reader_brief`, `_bench_manager_key` and
-`_bench_send`.
+`_bench_send`. Her device's sign-in is held by `_bench_sign_in_holds`: the
+gate's place in each of her routes, the terms (30 days, 15 minutes, 3 an
+hour, 10 a day), the cookies' flags, no `ADMIN_EMAIL` in any `wrangler.toml`,
+and one named test in `tests/bench/device.test.js` for each promise above.

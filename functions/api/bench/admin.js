@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-05.1
+// GRANITE_VERSION: 2026-12-05.2
 /*
  * POST /api/bench/admin -- what the admin dashboard's tabs read (the owner,
  * 5 December 2026: "rework the bench into more of an admin dashboard for me"),
@@ -24,6 +24,7 @@
  */
 
 import { activityList, followers, homeView, records, roadmapView } from "../../../workers/bench/admin.js";
+import { ownerDevice } from "../../../workers/bench/device.js";
 import { askWaiting, iso, linkFor, touch } from "../../../workers/bench/store.js";
 import { clock, errName, json, note, notHere, plain, readJson, rightPlace, sameSite }
   from "../../../workers/bench/common.js";
@@ -39,6 +40,8 @@ export async function onRequest({ request, env }) {
     const link = body && await linkFor(db, body.t);
     if (!link || link.role !== "owner" || link.state !== "active") return notHere();
     const now = clock(env), action = String(body.action || "home");
+    const gate = await ownerDevice(db, env, request, link, now);
+    if (!gate.ok) return gate.response;
     await touch(db, link, now);
     if (action === "home") {
       note("admin.home");

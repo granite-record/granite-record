@@ -1,13 +1,16 @@
-// GRANITE_VERSION: 2026-12-05.1
+// GRANITE_VERSION: 2026-12-05.2
 // Her admin dashboard, on the page (workers/bench/page.js; the owner, 5 December 2026): the
 // page's own script run in a context of its own, on a stub of its elements and of fetch, as
-// input_page.test.js runs it. Her link lands on Home, with five tabs and a menu of three; a
+// input_page.test.js runs it. Her link lands on Home, with five tabs and a menu of four; a
 // contributor's opens the bench alone and asks nothing of the dashboard. Home says "Not measured
 // yet" where nothing measures, and never a number in its place; Claude's last read comes from
 // the receipts; every time is the state's clock's. Your input carries the Message Claude box,
 // each answer's and message's trail, Claude's reply, and the filters. Updates, Roadmap, Site
 // and Activity are drawn from the records, a link the page's rule refuses never drawn as a
 // link, and every word either of us writes drawn as text. Every token and link is made up.
+// Her device's sign-in (the design's D6): a device not signed in is shown "Confirm this device"
+// and nothing of hers; a one-time link's page sends nothing before its button is pressed; the
+// menu's Devices lists her devices, and signing this one out draws the sign-in at once.
 
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -79,8 +82,13 @@ const MESSAGES = [
   { id: 2, note: "Second message.", at: "2026-12-05T05:00:00.000Z", trail: trail() },
   { id: 1, note: "First message.\nTwo lines.", at: "2026-12-04T22:00:00.000Z",
     trail: trail({ read_at: READ, pulled: false, reply: "Read; the map is next.", reply_at: READ }) }];
+const DEVICES = [
+  { id: "dev234", label: "Firefox on Windows", signed_in_at: READ, last_at: NOW, expires_at: "2027-01-04T04:10:00.000Z",
+    this: true },
+  { id: "saf567", label: "Safari on iPhone", signed_in_at: "2026-12-01T15:00:00.000Z", last_at: READ,
+    expires_at: "2026-12-31T15:00:00.000Z" }];
 
-function run({ view = OWNER, data = {}, respond = null, confirmed = true } = {}) {
+function run({ view = OWNER, data = {}, respond = null, confirmed = true, hash = "", stored = TOKEN } = {}) {
   const sent = [], els = {}, on = {};
   const el = id => (els[id] ||= { id, hidden: id === "forget", innerHTML: "", textContent: "", value: "", className: "",
     style: {}, dataset: {}, attrs: {}, focused: 0, classList: { add() {}, remove() {} },
@@ -88,13 +96,13 @@ function run({ view = OWNER, data = {}, respond = null, confirmed = true } = {})
     setAttribute(k, v) { this.attrs[k] = String(v); }, appendChild() {}, focus() { this.focused++; }, addEventListener() {} });
   el("forget");
   // In the markup before the script runs, hidden: the panes, the tabs, the menu and its button.
-  for (const id of ["home", "input", "updates", "roadmap", "site", "links", "activity", "tabs", "menu", "menubtn"])
+  for (const id of ["home", "input", "updates", "roadmap", "site", "links", "devices", "activity", "tabs", "menu", "menubtn"])
     el(id).hidden = true;
-  const store = { "gr.bench": TOKEN };
+  const store = stored ? { "gr.bench": stored } : {};
   const storage = m => ({ getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); },
                           removeItem: k => { delete m[k]; } });
   const d = { home: home(), updates: UPDATES, roadmap: ROADMAP, site: SITE, asks: ASKS, messages: MESSAGES,
-              activity: { rows: ACTIVITY, more: true, ready: true }, keys: [], ...data };
+              activity: { rows: ACTIVITY, more: true, ready: true }, keys: [], devices: DEVICES, ...data };
   const answer = (path, body) => {
     if (respond) { const r = respond(path, body, d); if (r) return r; }
     if (path === "/api/bench/next") return { status: 200, data: view };
@@ -111,10 +119,11 @@ function run({ view = OWNER, data = {}, respond = null, confirmed = true } = {})
       return { status: 200, data: { sent: { id: 3 }, asks: d.asks, waiting: 1, messages: d.messages, claude: d.home.claude } };
     }
     if (path === "/api/bench/links") return { status: 200, data: { links: [], keys: d.keys } };
+    if (path === "/api/bench/device" && body.action === "list") return { status: 200, data: { devices: d.devices } };
     return { status: 404, data: null };
   };
   const ctx = vm.createContext({
-    location: { hash: "", pathname: "/bench", search: "", origin: "https://example.test", reload() {} },
+    location: { hash, pathname: "/bench", search: "", origin: "https://example.test", reload() {} },
     history: { state: null, replaceState() {}, pushState() {}, back() {} },
     localStorage: storage(store), sessionStorage: storage({}),
     document: { hidden: false, head: { appendChild() {} }, createElement: () => ({}), querySelectorAll: () => [],
@@ -133,7 +142,8 @@ function run({ view = OWNER, data = {}, respond = null, confirmed = true } = {})
   const click = dataset => on.click({ target: { closest: () => ({ id: "", dataset }) } });
   const key = k => on.keydown({ key: k, target: { matches: () => false }, preventDefault() {} });
   const type = (id, text) => { el(id).value = text; on.input({ target: { id } }); };
-  return { sent, els, settle, click, key, type, d };
+  const look = () => on.visibilitychange();
+  return { sent, els, settle, click, key, type, look, d, store };
 }
 
 async function at(tab, opts) {
@@ -145,12 +155,12 @@ async function at(tab, opts) {
 
 const calls = p => p.sent.map(s => [s.path, s.body.action || ""]);
 
-test("her link lands on Home: five tabs in a bar or a rail, a menu of three; a contributor's opens the bench alone", async () => {
+test("her link lands on Home: five tabs in a bar or a rail, a menu of four; a contributor's opens the bench alone", async () => {
   const p = await at("home");
   assert.deepEqual(calls(p), [["/api/bench/next", ""], ["/api/bench/admin", "home"]]);
   assert.ok(p.sent.every(s => s.body.t === TOKEN), "the token in the body");
   assert.equal(p.els.home.hidden, false);
-  for (const pane of ["judge", "input", "updates", "roadmap", "site", "links", "activity"])
+  for (const pane of ["judge", "input", "updates", "roadmap", "site", "links", "devices", "activity"])
     assert.equal(p.els[pane].hidden, true, pane);
   assert.equal(p.els.answers.hidden, true, "no answers bar off the bench");
   assert.deepEqual([p.els.tabs.hidden, p.els.menubtn.hidden, p.els.menu.hidden], [false, false, true]);
@@ -164,7 +174,7 @@ test("her link lands on Home: five tabs in a bar or a rail, a menu of three; a c
                    [["home", "Home"], ["input", "Your input"], ["updates", "Updates"], ["roadmap", "Roadmap"], ["site", "Site"]]);
   const menu = html.slice(html.indexOf('<nav class="menu"'), html.indexOf("</nav>", html.indexOf('<nav class="menu"')));
   assert.deepEqual([...menu.matchAll(/data-tab="(\w+)">([^<]+)</g)].map(m => [m[1], m[2]]),
-                   [["judge", "Judging"], ["links", "Links"], ["activity", "Activity"]], "Devices waits for a later stage");
+                   [["judge", "Judging"], ["links", "Links"], ["devices", "Devices"], ["activity", "Activity"]]);
   assert.match(html, /<button type="button" class="menubtn" id="menubtn" data-do="menu" aria-expanded="false" aria-controls="menu" hidden>/);
   assert.match(html, /\.tabs\{position:fixed;left:0;right:0;bottom:0;/, "a bar along a phone's foot");
   assert.match(html, /@media \(min-width:900px\)\{\n\.tabs\{top:0;bottom:0;right:auto;width:212px;/, "a rail down a computer's left");
@@ -178,7 +188,7 @@ test("her link lands on Home: five tabs in a bar or a rail, a menu of three; a c
   assert.equal(sam.els.brandword.textContent, "Bench");
   assert.equal(sam.els.main.className, "");
   assert.equal(sam.els.top.className, "top");
-  for (const tab of ["home", "input", "updates", "roadmap", "site", "links", "activity"]) sam.click({ tab });
+  for (const tab of ["home", "input", "updates", "roadmap", "site", "links", "devices", "activity"]) sam.click({ tab });
   sam.click({ goask: "nav-rows" });
   sam.click({ do: "menu" });
   await sam.settle();
@@ -345,9 +355,9 @@ test("every word either of us writes is drawn as text: an <img onerror> in every
       [k, ["key", "status", "state", "lane", "actor", "what", "answer"].includes(k) ? x : deep(x)])) : v);
   const data = { home: deep(home()), updates: deep(UPDATES), roadmap: deep(ROADMAP), site: deep(SITE),
                  activity: deep({ rows: ACTIVITY, more: false, ready: true }), asks: deep(ASKS), messages: deep(MESSAGES),
-                 keys: [{ id: BAD, state: BAD, made_on: BAD, last_at: "", checked_at: "" }] };
+                 keys: [{ id: BAD, state: BAD, made_on: BAD, last_at: "", checked_at: "" }], devices: deep(DEVICES) };
   const seen = [];
-  for (const tab of ["home", "updates", "roadmap", "site", "activity", "input", "links"]) {
+  for (const tab of ["home", "updates", "roadmap", "site", "activity", "input", "links", "devices"]) {
     const p = await at(tab, { data });
     seen.push(p.els[`${tab}body`].innerHTML);
     if (tab === "input") seen.push(p.els.msgs.innerHTML, p.els.chips.innerHTML);
@@ -420,7 +430,9 @@ test("every value of the dashboard reaches the page through esc(), and its colou
     return false;
   };
   const fields = ["x.title", "x.note", "x.saw", "x.why", "x.back", "x.check_added", "x.slip_why", "x.preview", "x.key",
-                  "g.label", "g.url", "t.reply", "m.note", "y.id", "q.title", "rel.title", "wr.title"];
+                  "g.label", "g.url", "t.reply", "m.note", "y.id", "q.title", "rel.title", "wr.title",
+                  // her devices
+                  "v.label", "v.id"];
   for (const f of fields) {
     const hits = [...src.matchAll(new RegExp(`\\b${f.replace(".", "\\.")}\\b(?!\\s*[?=!&|])`, "g"))];
     assert.ok(hits.length, `${f} is drawn somewhere`);
@@ -439,4 +451,167 @@ test("every value of the dashboard reaches the page through esc(), and its colou
   const p = await at("roadmap");
   for (const m of p.els.roadmapbody.innerHTML.matchAll(/<span class="flag( \w+)?">([^<]*)<\/span>/g))
     assert.ok(m[2].trim(), "a flag always carries its word");
+});
+
+// ---- her device's sign-in (the design's D6) ----------------------------------------------------
+const NOT_SIGNED = { status: 401, data: { why: "device" } };
+const ONCE = "C".repeat(40) + "ccc";
+
+test("her link on a device not signed in: Confirm this device, and nothing of hers drawn or asked", async () => {
+  let signed = false, reply = { status: 200, data: { sent: true, minutes: 15 } };
+  const p = run({ respond: (path, body) => (path === "/api/bench/next" && !signed ? NOT_SIGNED
+    : path === "/api/bench/device" && body.action === "ask" ? reply : null) });
+  await p.settle();
+  assert.deepEqual(calls(p), [["/api/bench/next", ""]], "nothing of the dashboard asked");
+  const b = p.els.body.innerHTML;
+  assert.match(b, /^<h1>This device is not signed in<\/h1><p class="prose">Your dashboard opens only on a device confirmed by email\./);
+  assert.match(b, /<p><button type="button" class="btn primary" data-do="devask">Confirm this device<\/button><\/p><p class="small" id="devsay" role="status"><\/p>/);
+  assert.deepEqual([p.els.tabs.hidden, p.els.menubtn.hidden, p.els.home.hidden, p.els.judge.hidden], [true, true, true, false]);
+  assert.equal(p.store["gr.bench"], TOKEN, "her link stays on the device");
+  assert.equal(p.els.forget.hidden, false, "and can be forgotten on a shared one");
+  // Asked: one POST with the link in its body, and what the bench said.
+  p.click({ do: "devask" });
+  await p.settle();
+  assert.deepEqual(p.sent.at(-1), { path: "/api/bench/device", body: { t: TOKEN, action: "ask" } });
+  assert.equal(p.els.devsay.textContent, "Sent. Open the link in the email on this device, in this browser, within 15 minutes.");
+  const said = [];
+  for (reply of [{ status: 429, data: { why: "hour", next: "2026-12-05T07:10:00.000Z" } },
+                 { status: 429, data: { why: "day", next: "2026-12-06T04:10:00.000Z" } },
+                 { status: 502, data: { why: "mail" } }, { status: 409, data: { why: "unready" } }, { status: 0, data: null }]) {
+    p.click({ do: "devask" });
+    await p.settle();
+    said.push(p.els.devsay.textContent);
+  }
+  assert.deepEqual(said, [
+    "Not sent: three links have been asked for in the last hour. Ask again after Sat 5 Dec, 2:10 am.",
+    "Not sent: ten links have been asked for in the last day. Ask again after Sat 5 Dec, 11:10 pm.",
+    "Not sent: the email could not be sent. Try again in a few minutes.",
+    "Not sent: device sign-in is not ready yet, since the bench’s tables for it are not loaded.",
+    "Not sent: the bench could not be reached. Try again."]);
+  // Looked at again: still not signed in, and what was said stays; signed in meanwhile in another tab, Home.
+  p.look();
+  await p.settle();
+  assert.equal(p.els.devsay.textContent, said.at(-1));
+  signed = true;
+  p.look();
+  await p.settle();
+  assert.deepEqual(calls(p).slice(-2), [["/api/bench/next", ""], ["/api/bench/admin", "home"]]);
+  assert.deepEqual([p.els.home.hidden, p.els.tabs.hidden], [false, false]);
+  // Signed out on another device while she works: the next thing asked draws the sign-in, and nothing of hers.
+  signed = false;
+  p.click({ tab: "judge" });
+  await p.settle();
+  assert.match(p.els.body.innerHTML, /<h1>This device is not signed in<\/h1>/);
+  assert.deepEqual([p.els.tabs.hidden, p.els.home.hidden], [true, true]);
+});
+
+test("a bench without the ADMIN_EMAIL secret says so, names no address, and opens nothing of hers", async () => {
+  const p = run({ respond: path => (path === "/api/bench/next" ? { status: 503, data: { why: "setup" } } : null) });
+  await p.settle();
+  const b = p.els.body.innerHTML;
+  assert.match(b, /^<h1>Device sign-in is not set up<\/h1><p class="prose">Your dashboard opens only on a device confirmed by email, and sending that email needs the ADMIN_EMAIL secret on the Pages project\. Until it is set, nothing of your dashboard opens\.<\/p>/);
+  assert.doesNotMatch(b, /@|data-do="devask"/, "no address, and no button that could not send");
+  assert.match(b, /data-do="retry">Try again<\/button>/);
+  assert.deepEqual([p.els.tabs.hidden, p.els.home.hidden], [true, true]);
+  assert.equal(p.store["gr.bench"], TOKEN);
+});
+
+test("a one-time link's page sends nothing until Sign in is pressed, keeps the token nowhere, and lands on Home", async () => {
+  const p = run({ hash: "#confirm=" + ONCE, respond: (path, body) => (path === "/api/bench/device" && body.action === "confirm"
+    ? { status: 200, data: { signed: true, device: "Firefox on Windows" } } : null) });
+  await p.settle();
+  assert.equal(p.sent.length, 0, "a mail scanner or a preview that opens the address spends nothing");
+  assert.match(p.els.body.innerHTML, /^<h1>Sign in this device\?<\/h1>/);
+  assert.match(p.els.body.innerHTML, /data-do="devconfirm">Sign in<\/button>/);
+  assert.deepEqual(p.store, { "gr.bench": TOKEN }, "the one-time token is kept in no storage");
+  p.click({ do: "devconfirm" });
+  await p.settle();
+  assert.deepEqual(p.sent[0], { path: "/api/bench/device", body: { t: TOKEN, action: "confirm", c: ONCE } });
+  assert.deepEqual(calls(p).slice(1), [["/api/bench/next", ""], ["/api/bench/admin", "home"]], "signed in, Home");
+  assert.equal(p.els.home.hidden, false);
+  p.click({ do: "devconfirm" });
+  await p.settle();
+  assert.equal(p.sent.filter(s => s.body.action === "confirm").length, 1, "spent: never sent again");
+  // Refused: said, the token let go, and Try again asks the bench afresh.
+  for (const [why, words] of [["used", /This link has been used: each one works once\./],
+                              ["expired", /This link has expired: each one works for 15 minutes\./],
+                              ["elsewhere", /A sign-in link works only in the browser that asked for it/],
+                              ["unknown", /This link is not one the bench sent, or Sign out everywhere voided it\./],
+                              ["unready", /Device sign-in is not ready yet/]]) {
+    const q = run({ hash: "#confirm=" + ONCE, respond: (path, body) => (body.action === "confirm" ? { status: 409, data: { why } } : null) });
+    await q.settle();
+    q.click({ do: "devconfirm" });
+    await q.settle();
+    assert.match(q.els.body.innerHTML, /^<h1>Not signed in<\/h1>/, why);
+    assert.match(q.els.body.innerHTML, words, why);
+    q.click({ do: "devconfirm" });
+    q.click({ do: "retry" });
+    await q.settle();
+    assert.deepEqual(calls(q), [["/api/bench/device", "confirm"], ["/api/bench/next", ""], ["/api/bench/admin", "home"]], why);
+  }
+  // Opened where her link is not kept, or cut short: said, and nothing sent.
+  const away = run({ hash: "#confirm=" + ONCE, stored: null });
+  await away.settle();
+  assert.match(away.els.body.innerHTML, /^<h1>Open it where you asked<\/h1>/);
+  assert.deepEqual([away.sent.length, away.store], [0, {}]);
+  const cut = run({ hash: "#confirm=" + ONCE.slice(0, 20) });
+  await cut.settle();
+  assert.match(cut.els.body.innerHTML, /^<h1>This sign-in link is not whole<\/h1>/);
+  assert.equal(cut.sent.length, 0);
+});
+
+test("Devices: each by browser and system with its days, This device marked; signing out, and this one's sign-in drawn", async () => {
+  const p = await at("devices");
+  assert.deepEqual(calls(p).at(-1), ["/api/bench/device", "list"]);
+  assert.deepEqual([p.els.devices.hidden, p.els.home.hidden, p.els.devicestab.attrs["aria-current"]], [false, true, "page"]);
+  const h = p.els.devicesbody.innerHTML;
+  assert.match(h, /<article class="rec"><div class="recrow"><h3>Firefox on Windows<\/h3><span class="flag">This device<\/span><\/div><p class="small">Signed in Fri 4 Dec, 11:10 pm &middot; last used just now &middot; signed in until Sun 3 Jan, 11:10 pm<\/p><div class="acts"><button class="btn warn" type="button" data-dev="out" data-id="dev234">Sign out<\/button><\/div><\/article>/);
+  assert.match(h, /<h3>Safari on iPhone<\/h3><\/div><p class="small">Signed in Tue 1 Dec, 10:00 am &middot; last used 2 hours ago &middot; signed in until Thu 31 Dec, 10:00 am<\/p>/);
+  assert.match(h, /<p><button class="btn warn" type="button" data-dev="outall">Sign out everywhere<\/button><\/p>$/);
+  // Another device signed out: the list as the bench sends it back.
+  let reply = { status: 200, data: { changed: 1, devices: [DEVICES[0]] } };
+  const q = await at("devices", { respond: (path, body) => (path === "/api/bench/device" && body.action !== "list" ? reply : null) });
+  q.click({ dev: "out", id: "saf567" });
+  await q.settle();
+  assert.deepEqual(q.sent.at(-1).body, { t: TOKEN, action: "out", id: "saf567" });
+  assert.doesNotMatch(q.els.devicesbody.innerHTML, /Safari/);
+  // This one: asked first, then the sign-in drawn at once.
+  reply = { status: 200, data: { changed: 1, self: true, devices: [] } };
+  q.click({ dev: "out", id: "dev234" });
+  await q.settle();
+  assert.deepEqual(q.sent.at(-1).body, { t: TOKEN, action: "out", id: "dev234" });
+  assert.match(q.els.body.innerHTML, /<h1>This device is not signed in<\/h1>/);
+  assert.deepEqual([q.els.devices.hidden, q.els.tabs.hidden], [true, true]);
+  // Everywhere, after its question; Cancel signs nothing out.
+  const all = await at("devices", { respond: (path, body) => (body.action === "outall"
+    ? { status: 200, data: { changed: 2, self: true, devices: [] } } : null) });
+  all.click({ dev: "outall" });
+  await all.settle();
+  assert.deepEqual(all.sent.at(-1).body, { t: TOKEN, action: "outall" });
+  assert.match(all.els.body.innerHTML, /<h1>This device is not signed in<\/h1>/);
+  const kept = await at("devices", { confirmed: false });
+  kept.click({ dev: "out", id: "dev234" });
+  kept.click({ dev: "outall" });
+  await kept.settle();
+  assert.ok(!kept.sent.some(s => s.body.action === "out" || s.body.action === "outall"), "Cancel signs nothing out");
+  assert.equal(kept.els.devices.hidden, false);
+});
+
+test("Activity names a device by its browser and system, never an id or an address; what is kept says so", async () => {
+  const rows = [{ id: 14, at: NOW, actor: "owner", what: "device.outall", ref: "", n: 2, label: "" },
+                { id: 13, at: NOW, actor: "owner", what: "device.out", ref: "saf567", n: 0, label: "Safari on iPhone" },
+                { id: 12, at: READ, actor: "owner", what: "device.in", ref: "dev234", n: 0, label: "Firefox on Windows" },
+                { id: 11, at: READ, actor: "owner", what: "device.ask", ref: "ask234", n: 0, label: "Firefox on Windows" },
+                { id: 10, at: READ, actor: "owner", what: "device.in", ref: "gone23", n: 0, label: "" }];
+  const a = (await at("activity", { data: { activity: { rows, more: false, ready: true } } })).els.activitybody.innerHTML;
+  assert.deepEqual([...a.matchAll(/<b>You<\/b> ([^<]*)<\/span>/g)].map(m => m[1]), [
+    "signed out every device (2)", "signed out &ldquo;Safari on iPhone&rdquo;", "signed in &ldquo;Firefox on Windows&rdquo;",
+    "asked for a sign-in link for &ldquo;Firefox on Windows&rdquo;", "signed in"]);
+  assert.doesNotMatch(a, /saf567|dev234|ask234|gone23|@/);
+  // What is kept: hers names her devices; a contributor's is as it was.
+  const p = await at("home");
+  assert.match(p.els.kept.textContent, /^Your answers are kept with this link, and of each device you sign in, its browser and system and when it signed in and was last used; nothing else about you is\./);
+  const sam = run({ view: SAM });
+  await sam.settle();
+  assert.match(sam.els.kept.textContent, /^Your answers are kept with this link, and nothing else about you is\./);
 });

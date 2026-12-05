@@ -27,7 +27,9 @@
  *                                used and last asked for her input; never a
  *                                hash)
  * The merge is never here: it is bench_pull.py's, on the laptop. Every change
- * here goes into the activity log as what it was and which link or key.
+ * here goes into the activity log as what it was and which link or key. Her
+ * link answers only on a device she has signed in by email
+ * (workers/bench/device.js ownerDevice).
  */
 
 import { answersOf, linkFor, linkList, makeLink, setState, takeBack, touch }
@@ -35,6 +37,7 @@ import { answersOf, linkFor, linkList, makeLink, setState, takeBack, touch }
 import { logActivity, managerKeys, setKeyState } from "../../../workers/bench/admin.js";
 import { clock, errName, json, note, notHere, plain, readJson, rightPlace, sameSite }
   from "../../../workers/bench/common.js";
+import { ownerDevice } from "../../../workers/bench/device.js";
 
 const PATH = "/api/bench/links";
 const STATES = { pause: "paused", resume: "active", off: "off" };
@@ -52,6 +55,8 @@ export async function onRequest({ request, env }) {
     const link = body && await linkFor(db, body.t);
     if (!link || link.role !== "owner" || link.state !== "active") return notHere();
     const now = clock(env), action = String(body.action || "list");
+    const gate = await ownerDevice(db, env, request, link, now);
+    if (!gate.ok) return gate.response;
     await touch(db, link, now);
     if (action === "make") {
       const made = await makeLink(db, { name: body.name, queues: body.queues }, now);

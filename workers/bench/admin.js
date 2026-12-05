@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-05.1
+// GRANITE_VERSION: 2026-12-05.2
 /*
  * The admin dashboard's database calls (schema.sql, THE ADMIN DASHBOARD of
  * 5 December 2026), on BENCH_DB: what her own link's five tabs read
@@ -24,6 +24,7 @@
 import { hashToken } from "../follow/address.js";
 import { addDays, nhClock } from "../follow/common.js";
 import { countConfirmed } from "../follow/store.js";
+import { deviceLabels } from "./device.js";
 import { ASK_NOTE_MOST, GAP_MS, LINK_ID, TOKEN, day, iso, noTable, orNone } from "./store.js";
 
 // The manager's key: a body of 256 KiB at most (a put of records), 2,000 writes a day, the
@@ -392,7 +393,11 @@ export async function activityList(db, before = 0, most = 50) {
     "END AS label FROM activity a WHERE (?1 = 0 OR a.id < ?1) ORDER BY a.id DESC LIMIT ?2")
     .bind(b, most + 1).all()).results || [], null);
   if (!rows) return { rows: [], more: false, ready: false };
-  return { rows: rows.slice(0, most).map(r => ({ id: r.id, at: r.at, actor: r.actor, what: r.what, ref: r.ref,
-                                                n: Number(r.n) || 0, label: r.label == null ? "" : String(r.label) })),
+  const shown = rows.slice(0, most);
+  // A device's row (the admin sign-in) is named for the device: its browser and system, never more.
+  const devices = await deviceLabels(db, shown);
+  return { rows: shown.map((r, i) => ({ id: r.id, at: r.at, actor: r.actor, what: r.what, ref: r.ref,
+                                       n: Number(r.n) || 0,
+                                       label: r.label == null ? devices[i] : String(r.label) })),
            more: rows.length > most, ready: true };
 }

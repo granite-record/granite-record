@@ -39,7 +39,7 @@
  * Updates, Roadmap and Site -- in a bar along the foot of a phone's screen and
  * a rail down the left of a computer's, where Home is a grid; and a menu at the
  * top right holding Judging (the bench's queues, as they were), Links (with
- * the manager's key and its switch) and Activity. The page lands on Home, the
+ * the manager's key and its switch), Devices (below) and Activity. The page lands on Home, the
  * first time it asks the bench. Your input gains a Message Claude box at its
  * top, filters, and each answer's and message's trail: sent, read by Claude
  * and when, in progress or done, and the reply. What is not measured yet --
@@ -47,6 +47,19 @@
  * number in its place. Times are the state's clock's (ZONE). A contributor's
  * link opens the judging bench alone, as before: no tab, no menu, and nothing
  * of the dashboard asked for.
+ *
+ * HER DEVICE, SIGNED IN BY EMAIL (the design's D6, 5 December 2026): her link
+ * opens her dashboard only on a device confirmed by email
+ * (workers/bench/device.js). A device not signed in is shown "Confirm this
+ * device", which asks the bench to email a one-time link to her admin address.
+ * That link opens this page at /bench#confirm=<token>: read and taken out of the
+ * address as a link's token is, kept in this page alone and never stored, and
+ * sent by one button, "Sign in this device", and by nothing else, so a mail
+ * scanner that opens the address spends nothing. Without the ADMIN_EMAIL secret
+ * the page says so, naming no address, and opens nothing of hers. The menu's
+ * Devices lists her devices signed in, with Sign out and Sign out everywhere.
+ * The device's cookie is the bench's own (HttpOnly): this script never reads or
+ * writes a cookie.
  *
  * Light and dark in the site's palette (site.gen.js PAGE_PALETTE, read from
  * app.css), and the site's three faces. Every value written into the page
@@ -374,6 +387,32 @@ const FORGET = "Forget this link on this device";
 const FORGET_ASK = "Forget this link on this device? To open the bench here again, you will need the link.";
 const KEPT = "Your answers are kept with this link, and nothing else about you is. Answers and notes become " +
   "part of Granite Record’s open data, with no name on them.";
+// Hers, since the admin sign-in: what is kept of her devices besides.
+const KEPT_OWNER = "Your answers are kept with this link, and of each device you sign in, its browser and system " +
+  "and when it signed in and was last used; nothing else about you is. Answers and notes become part of Granite " +
+  "Record’s open data, with no name on them.";
+// HER DEVICE, NOT SIGNED IN (the admin sign-in): what the page says, and its one button.
+const SIGNIN_TITLE = "This device is not signed in";
+const SIGNIN_WORDS = "Your dashboard opens only on a device confirmed by email. Press Confirm this device, and a " +
+  "one-time link goes to your admin address. Open it on this device, in this browser, within 15 minutes, and the " +
+  "device stays signed in for 30 days.";
+const SIGNIN_BUTTON = "Confirm this device";
+const SETUP_TITLE = "Device sign-in is not set up";
+const SETUP_WORDS = "Your dashboard opens only on a device confirmed by email, and sending that email needs the " +
+  "ADMIN_EMAIL secret on the Pages project. Until it is set, nothing of your dashboard opens.";
+// The page a one-time link opens: one button, and nothing asked of the bench before it is pressed.
+const CONFIRM_TITLE = "Sign in this device?";
+const CONFIRM_WORDS = "You asked to open your dashboard on this device. Press Sign in to finish. The link works " +
+  "once, within 15 minutes of when it was sent, and only in the browser that asked for it.";
+const CONFIRM_BUTTON = "Sign in";
+const CONFIRM_ELSEWHERE = "A sign-in link works only in the browser that asked for it, which holds your link. Open " +
+  "it there, on the device where you pressed Confirm this device.";
+// The Devices menu: what it is, and the two questions asked before signing out.
+const DEVICES_LEDE = "Each device your dashboard is signed in on: its browser and system, when it signed in and " +
+  "was last used. A device stays signed in for 30 days.";
+const OUT_SELF_ASK = "Sign out this device? Your dashboard opens here again only after you confirm it by email.";
+const OUTALL_ASK = "Sign out every device, this one too? Each one opens your dashboard again only after you " +
+  "confirm it by email.";
 // The owner's Your input tab: one line at its top, what it is and that her notes stay hers.
 const INPUT_LEDE = "Things waiting on your word, one at a time, and a box for anything else. Only you see your " +
   "answers, notes and messages here; Claude reads them on the laptop, and they never become part of Granite " +
@@ -404,8 +443,10 @@ export const SCRIPT = String.raw`(function(){
 // bar before anything else runs, and kept on this device (localStorage), so /bench
 // alone opens it again here; nowhere else, and never sent but in a request's body. A
 // token in the address replaces the kept one; one a tab kept before (sessionStorage,
-// until 21 November 2026) moves to the device.
-var T=(location.hash||"").replace(/^#(t=)?/,"");
+// until 21 November 2026) moves to the device. A one-time sign-in link's token (#confirm=,
+// the admin sign-in) leaves the address the same way, is kept in this page alone (C), and
+// is sent only by the button that signs this device in.
+var H=location.hash||"",C="",T="";if(/^#confirm=/.test(H))C=H.slice(9);else T=H.replace(/^#(t=)?/,"");
 if(location.hash){try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}}
 var KEY="gr.bench",was="";try{was=sessionStorage.getItem("bench")||"";}catch(e){}
 try{if(!T)T=localStorage.getItem(KEY)||was;if(T)localStorage.setItem(KEY,T);if(was)sessionStorage.removeItem("bench");}catch(e){if(!T)T=was;}
@@ -449,16 +490,23 @@ var SAID={yes:"Yes",no:"No",unsure:"Not sure"};
 var S={view:null,queue:"mix",item:null,step:0,steps:[],mode:"ask",note:false,you:{},busy:false,
 tab:"judge",links:null,made:null,open:{},label:"",saved:null,toastT:0,
 asks:null,ask:null,pick:"",drafts:{},
-land:true,menu:false,admin:{},failed:{},skew:0,filter:"",msgs:[],allmsgs:false,claude:null,keys:null,goto:""};
-// The dashboard's panes: her five tabs, and the menu's three (judge is the bench itself).
-var FIVE=["home","input","updates","roadmap","site"],PANES=["home","input","updates","roadmap","site","links","activity"],
-ADMIN=["home","updates","roadmap","site","activity"];
-var TOAST_MS=6000,HOLD_EVERY=120000,LEAD=8,SWIPE=80,NOTE_MOST=2000,NOTE_NEAR=300;
+land:true,menu:false,admin:{},failed:{},skew:0,filter:"",msgs:[],allmsgs:false,claude:null,keys:null,goto:"",
+devs:null,signin:"",devsaid:""};
+// The dashboard's panes: her five tabs, and the menu's four (judge is the bench itself).
+var FIVE=["home","input","updates","roadmap","site"],MENU=["judge","links","devices","activity"],
+PANES=["home","input","updates","roadmap","site","links","devices","activity"],ADMIN=["home","updates","roadmap","site","activity"];
+var TOAST_MS=6000,HOLD_EVERY=120000,LEAD=8,SWIPE=80,NOTE_MOST=2000,NOTE_NEAR=300,TOKEN=/^[A-Za-z0-9_-]{43}$/;
 
+// Every request: the link's token in the body, and the device's cookie, which the browser
+// alone holds and sends. HER LINK ON A DEVICE NOT SIGNED IN (401 "device"), or a bench without
+// the ADMIN_EMAIL secret (503 "setup"): what asked is left unanswered, and the sign-in drawn.
 function api(path,body){var b={t:T};for(var k in body)if(Object.prototype.hasOwnProperty.call(body,k))b[k]=body[k];
 return fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b),
 credentials:"same-origin",cache:"no-store"}).then(function(r){return r.text().then(function(x){
-var d=null;try{d=JSON.parse(x);}catch(e){}return {status:r.status,data:d};});},function(){return {status:0,data:null};});}
+var d=null;try{d=JSON.parse(x);}catch(e){}return {status:r.status,data:d};});},function(){return {status:0,data:null};})
+.then(function(r){return gated(r)?new Promise(function(){}):r;});}
+function gated(r){var w=r.data&&r.data.why;if(!(r.status===401&&w==="device")&&!(r.status===503&&w==="setup"))return false;
+signIn(w);return true;}
 
 // ---- the recording: YouTube's player API, the youtube-nocookie player -------
 var YTP=null,ytReady=false,ytWant=null,ytAsked=false,ytVideo="";
@@ -486,7 +534,9 @@ $("tabs").hidden=!owner;$("top").className="top"+(owner?" own":"");
 $("main").className=owner?"own"+(judging?" judging":""):"";$("answers").className="answers"+(owner?" own":"");
 $("toast").className="toast"+(owner?" own"+(judging?" judging":""):"");$("menubtn").hidden=!owner;
 $("brandword").textContent=owner?"Admin":"Bench";if(!owner&&S.menu)menu(false);
-FIVE.concat(["judge","links","activity"]).forEach(function(t){var b=$(t+"tab");b.toggleAttribute("aria-current",S.tab===t);
+// What is kept: hers names her devices besides.
+$("kept").textContent=owner?"${KEPT_OWNER}":"${KEPT}";
+FIVE.concat(MENU).forEach(function(t){var b=$(t+"tab");b.toggleAttribute("aria-current",S.tab===t);
 if(S.tab===t)b.setAttribute("aria-current","page");});
 // The owner's Your input tab: how many entries wait on her word, beside its name.
 var w=owner?Number(v.asks)||0:0;$("inputn").textContent=w?num(w):"";$("inputn").hidden=!w;
@@ -505,9 +555,10 @@ function drawFar(){var f=(S.view&&S.view.far)||[];$("far").hidden=!f.length;
 $("farlist").innerHTML=f.map(function(q){var w=q.pool?Math.min(100,q.judged/q.pool*100):0;
 return "<li><span>"+esc(q.label)+'</span><span class="tr"><i style="width:'+w.toFixed(2)+'%"></i></span><span>'+
 num(q.judged)+" of "+num(q.pool)+"</span></li>";}).join("");}
-// A page that only says something: no link, a link paused, nothing waiting, the day's answers given.
-function message(title,text,retry){quiet();$("player").hidden=true;$("head").innerHTML="";$("card").className="card empty";
-$("body").innerHTML="<h1>"+esc(title)+'</h1><p class="prose">'+esc(text)+"</p>"+
+// A page that only says something: no link, a link paused, nothing waiting, the day's answers given;
+// and her device's sign-in, whose button and line (more) are the page's own markup.
+function message(title,text,retry,more){quiet();$("player").hidden=true;$("head").innerHTML="";$("card").className="card empty";
+$("body").innerHTML="<h1>"+esc(title)+'</h1><p class="prose">'+esc(text)+"</p>"+(more||"")+
 (retry?'<p><button type="button" class="btn" data-do="retry">Try again</button></p>':"");$("answers").innerHTML="";}
 function draw(){drawTop();drawFar();var judging=S.tab==="judge";$("judge").hidden=!judging;
 PANES.forEach(function(p){$(p).hidden=S.tab!==p;});$("answers").hidden=!judging;
@@ -556,7 +607,8 @@ function show(v){S.view=v;var it=(v.items||[])[0]||null;S.item=it;S.step=0;S.ste
 if(it&&it.card.type==="moment"&&S.tab==="judge")cue(it.card.player.id,it.card.steps[0].at);
 S.label=v.progress?v.progress.label:"";draw();}
 // HER LINK LANDS ON HOME, the first time the page asks the bench; a contributor's on the bench.
-function start(){if(!/^[A-Za-z0-9_-]{43}$/.test(T))return lost();$("forget").hidden=false;
+// A one-time sign-in link opened (C) shows its one button first, and asks the bench nothing.
+function start(){if(C)return confirmView();if(!TOKEN.test(T))return lost();$("forget").hidden=false;
 api("/api/bench/next",{queue:S.queue}).then(function(r){if(r.status===404)return lost();
 if(!r.data||r.status>=500)return message("The bench cannot be reached just now","Nothing was lost. Try again in a minute.",true);
 S.queue=r.data.queue||"mix";var land=S.land&&r.data.role==="owner";S.land=false;
@@ -566,9 +618,46 @@ if(land){S.tab="home";show(r.data);return admin("home");}show(r.data);});}
 function lost(){forget();needs();}
 function needs(){S.view=null;S.item=null;S.tab="judge";S.links=null;S.made=null;S.open={};
 S.asks=null;S.ask=null;S.pick="";S.drafts={};S.admin={};S.failed={};S.msgs=[];S.claude=null;S.keys=null;S.goto="";
+S.devs=null;S.signin="";
 drawTop();$("far").hidden=true;
 $("judge").hidden=false;PANES.forEach(function(p){$(p).hidden=true;});$("answers").hidden=false;$("toast").hidden=true;
 message("${NEEDS_LINK}","${NEEDS_WORDS}");}
+// HER LINK ON A DEVICE NOT SIGNED IN: nothing of hers is drawn, the link stays on the device, and
+// one button asks for a one-time link by email (what the bench said of the last one, kept); a
+// bench without the ADMIN_EMAIL secret says so, naming no address, and Try again asks afresh.
+// Signed in, her dashboard lands on Home.
+function signIn(why){S.busy=false;needs();S.signin=why;S.land=true;$("forget").hidden=!T;
+if(why==="setup")return message("${SETUP_TITLE}","${SETUP_WORDS}",true);
+message("${SIGNIN_TITLE}","${SIGNIN_WORDS}",false,'<p><button type="button" class="btn primary" data-do="devask">${SIGNIN_BUTTON}</button></p>'+
+'<p class="small" id="devsay" role="status"></p>');$("devsay").textContent=S.devsaid;}
+function devAsk(){if(S.busy||S.signin!=="device")return;S.busy=true;$("devsay").textContent="Sending…";
+api("/api/bench/device",{action:"ask"}).then(function(r){S.busy=false;if(r.status===404)return lost();var d=r.data||{};
+S.devsaid=r.status===200&&d.sent?"Sent. Open the link in the email on this device, in this browser, within 15 minutes.":
+r.status===429?"Not sent: "+(d.why==="day"?"ten links have been asked for in the last day.":"three links have been asked for in the last hour.")+
+(d.next?" Ask again after "+when(d.next)+".":""):
+d.why==="mail"?"Not sent: the email could not be sent. Try again in a few minutes.":
+d.why==="unready"?"Not sent: device sign-in is not ready yet, since the bench’s tables for it are not loaded.":
+"Not sent: the bench could not be reached. Try again.";var s=$("devsay");if(s)s.textContent=S.devsaid;});}
+// THE PAGE A ONE-TIME LINK OPENS (#confirm=): its one button, and nothing sent before it is pressed,
+// so a mail scanner or a preview that opens the address spends nothing. Only the browser that
+// asked holds her link (T) and the cookie the one-time link is bound to.
+function confirmView(){if(!TOKEN.test(C)){C="";return message("This sign-in link is not whole",
+"Open the link in the email again, or ask for a new one on the device you want to sign in.",true);}
+if(!TOKEN.test(T)){C="";return message("Open it where you asked","${CONFIRM_ELSEWHERE}");}
+$("forget").hidden=false;S.signin="confirm";
+message("${CONFIRM_TITLE}","${CONFIRM_WORDS}",false,'<p><button type="button" class="btn primary" data-do="devconfirm">${CONFIRM_BUTTON}</button></p>'+
+'<p class="small" id="devsay" role="status"></p>');}
+var REFUSED={used:"This link has been used: each one works once. If this device is not signed in, ask for a new one.",
+expired:"This link has expired: each one works for 15 minutes. Ask for a new one on this device.",
+elsewhere:"${CONFIRM_ELSEWHERE}",
+unknown:"This link is not one the bench sent, or Sign out everywhere voided it. Ask for a new one on this device.",
+unready:"Device sign-in is not ready yet, since the bench’s tables for it are not loaded."};
+function devConfirm(){if(S.busy||!C||S.signin!=="confirm")return;S.busy=true;$("devsay").textContent="Signing in…";
+api("/api/bench/device",{action:"confirm",c:C}).then(function(r){S.busy=false;if(r.status===404){C="";return lost();}
+var w=r.data&&r.data.why;
+if(r.status===200&&r.data&&r.data.signed){C="";S.signin="";S.devsaid="";S.land=true;return start();}
+if(r.status===409&&Object.prototype.hasOwnProperty.call(REFUSED,w)){C="";S.signin="";return message("Not signed in",REFUSED[w],true);}
+$("devsay").textContent="Not signed in: the bench could not be reached. Try again.";});}
 function toast(said,undo){$("toastwords").textContent=said;$("undo").hidden=!undo;$("toast").hidden=false;
 clearTimeout(S.toastT);S.toastT=setTimeout(function(){$("toast").hidden=true;},TOAST_MS);}
 // AN ANSWER IS SENT ONLY WHEN IT IS GIVEN. Nothing is chosen in advance.
@@ -600,14 +689,16 @@ if(what==="saveno"){var b=$("better")?$("better").value:"";return send(b?{answer
 if(S.mode==="ask")send({answer:what},what);}
 function openNote(){S.note=true;draw();var n=$("note");if(n)n.focus();}
 
-document.addEventListener("click",function(e){var t=e.target.closest?e.target.closest("[data-a],[data-do],#undo,[data-tab],[data-link],[data-ask],[data-pick],[data-filter],[data-goask]"):null;
+document.addEventListener("click",function(e){var t=e.target.closest?e.target.closest("[data-a],[data-do],#undo,[data-tab],[data-link],[data-ask],[data-pick],[data-filter],[data-goask],[data-dev]"):null;
 if(!t){if(S.menu&&!(e.target.closest&&e.target.closest("#menu")))menu(false);return;}
 if(t.id==="undo")return undo();if(t.dataset.a)return answer(t.dataset.a);
 if(t.dataset.tab)return tab(t.dataset.tab);if(t.dataset.link)return linkAct(t.dataset.link,t.dataset.id,t.dataset.answer);
 if(t.dataset.ask)return askOpen(t.dataset.ask);if(t.dataset.pick)return askPick(t.dataset.pick);
 if(t.dataset.filter!==undefined)return filterTo(t.dataset.filter);if(t.dataset.goask)return goAsk(t.dataset.goask);
-var d=t.dataset.do,st=step();if(d==="retry")return start();
-if(d==="menu")return menu(!S.menu);if(d==="msgsend")return msgSend();if(d==="adminretry")return admin(S.tab);
+if(t.dataset.dev)return devAct(t.dataset.dev,t.dataset.id);
+var d=t.dataset.do,st=step();if(d==="retry")return start();if(d==="devask")return devAsk();if(d==="devconfirm")return devConfirm();
+if(d==="menu")return menu(!S.menu);if(d==="msgsend")return msgSend();
+if(d==="adminretry")return S.tab==="devices"?devices({action:"list"}):admin(S.tab);
 if(d==="older")return older();if(d==="allmsgs"){S.allmsgs=!S.allmsgs;return drawMsgs();}
 if(d==="askback")return leave();if(d==="asksave")return askSave();if(d==="askretry")return asksList();
 if(d==="forget"){if(!confirm("${FORGET_ASK}"))return;forget();return needs();}if(d==="note")return openNote();
@@ -643,18 +734,24 @@ setInterval(function(){if(S.item&&S.tab==="judge"&&!document.hidden)api("/api/be
 // dashboard's other tabs too.
 document.addEventListener("visibilitychange",function(){if(document.hidden)return;if(S.item&&S.tab==="judge")api("/api/bench/hold",{});
 if(S.tab==="input"&&!S.ask&&S.view&&S.view.role==="owner")asksList();
-if(ADMIN.indexOf(S.tab)>=0&&S.view&&S.view.role==="owner")admin(S.tab);});
+if(ADMIN.indexOf(S.tab)>=0&&S.view&&S.view.role==="owner")admin(S.tab);
+if(S.tab==="devices"&&S.view&&S.view.role==="owner")devices({action:"list"});
+// Back on a page asking her to confirm this device: signed in since, from the email's link in
+// another tab, it opens her dashboard.
+if(S.signin==="device"&&!S.busy)start();});
 // Another link opened in this tab changes only what follows "#", which loads nothing: read it afresh.
 window.addEventListener("hashchange",function(){if(location.hash)location.reload();});
 
 // ---- her dashboard: the tabs and the menu ------------------------------------------
-// Five tabs (FIVE) and the menu's three: Judging (the bench, as it was), Links and Activity.
-function tab(t){if(FIVE.concat(["judge","links","activity"]).indexOf(t)<0)return;
+// Five tabs (FIVE) and the menu's four (MENU): Judging (the bench, as it was), Links, Devices and
+// Activity.
+function tab(t){if(FIVE.concat(MENU).indexOf(t)<0)return;
 // A contributor's page has no dashboard to go to, and never asks for one.
 if(t!=="judge"&&!(S.view&&S.view.role==="owner"))return;menu(false);
 var open=S.tab==="input"&&S.ask;if(open)askKeep();var was=S.tab;S.tab=t;if(t==="input")S.ask=null;if(open)histBack();
 if(was!==t&&window.scrollTo)window.scrollTo(0,0);
 if(t==="links")return links({action:"list"});
+if(t==="devices"){draw();return devices({action:"list"});}
 if(t==="input"){drawInput();draw();return asksList();}
 // Judging asks the bench afresh: what her link held lapsed while she was elsewhere.
 if(t==="judge"){draw();return was==="judge"?null:start();}
@@ -766,14 +863,17 @@ var DID={answer:"answered",message:"sent a message","link.make":"made a link","l
 "link.takeone":"took back an answer of","key.pause":"paused Claude’s key","key.resume":"resumed Claude’s key",
 "key.off":"turned off Claude’s key","key.made":"made a new key",read:"read your input","put.release":"wrote the update",
 "put.roadmap":"wrote the roadmap item","put.issue":"wrote the issue","prune.release":"took down the update",
-"prune.roadmap":"took down the roadmap item","prune.issue":"took down the issue"};
+"prune.roadmap":"took down the roadmap item","prune.issue":"took down the issue",
+// Her devices: which one by its browser and system (admin.js deviceLabels), never an address.
+"device.ask":"asked for a sign-in link for","device.in":"signed in","device.out":"signed out",
+"device.outall":"signed out every device"};
 function drawActivity(){var A=S.admin.activity,b=$("activitybody");if(!A){b.innerHTML=paneWait("activity");return;}
 if(A.ready===false){b.innerHTML='<p class="prose">The log begins once the dashboard’s tables are loaded.</p>';return;}
 var R=A.rows||[];if(!R.length){b.innerHTML='<p class="prose">Nothing yet.</p>';return;}
 b.innerHTML='<ul class="acts2">'+R.map(function(x){var w=String(x.what||""),ref=String(x.ref||""),
 did=w==="reply"?(ref.indexOf("answer")===0?"replied to your answer":"replied to your message"):DID[w]||w,
 name=x.label||(/^(link|key|put|prune)\./.test(w)?ref:""),
-more=w==="read"&&x.n?" ("+num(x.n)+(x.n===1?" item)":" items)"):w==="link.takeback"&&x.n?" ("+num(x.n)+")":"";
+more=w==="read"&&x.n?" ("+num(x.n)+(x.n===1?" item)":" items)"):(w==="link.takeback"||w==="device.outall")&&x.n?" ("+num(x.n)+")":"";
 return '<li><span class="at">'+esc(when(x.at))+"</span><span><b>"+(x.actor==="manager"?"Claude":"You")+"</b> "+esc(did)+
 (name?" &ldquo;"+esc(name)+"&rdquo;":"")+more+"</span></li>";}).join("")+"</ul>"+
 (A.more?'<p><button type="button" class="btn" data-do="older">Show older</button></p>':"");}
@@ -839,6 +939,26 @@ if(what==="off"&&l&&!confirm("Turn off "+l.name+"’s link? It stops working for
 if(what==="keyoff"&&!confirm("Turn off Claude’s key? It stops working for good; a new one is made on the laptop."))return;
 if(what==="takeone"){delete S.open[id];return links({action:"takeone",id:id,answer:Number(answerId)}).then(function(){return links({action:"answers",id:id});});}
 S.made=null;links({action:what,id:id});}
+
+// ---- her Devices (the menu) ------------------------------------------------------------
+// The devices her dashboard is signed in on (workers/bench/device.js): each by its browser's and
+// system's family, when it signed in and was last used, and Sign out; Sign out everywhere at the
+// foot. No address is kept, and none is drawn. This device signed out draws the sign-in at once.
+function devices(body){if(!S.devs&&body.action==="list")$("devicesbody").innerHTML=paneWait("devices");
+return api("/api/bench/device",body).then(function(r){if(r.status===404)return lost();
+if(r.status===200&&r.data&&r.data.self){S.devsaid="";return signIn("device");}
+if(r.data&&Array.isArray(r.data.devices)){S.devs=r.data.devices;S.failed.devices=false;}else S.failed.devices=true;
+if(S.tab==="devices")drawDevices();});}
+function drawDevices(){var D=S.devs,b=$("devicesbody");if(!D){b.innerHTML=paneWait("devices");return;}
+b.innerHTML=(D.length?D.map(function(v){return '<article class="rec"><div class="recrow"><h3>'+esc(v.label)+"</h3>"+
+(v.this?'<span class="flag">This device</span>':"")+'</div><p class="small">Signed in '+esc(when(v.signed_in_at))+
+" &middot; last used "+esc(ago(v.last_at))+" &middot; signed in until "+esc(when(v.expires_at))+"</p>"+
+'<div class="acts"><button class="btn warn" type="button" data-dev="out" data-id="'+esc(v.id)+'">Sign out</button></div></article>';}).join("")+
+'<p><button class="btn warn" type="button" data-dev="outall">Sign out everywhere</button></p>':'<p class="prose">No device is signed in.</p>')+
+(S.failed.devices?'<p class="askmsg" role="status">Not changed: the bench could not be reached. Try again.</p>':"");}
+function devAct(what,id){var v=(S.devs||[]).filter(function(x){return x.id===id;})[0];
+if(what==="out"&&v){if(v.this&&!confirm("${OUT_SELF_ASK}"))return;return devices({action:"out",id:id});}
+if(what==="outall"){if(!confirm("${OUTALL_ASK}"))return;return devices({action:"outall"});}}
 
 // ---- the owner's Your input tab ------------------------------------------------------
 // What waits on her word, from the list the manager keeps: a list grouped by section, and
@@ -1019,6 +1139,7 @@ ${FONTS}
 </div>
 <nav class="menu" id="menu" aria-label="More" hidden><button type="button" id="judgetab" data-tab="judge">Judging</button>
 <button type="button" id="linkstab" data-tab="links">Links</button>
+<button type="button" id="devicestab" data-tab="devices">Devices</button>
 <button type="button" id="activitytab" data-tab="activity">Activity</button></nav></header>
 <nav class="tabs" id="tabs" aria-label="Dashboard" hidden><p class="railbrand">Granite Record<span>Admin</span></p>
 ${TABS}</nav>
@@ -1028,7 +1149,7 @@ ${TABS}</nav>
 <div id="player" hidden><div class="player"><div id="yt"></div></div><div class="ctl" id="ctl"></div></div>
 <div id="body"></div></article>
 <section class="far" id="far" aria-label="How far along" hidden><h2>How far along</h2><ul id="farlist"></ul>
-<p class="small">${KEPT}</p></section>
+<p class="small" id="kept">${KEPT}</p></section>
 </div>
 <div id="home" hidden><h1 class="page">Home</h1><div class="grid" id="homebody"></div></div>
 <div id="input" hidden><div id="inputhead"><h1 class="page">Your input</h1>
@@ -1050,6 +1171,9 @@ ${TABS}</nav>
 <div id="links" hidden><h1 class="page">Links</h1>
 <p class="lede">One link for each person you invite. Only this page, opened with your own link, shows them.</p>
 <div id="linksbody"></div></div>
+<div id="devices" hidden><h1 class="page">Devices</h1>
+<p class="lede">${DEVICES_LEDE}</p>
+<div id="devicesbody"></div></div>
 <div id="activity" hidden><h1 class="page">Activity</h1>
 <p class="lede">Every change here, yours and Claude’s, newest first: what it was and which, never the words.</p>
 <div id="activitybody"></div></div>

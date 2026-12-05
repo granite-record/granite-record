@@ -115,14 +115,19 @@ export function loadAsks(d1, entries) {
 }
 
 // A bench whose database was made before the tables a part of the schema makes: the schema
-// cut where that part's header begins.
-function benchCutAt(marker, what) {
+// cut where that part's header begins. The admin sign-in's tables are added back unless they are
+// what is cut (signIn false): every route her link uses asks for her device, so what such a bench
+// tests is the part cut away, not the gate (device.test.js holds a bench before the sign-in).
+const SIGN_IN = "-- ADMIN SIGN-IN", AFTER_SIGN_IN = "-- THE WATCH";
+function benchCutAt(marker, what, { signIn = true } = {}) {
   const text = readFileSync(SCHEMA, "utf8");
   const cut = text.indexOf(marker);
   if (cut < 0) throw new Error(`schema.sql no longer marks where ${what} begins`);
+  const from = text.indexOf(SIGN_IN), to = text.indexOf(AFTER_SIGN_IN);
+  if (from < 0 || to < from) throw new Error("schema.sql no longer marks where the admin sign-in begins and ends");
   const dir = mkdtempSync(join(tmpdir(), "gr-bench-"));
   const path = join(dir, "schema-before.sql");
-  writeFileSync(path, text.slice(0, cut));
+  writeFileSync(path, text.slice(0, cut) + (signIn && from >= cut ? "\n" + text.slice(from, to) : ""));
   try {
     return new FakeD1(path);
   } finally {
@@ -140,6 +145,29 @@ export function benchBeforeAsks() {
 // message, receipt, record or activity, as production's stands until the key's pack is loaded.
 export function benchBeforeDashboard() {
   return benchCutAt("-- THE ADMIN DASHBOARD", "the admin dashboard");
+}
+
+// Before the admin sign-in's tables (5 December 2026): the dashboard's, and no one-time link or
+// device, as a database stands until the sign-in's schema is loaded.
+export function benchBeforeSignIn() {
+  return benchCutAt(SIGN_IN, "the admin sign-in", { signIn: false });
+}
+
+// HER ADMIN ADDRESS, made up: what every test gives env.ADMIN_EMAIL. The real one is a secret
+// on the Pages project, and in no file here.
+export const ADMIN_TEST_EMAIL = "admin@example.test";
+
+// A DEVICE SIGNED IN with a link, straight into its table as a confirmed one-time link leaves it
+// (workers/bench/device.js): { id, token, cookie }, the token made at run time and kept in memory
+// alone, and cookie the request header a browser holding it sends.
+export async function signedIn(d1, link, { id = "dev234", browser = "Firefox", os = "Windows", at: when = T0,
+                                           days = 30, out = null } = {}) {
+  const token = newToken();
+  const expires = new Date(new Date(when).getTime() + days * 86400000).toISOString();
+  d1.sql.prepare("INSERT INTO devices (id, link, token_hash, browser, os, signed_in_at, last_at, expires_at, out_at) " +
+                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .run(id, link.id, await hashToken(token), browser, os, when, when, expires, out);
+  return { id, token, cookie: `__Secure-bench-device=${token}` };
 }
 
 // THE MANAGER'S KEY straight into its table, as bench_pull.py --manager-key's pack writes it:

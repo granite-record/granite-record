@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-05.1
+// GRANITE_VERSION: 2026-12-05.2
 // The manager's key (the admin dashboard's D3, 5 December 2026): functions/api/bench/manager.js
 // and workers/bench/admin.js, on the fake D1. The key kept as its hash alone, sent in a header
 // alone, and refused from a page; paused, resumed and turned off from her Links page, and off
@@ -20,7 +20,8 @@ import { onRequest as adminFn } from "../../functions/api/bench/admin.js";
 import { onRequest as nextFn } from "../../functions/api/bench/next.js";
 import { onRequest as judgeFn } from "../../functions/api/bench/judge.js";
 import { MANAGER_BODY, MANAGER_WRITES, spend, keyState, managerFor } from "../../workers/bench/admin.js";
-import { SITE, T0, addLink, addManagerKey, askCard, at, loadAsks, loadPack, makeBench } from "./world.js";
+import { ADMIN_TEST_EMAIL, SITE, T0, addLink, addManagerKey, askCard, at, loadAsks, loadPack, makeBench, signedIn }
+  from "./world.js";
 
 const ROUTES = { "/api/bench/asks": asksFn, "/api/bench/links": linksFn, "/api/bench/admin": adminFn,
                  "/api/bench/next": nextFn, "/api/bench/judge": judgeFn };
@@ -46,8 +47,10 @@ async function world() {
   const owner = await addLink(d1, { id: "owner2", name: "You", role: "owner" });
   const sam = await addLink(d1, { id: "sam234", name: "Sam" });
   const mk = await addManagerKey(d1);
-  const w = { d1, owner, sam, mk, key: mk.key, now: new Date(T0), logs: captureConsole() };
-  w.env = { BENCH_DB: d1, REPORT_ORIGINS: "graniterecord.org", CLOCK: () => w.now.getTime() };
+  const device = await signedIn(d1, owner);
+  const w = { d1, owner, sam, mk, device, key: mk.key, now: new Date(T0), logs: captureConsole() };
+  w.env = { BENCH_DB: d1, REPORT_ORIGINS: "graniterecord.org", CLOCK: () => w.now.getTime(),
+            ADMIN_EMAIL: ADMIN_TEST_EMAIL };
   w.later = s => { w.now = new Date(w.now.getTime() + s * 1000); };
   const answer = async (res) => {
     const text = await res.text();
@@ -55,9 +58,11 @@ async function world() {
     try { data = JSON.parse(text); } catch { /* not JSON */ }
     return { status: res.status, text, data };
   };
-  // Her page's routes, as her page calls them.
+  // Her page's routes, as her page calls them, from her device signed in by email. The
+  // manager's key is not a link, and its route asks for no device.
   w.call = async (path, body) => answer(await ROUTES[path]({ env: w.env, request: new Request(SITE + path, {
-    method: "POST", headers: { "Content-Type": "application/json", Origin: SITE, "Sec-Fetch-Site": "same-origin" },
+    method: "POST", headers: { "Content-Type": "application/json", Origin: SITE, "Sec-Fetch-Site": "same-origin",
+                               Cookie: device.cookie },
     body: JSON.stringify(body ?? {}) }) }));
   // The laptop's call: the key in the Authorization header, and no Origin.
   w.manager = async (body, { key = w.key, headers = {}, raw = null, method = "POST", path = "/api/bench/manager",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.22
+# GRANITE_VERSION: 2026-11-16.23
 """
 preflight's checks of the bench: the ledger a person's judgments are kept in
 (review/checked.jsonl) and every reader of it (src/lib/bench_ledger.py,
@@ -2007,20 +2007,146 @@ def _bench_dashboard_holds():
     node = _node()
     if not node:
         return "skip", "node is not on PATH, so the dashboard's tests could not run"
-    files = sorted({f for _w, f, _n in DASHBOARD_HOLDS})
+    _holds(node, DASHBOARD_HOLDS, "the dashboard's")
+    return "ok", f"{len(DASHBOARD_HOLDS)} promises, each its test's, passed: " + "; ".join(w for w, _f, _n in DASHBOARD_HOLDS)
+
+
+def _holds(node, holds, whose):
+    """Run each (promise, file, test name) of `holds` by name with node --test, from its file in
+    tests/bench/, and fail naming the promise whose test is renamed, taken out or failing. A
+    name is a pattern node reads as a regular expression: these carry no character it reads
+    otherwise than as itself."""
+    files = sorted({f for _w, f, _n in holds})
     missing = [f for f in files if not (BENCH_TESTS.parent / f).is_file()]
     assert not missing, f"tests/bench/ has no {', '.join(missing)}"
     cmd = [node, "--disable-warning=ExperimentalWarning", "--test", "--test-reporter=tap"]
-    for _w, _f, name in DASHBOARD_HOLDS:
+    for _w, _f, name in holds:
+        assert not re.search(r"[\\^$.|?*+()\[\]{}]", name), f"the test name {name!r} would be read as a pattern"
         cmd += ["--test-name-pattern", name]
     r = _run(cmd + [(BENCH_TESTS.parent / f).as_posix() for f in files], capture_output=True, timeout=300)
     out = (r.stdout or "") + (r.stderr or "")
     passed = re.findall(r"^ok \d+ - (.*)$", out, re.M)
     failed = re.findall(r"^not ok \d+ - (.*)$", out, re.M)
-    gone = [w for w, _f, name in DASHBOARD_HOLDS if not any(name in t for t in passed)]
+    gone = [w for w, _f, name in holds if not any(name in t for t in passed)]
     assert not gone and not failed and r.returncode == 0, (
-        "the dashboard's tests do not hold: " + "; ".join(gone or failed or [out.strip()[-300:]]))
-    return "ok", f"{len(DASHBOARD_HOLDS)} promises, each its test's, passed: " + "; ".join(w for w, _f, _n in DASHBOARD_HOLDS)
+        f"{whose} tests do not hold: " + "; ".join(gone or failed or [out.strip()[-300:]]))
+
+
+# THE ADMIN SIGN-IN'S GUARDS (the design's D6; the owner, 5 December 2026: "Yes, 30 days"),
+# each by the name of the test that holds it, as DASHBOARD_HOLDS are held.
+SIGN_IN_HOLDS = (
+    ("her link alone opens nothing of hers", "device.test.js", "her link alone opens nothing of hers"),
+    ("a device alone, without her link, opens nothing", "device.test.js", "a device alone opens nothing"),
+    ("a one-time link works once, within 15 minutes, only in the browser that asked", "device.test.js",
+     "a one-time link works once, within 15 minutes, and only in the browser that asked for it"),
+    ("a prefetch spends nothing", "device.test.js", "a prefetch spends nothing"),
+    ("a one-time link's page sends nothing until its button is pressed", "dashboard_page.test.js",
+     "a one-time link's page sends nothing until Sign in is pressed"),
+    ("a device signed out is refused", "device.test.js", "a device signed out is refused"),
+    ("a contributor's link and the manager's key are as they were", "device.test.js",
+     "a contributor's link is as it was"),
+    ("the cookies are HttpOnly, Secure, SameSite=Strict, on the bench's paths", "device.test.js",
+     "the cookies: HttpOnly, Secure, SameSite=Strict"),
+    ("no address in any answer, page, log line or row", "device.test.js",
+     "no address in any answer, page, log line or row"),
+    ("without ADMIN_EMAIL nothing of hers opens", "device.test.js", "ADMIN_EMAIL not set, or not one address"),
+    ("three emails an hour and ten a day", "device.test.js", "three an hour and ten a day for her link"),
+)
+# The routes her link uses, each of which asks for her device (workers/bench/device.js
+# ownerDevice) straight after her link is found and the clock read; and the sign-in's own route,
+# which asks for it for its Devices menu after the two actions that sign a device in.
+GATED = ("next", "judge", "undo", "hold", "links", "asks", "admin")
+GATE = ("const gate = await ownerDevice(db, env, request, link, now);", "if (!gate.ok) return gate.response;")
+# The person's decisions, in workers/bench/device.js alone: 30 days; about 3 an hour and 10 a day.
+SIGN_IN_TERMS = {"DEVICE_DAYS": 30, "ASK_MINUTES": 15, "ASK_HOUR": 3, "ASK_DAY": 10}
+
+
+def _gate_problems(src, route):
+    """What is wrong with where one gated route asks for her device: the link found, its one
+    check, the clock read, and then the gate's two lines, with nothing awaited or answered
+    between -- so nothing of hers is read, written or touched before the device is known."""
+    body = src[src.find("export async function onRequest"):]
+    lines = [x.strip() for x in body.splitlines()]
+    at = next((i for i, x in enumerate(lines) if x.startswith("const link = body && await linkFor(db, body.t);")), -1)
+    if at < 0:
+        return [f"{route} does not find its link as the gated routes do"]
+    got = lines[at + 1:at + 5]
+    want = [re.compile(r"^if \(!link\b[^;]*\) return notHere\(\);$"), re.compile(r"^const now = clock\(env\)(, \w+ = [^;]+)?;$"),
+            re.compile("^" + re.escape(GATE[0]) + "$"), re.compile("^" + re.escape(GATE[1]) + "$")]
+    if len(got) < 4 or not all(w.match(g) for w, g in zip(want, got)):
+        return [f"{route} does not ask for her device straight after her link and the clock: {got}"]
+    return []
+
+
+@check("build", "the admin sign-in's guards, each by its own test: her link alone and a device alone open nothing, "
+                "a one-time link works once within 15 minutes in the browser that asked, a prefetch spends nothing, "
+                "a device signed out is refused, contributors are as they were, the cookies' flags, and no address "
+                "anywhere; every route her link uses asks for the device first, and the manager's route never")
+def _bench_sign_in_holds():
+    """THE ADMIN SIGN-IN (workers/bench/device.js, functions/api/bench/device.js). Read here
+    without node: each route of GATED asks ownerDevice() straight after her link is found and
+    the clock read (_gate_problems, its reader tried on planted routes first); the routes that
+    ask for it are GATED and the sign-in's own, no other -- the manager's key is not a link --
+    and every route that finds a link by its token is one of them; the sign-in's own route asks
+    for the device after "ask" and "confirm" and before its Devices menu's actions; the
+    person's terms (SIGN_IN_TERMS) are device.js's; the cookies are HttpOnly, Secure and
+    SameSite=Strict; and no wrangler.toml sets ADMIN_EMAIL, a secret. Then each of
+    SIGN_IN_HOLDS run by name with node, as DASHBOARD_HOLDS are."""
+    routes = _bench_routes()
+    device = _paths.ROOT / "workers" / "bench" / "device.js"
+    if not routes or not device.is_file():
+        return "skip", "no functions/api/bench/ or workers/bench/device.js here"
+    sample = ("export async function onRequest({ request, env }) {\n"
+              "    const db = env.BENCH_DB, body = await readJson(request);\n"
+              "    const link = body && await linkFor(db, body.t);\n"
+              "    if (!link || link.state === \"off\") return notHere();\n"
+              "    const now = clock(env), action = String(body.action || \"list\");\n"
+              f"    {GATE[0]}\n    {GATE[1]}\n    await touch(db, link, now);\n")
+    assert not _gate_problems(sample, "/api/bench/x"), _gate_problems(sample, "/api/bench/x")
+    for planted in (sample.replace(f"    {GATE[0]}\n    {GATE[1]}\n", ""),
+                    sample.replace("    const now = clock(env)", "    await touch(db, link, clock(env));\n    const now = clock(env)"),
+                    sample.replace(GATE[1], "if (!gate.ok && false) return gate.response;")):
+        assert _gate_problems(planted, "/api/bench/x"), f"the reader of a route's gate missed: {planted!r}"
+    bad = []
+    for name in GATED:
+        p = routes.get(f"/api/bench/{name}")
+        if not p:
+            bad.append(f"/api/bench/{name} is not here")
+            continue
+        bad += _gate_problems(_source(p), f"/api/bench/{name}")
+    asking = sorted(r for r, p in routes.items() if "ownerDevice(" in _source(p))
+    want = sorted([f"/api/bench/{n}" for n in GATED] + ["/api/bench/device"])
+    if asking != want:
+        bad.append(f"the routes that ask for her device are {asking}, not {want}")
+    linked = sorted(r for r, p in routes.items() if "linkFor(" in _source(p))
+    if not set(linked) <= set(want):
+        bad.append(f"these find a link and never ask for her device: {sorted(set(linked) - set(want))}")
+    own = _source(routes["/api/bench/device"]) if "/api/bench/device" in routes else ""
+    order = [own.find(x) for x in ('if (!adminEmail(env))', 'action === "ask"', 'action === "confirm"',
+                                   "ownerDevice(db, env, request, link, now)", 'action === "list"',
+                                   'action === "out"', 'action === "outall"')]
+    if -1 in order or order != sorted(order):
+        bad.append("functions/api/bench/device.js does not refuse without ADMIN_EMAIL first, then sign a device in, "
+                   "then ask for the device before its Devices menu")
+    src = _source(device)
+    for k, v in SIGN_IN_TERMS.items():
+        m = re.search(rf"^export const {k} = (\d+);", src, re.M)
+        if not m or int(m.group(1)) != v:
+            bad.append(f"workers/bench/device.js's {k} is {m.group(1) if m else 'not there'}, and the decision is {v}")
+    if "HttpOnly; Secure; SameSite=Strict" not in src or 'DEVICE_PATH = "/api/bench"' not in src \
+            or 'ASK_PATH = "/api/bench/device"' not in src:
+        bad.append("workers/bench/device.js's cookies are not HttpOnly, Secure and SameSite=Strict on the bench's paths")
+    for toml in [_paths.ROOT / "wrangler.toml", *sorted((_paths.ROOT / "workers").glob("*/wrangler.toml"))]:
+        if toml.is_file() and re.search(r"^\s*ADMIN_EMAIL\s*=", _source(toml), re.M):
+            bad.append(f"{toml.relative_to(_paths.ROOT).as_posix()} sets ADMIN_EMAIL, which is a secret")
+    assert not bad, "; ".join(bad)
+    node = _node()
+    if not node:
+        return "skip", (f"{len(GATED)} routes ask for her device first, and the manager's never; node is not on PATH, "
+                        "so the sign-in's tests could not run")
+    _holds(node, SIGN_IN_HOLDS, "the admin sign-in's")
+    return "ok", (f"{len(GATED)} routes ask for her device straight after her link, the sign-in's own after signing "
+                  f"one in, the manager's never; {len(SIGN_IN_HOLDS)} promises, each its test's, passed")
 
 
 @check("build", "the dashboard's next night is the night timer's: workers/bench/admin.js's NIGHT_CRON is the cron "
@@ -2168,9 +2294,25 @@ BENCH_COLUMNS = {
     "issues": ["key", "status", "began_at", "ended_at", "title", "saw", "why", "back", "check_added", "checks",
                "digest", "updated_at"],
     "activity": ["id", "at", "actor", "what", "ref", "n"],
+    # The admin sign-in (5 December 2026, the design's D6): her one-time links and her devices,
+    # each token as its hash, and of a device its browser's and system's family alone.
+    "sign_ins": ["id", "link", "token_hash", "pending_hash", "browser", "os", "asked_at", "expires_at", "used_at"],
+    "devices": ["id", "link", "token_hash", "browser", "os", "signed_in_at", "last_at", "expires_at", "out_at"],
+    # The watch (5 December 2026, the design's D5): the site's look every five minutes, the
+    # health checks and their flips, the nightly's runs, a day's counts, and each read's state.
+    "watch_probes": ["at", "home_status", "home_ms", "build_status", "build_ms", "commit_sha", "built", "since"],
+    "watch_checks": ["key", "label", "status", "last_ping", "read_at"],
+    "watch_flips": ["check_key", "at", "up"],
+    "watch_nights": ["run_id", "title", "event", "branch", "status", "conclusion", "started_at", "updated_at"],
+    "watch_days": ["day", "visits", "views", "followers", "read_at"],
+    "watch_tasks": ["task", "at", "ok", "said", "ok_at"],
 }
 _PERSON = re.compile(r"(^|_)(ip|email|e_?mail|mail|address|addr|cookie|agent|device|browser|referr?er|"
                      r"session|phone|token|user|person|who)(_|$)")
+# THE ONE EXCEPTION, the owner's own (the admin sign-in; her decision of 5 December 2026): of
+# each device she signs in, its browser's family, a word from workers/bench/device.js's fixed
+# list, for her Devices menu. In these two columns and no others; never a contributor's.
+OWNER_DEVICE = {"sign_ins.browser", "devices.browser"}
 
 
 def _schema_columns(text):
@@ -2188,14 +2330,16 @@ def _schema_columns(text):
 
 
 @check("build", "the shared bench keeps of a person the link's name and two days, and nothing else: "
-                "every column of its schema is the design's, and none is an address, a device or a token")
+                "every column of its schema is the design's, and none is an address, a device or a token "
+                "but the owner's own devices' browser family")
 def _bench_keeps_nothing():
     """The design's promise, which the page prints under every item: "Your answers are kept
     with this link, and nothing else about you is." Held on workers/bench/schema.sql, read
     here without node: every table and column is BENCH_COLUMNS's, in order; "name" is a
     column of links alone; no column is named for an IP, an email or an address, a cookie,
     a device or a browser, a referrer, a session, a phone, a user or a token (a token's
-    hash is token_hash, and the token itself is never kept)."""
+    hash is token_hash, and the token itself is never kept) -- but OWNER_DEVICE, the
+    owner's own devices' browser family (the admin sign-in), which her page's line names."""
     p = _paths.ROOT / "workers" / "bench" / "schema.sql"
     if not p.is_file():
         return "skip", "no workers/bench/schema.sql here"
@@ -2209,9 +2353,17 @@ def _bench_keeps_nothing():
     names = [t for t, cs in cols.items() if "name" in cs]
     assert names == ["links"], f"a name is kept in {names}"
     person = [f"{t}.{c}" for t, cs in cols.items() for c in cs if c != "token_hash" and _PERSON.search(c)]
-    assert not person, "a column about a person: " + ", ".join(person)
+    assert not [p for p in person if p not in OWNER_DEVICE], "a column about a person: " + ", ".join(
+        p for p in person if p not in OWNER_DEVICE)
+    assert set(person) == OWNER_DEVICE, f"the owner's devices' browser family is kept in {sorted(person)}"
+    # Her page says what is kept of her devices (page.js KEPT_OWNER), as a contributor's says it of
+    # theirs: the promise and the schema change together.
+    page = _source(_paths.ROOT / "workers" / "bench" / "page.js")
+    assert re.search(r'^const KEPT_OWNER = "[^"]*of each device you sign in, its browser and system', page, re.M), (
+        "her page no longer says what is kept of her devices (page.js KEPT_OWNER)")
     return "ok", (f"{len(cols)} tables, {sum(len(c) for c in cols.values())} columns, every one the design's; "
-                  "of a person, links.name and the days made and last used")
+                  "of a person, links.name and the days made and last used, and of the owner's own devices "
+                  "their browser's and system's family, which her page says")
 
 
 @check("build", "the shared bench is linked from nowhere and answers unindexed and uncached: no page or "

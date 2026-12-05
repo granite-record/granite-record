@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-05.1
+// GRANITE_VERSION: 2026-12-05.2
 // The bench's routes answered over a pipe, for preflight's checks of the laptop's reader,
 // src/checks/bench_pull.py (pf_bench's _bench_reader, _bench_reader_brief, _bench_send and
 // _bench_manager_key). The reader runs in Python as the owner runs it, with its one transport
@@ -9,7 +9,8 @@
 // One JSON request a line on stdin; one JSON answer a line on stdout:
 //   {"fetch": {"url", "headers", "body"}}   what the reader sends: {status, body}, the route's answer
 //   {"page": {"path", "body"}}              her page's routes (asks, links, admin), as her page
-//                                           calls them, her token added: {status, data}
+//                                           calls them from her device signed in, her token
+//                                           added: {status, data}
 //   {"sql": "..."}                          statements run on the database, a pack's among them: {ok}
 //   {"query": "..."}                        {rows}: what a statement reads
 //   {"log": true}                           {lines}: everything the routes logged, and empties it
@@ -25,7 +26,8 @@ import { onRequest as managerFn } from "../../functions/api/bench/manager.js";
 import { onRequest as asksFn } from "../../functions/api/bench/asks.js";
 import { onRequest as linksFn } from "../../functions/api/bench/links.js";
 import { onRequest as adminFn } from "../../functions/api/bench/admin.js";
-import { SITE, T0, addLink, addManagerKey, askCard, benchBeforeDashboard, loadAsks, makeBench } from "./world.js";
+import { ADMIN_TEST_EMAIL, SITE, T0, addLink, addManagerKey, askCard, benchBeforeDashboard, loadAsks, makeBench,
+         signedIn } from "./world.js";
 
 // Whatever the routes log goes here, never to stdout, which is the answers' alone.
 const logged = [];
@@ -41,9 +43,13 @@ loadAsks(d1, [
     card: askCard({ title: "Anything else", answers: { yes: "Save the note" }, recommended: "yes" }) },
 ]);
 const owner = await addLink(d1, { id: "owner2", name: "You", role: "owner" });
+// Her page's calls come from her device, signed in by email (the admin sign-in); the manager's
+// key is not a link, and its route asks for no device.
+const device = await signedIn(d1, owner);
 const mk = before ? null : await addManagerKey(d1);
 let now = new Date(T0);
-const env = { BENCH_DB: d1, REPORT_ORIGINS: "graniterecord.org *.graniterecord.pages.dev", CLOCK: () => now.getTime() };
+const env = { BENCH_DB: d1, REPORT_ORIGINS: "graniterecord.org *.graniterecord.pages.dev", CLOCK: () => now.getTime(),
+              ADMIN_EMAIL: ADMIN_TEST_EMAIL };
 const PAGE = { "/api/bench/asks": asksFn, "/api/bench/links": linksFn, "/api/bench/admin": adminFn };
 const later = s => { now = new Date(now.getTime() + s * 1000); };
 
@@ -60,7 +66,8 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
     } else if (q.page) {
       const fn = PAGE[q.page.path];
       const res = await fn({ env, request: new Request(SITE + q.page.path, {
-        method: "POST", headers: { "Content-Type": "application/json", Origin: SITE, "Sec-Fetch-Site": "same-origin" },
+        method: "POST", headers: { "Content-Type": "application/json", Origin: SITE, "Sec-Fetch-Site": "same-origin",
+                                   Cookie: device.cookie },
         body: JSON.stringify({ t: owner.token, ...q.page.body }) }) });
       const text = await res.text();
       let data = null;

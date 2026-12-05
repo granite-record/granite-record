@@ -12,7 +12,8 @@ import { onRequest as judgeFn } from "../../functions/api/bench/judge.js";
 import { onRequest as undoFn } from "../../functions/api/bench/undo.js";
 import { ASK_NOTE_MOST, QUEUES, askAnswer, askList, askWaiting, linkFor, makeLink, queuesOf }
   from "../../workers/bench/store.js";
-import { SITE, T0, addLink, askCard, at, benchBeforeAsks, loadAsks, loadPack, makeBench } from "./world.js";
+import { ADMIN_TEST_EMAIL, SITE, T0, addLink, askCard, at, benchBeforeAsks, loadAsks, loadPack, makeBench, signedIn }
+  from "./world.js";
 
 const ROUTES = { "/api/bench/asks": asksFn, "/api/bench/next": nextFn, "/api/bench/judge": judgeFn,
                  "/api/bench/undo": undoFn };
@@ -44,11 +45,15 @@ function captureConsole() {
 
 async function world(opts) {
   const b = await bench(opts);
-  const w = { ...b, now: new Date(T0), logs: captureConsole() };
-  w.env = { BENCH_DB: b.d1, REPORT_ORIGINS: "graniterecord.org", CLOCK: () => w.now.getTime() };
+  // Her device, signed in by email (the admin sign-in): its cookie goes with every call.
+  const device = await signedIn(b.d1, b.owner);
+  const w = { ...b, device, now: new Date(T0), logs: captureConsole() };
+  w.env = { BENCH_DB: b.d1, REPORT_ORIGINS: "graniterecord.org", CLOCK: () => w.now.getTime(),
+            ADMIN_EMAIL: ADMIN_TEST_EMAIL };
   w.later = s => { w.now = new Date(w.now.getTime() + s * 1000); };
   w.call = async (path, body, { raw = null, method = "POST", site = "same-origin" } = {}) => {
     const req = new Request(SITE + path, { method, headers: { "Content-Type": "application/json", Origin: SITE,
+                                                              Cookie: device.cookie,
                                                               ...(site ? { "Sec-Fetch-Site": site } : {}) },
                                           ...(method === "POST" ? { body: raw ?? JSON.stringify(body ?? {}) } : {}) });
     const res = await ROUTES[path]({ request: req, env: w.env });

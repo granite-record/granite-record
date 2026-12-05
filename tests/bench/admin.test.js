@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-05.1
+// GRANITE_VERSION: 2026-12-05.2
 // Her dashboard's reads (functions/api/bench/admin.js, workers/bench/admin.js), on the fake D1:
 // her own link's alone; Home's what waits and the first three, Claude's last read from the
 // receipts, followers as two counts and nothing else, the open issues, the latest update and
@@ -15,7 +15,8 @@ import { onRequest as nextFn } from "../../functions/api/bench/next.js";
 import { onRequest as managerFn } from "../../functions/api/bench/manager.js";
 import { NIGHT_CRON, nextNight } from "../../workers/bench/admin.js";
 import { FakeD1 } from "../follow/fake_d1.js";
-import { SITE, T0, addLink, addManagerKey, askCard, benchBeforeDashboard, loadAsks, loadPack, makeBench } from "./world.js";
+import { ADMIN_TEST_EMAIL, SITE, T0, addLink, addManagerKey, askCard, benchBeforeDashboard, loadAsks, loadPack, makeBench,
+         signedIn } from "./world.js";
 
 const ROUTES = { "/api/bench/admin": adminFn, "/api/bench/asks": asksFn, "/api/bench/links": linksFn,
                  "/api/bench/next": nextFn };
@@ -40,9 +41,11 @@ async function world({ before = false, follow = null } = {}) {
   const owner = await addLink(d1, { id: "owner2", name: "You", role: "owner" });
   const sam = await addLink(d1, { id: "sam234", name: "Sam" });
   const mk = before ? null : await addManagerKey(d1);
-  const w = { d1, owner, sam, mk, now: new Date(T0), restore: quiet() };
+  // Her device, signed in by email (the admin sign-in): its cookie goes with every page call.
+  const device = await signedIn(d1, owner);
+  const w = { d1, owner, sam, mk, device, now: new Date(T0), restore: quiet() };
   w.env = { BENCH_DB: d1, REPORT_ORIGINS: "graniterecord.org", CLOCK: () => w.now.getTime(),
-            ...(follow ? { FOLLOW_DB: follow } : {}) };
+            ADMIN_EMAIL: ADMIN_TEST_EMAIL, ...(follow ? { FOLLOW_DB: follow } : {}) };
   w.later = s => { w.now = new Date(w.now.getTime() + s * 1000); };
   const answer = async res => {
     const text = await res.text();
@@ -51,7 +54,8 @@ async function world({ before = false, follow = null } = {}) {
     return { status: res.status, text, data };
   };
   w.call = async (path, body) => answer(await ROUTES[path]({ env: w.env, request: new Request(SITE + path, {
-    method: "POST", headers: { "Content-Type": "application/json", Origin: SITE, "Sec-Fetch-Site": "same-origin" },
+    method: "POST", headers: { "Content-Type": "application/json", Origin: SITE, "Sec-Fetch-Site": "same-origin",
+                               Cookie: device.cookie },
     body: JSON.stringify(body ?? {}) }) }));
   w.admin = (action, o = {}) => w.call("/api/bench/admin", { t: w.owner.token, action, ...o });
   w.manager = async body => answer(await managerFn({ env: w.env, request: new Request(SITE + "/api/bench/manager", {
