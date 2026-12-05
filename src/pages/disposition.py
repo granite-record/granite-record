@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-20.1
+# GRANITE_VERSION: 2026-11-20.2
 """
 What became of a bill, and where that answer came from: its disposition
 (bill_disposition, which answers a Disposition), read from the status page's
@@ -593,15 +593,36 @@ def bill_disposition(b, bid, st, narr, rcs, term, current, law_line="",
                 between = ("adopted", TO_THE_VOTERS if prefix == "CACR"
                            else "Adopted by both chambers")
                 kind, status = between
-        elif status == "Laid on the table":
+        elif status in ("Laid on the table", "Died when the session ended"):
             # The last row that is an action on the bill: a clerk's note
             # entered after the closing row (CLERKS_NOTE) is not one, and
             # with it last the bill stayed "Laid on the table" under a field
             # that had stopped at LAID ON TABLE.
+            #
+            # AND "DIED, SESSION ENDED" IN THE OTHER CHAMBER'S FIELD, OVER THE
+            # SENATE'S RULE 3-23 ROW. The Senate passed HB 751 and HB 1709 of
+            # 2026 with an amendment, the House refused it and asked for a
+            # committee of conference, and the Senate laid both on the table
+            # on 4 June 2026; its Rule 3-23 killed them at adjournment on 2
+            # December ("Inexpedient to Legislate, Senate Rule 3-23,
+            # Adjournment 12/02/2026"). The House's field says DIED, SESSION
+            # ENDED and the Senate's LAID ON TABLE, the House's was the one
+            # read, and both said "Died when the session ended" over a last
+            # line saying the Senate's rule killed them -- with the Senate
+            # crossed on their rails rather than paused where it tabled them
+            # (died_on_table asks for this status). Every other bill whose
+            # last line is that row says "Died on the table": 723 across seven
+            # terms in the build of 7 November 2026, and none of them "Died
+            # when the session ended". The journey check found the two on 5
+            # December 2026. The Senate's row only, as with the 723: a House
+            # row under this status is not read here, and nothing about those
+            # bills changes.
             evs2 = [e for e in (narr or {}).get("events", [])
                     if not e.get("cancelled") and not CLERKS_NOTE.match(e.get("raw") or "")]
-            if evs2 and (TABLE_DEATH.search(evs2[-1].get("raw") or "")
-                         or DIED_ON_TABLE_ROW.search(evs2[-1].get("raw") or "")):
+            last_raw = (evs2[-1].get("raw") or "") if evs2 else ""
+            if evs2 and (TABLE_DEATH.search(last_raw)
+                         or (status == "Laid on the table"
+                             and DIED_ON_TABLE_ROW.search(last_raw))):
                 between = ("done", "Died on the table")
                 kind, status = between
         # "PASSED/ADOPTED" IN BOTH CHAMBERS' FIELDS IS NOT ONE CHAMBER. HB 549

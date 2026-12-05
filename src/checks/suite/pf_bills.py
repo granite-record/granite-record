@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.64
+# GRANITE_VERSION: 2026-11-16.65
 """
 preflight's checks of the bill pages, versions, requests and topics (build_site_v2.py).
 
@@ -690,6 +690,44 @@ def _between_chambers(build_site_v2):
              _ev("S", "Inexpedient to Legislate, Senate Rule 3-23, Adjournment 09/16/2020"))
     want("Died on the table", B.bill_disposition({}, "CACR20", st, n, [], "2019-2020",
                                                  "2025-2026").status, "CACR20 2020")
+    # 2026: the same row under the other chamber's DIED, SESSION ENDED. HB
+    # 1709 of 2026's own rows: the Senate passed it amended, the House refused
+    # and asked for a conference, the Senate laid it on the table on 4 June
+    # and its Rule 3-23 killed it at adjournment on 2 December. The House's
+    # field made it "Died when the session ended" over that last line, with
+    # the Senate crossed on its rail; the journey check found it and HB 751 of
+    # 2026, the same, on 5 December 2026.
+    st = {"gen_status": "SENATE", "house_status": "DIED, SESSION ENDED",
+          "senate_status": "LAID ON TABLE"}
+    n = _nar(_ev("H", "Introduced 01/07/2026 and referred to Housing", "introduced",
+                 date="2026-01-07"),
+             _ev("H", "Ought to Pass with Amendment 2026-0943h: MA RC 181-154 03/11/2026",
+                 "floor", "MA", "Ought to Pass with Amendment", "2026-03-11"),
+             _ev("S", "Introduced 03/12/2026 and Referred to Judiciary", "introduced",
+                 date="2026-03-12"),
+             _ev("S", "Ought to Pass with Amendments #2026-1939s and #2026-1978s, MA, VV; "
+                      "OT3rdg; 05/14/2026", "floor", "MA", "Ought to Pass with Amendment",
+                 "2026-05-14"),
+             _ev("H", "House Non-Concurs with Senate Amendment 2026-1978s and 2026-1939s and "
+                      "Requests CofC (Rep. Alexander Jr.): MA VV 05/14/2026", "floor", "MA",
+                 date="2026-05-14"),
+             _ev("S", "Sen. Gannon Accedes to House Request for Committee of Conference, MA, "
+                      "VV; (In recess 05/14/2026)", "floor", "MA", date="2026-05-14"),
+             _ev("S", "Conference Committee Report Filed, # 2026-2083c; 06/04/2026",
+                 date="2026-05-28"),
+             _ev("S", "Sen. Pearl Moved Laid on Table, MA, VV; 06/04/2026", "floor", "MA",
+                 date="2026-06-04"),
+             _ev("S", "Pending Motion Committee of Conference Report # 2026-2083c; 06/04/2026",
+                 date="2026-06-04"),
+             _ev("S", "Inexpedient to Legislate, Senate Rule 3-23, Adjournment 12/02/2026",
+                 date="2026-12-02"))
+    d = B.bill_disposition({}, "HB1709", st, n, [], "2025-2026", "2025-2026", term_over=True)
+    want("Died on the table", d.status, "HB1709 2026")
+    steps = B.journey(n, "HB1709", [], term="2025-2026")[1]
+    want("", B.journey_disagrees(steps, d.kind, d.status, "", "HB1709"),
+         "HB1709 2026's journey against its status")
+    want("2026-06-04", (B.died_on_table(steps, B.DIED, d.status) or {}).get("date"),
+         "HB1709 2026's rail, paused where the Senate tabled it")
     # The rails: no governor on a resolution, both chambers passed on one
     # both adopted, and two stops for a special session's House resolution.
     rail = B.passage([{"hand": "H:floor"}, {"hand": "S:floor"}, {"hand": "G:governor"}],
