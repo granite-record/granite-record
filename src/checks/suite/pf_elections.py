@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.63
+# GRANITE_VERSION: 2026-11-16.64
 """
 preflight's checks of members-elect and election results.
 
@@ -7333,10 +7333,12 @@ def _primary_house_layouts(P):
       and "Hooksett" alone under it, in a district of one town and no Totals.
     - 2018 Merrimack 23, Republican (rows 94-101): "*Brassard, r" and, at the end of Bow's row,
       "*Brassard won tie-breaker": Brassard without the star, the footnote no count and said, and
-      Brassard and C. Fox, 366 each for the last of three places, both left unsettled -- the
-      footnote marks nobody.
+      Brassard and C. Fox, 366 each for the last of three places, both left unsettled by the
+      count; the footnote kept in the district's "footnotes" as the file prints it, for the
+      year's reader, which marks the winner it names (tie_breaker; _primary_tie_breaker).
     - 2022 Carroll 1 and 2, Republican (rows 3-16): "DiGregorio, r*" and "Hounsell, r*", 445 each,
-      over a footnote on a row of its own; "Gene Chandler (wi)", a named write-in with 56.
+      over a footnote on a row of its own, kept the same way; "Gene Chandler (wi)", a named
+      write-in with 56.
     - 2022 Rockingham 25, Republican (rows 84-89): the third header's one row of counts begins
       "*correction received from clerk" where Salem's name belongs: read as Salem's, the write-ins
       21. The same in a district of two towns is refused alone: whose row it is is not in the file.
@@ -7469,6 +7471,7 @@ def _primary_house_layouts(P):
             and got[23]["scatter"] == 8, f"Merrimack 23: {m23}; refused {alone}"
         assert any("'*Brassard, r', read as the candidate 'Brassard'" in n for n in notes) and any(
             "the file's footnote '*Brassard won tie-breaker' beside Bow's counts" in n for n in notes), notes
+        assert got[23]["footnotes"] == ["*Brassard won tie-breaker"], f"Merrimack 23's footnotes: {got[23]['footnotes']}"
         # A star after the party, a footnote on its own row, and "(wi)".
         got, alone, notes = read("2022-sp-house-carroll-republican.xlsx", "carroll", "republican", 2022, carroll22)
         c1, cw = votes(got[1]), {c["name"]: (c["votes"], c["write_in"], c["party"]) for c in got[2]["candidates"]}
@@ -7476,6 +7479,8 @@ def _primary_house_layouts(P):
             (445, None), (445, None), (457, True), (578, True)) and got[1]["scatter"] == 7, f"Carroll 1: {c1}; {alone}"
         assert cw["Gene Chandler"] == (56, True, "") and got[2]["scatter"] == 74, f"Carroll 2's write-in: {cw}"
         assert any("DiGregorio won the nomination" in n for n in notes), "the tie-breaker's footnote is not said"
+        assert got[1]["footnotes"] == [carroll22[4][0]] and got[2]["footnotes"] == [], (
+            f"Carroll's footnotes: 1 {got[1]['footnotes']}, 2 {got[2]['footnotes']}")
         # A footnote where the place's name belongs: the district's one town's row.
         got, alone, notes = read("2022-sp-house-rockingham-republican_4.xlsx", "rockingham", "republican", 2022, salem)
         s25 = votes(got[25])
@@ -7483,6 +7488,7 @@ def _primary_house_layouts(P):
             (s25["Ball"], s25["Doucette"], s25["Thibeault"]) == ((2308, True), (2179, True), (0, False)), (
             f"Rockingham 25: write-ins {got[25]['scatter']}, {s25}; refused {alone}")
         assert any("stands where the place's name belongs" in n for n in notes), notes
+        assert got[25]["footnotes"] == ["*correction received from clerk"], f"Salem's footnotes: {got[25]['footnotes']}"
         two = [list(r) for r in salem]
         two.insert(2, ["Windham", 1, 1, 1, 1, 1, 1, 1, 1])
         two.insert(3, ["Totals", 2284, 1129, 1338, 1819, 1784, 1227, 2309, 950])
@@ -7529,9 +7535,88 @@ def _primary_house_layouts(P):
         shutil.rmtree(root, ignore_errors=True)
     return "ok", ("on the files' own rows: Belknap 3's 4, 2 and 2 on the header's row held to its Totals (9, 9, 9) and "
                   "refused where they are not; Carroll 2's header alone; Hooksett's 171 on Merrimack 24's; Brassard's "
-                  "star and its footnote beside Bow, he and C. Fox left tied at 366; DiGregorio and Hounsell at 445 and "
+                  "star and its footnote beside Bow, he and C. Fox left tied at 366 by the count and the footnote "
+                  "kept; DiGregorio and Hounsell at 445, their footnote kept, and "
                   "Gene Chandler (wi); Salem's row under a footnote, refused with two towns; Duncan's empty second "
                   "column, refused with a count; and none of it in a general election's file or the other readers'")
+
+
+@check("build", "State Primary results: a tie for the last place that the count leaves unsettled is settled where the "
+                "file's own footnote says who won the tie-breaker -- that one nominated, the others tied not -- and "
+                "anything less settles nothing and is said", needs=("parse_sos_primary_results",))
+def _primary_tie_breaker(P):
+    """The owner, 5 December 2026, on "Primaries: the file's own tie-breaker notes": "Yes, mark
+    them". Two files print who won a tie for the last place, beside counts that leave it tied:
+    2018's Republican Merrimack 23 ("*Brassard won tie-breaker"; Brassard and C. Fox, 366 each,
+    for the last of three places) and 2022's Republican Carroll 1 ("*A tie breaker was conducted
+    on Sept. 15, 2022. DiGregorio won the nomination."; DiGregorio and Hounsell, 445 each).
+    parse_sos_primary_results.tie_breaker is held on those two races' candidates as the count
+    leaves them (nominate):
+
+      each: the one the footnote names nominated, the other on the tied count not, the rest as
+        the count left them, and what was settled said with the footnote's words;
+      no footnote, or one that is no tie-breaker's ("*correction received from clerk"): nothing;
+      a footnote naming someone not tied (Johnson), or both, or one of three tied for two
+        places, or a tied name only inside another word ("MacFox" of Fox): nothing marked, and
+        said;
+      write-ins nobody named that could have taken the place (nominate's rule): nothing marked,
+        and said;
+      a race the count settles: nothing, whatever a footnote says.
+
+    The committed documents carry the two races so (_primary_house_files_read), and the reader
+    holds them to the saved files (_primary_read_again)."""
+    def cands(*rows):
+        return [{"name": n, "party": "r", "votes": v, "write_in": False} for n, v in rows]
+    m23 = P.nominate(cands(("Brassard", 366), ("C. Fox", 366), ("Johnson", 776), ("Kwaitkowski", 363),
+                           ("Martin", 664)), 3, "x", 8)
+    c1 = P.nominate(cands(("DiGregorio", 445), ("Hounsell", 445), ("McCarthy", 457), ("Mosca", 107),
+                          ("Talcott", 0), ("Umberger", 578)), 3, "x", 7)
+    marks = lambda cs: {c["name"]: c["nominated"] for c in cs}
+    assert (marks(m23)["Brassard"], marks(m23)["C. Fox"], marks(c1)["DiGregorio"], marks(c1)["Hounsell"]) == (
+        None, None, None, None), "the count no longer leaves the two ties unsettled"
+    bad = []
+    note23 = "*Brassard won tie-breaker"
+    note1 = "*A tie breaker was conducted on Sept. 15, 2022. DiGregorio won the nomination."
+    got, said = P.tie_breaker(m23, 3, [note23], 8)
+    if marks(got) != {"Brassard": True, "C. Fox": False, "Johnson": True, "Kwaitkowski": False, "Martin": True} \
+            or said != ("the file's footnote '*Brassard won tie-breaker' names Brassard the winner of the tie "
+                        "for the last place, 366 votes each: Brassard nominated, C. Fox not"):
+        bad.append(f"Merrimack 23: {marks(got)}; {said!r}")
+    got, said = P.tie_breaker(c1, 3, ["*correction received from clerk", note1], 7)
+    if marks(got) != {"DiGregorio": True, "Hounsell": False, "McCarthy": True, "Mosca": False, "Talcott": False,
+                      "Umberger": True} or "names DiGregorio the winner" not in (said or "") \
+            or "Hounsell not" not in said or "correction" in said:
+        bad.append(f"Carroll 1: {marks(got)}; {said!r}")
+    for what, notes, scatter in (("no footnote", [], 8), ("a footnote of no tie-breaker",
+                                                          ["*correction received from clerk"], 8)):
+        got, said = P.tie_breaker(m23, 3, notes, scatter)
+        if got != m23 or said is not None:
+            bad.append(f"{what}: {marks(got)}; {said!r}")
+    for what, notes in (("someone not tied", ["*Johnson won tie-breaker"]),
+                        ("both", ["*Brassard won tie-breaker", "*C. Fox won tie-breaker"])):
+        got, said = P.tie_breaker(m23, 3, notes, 8)
+        if got != m23 or "left unsettled" not in (said or ""):
+            bad.append(f"a footnote naming {what}: {marks(got)}; {said!r}")
+    three = P.nominate(cands(("Ann", 500), ("Bo", 300), ("Cy", 300), ("Di", 300)), 3, "x", 0)
+    got, said = P.tie_breaker(three, 3, ["*Bo won tie-breaker"], 0)
+    if got != three or "tied for the last 2 place(s)" not in (said or ""):
+        bad.append(f"one of three tied for two places: {marks(got)}; {said!r}")
+    got, said = P.tie_breaker(m23, 3, [note23], 366)
+    if got != m23 or "could have taken the place" not in (said or ""):
+        bad.append(f"write-ins that could have taken the place: {marks(got)}; {said!r}")
+    plain = P.nominate(cands(("Ann", 500), ("Bo", 400)), 1, "x", 0)
+    got, said = P.tie_breaker(plain, 1, ["*Bo won tie-breaker"], 0)
+    if got != plain or said is not None:
+        bad.append(f"a race the count settles: {marks(got)}; {said!r}")
+    pair = P.nominate(cands(("Fox", 300), ("Ross", 300)), 1, "x", 0)
+    got, said = P.tie_breaker(pair, 1, ["*MacFox won tie-breaker"], 0)
+    if got != pair or "left unsettled" not in (said or ""):
+        bad.append(f"a tied name inside another word of the footnote: {marks(got)}; {said!r}")
+    assert not bad, "; ".join(bad)
+    return "ok", ("Brassard nominated and C. Fox not at 366, DiGregorio and not Hounsell at 445, each said in the "
+                  "footnote's words; no footnote, a clerk's correction, someone not tied, both named, one of three "
+                  "for two places, a name inside another word, write-ins enough to take it, or a race the count "
+                  "settles: nothing marked")
 
 
 @check("build", "State Primary results: a count in a column no header names is nobody's by the file -- said and "
@@ -7641,6 +7726,9 @@ def _primary_house_files_read(P):
     is in its year's _source and in no _refused; the figures the taught layouts gave are the
     files' own (_primary_house_layouts holds the reading on the same rows); and 2024's Republican
     Coos 1 stays refused: Sean C. Durkin's column adds up to 497 where the Totals print 421.
+    The two ties for the last place whose file names the tie-breaker's winner are settled so,
+    and said (the owner, 5 December 2026; _primary_tie_breaker): 2018's Merrimack 23, Brassard
+    nominated and C. Fox not, and 2022's Carroll 1, DiGregorio nominated and Hounsell not.
     _primary_read_again holds each whole document to the saved files."""
     files = {2016: ["2016-sp-belknap-house-democratic.xls", "2016-sp-belknap-house-republican.xls",
                     "2016-sp-carroll-house-democratic.xls", "2016-sp-carroll-house-republican.xls",
@@ -7674,11 +7762,16 @@ def _primary_house_files_read(P):
     assert (m24["Winterton"], scatter) == ((171, False), 7), f"2016 R Merrimack 24: {m24}, {scatter}"
     m23, _s = votes(2018, "R|H|Merrimack|23")
     assert (m23["Brassard"], m23["C. Fox"], m23["Johnson"], m23["Martin"]) == (
-        (366, None), (366, None), (776, True), (664, True)), f"2018 R Merrimack 23: {m23}"
+        (366, True), (366, False), (776, True), (664, True)), f"2018 R Merrimack 23: {m23}"
+    assert any(n.endswith("R|H|Merrimack|23: the file's footnote '*Brassard won tie-breaker' names Brassard the "
+                          "winner of the tie for the last place, 366 votes each: Brassard nominated, C. Fox not")
+               for n in docs[2018].get("_notes") or []), "2018 R Merrimack 23's tie-breaker is not said"
     r4, _s = votes(2018, "D|H|Rockingham|4")
     assert (r4["Herman"], r4["Norman"], r4["Smiley"]) == ((892, True), (596, False), (2, False)), f"2018 D Rockingham 4: {r4}"
     c1, _s = votes(2022, "R|H|Carroll|1")
-    assert (c1["DiGregorio"], c1["Hounsell"], c1["Umberger"]) == ((445, None), (445, None), (578, True)), f"2022 R Carroll 1: {c1}"
+    assert (c1["DiGregorio"], c1["Hounsell"], c1["Umberger"]) == ((445, True), (445, False), (578, True)), f"2022 R Carroll 1: {c1}"
+    assert any("R|H|Carroll|1: the file's footnote" in n and n.endswith("DiGregorio nominated, Hounsell not")
+               for n in docs[2022].get("_notes") or []), "2022 R Carroll 1's tie-breaker is not said"
     _c, scatter = votes(2022, "R|H|Rockingham|25")
     assert scatter == 21, f"2022 R Rockingham 25's write-ins: {scatter}"
     west = [c for c in docs[2022]["races"]["D|H|Rockingham|13"]["candidates"] if c["name"] == "Jonathan AZ West"]
@@ -7687,9 +7780,9 @@ def _primary_house_files_read(P):
     assert len(coos) == 1 and "adds up to 497 and the file's Totals say 421" in coos[0]["why"] \
         and "R|H|Coos|1" not in docs[2024]["races"], f"2024's Republican Coos 1: {coos}"
     return "ok", ("the twelve files read, none refused: " + ", ".join(f"{y} {k} House races" for y, k in sorted(n.items()))
-                  + "; Belknap 3's 9, 9 and 9, Hooksett's Winterton 171, Brassard and C. Fox tied at 366, DiGregorio "
-                    "and Hounsell at 445, Salem's 21 write-ins, Jonathan AZ West (wi) 149; 2024's Republican Coos 1 "
-                    "still refused, 497 against 421")
+                  + "; Belknap 3's 9, 9 and 9, Hooksett's Winterton 171, Brassard nominated over C. Fox at 366 and "
+                    "DiGregorio over Hounsell at 445 by their files' tie-breakers, said, Salem's 21 write-ins, Jonathan "
+                    "AZ West (wi) 149; 2024's Republican Coos 1 still refused, 497 against 421")
 
 
 @check("data", "State Primary results: collected/primary_<year>.json is what the saved files say, "

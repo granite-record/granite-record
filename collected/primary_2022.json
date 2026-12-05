@@ -1,6 +1,6 @@
 {
  "_about": [
-   "What the Secretary of State's State Primary results files say, each party's primary its own race: the State Representative and State Senate races, read by src/parse/parse_sos_primary_results.py and held to the same year's general election (collected/election_<year>.json), and Governor, United States Senator, Representative in Congress, Executive Councilor and the county offices, read by src/parse/parse_sos_primary_offices.py; each from the files in _source. Nothing in it is this project's decision but the nominees, which the files do not mark: the candidates with the most votes, as many as the race has seats and none with no votes; null where the count does not settle it.",
+   "What the Secretary of State's State Primary results files say, each party's primary its own race: the State Representative and State Senate races, read by src/parse/parse_sos_primary_results.py and held to the same year's general election (collected/election_<year>.json), and Governor, United States Senator, Representative in Congress, Executive Councilor and the county offices, read by src/parse/parse_sos_primary_offices.py; each from the files in _source. Nothing in it is this project's decision but the nominees, which the files do not mark: the candidates with the most votes, as many as the race has seats and none with no votes; null where the count does not settle it, unless the file's own footnote says who won a tie-breaker.",
    "Write the file again by running the reader, never by hand: --check says where the saved files and this disagree."
  ],
  "_notes": [
@@ -12,7 +12,7 @@
    "2022-sp-house-carroll-republican.xls, sheet 'rcarrollrep', row 3: the header prints 'DiGregorio, r*', read as the candidate 'DiGregorio', the star being the file's mark of its footnote about them",
    "2022-sp-house-carroll-republican.xls, sheet 'rcarrollrep', row 3: the header prints 'Hounsell, r*', read as the candidate 'Hounsell', the star being the file's mark of its footnote about them",
    "2022-sp-house-carroll-republican.xls, sheet 'rcarrollrep', row 7: the file's footnote '*A tie breaker was conducted on Sept. 15, 2022. DiGregorio won the nomination.' belongs to the place it stars; its figures are those the file prints",
-   "2022-sp-house-carroll-republican.xls, district 1: R|H|Carroll|1: DiGregorio, Hounsell not settled by the count -- a tie for the last place, or the write-ins nobody named (7) could have taken it",
+   "2022-sp-house-carroll-republican.xls, district 1: R|H|Carroll|1: the file's footnote '*A tie breaker was conducted on Sept. 15, 2022. DiGregorio won the nomination.' names DiGregorio the winner of the tie for the last place, 445 votes each: DiGregorio nominated, Hounsell not",
    "2022-sp-house-carroll-republican.xls, district 2: R|H|Carroll|2: 1 place(s) no named candidate won; the write-ins nobody named come to 74, and whether one of them was nominated is not in the file",
    "2022-sp-house-carroll-republican.xls: 62 empty cell(s) under a candidate, read as none",
    "2022-sp-house-cheshire-democratic.xls, sheet 'rcheshirerep', row 39: Quevedo is named a second time, in column 4, which holds no count in any row or in the Totals; the empty column is read past",
@@ -604,8 +604,8 @@
     {"name": "Mosca", "party": "r", "votes": 1, "write_in": false, "nominated": false},
     {"name": "Umberger", "party": "r", "votes": 5, "write_in": false, "nominated": false}]},
   "R|H|Carroll|1": {"party": "r", "seats": 3, "floterial": false, "towns": ["Conway"], "scatter": 7, "printed_totals": 0, "surnames": true, "candidates": [
-    {"name": "DiGregorio", "party": "r", "votes": 445, "write_in": false, "nominated": null},
-    {"name": "Hounsell", "party": "r", "votes": 445, "write_in": false, "nominated": null},
+    {"name": "DiGregorio", "party": "r", "votes": 445, "write_in": false, "nominated": true},
+    {"name": "Hounsell", "party": "r", "votes": 445, "write_in": false, "nominated": false},
     {"name": "McCarthy", "party": "r", "votes": 457, "write_in": false, "nominated": true},
     {"name": "Mosca", "party": "r", "votes": 107, "write_in": false, "nominated": false},
     {"name": "Talcott", "party": "r", "votes": 0, "write_in": false, "nominated": false},

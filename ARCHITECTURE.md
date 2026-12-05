@@ -2791,7 +2791,10 @@ under a candidate as none, because the files name every candidate any place
 wrote in, of every party, and print a count only where a vote came. The
 files mark no nominee: the most votes, as many as the seats and none with
 none, are `"nominated": true`; a tie, or a place the unnamed write-ins could
-have taken, is null and said; places no named candidate won are `"open"`.
+have taken, is null and said, unless the file's own footnote says who won the
+tie-breaker, who is then nominated and the others on the tied count not, and
+said (`tie_breaker`, the owner, 5 December 2026: 2018's Republican Merrimack
+23 and 2022's Republican Carroll 1); places no named candidate won are `"open"`.
 Each race is held to the same year's general election, its seats and towns
 (`collected/election_<year>.json`), and a file or race it cannot read is
 listed in `_refused` with where, the rest of the year written; a district
@@ -2805,7 +2808,8 @@ candidates' names, whose counts, where it carries any, are the district's
 for no place the file names (`UNPLACED`: added to the district's count,
 never to its towns, and refused where the block's Totals print another
 sum); a star on a candidate and the footnote it marks, which is said and
-marks nobody (a tie the footnote says a tie-breaker settled stays null);
+kept in the district's `footnotes` (`Block.footnotes`), where the year's
+reader finds the tie-breaker's winner it names (`tie_breaker`, above);
 a footnote where a place's name belongs, read as the district's one town's
 row; "(wi)" for a named write-in; and a name a second time over a column
 with no count, read past. `_primary_house_layouts` holds each on its

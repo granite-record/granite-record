@@ -1,6 +1,6 @@
 {
  "_about": [
-   "What the Secretary of State's State Primary results files say, each party's primary its own race: the State Representative and State Senate races, read by src/parse/parse_sos_primary_results.py and held to the same year's general election (collected/election_<year>.json), and Governor, United States Senator, Representative in Congress, Executive Councilor and the county offices, read by src/parse/parse_sos_primary_offices.py; each from the files in _source. Nothing in it is this project's decision but the nominees, which the files do not mark: the candidates with the most votes, as many as the race has seats and none with no votes; null where the count does not settle it.",
+   "What the Secretary of State's State Primary results files say, each party's primary its own race: the State Representative and State Senate races, read by src/parse/parse_sos_primary_results.py and held to the same year's general election (collected/election_<year>.json), and Governor, United States Senator, Representative in Congress, Executive Councilor and the county offices, read by src/parse/parse_sos_primary_offices.py; each from the files in _source. Nothing in it is this project's decision but the nominees, which the files do not mark: the candidates with the most votes, as many as the race has seats and none with no votes; null where the count does not settle it, unless the file's own footnote says who won a tie-breaker.",
    "Write the file again by running the reader, never by hand: --check says where the saved files and this disagree."
  ],
  "_notes": [
@@ -114,7 +114,7 @@
    "2018-sp-house-merrimack-republican_0.xls, district 15: R|H|Merrimack|15: Buchanan not settled by the count -- a tie for the last place, or the write-ins nobody named (7) could have taken it",
    "2018-sp-house-merrimack-republican_0.xls, sheet 'rmerrimackrep', row 94: the header prints '*Brassard, r', read as the candidate 'Brassard', the star being the file's mark of its footnote about them",
    "2018-sp-house-merrimack-republican_0.xls, sheet 'rmerrimackrep', row 95: the file's footnote '*Brassard won tie-breaker' beside Bow's counts, in column 8, which no header names; read as no count",
-   "2018-sp-house-merrimack-republican_0.xls, district 23: R|H|Merrimack|23: Brassard, C. Fox not settled by the count -- a tie for the last place, or the write-ins nobody named (8) could have taken it",
+   "2018-sp-house-merrimack-republican_0.xls, district 23: R|H|Merrimack|23: the file's footnote '*Brassard won tie-breaker' names Brassard the winner of the tie for the last place, 366 votes each: Brassard nominated, C. Fox not",
    "2018-sp-house-merrimack-republican_0.xls, sheet 'rmerrimackrep', row 108: the district's header stands again under its names, with 10 in column(s) 7 of its row; read as the district's own counts, for no place the file names, and held to the block's Totals where it prints them",
    "2018-sp-house-merrimack-republican_0.xls, district 27: R|H|Merrimack|27: Ellison not settled by the count -- a tie for the last place, or the write-ins nobody named (61) could have taken it",
    "2018-sp-house-merrimack-republican_0.xls: 60 empty cell(s) under a candidate, read as none",
@@ -2638,8 +2638,8 @@
     {"name": "Walz", "party": "d", "votes": 0, "write_in": false, "nominated": false},
     {"name": "Woods", "party": "d", "votes": 0, "write_in": false, "nominated": false}]},
   "R|H|Merrimack|23": {"party": "r", "seats": 3, "floterial": false, "towns": ["Bow", "Dunbarton"], "scatter": 8, "printed_totals": 9, "surnames": true, "candidates": [
-    {"name": "Brassard", "party": "r", "votes": 366, "write_in": false, "nominated": null},
-    {"name": "C. Fox", "party": "r", "votes": 366, "write_in": false, "nominated": null},
+    {"name": "Brassard", "party": "r", "votes": 366, "write_in": false, "nominated": true},
+    {"name": "C. Fox", "party": "r", "votes": 366, "write_in": false, "nominated": false},
     {"name": "Johnson", "party": "r", "votes": 776, "write_in": false, "nominated": true},
     {"name": "Kwaitkowski", "party": "r", "votes": 363, "write_in": false, "nominated": false},
     {"name": "Martin", "party": "r", "votes": 664, "write_in": false, "nominated": true},
