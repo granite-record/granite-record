@@ -10,24 +10,40 @@
  * Body, JSON of at most ASKS_BODY (8 KiB, for a note of 2,000 characters;
  * every other route of the bench keeps MAX_BODY): { t, action, ... }:
  *   list                         every entry not withdrawn, in the list's
- *                                order, each with her latest answer, and how
- *                                many wait
+ *                                order, each with her latest answer and its
+ *                                trail (when the manager's key read it, where
+ *                                it stands, the reply); how many wait; her
+ *                                messages, newest first, each with its trail;
+ *                                and when the manager last read her input
  *   answer   key, answer, note   her answer, one of the entry's own, kept
  *                                beside her earlier ones; the list again
- * Answers 200; 400 for an answer the entry does not offer or a note over
- * 2,000 characters; 409 for an entry no longer asked; 429 within a second of
- * her last. Her notes stay here and reach the laptop only through
- * bench_pull.py --asks (private/asks/answers.jsonl): never the ledger, never
- * the open data.
+ *   message  note                a message to the manager, anything that is
+ *                                not an answer to an entry (the dashboard,
+ *                                5 December 2026); the list again
+ * Answers 200; 400 for an answer the entry does not offer, a note over 2,000
+ * characters or a message with no words; 409 for an entry no longer asked, or
+ * a message to a database made before the dashboard's tables; 429 within a
+ * second of her last. Her notes and messages stay here and reach the laptop
+ * only through bench_pull.py --asks (private/asks/answers.jsonl): never the
+ * ledger, never the open data. Each answer and message goes into the activity
+ * log as what it was and which entry, never its words.
  */
 
 import { cleanNote } from "../report.js";
 import { ASK_NOTE_MOST, askAnswer, askList, askWaiting, linkFor, touch } from "../../../workers/bench/store.js";
+import { claudeState, logActivity, messageList, sendMessage, withTrails } from "../../../workers/bench/admin.js";
 import { ASKS_BODY, clock, errName, json, note, notHere, plain, readJson, rightPlace, sameSite }
   from "../../../workers/bench/common.js";
 
 const PATH = "/api/bench/asks";
-const STATUS = { gone: 409, bad: 400, long: 400, fast: 429 };
+const STATUS = { gone: 409, bad: 400, long: 400, fast: 429, empty: 400, unready: 409 };
+
+// The list as the tab draws it: every entry with her latest answer's trail, how many wait, her
+// messages, and the manager's last read.
+async function listOf(db, now) {
+  return { asks: await withTrails(db, await askList(db)), waiting: await askWaiting(db),
+           messages: await messageList(db), claude: await claudeState(db, now) };
+}
 
 // A note of several lines: the report box's rules (functions/api/report.js
 // cleanNote) -- NFKC, the characters that hide text taken out and said to have
@@ -64,13 +80,23 @@ export async function onRequest({ request, env }) {
       const r = raw.length > ASK_NOTE_MOST ? { ok: false, why: "long" }
         : await askAnswer(db, link, { key: body.key, answer: body.answer, note: longNote(raw, ASK_NOTE_MOST) }, now);
       note(r.ok ? "asks.answered" : `asks.refused.${r.why}`);
-      const list = { asks: await askList(db), waiting: await askWaiting(db) };
+      if (r.ok) await logActivity(db, "owner", "answer", body.key, 0, now);
+      const list = await listOf(db, now);
       return r.ok ? json(200, { saved: { answer: r.answer }, ...list }) : json(STATUS[r.why] || 400, { why: r.why, ...list });
     }
+    if (action === "message") {
+      const raw = typeof body.note === "string" ? body.note : "";
+      const r = raw.length > ASK_NOTE_MOST ? { ok: false, why: "long" }
+        : await sendMessage(db, link, longNote(raw, ASK_NOTE_MOST), now);
+      note(r.ok ? "asks.message" : `asks.refused.${r.why}`);
+      if (r.ok) await logActivity(db, "owner", "message", String(r.id), 0, now);
+      const list = await listOf(db, now);
+      return r.ok ? json(200, { sent: { id: r.id }, ...list }) : json(STATUS[r.why] || 400, { why: r.why, ...list });
+    }
     if (action !== "list") return json(400, { why: "no such action" });
-    const asks = await askList(db);
-    note("asks.list", asks.length);
-    return json(200, { asks, waiting: await askWaiting(db) });
+    const list = await listOf(db, now);
+    note("asks.list", list.asks.length);
+    return json(200, list);
   } catch (e) {
     note(`asks.error.${errName(e)}`);
     return json(503, { error: "unavailable" });

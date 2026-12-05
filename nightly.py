@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.114
+# GRANITE_VERSION: 2026-09-04.115
 """
 The nightly run. Fetch the day's bulk files, rebuild, check, compile what
 readers reported and what changed -- and publish only if told to.
@@ -7211,6 +7211,8 @@ FUNCTION_PROBES = (
     ("/api/bench/hold", "BENCH_DB", "post"),
     ("/api/bench/links", "BENCH_DB", "post"),
     ("/api/bench/asks", "BENCH_DB", "post"),
+    ("/api/bench/admin", "BENCH_DB", "post"),
+    ("/api/bench/manager", "BENCH_DB", "post"),
 )
 FUNCTIONS_GAP = 1.0             # seconds between two Functions asked
 FUNCTIONS_TIMEOUT = 20

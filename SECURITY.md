@@ -67,13 +67,20 @@ in its own header or README:
 - **The shared bench** (approved 17 November 2026), where people the owner
   invites check the site's work one item at a time: the page
   `functions/bench.js` (`/bench`), the endpoints under `functions/api/bench/`
-  (next, judge, undo, hold, and the owner's links and her list of what waits
-  on her word), and `workers/bench/`, its
+  (next, judge, undo, hold, and the owner's links, her list of what waits
+  on her word and her dashboard), and `workers/bench/`, its
   database's schema and the code they share, on a D1 database of its own. It
   is reached only through a private link the owner sends, whose token travels
   after "#" and in request bodies, never in an address; it keeps of a person
   the name the owner gives the link and the day it was last used; and it
-  answers 404 everywhere until that database is bound.
+  answers 404 everywhere until that database is bound. One endpoint there,
+  `/api/bench/manager` (5 December 2026), is no page's: the laptop reads the
+  owner's input and writes her dashboard's records through it with a key of
+  its own, sent in an `Authorization` header and kept as its SHA-256 alone.
+  It refuses any request that says it came from a page, cannot answer for
+  her, make or change a link, send an email or read anything of a
+  contributor's, spends at most 2,000 writes a day, and the owner turns it
+  off from her Links menu.
   `workers/bench/README.md` says what it keeps and what each part does.
 
 If you are looking for something to attack, it is the first two, and the

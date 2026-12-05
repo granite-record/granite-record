@@ -494,9 +494,10 @@ export const ASK_ANSWERS = ["yes", "no", "unsure"];
 export const ASK_KEY = /^[a-z0-9][a-z0-9-]{2,59}$/;
 
 // A database made before the two tables were (the pack that brings the list makes them):
-// no list there, rather than an error, so that her Judge tab works on it as it did.
-const noTable = e => /no such table/i.test(String(e?.message ?? e));
-async function orNone(fn, none) {
+// no list there, rather than an error, so that her Judge tab works on it as it did. The
+// dashboard's own calls (admin.js) read a database made before their tables the same way.
+export const noTable = e => /no such table/i.test(String(e?.message ?? e));
+export async function orNone(fn, none) {
   try {
     return await fn();
   } catch (e) {

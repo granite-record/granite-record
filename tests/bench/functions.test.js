@@ -12,14 +12,18 @@ import { onRequest as undoFn } from "../../functions/api/bench/undo.js";
 import { onRequest as holdFn } from "../../functions/api/bench/hold.js";
 import { onRequest as linksFn } from "../../functions/api/bench/links.js";
 import { onRequest as asksFn } from "../../functions/api/bench/asks.js";
+import { onRequest as adminFn } from "../../functions/api/bench/admin.js";
+import { onRequest as managerFn } from "../../functions/api/bench/manager.js";
 import { SITE, T0, addLink, loadPack, makeBench } from "./world.js";
 
 const ROUTES = { "/bench": page, "/api/bench/next": nextFn, "/api/bench/judge": judgeFn,
                  "/api/bench/undo": undoFn, "/api/bench/hold": holdFn, "/api/bench/links": linksFn,
-                 "/api/bench/asks": asksFn };
+                 "/api/bench/asks": asksFn, "/api/bench/admin": adminFn, "/api/bench/manager": managerFn };
 // The body a route takes: 4 KiB, but the owner's answer with its note of 2,000 characters.
 const BODY_MOST = path => (path === "/api/bench/asks" ? 8192 : 4096);
-const API = Object.keys(ROUTES).filter(p => p.startsWith("/api/"));
+// The routes her page and a contributor's call. The manager's key's route is no page's: it refuses
+// what a page sends (an Origin, a Sec-Fetch-Site), and tests/bench/manager.test.js holds it.
+const API = Object.keys(ROUTES).filter(p => p.startsWith("/api/") && p !== "/api/bench/manager");
 
 function captureConsole() {
   const lines = [], saved = {};

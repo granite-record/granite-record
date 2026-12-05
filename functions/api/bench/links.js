@@ -19,16 +19,29 @@
  *                                stay: they are how it agrees with hers)
  *   answers   id                 its latest answers, for "See answers"
  *   takeone   id, answer         one of them back
- * The merge is never here: it is bench_pull.py's, on the laptop.
+ *   keypause | keyresume | keyoff  id
+ *                                the manager's key (the dashboard, 5 December
+ *                                2026): paused, resumed, or turned off for
+ *                                good; every answer also lists the keys
+ *                                (`keys`: id, state, the day made, when last
+ *                                used and last asked for her input; never a
+ *                                hash)
+ * The merge is never here: it is bench_pull.py's, on the laptop. Every change
+ * here goes into the activity log as what it was and which link or key.
  */
 
 import { answersOf, linkFor, linkList, makeLink, setState, takeBack, touch }
   from "../../../workers/bench/store.js";
+import { logActivity, managerKeys, setKeyState } from "../../../workers/bench/admin.js";
 import { clock, errName, json, note, notHere, plain, readJson, rightPlace, sameSite }
   from "../../../workers/bench/common.js";
 
 const PATH = "/api/bench/links";
 const STATES = { pause: "paused", resume: "active", off: "off" };
+const KEY_STATES = { keypause: "paused", keyresume: "active", keyoff: "off" };
+
+// What every answer of this route carries: the links, and the manager's keys.
+const all = async db => ({ links: await linkList(db), keys: await managerKeys(db) });
 
 export async function onRequest({ request, env }) {
   if (!env.BENCH_DB || !rightPlace(request, env, PATH)) return notHere();
@@ -44,21 +57,30 @@ export async function onRequest({ request, env }) {
       const made = await makeLink(db, { name: body.name, queues: body.queues }, now);
       if (!made) return json(400, { why: "a name and at least one kind to judge" });
       note("links.made");
-      return json(200, { made, links: await linkList(db) });
+      await logActivity(db, "owner", "link.make", made.id, 0, now);
+      return json(200, { made, ...await all(db) });
     }
     if (Object.hasOwn(STATES, action)) {
       const n = await setState(db, body.id, STATES[action]);
       note(`links.${action}`, n);
-      return json(n ? 200 : 409, { changed: n, links: await linkList(db) });
+      if (n) await logActivity(db, "owner", `link.${action}`, body.id, 0, now);
+      return json(n ? 200 : 409, { changed: n, ...await all(db) });
+    }
+    if (Object.hasOwn(KEY_STATES, action)) {
+      const n = await setKeyState(db, body.id, KEY_STATES[action]);
+      note(`links.${action}`, n);
+      if (n) await logActivity(db, "owner", `key.${action.slice(3)}`, body.id, 0, now);
+      return json(n ? 200 : 409, { changed: n, ...await all(db) });
     }
     if (action === "takeback" || action === "takeone") {
       const n = await takeBack(db, body.id, action === "takeone" ? body.answer : null);
       note(`links.${action}`, n);
-      return json(200, { taken: n, links: await linkList(db) });
+      if (n) await logActivity(db, "owner", `link.${action}`, body.id, n, now);
+      return json(200, { taken: n, ...await all(db) });
     }
     if (action === "answers") return json(200, { answers: await answersOf(db, body.id) });
     if (action !== "list") return json(400, { why: "no such action" });
-    return json(200, { links: await linkList(db) });
+    return json(200, await all(db));
   } catch (e) {
     note(`links.error.${errName(e)}`);
     return json(503, { error: "unavailable" });

@@ -115,7 +115,7 @@ test("a database made before the two tables: no list and no count, and her bench
     assert.equal(await askWaiting(w.d1), null);
     assert.deepEqual(await askAnswer(w.d1, w.owner, { key: "nav-rows", answer: "yes" }, at(0)), { ok: false, why: "gone" });
     const r = await w.call("/api/bench/asks", { t: w.tokens.owner.token, action: "list" });
-    assert.deepEqual([r.status, r.data], [200, { asks: [], waiting: null }]);
+    assert.deepEqual([r.status, r.data], [200, { asks: [], waiting: null, messages: [], claude: null }]);
     const v = await w.call("/api/bench/next", { t: w.tokens.owner.token, queue: "topic" });
     assert.deepEqual([v.status, v.data.items.length, v.data.asks], [200, 2, null], "her Judge tab works, with no count");
   } finally { w.close(); }

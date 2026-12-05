@@ -1113,6 +1113,18 @@ the ledger:
     python3 src/checks/bench_pack.py --asks private/asks/asks.json --only-asks
     python3 src/checks/bench_pull.py --asks
 
+Since 5 December 2026 her link opens an admin dashboard (Home, Your input,
+Updates, Roadmap and Site, with Judging, Links and Activity in a menu), and
+a contributor's still opens the bench alone. The pull above reads her
+answers, and her messages, over the site with the manager's key
+(`/api/bench/manager`, a key in a header, kept as its hash), with no
+wrangler and no login, and marks each read, so her page shows when it was
+read and what became of it; `--wrangler` keeps the old read as a fallback,
+`--brief` is the reminder's few-line read, and `--send` writes the
+dashboard's releases, roadmap and issues from files in `private/admin/`.
+What nothing measures yet (uptime, visits, the nights) the dashboard says is
+not measured.
+
 `workers/bench/README.md` has the routes, the limits and the commands.
 
 ## Topics as tags, switched off until the registry is in force (17 November 2026)

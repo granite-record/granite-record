@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.21
+# GRANITE_VERSION: 2026-11-16.22
 """
 preflight's checks of the bench: the ledger a person's judgments are kept in
 (review/checked.jsonl) and every reader of it (src/lib/bench_ledger.py,
@@ -1075,12 +1075,14 @@ def _bench_pull(PL, BP, BL, RV):
                   "link sent as a hash")
 
 
-@check("build", "the pull of her answers on the Your input tab: each appended once to "
-                "private/asks/answers.jsonl in the list's format, printed, and only then marked pulled; "
-                "nothing else written, and review/checked.jsonl never touched",
+@check("build", "the pull of her answers on the Your input tab through wrangler (--asks --wrangler, the "
+                "fallback): each appended once to private/asks/answers.jsonl in the list's format, printed, "
+                "and only then marked pulled, then her messages and a receipt for each item read; nothing else "
+                "written but last_pull.txt, and review/checked.jsonl never touched",
        needs=("bench_pull", "bench_pack"))
 def _bench_asks_pull(PL, BP):
-    """bench_pull.py --asks (23 November 2026), run as the owner runs it but with the database
+    """bench_pull.py --asks --wrangler (23 November 2026; the fallback since the pull went over
+    the site on 5 December 2026), run as the owner runs it but with the database
     answered in node: the list of _asks_fixture loaded by a pack into a database made before its
     tables, her answers given through the store (one of them withdrawn after, one a note of two
     lines), and bench_pull's own ASKS_PULL query reading them (tests/bench/apply_asks.js
@@ -1090,8 +1092,11 @@ def _bench_asks_pull(PL, BP):
     each, in the order given, with the format's fields alone -- the entry's title and the words
     of the button she chose, her note whole, the database's name; the title, the words and
     each line of the note printed; the answers marked pulled by id in one statement made only
-    after the file held them all; no file written but private/asks/answers.jsonl, and no
-    review/ made; a second pull of the same rows appending nothing twice and marking them, the
+    after the file held them all, then MESSAGES_PULL asked, and a receipt for each answer
+    marked with one line of the activity log; no file written but private/asks/answers.jsonl
+    and last_pull.txt, and no review/ made; her messages appended as "m" lines and given a
+    receipt each; a database made before the dashboard's tables (MESSAGES_PULL answered "no
+    such table") read as before them, nothing more asked; a second pull of the same rows appending nothing twice and marking them, the
     preview's appending its own; --rows a look, appending and marking nothing and asking no
     database, the statement it would send printed; an id the file holds for another answer
     (the database's answers numbered again) stopping the pull with nothing written or marked;
@@ -1133,17 +1138,23 @@ def _bench_asks_pull(PL, BP):
         (tmp / "run").mkdir()
         (tmp / "run" / "rows.json").write_text(json.dumps(rows), encoding="utf-8")
         out_file = tmp / "run" / "private" / "asks" / "answers.jsonl"
-        fail, served = [], [rows]
+        fail, served, messages, no_table = [], [rows], [[]], []
 
-        # wrangler, stood in for: ASKS_PULL answered with the rows the store kept (served[0]), and
-        # every statement kept with what answers.jsonl held when it was sent.
+        # wrangler, stood in for: ASKS_PULL answered with the rows the store kept (served[0]),
+        # MESSAGES_PULL with messages[0] -- or "no such table", as a database made before the
+        # dashboard's tables answers -- and every statement kept with what answers.jsonl held
+        # when it was sent.
         def fake(db, sql=None, file=None):
             held = out_file.read_bytes().decode("utf-8", "replace").splitlines() if out_file.is_file() else []
             calls.append((db, sql, file, len(held)))
             if sql == PL.ASKS_PULL:
                 return {"results": copy.deepcopy(served[0])}
+            if sql == PL.MESSAGES_PULL and no_table:
+                raise RuntimeError("wrangler d1 execute failed: no such table: messages: SQLITE_ERROR [code: 7500]")
             if fail:
                 raise RuntimeError("wrangler d1 execute failed: 7500")
+            if sql == PL.MESSAGES_PULL:
+                return {"results": copy.deepcopy(messages[0])}
             return {"results": []}
         PL.wrangler = fake
         os.chdir(tmp / "run")
@@ -1160,7 +1171,8 @@ def _bench_asks_pull(PL, BP):
 
         ids = sorted(x["id"] for x in rows)
         mark = "UPDATE ask_answers SET pulled = 1 WHERE pulled = 0 AND id IN (" + ", ".join(map(str, ids)) + ");"
-        code, said = run("--asks")
+        sent_since = lambda n: [c[1] for c in calls[n:]]  # noqa: E731
+        code, said = run("--asks", "--wrangler")
         lines = [json.loads(x) for x in out_file.read_text(encoding="utf-8").splitlines()]
         assert code == 0 and [d["key"] for d in lines] == [x["key"] for x in rows], (code, said, lines)
         assert all(list(d) == ["id", "key", "title", "answer", "words", "note", "at", "db"] for d in lines), lines[0]
@@ -1174,14 +1186,45 @@ def _bench_asks_pull(PL, BP):
         for words in ("Navigation: each section's pages in a second row: Needs changes", "    Otherwise fine.",
                       "Anything else: Save the note", "    Ask me about the map, too."):
             assert words in said, (words, said)
-        assert calls == [("graniterecord-bench", PL.ASKS_PULL, None, 0), ("graniterecord-bench", mark, None, 4)], calls
+        # Marked pulled once the file held all four, then her messages asked for, and a receipt for
+        # each answer read with one line of the log: the statements the site's own read writes.
+        assert [c[:3] for c in calls[:3]] == [("graniterecord-bench", PL.ASKS_PULL, None),
+                                              ("graniterecord-bench", mark, None),
+                                              ("graniterecord-bench", PL.MESSAGES_PULL, None)] and \
+            [c[3] for c in calls] == [0, 4, 4, 4, 4], calls
+        moment = r"'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z'"
+        assert re.fullmatch(r"INSERT OR IGNORE INTO receipts \(kind, ref, read_at\) SELECT 'answer', id, " + moment
+                            + r" FROM ask_answers WHERE id IN \(" + re.escape(", ".join(map(str, ids))) + r"\);",
+                            calls[3][1]) and \
+            re.fullmatch(r"INSERT INTO activity \(at, actor, what, ref, n\) VALUES \(" + moment
+                         + r", 'manager', 'read', '', 4\);", calls[4][1]), calls[3:]
+        # Every statement the fallback sends, run on the bench's own schema: each one SQLite takes.
+        import sqlite3
+        con = sqlite3.connect(":memory:")
+        try:
+            con.executescript(_source(_paths.ROOT / "workers" / "bench" / "schema.sql"))
+            con.execute("INSERT INTO links (id, name, token_hash, role, queues, state, made_on) VALUES "
+                        "('owner2', 'You', 'x', 'owner', '[]', 'active', '2026-11-19')")
+            con.executemany("INSERT INTO ask_answers (id, key, link, answer, note, at) VALUES "
+                            "(?, 'nav-section-rows', 'owner2', 'yes', '', '2026-11-23T18:00:00.000Z')", [(i,) for i in ids])
+            con.execute("INSERT INTO messages (id, link, note, at) VALUES (1, 'owner2', 'x', '2026-12-05T03:00:00.000Z')")
+            assert [r[0] for r in con.execute(PL.MESSAGES_PULL)] == [1], "MESSAGES_PULL does not read a message"
+            for s in [mark, calls[3][1], calls[4][1]] + PL.read_sql(ids[:1], [1], "2026-12-05T06:00:00.000Z"):
+                con.execute(s)
+            assert con.execute("SELECT COUNT(*) FROM receipts").fetchone()[0] == len(ids) + 1 and \
+                [r[0] for r in con.execute(PL.MESSAGES_PULL)] == [], "the receipts did not mark them read"
+        finally:
+            con.close()
         made = sorted(p.relative_to(tmp / "run").as_posix() for p in (tmp / "run").rglob("*") if p.is_file())
-        assert made == ["private/asks/answers.jsonl", "rows.json"], f"the pull wrote {made}"
-        code, said = run("--asks")
+        assert made == ["private/asks/answers.jsonl", "private/asks/last_pull.txt", "rows.json"], f"the pull wrote {made}"
+        stamped = (tmp / "run" / "private" / "asks" / "last_pull.txt").read_text(encoding="utf-8")
+        assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\dZ\n", stamped), stamped
+        n = len(calls)
+        code, said = run("--asks", "--wrangler")
         assert code == 0 and len(out_file.read_text(encoding="utf-8").splitlines()) == 4 and \
-            "each in private/asks/answers.jsonl already" in said and calls[-1][1] == mark, (
-                "a second pull appended its lines again, or did not mark them", said, calls[-1])
-        code, said = run("--asks", "--preview")
+            "each in private/asks/answers.jsonl already" in said and mark in sent_since(n), (
+                "a second pull appended its lines again, or did not mark them", said, calls[n:])
+        code, said = run("--asks", "--wrangler", "--preview")
         again = [json.loads(x) for x in out_file.read_text(encoding="utf-8").splitlines()]
         assert len(again) == 8 and {d["db"] for d in again[4:]} == {"graniterecord-bench-preview"}, again
         # --rows is a look: nothing appended, nothing marked, no wrangler at all, and the statement
@@ -1193,7 +1236,7 @@ def _bench_asks_pull(PL, BP):
         # The database's answers numbered again (made again, say): an id the file holds for another
         # answer stops the pull before anything is written, and nothing is marked pulled.
         served[0] = [{**rows[0], "key": "votes-layout", "at": "2026-11-25T09:00:00.000Z"}] + rows[1:]
-        code, said = run("--asks")
+        code, said = run("--asks", "--wrangler")
         assert code == 1 and "numbered again" in said and out_file.read_bytes() == before and \
             [c[1] for c in calls[n:]] == [PL.ASKS_PULL], (code, said, calls[n:])
         # An answer whose line the file does not hold after appending is not marked pulled.
@@ -1202,7 +1245,7 @@ def _bench_asks_pull(PL, BP):
         whole = PL.append_asks
         PL.append_asks = lambda got, path=None: whole(got[:-1], path)
         try:
-            code, said = run("--asks")
+            code, said = run("--asks", "--wrangler")
         finally:
             PL.append_asks = whole
         short = "UPDATE ask_answers SET pulled = 1 WHERE pulled = 0 AND id IN (" + ", ".join(map(str, ids[:-1])) + ");"
@@ -1212,7 +1255,8 @@ def _bench_asks_pull(PL, BP):
         # answer appended after it is a line of its own that reads, and all four are marked.
         out_file.write_bytes(out_file.read_bytes().splitlines(keepends=True)[0]
                              + b'{"id": 99, "key": "map-dots", "note": "caf\xc3')
-        code, said = run("--asks")
+        n = len(calls)
+        code, said = run("--asks", "--wrangler")
         kept = out_file.read_bytes().decode("utf-8", "replace").splitlines()
         read = []
         for x in kept:
@@ -1220,10 +1264,10 @@ def _bench_asks_pull(PL, BP):
                 read.append(json.loads(x)["id"])
             except ValueError:
                 pass
-        assert code == 0 and len(kept) == 5 and read == ids and calls[-1][1] == mark, (code, said, kept, calls[-1])
+        assert code == 0 and len(kept) == 5 and read == ids and mark in sent_since(n), (code, said, kept, calls[n:])
         fail.append(1)
         out_file.unlink()
-        code, said = run("--asks")
+        code, said = run("--asks", "--wrangler")
         assert code == 1 and "NOT yet marked pulled" in said and \
             len(out_file.read_text(encoding="utf-8").splitlines()) == 4, (code, said)
         fail.clear()
@@ -1232,14 +1276,47 @@ def _bench_asks_pull(PL, BP):
         out_file.unlink()
         served[0] = [{**rows[0], "note": "Too faint \U0001F44E on a phone"}]
         console = io.TextIOWrapper(io.BytesIO(), encoding="cp1252", errors="strict")
-        code, _said = run("--asks", console=console)
+        n = len(calls)
+        code, _said = run("--asks", "--wrangler", console=console)
         console.flush()
         printed = console.buffer.getvalue().decode("utf-8")
         one = f"UPDATE ask_answers SET pulled = 1 WHERE pulled = 0 AND id IN ({rows[0]['id']});"
-        assert code == 0 and "    Too faint \U0001F44E on a phone" in printed and calls[-1][1] == one, (
-            code, printed, calls[-1])
+        assert code == 0 and "    Too faint \U0001F44E on a phone" in printed and one in sent_since(n), (
+            code, printed, calls[n:])
+        # Her messages, where the dashboard's tables are loaded: appended after her answers as "m"
+        # lines of the same fields, printed, and a receipt for each with the answer just marked.
+        out_file.unlink()
+        messages[0] = [{"id": 2, "note": "The map's dots are too faint.\nAnd small.", "at": "2026-12-05T04:00:00.000Z"},
+                       {"id": 1, "note": "Can the votes page wait?", "at": "2026-12-05T03:00:00.000Z"}]
+        n = len(calls)
+        code, said = run("--asks", "--wrangler")
+        got = [json.loads(x) for x in out_file.read_text(encoding="utf-8").splitlines()]
+        assert code == 0 and [d["id"] for d in got] == [rows[0]["id"], "m1", "m2"] and \
+            all(list(d) == ["id", "key", "title", "answer", "words", "note", "at", "db"] for d in got) and \
+            got[2] == {"id": "m2", "key": "message", "title": PL.MESSAGE_TITLE, "answer": "message", "words": "Message",
+                       "note": "The map's dots are too faint.\nAnd small.", "at": "2026-12-05T04:00:00.000Z",
+                       "db": "graniterecord-bench"}, (code, said, got)
+        assert "- Message to Claude (" in said and "    And small." in said and "Marked read in" in said, said
+        sent = sent_since(n)
+        assert sent[:3] == [PL.ASKS_PULL, one, PL.MESSAGES_PULL] and \
+            any("SELECT 'answer', id" in s and f"IN ({rows[0]['id']})" in s for s in sent) and \
+            any("SELECT 'message', id" in s and "IN (1, 2)" in s for s in sent) and \
+            sent[-1].endswith("'manager', 'read', '', 3);"), sent
+        code, said = run("--asks", "--wrangler")
+        assert code == 0 and len(out_file.read_text(encoding="utf-8").splitlines()) == 3, (
+            "a second pull appended her messages again", said)
+        # A database made before the dashboard's tables: her answers as before them, and nothing
+        # more asked once MESSAGES_PULL says so.
+        no_table.append(1)
+        out_file.unlink()
+        n = len(calls)
+        code, said = run("--asks", "--wrangler")
+        assert code == 0 and sent_since(n) == [PL.ASKS_PULL, one, PL.MESSAGES_PULL] and \
+            len(out_file.read_text(encoding="utf-8").splitlines()) == 1, (code, said, calls[n:])
+        no_table.clear()
+        messages[0] = []
         served[0] = []
-        code, said = run("--asks")
+        code, said = run("--asks", "--wrangler")
         assert code == 0 and "No answer of yours" in said, said
         code, said = run("--asks", "--approve", "sam")
         assert isinstance(code, str) and "alone" in code, code
@@ -1249,12 +1326,720 @@ def _bench_asks_pull(PL, BP):
         os.chdir(here)
         PL.wrangler, sys.argv = saved
         shutil.rmtree(tmp, ignore_errors=True)
-    return "ok", ("4 answers given through the store and read by bench_pull's own query: each appended once to "
-                  "private/asks/answers.jsonl in the format's fields, printed, and only then marked pulled in one "
-                  "statement, each only once the file held it; nothing else written and no review/; a second pull "
-                  "appended none twice, the preview's its own; --rows a look that wrote and marked nothing; an id "
-                  "numbered again stopped the pull; a mark that failed said so and kept the lines; a note with "
-                  "an emoji printed to a cp1252 console and marked after")
+    return "ok", ("4 answers given through the store and read by bench_pull's own query, through wrangler: each "
+                  "appended once to private/asks/answers.jsonl in the format's fields, printed, and only then "
+                  "marked pulled in one statement, each only once the file held it, then a receipt each; nothing "
+                  "else written but last_pull.txt, and no review/; her messages appended as m lines and marked "
+                  "read; a database before the dashboard read as before it; a second pull appended none twice, the "
+                  "preview's its own; --rows a look that wrote and marked nothing; an id numbered again stopped "
+                  "the pull; a mark that failed said so and kept the lines; a note with an emoji printed to a "
+                  "cp1252 console and marked after")
+
+
+# ---- the laptop's reader over the site: the manager's key (the admin dashboard, 5 December 2026) ----
+
+# A line of answers.jsonl, an answer's or a message's: the list's format's fields, in order.
+ASKS_FIELDS = ["id", "key", "title", "answer", "words", "note", "at", "db"]
+MANAGER_PIPE = Path("tests/bench/manager_pipe.js")
+
+
+class _ManagerPipe:
+    """tests/bench/manager_pipe.js, running: functions/api/bench/manager.js and her page's routes
+    answering on the fake D1, a line at a time (that file says how). `send` stands in for
+    bench_pull.send, keeping every request the reader made -- its address, headers and body --
+    and answering with the route's own answer; `fail` makes an action answer a status instead."""
+
+    def __init__(self, node, *args):
+        import subprocess
+        self.err = tempfile.TemporaryFile(mode="w+", encoding="utf-8")
+        self.p = subprocess.Popen([node, "--disable-warning=ExperimentalWarning", str(_paths.ROOT / MANAGER_PIPE), *args],
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.err,
+                                  encoding="utf-8", errors="replace")
+        self.sent, self.fail = [], {}
+        first = self._line()
+        self.key, self.kid = first["key"], first["kid"]
+
+    def _line(self):
+        line = self.p.stdout.readline()
+        if not line:
+            self.err.seek(0)
+            raise AssertionError(f"{MANAGER_PIPE.as_posix()} stopped: " + self.err.read()[-600:])
+        return json.loads(line)
+
+    def ask(self, q):
+        self.p.stdin.write(json.dumps(q) + "\n")
+        self.p.stdin.flush()
+        got = self._line()
+        assert "error" not in got, f"{MANAGER_PIPE.as_posix()}: {got['error']}"
+        return got
+
+    def page(self, path, **body):
+        return self.ask({"page": {"path": path, "body": body}})
+
+    def rows(self, sql):
+        return self.ask({"query": sql})["rows"]
+
+    def send(self, url, data, headers, timeout, via=None):
+        body = data.decode("utf-8")
+        self.sent.append({"url": url, "headers": dict(headers), "body": body})
+        action = json.loads(body).get("action")
+        if action in self.fail:
+            return self.fail[action], b'{"error": "unavailable"}'
+        got = self.ask({"fetch": {"url": url, "headers": headers, "body": body}})
+        return got["status"], got["body"].encode("utf-8")
+
+    def actions(self):
+        return [json.loads(s["body"]) for s in self.sent]
+
+    def close(self):
+        try:
+            self.p.stdin.close()
+        except OSError:
+            pass
+        try:
+            self.p.wait(timeout=20)
+        except Exception:  # noqa: BLE001 -- a pipe that will not end is ended
+            self.p.kill()
+            self.p.wait()
+        self.err.close()
+
+
+def _main_said(PL, *args):
+    """bench_pull.main() on a command line, as the owner runs it: (exit code, what it printed)."""
+    sys.argv = ["bench_pull.py", *args]
+    out = io.StringIO()
+    with redirect_stdout(out), redirect_stderr(io.StringIO()):
+        try:
+            code = PL.main()
+        except SystemExit as e:
+            code = e.code if isinstance(e.code, int) else str(e)
+    return code, out.getvalue()
+
+
+def _node():
+    return shutil.which("node") or shutil.which("node.exe")
+
+
+@check("build", "the laptop's reader over the site (bench_pull.py --asks): her answers and messages read with the "
+                "manager's key in a header alone, appended to answers.jsonl once each and only then marked read, "
+                "their receipts on her page; a key paused, turned off or unknown refused, an address not the "
+                "site's refused before any request, no redirect followed, and the key never printed",
+       needs=("bench_pull",))
+def _bench_reader(PL):
+    """bench_pull.py --asks over the site (the admin dashboard's D3, 5 December 2026), run as the
+    owner runs it, with its one transport (bench_pull.send) answered by
+    functions/api/bench/manager.js itself on the fake D1 (tests/bench/manager_pipe.js), and her
+    answers and messages given through her page's own routes. Held: no key, no request; her two
+    answers and two messages appended in the list's fields -- an answer's title and button
+    words, a message an "m" line -- printed, and marked read in one request naming the four, each
+    then a receipt her page shows; every request to the site's own address with the key in the
+    Authorization header and nowhere else, and no page's header; last_pull.txt written to the
+    minute; a second pull asking after the file's cursor and saying nothing is new; a mark that
+    did not land said, and the item given again, appended once; an id the file holds for
+    another item (the database numbered again) stopping the pull with nothing appended or
+    marked; a key paused on her Links page refused, resumed read, turned off refused; a key the
+    site does not know refused; --base anything but the site or a preview refused with no
+    request, a preview's address reading the preview's key; a redirect not followed, where
+    urllib's own would have carried the header on; and the key in nothing printed, nor in the
+    route's log."""
+    import email
+    import os
+    import urllib.request
+    import urllib.response
+    node = _node()
+    if not node:
+        return "skip", "node is not on PATH, so the bench's route could not answer the reader"
+    tmp = Path(tempfile.mkdtemp(prefix="gr-reader-"))
+    here, saved, pipe, printed = os.getcwd(), (PL.send, sys.argv[:]), None, []
+    try:
+        pipe = _ManagerPipe(node)
+        PL.send = pipe.send
+        run_dir = tmp / "run"
+        (run_dir / "private" / "asks").mkdir(parents=True)
+        os.chdir(run_dir)
+        keyfile, out_file = Path("private/asks/manager.key"), Path("private/asks/answers.jsonl")
+        held = lambda: out_file.read_text(encoding="utf-8")  # noqa: E731
+
+        def run(*args):
+            code, said = _main_said(PL, *args)
+            printed.append(said)
+            return code, said
+
+        code, said = run("--asks")
+        assert code == 1 and "no key at private/asks/manager.key" in said and not pipe.sent, (code, said)
+        keyfile.write_text(pipe.key + "\n", encoding="utf-8")
+        A, L = "/api/bench/asks", "/api/bench/links"
+        for body in ({"action": "answer", "key": "nav-rows", "answer": "no",
+                      "note": "The second row wraps on my phone.\nOtherwise fine."},
+                     {"action": "answer", "key": "map-dots", "answer": "yes", "note": ""},
+                     {"action": "message", "note": "The map's dots are too faint."},
+                     {"action": "message", "note": "Too faint \U0001F44E on a phone"}):
+            assert pipe.page(A, **body)["status"] == 200, body
+        code, said = run("--asks")
+        lines = [json.loads(x) for x in held().splitlines()]
+        assert code == 0 and [d["id"] for d in lines] == [1, 2, "m1", "m2"] and \
+            all(list(d) == ASKS_FIELDS for d in lines), (code, said, lines)
+        assert lines[0]["title"] == "Navigation in two rows" and lines[0]["words"] == "Needs changes" and \
+            lines[0]["note"] == "The second row wraps on my phone.\nOtherwise fine." and \
+            lines[0]["db"] == "graniterecord-bench" and lines[1]["words"] == "Looks right", lines[:2]
+        assert lines[2]["key"] == lines[2]["answer"] == "message" and lines[2]["title"] == "Message to Claude" and \
+            lines[3]["note"] == "Too faint \U0001F44E on a phone", lines[2:]
+        for words in ("Navigation in two rows: Needs changes", "    Otherwise fine.", "Map dots: Looks right",
+                      "- Message to Claude (", "    The map's dots are too faint.", "Marked read: 4."):
+            assert words in said, (words, said)
+        assert pipe.actions() == [{"action": "inbox", "after": {"answer": 0, "message": 0}},
+                                  {"action": "read", "answers": [1, 2], "messages": [1, 2]}], pipe.actions()
+        for s in pipe.sent:
+            assert s["url"] == "https://graniterecord.org/api/bench/manager" and \
+                s["headers"].get("Authorization") == f"Bearer {pipe.key}" and \
+                pipe.key not in s["url"] + s["body"] and \
+                not {"origin", "sec-fetch-site", "cookie"} & {h.lower() for h in s["headers"]}, s
+        receipts = pipe.rows("SELECT kind, ref FROM receipts WHERE read_at IS NOT NULL ORDER BY kind, ref")
+        assert [(r["kind"], r["ref"]) for r in receipts] == [("answer", 1), ("answer", 2), ("message", 1),
+                                                              ("message", 2)], receipts
+        listed = pipe.page(A, action="list")["data"]
+        assert listed["claude"]["read_at"] and all(m["trail"]["read_at"] for m in listed["messages"]) and \
+            all(x["answer"]["trail"]["read_at"] for x in listed["asks"] if x.get("answer")), listed["claude"]
+        stamped = Path("private/asks/last_pull.txt").read_text(encoding="utf-8")
+        assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\dZ\n", stamped), stamped
+        # Again: asked after the file's cursor; nothing appended, marked, or new.
+        pipe.sent.clear()
+        before = held()
+        code, said = run("--asks")
+        assert code == 0 and "Nothing new of yours" in said and held() == before and \
+            pipe.actions() == [{"action": "inbox", "after": {"answer": 2, "message": 2}}], (said, pipe.actions())
+        # A mark that did not land: said, the line kept, and the item given again and marked once.
+        assert pipe.page(A, action="message", note="Third.")["status"] == 200
+        pipe.fail["read"] = 503
+        code, said = run("--asks")
+        assert code == 1 and "Not finished" in said and "(503)" in said and "--asks --wrangler" in said and \
+            held().count('"m3"') == 1, said
+        del pipe.fail["read"]
+        pipe.sent.clear()
+        code, said = run("--asks")
+        assert code == 0 and held().count('"m3"') == 1 and \
+            pipe.actions()[-1] == {"action": "read", "answers": [], "messages": [3]}, (said, pipe.actions())
+        # The database numbered again: an id the file holds for another item stops the pull, with
+        # nothing appended and nothing marked.
+        before = held()
+        out_file.write_text(before + json.dumps({"id": 3, "key": "votes-layout", "title": "Votes", "answer": "yes",
+                                                 "words": "Looks right", "note": "", "at": "2026-11-01T00:00:00.000Z",
+                                                 "db": "graniterecord-bench"}) + "\n", encoding="utf-8")
+        assert pipe.page(A, action="answer", key="anything-else", answer="yes", note="Ask me about the map.")["status"] == 200
+        pipe.sent.clear()
+        code, said = run("--asks")
+        assert code == 1 and "numbered again" in said and "id 3" in said and \
+            [x["action"] for x in pipe.actions()] == ["inbox"] and held().count('"anything-else"') == 0, said
+        out_file.write_text(before, encoding="utf-8")
+        code, said = run("--asks")
+        assert code == 0 and "Anything else: Save the note" in said and held().count('"anything-else"') == 1, said
+        # Her Links page: paused refused, resumed read, turned off refused for good.
+        assert pipe.page(L, action="keypause", id=pipe.kid)["status"] == 200
+        assert pipe.page(A, action="message", note="Fourth.")["status"] == 200
+        before = held()
+        code, said = run("--asks")
+        assert code == 1 and "paused on your Links page" in said and held() == before, said
+        assert pipe.page(L, action="keyresume", id=pipe.kid)["status"] == 200
+        code, said = run("--asks")
+        assert code == 0 and '"m4"' in held(), said
+        assert pipe.page(L, action="keyoff", id=pipe.kid)["status"] == 200
+        code, said = run("--asks")
+        assert code == 1 and "turned off" in said, said
+        keyfile.write_text("A" * 43 + "\n", encoding="utf-8")
+        code, said = run("--asks")
+        assert code == 1 and "does not know the key (401)" in said, said
+        # The key goes to the site, or a preview of it, and nowhere else: refused before any request.
+        pipe.sent.clear()
+        for args, words in ((["--base", "https://evil.example"], "--base is the site"),
+                            (["--base", "http://graniterecord.org"], "--base is the site"),
+                            (["--base", "https://graniterecord.org.evil.example"], "--base is the site"),
+                            (["--base", "https://graniterecord.org/api"], "--base is the site"),
+                            (["--base", "https://dry-run.graniterecord.pages.dev"],
+                             "no key at private/asks/manager-preview.key"),
+                            (["--preview", "--base", "https://graniterecord.org"], "--preview reads a preview")):
+            code, said = run("--asks", *args)
+            assert code == 1 and words in said, (args, said)
+        assert not pipe.sent, f"a request went out for an address refused: {pipe.sent}"
+        logged = pipe.ask({"log": True})["lines"]
+        assert logged and not any(pipe.key in x for x in logged), "the route's log holds the key"
+
+        # NO REDIRECT FOLLOWED: the real transport, its HTTPS stood in for by one that answers a
+        # redirect to another host. urllib's own opener goes on there, the header with it; the
+        # reader's answers the redirect's status and asks nothing more.
+        class Elsewhere(urllib.request.HTTPSHandler):
+            def __init__(self):
+                super().__init__()
+                self.asked = []
+
+            def https_open(self, req):
+                self.asked.append((req.full_url, req.get_header("Authorization")))
+                code = 302 if len(self.asked) == 1 else 200
+                r = urllib.response.addinfourl(io.BytesIO(b"{}"), email.message_from_string(
+                    "Location: https://elsewhere.example/took\nContent-Type: application/json\n\n"), req.full_url, code)
+                r.msg = "Found" if code == 302 else "OK"
+                return r
+
+        fake_key = "B" * 43
+        url = "https://graniterecord.org/api/bench/manager"
+        there, followed, real_send = Elsewhere(), Elsewhere(), saved[0]
+        # This process is not sealed, so its sockets are, for the length of this: a fake that
+        # stopped standing in for HTTPS would raise here rather than reach the site.
+        import socket
+
+        def no_socket(*_a, **_k):
+            raise AssertionError("the redirect check opened a socket: its stand-in for HTTPS was not used")
+
+        kept = (socket.create_connection, socket.getaddrinfo, socket.socket.connect)
+        socket.create_connection = socket.getaddrinfo = socket.socket.connect = no_socket
+        try:
+            status, _body = real_send(url, b"{}", {"Authorization": f"Bearer {fake_key}"}, 5,
+                                      via=PL.opener(urllib.request.ProxyHandler({}), there))
+            urllib.request.build_opener(urllib.request.ProxyHandler({}), followed).open(
+                urllib.request.Request(url, data=b"{}", headers={"Authorization": f"Bearer {fake_key}"},
+                                       method="POST"), timeout=5).close()
+        finally:
+            socket.create_connection, socket.getaddrinfo, socket.socket.connect = kept
+        assert status == 302 and there.asked == [(url, f"Bearer {fake_key}")], there.asked
+        assert "not followed" in PL.refusal(302, {}, "https://graniterecord.org")
+        assert [u for u, _h in followed.asked] == [url, "https://elsewhere.example/took"] and \
+            followed.asked[1][1] == f"Bearer {fake_key}", (
+                "urllib's own opener no longer carries the header on a redirect, so this check no longer shows "
+                "what the reader's refusal guards against", followed.asked)
+        assert not any(pipe.key in s for s in printed), "the key was printed"
+    finally:
+        os.chdir(here)
+        PL.send, sys.argv = saved
+        if pipe:
+            pipe.close()
+        shutil.rmtree(tmp, ignore_errors=True)
+    return "ok", ("her 2 answers and 2 messages read over the bench's own route with the key in a header alone, "
+                  "appended once in the list's fields and marked read in one request, each a receipt on her page; "
+                  "a second pull after the cursor, nothing new; a lost mark given again and appended once; ids "
+                  "numbered again stopped the pull; paused, off and unknown keys refused; 6 addresses refused with "
+                  "no request; no redirect followed; the key in nothing printed or logged")
+
+
+@check("build", "the reminder's read (bench_pull.py --brief) never stops a turn: exit 0 and at most ten short "
+                "lines whatever happens -- new input, none, no key, a key refused, no network, a bad argument, a "
+                "site too slow -- within its seconds, never the key, and last_pull.txt written only when it read",
+       needs=("bench_pull",))
+def _bench_reader_brief(PL):
+    """bench_pull.py --brief (5 December 2026), which the reminder at the start of each of the
+    assistant's turns can call. In this process, on the bench's own route
+    (tests/bench/manager_pipe.js): no key said, nothing written; her new answers and message
+    listed under one line, each one short line, and read; nothing new said; twelve new items
+    in ten lines with the rest counted; a paused key, no network and a fault inside each one
+    line, last_pull.txt left as it was; a site slower than the time given answered within
+    it, the read left running; a read already running said, and a lock left by one cut off
+    lapsing. As the reminder runs it -- a process of its own, sealed from the network
+    (pf_core._Seal) -- exit 0 and one line for no key, a bad argument, an address not the
+    site's (no attempt made), and a key with no network (the attempt made, and stopped)."""
+    import os
+    import time
+    from pf_core import _Seal
+    node = _node()
+    if not node:
+        return "skip", "node is not on PATH, so the bench's route could not answer the reader"
+    tmp = Path(tempfile.mkdtemp(prefix="gr-brief-"))
+    here, saved, pipe = os.getcwd(), (PL.send, sys.argv[:]), None
+    try:
+        pipe = _ManagerPipe(node)
+        PL.send = pipe.send
+        run_dir = tmp / "run"
+        (run_dir / "private" / "asks").mkdir(parents=True)
+        os.chdir(run_dir)
+        args = PL.parser().parse_args(["--brief"])
+        stamp = Path("private/asks/last_pull.txt")
+        lines, left = PL.brief(args)
+        assert lines == ["Bench input: not read (no key at private/asks/manager.key: --manager-key makes one)."] and \
+            not left and not stamp.exists(), lines
+        Path("private/asks/manager.key").write_text(pipe.key + "\n", encoding="utf-8")
+        A = "/api/bench/asks"
+        assert pipe.page(A, action="answer", key="nav-rows", answer="no", note="It wraps on my phone.")["status"] == 200
+        assert pipe.page(A, action="answer", key="map-dots", answer="yes", note="")["status"] == 200
+        assert pipe.page(A, action="message", note="The map's dots are too faint.\nAnd small.")["status"] == 200
+        lines, left = PL.brief(args)
+        assert lines == ["Bench input: 3 new, in private/asks/answers.jsonl:",
+                         '- Navigation in two rows: Needs changes -- "It wraps on my phone."',
+                         "- Map dots: Looks right",
+                         '- Message: "The map\'s dots are too faint. And small."'] and not left, lines
+        assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\dZ\n", stamp.read_text(encoding="utf-8")) and \
+            len(Path("private/asks/answers.jsonl").read_text(encoding="utf-8").splitlines()) == 3 and \
+            len(pipe.rows("SELECT 1 FROM receipts")) == 3, "the brief read did not append, mark and stamp"
+        assert PL.brief(args) == (["Bench input: nothing new."], False)
+        for i in range(12):
+            assert pipe.page(A, action="message", note=f"Message {i + 1}: " + "word " * 60)["status"] == 200
+        lines, _left = PL.brief(args)
+        assert len(lines) == 10 and lines[0] == "Bench input: 12 new, in private/asks/answers.jsonl:" and \
+            lines[-1] == "- ...and 4 more there." and all(len(x) <= 160 for x in lines), lines
+        # Refused, unreachable, or a fault inside: one line, and last_pull.txt left as it was.
+        stamp.write_text("2026-12-01T00:00Z\n", encoding="utf-8")
+        assert pipe.page("/api/bench/links", action="keypause", id=pipe.kid)["status"] == 200
+        assert pipe.page(A, action="message", note="Fifth.")["status"] == 200
+        assert PL.brief(args) == (["Bench input: not read (the key is paused on your Links page (403))."], False)
+        assert pipe.page("/api/bench/links", action="keyresume", id=pipe.kid)["status"] == 200
+
+        def no_network(*_a, **_k):
+            raise OSError("no route to host")
+
+        def broken(*_a, **_k):
+            raise ValueError("what no one foresaw")
+
+        PL.send = no_network
+        assert PL.brief(args) == (["Bench input: not read (could not reach https://graniterecord.org (no route to "
+                                   "host))."], False)
+        PL.send = broken
+        assert PL.brief(args) == (["Bench input: not read (ValueError)."], False)
+        assert stamp.read_text(encoding="utf-8") == "2026-12-01T00:00Z\n", "a read that failed wrote last_pull.txt"
+
+        # Slower than its time: answered within it, the read left running (and ending by itself).
+        def slow(*_a, **_k):
+            time.sleep(1.5)
+            raise OSError("timed out")
+
+        PL.send = slow
+        t = time.monotonic()
+        lines, left = PL.brief(args, seconds=0.5)
+        took = time.monotonic() - t
+        assert lines == ["Bench input: not read (no answer within 0.5 seconds)."] and left and took < 1.2, (lines, took)
+        end = time.monotonic() + 10
+        while PL.PULL_LOCK.exists() and time.monotonic() < end:
+            time.sleep(0.05)
+        assert not PL.PULL_LOCK.exists(), "a read left running kept its lock"
+        # A read already running: said. A lock a read cut off left behind lapses.
+        PL.send = pipe.send
+        PL.PULL_LOCK.write_text("", encoding="utf-8")
+        assert PL.brief(args) == (["Bench input: not read (another read of your input is running)."], False)
+        os.utime(PL.PULL_LOCK, (time.time() - 600, time.time() - 600))
+        lines, _left = PL.brief(args)
+        assert lines == ["Bench input: 1 new, in private/asks/answers.jsonl:", '- Message: "Fifth."'], lines
+        assert not any(pipe.key in x for x in lines)
+    finally:
+        os.chdir(here)
+        PL.send, sys.argv = saved
+        if pipe:
+            pipe.close()
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    # As the reminder runs it: a process of its own, sealed from the network.
+    script = _paths.ROOT / "src" / "checks" / "bench_pull.py"
+    cases = ((["--brief"], False, "Bench input: not read (no key at private/asks/manager.key", False),
+             (["--brief", "--bogus"], False, "Bench input: not read (an argument --brief does not take).", False),
+             (["--brief", "--base", "https://evil.example"], True, "Bench input: not read (--base is the site", False),
+             (["--brief"], True, "Bench input: not read (could not reach https://graniterecord.org", True))
+    with _Seal() as seal:
+        for argv, keyed, words, tries in cases:
+            d = Path(tempfile.mkdtemp(prefix="gr-brief-run-"))
+            try:
+                if keyed:
+                    (d / "private" / "asks").mkdir(parents=True)
+                    (d / "private" / "asks" / "manager.key").write_text("C" * 43 + "\n", encoding="utf-8")
+                t = time.monotonic()
+                r = _run([sys.executable, str(script), *argv], env=seal.env(), cwd=str(d), capture_output=True,
+                         timeout=120)
+                took = time.monotonic() - t
+                tried = seal.asked.exists()
+                seal.asked.unlink(missing_ok=True)
+                out = (r.stdout or "").splitlines()
+                assert r.returncode == 0 and len(out) == 1 and out[0].startswith(words) and "C" * 43 not in r.stdout, (
+                    argv, r.returncode, r.stdout, (r.stderr or "")[-400:])
+                assert tried == tries, (argv, "it tried to reach the network" if tried else "it made no attempt")
+                assert took < 15, f"--brief {argv} took {took:.1f}s"
+                assert not (d / "private" / "asks" / "last_pull.txt").exists(), "a read that failed wrote last_pull.txt"
+            finally:
+                shutil.rmtree(d, ignore_errors=True)
+        assert seal.starts() >= len(cases), "the seal was not in --brief's process, so nothing showed what it asked"
+    return "ok", ("no key, new input (3 items under one line), nothing new, 12 items in 10 lines, a paused key, no "
+                  "network, a fault and a site slower than its time each answered in a line, last_pull.txt written "
+                  f"only on a read; as its own sealed process, {len(cases)} cases exit 0 with one line")
+
+
+@check("build", "the manager's key, made on the laptop (bench_pull.py --manager-key): written to its file alone and "
+                "never printed, its SHA-256 alone in a pack that makes the dashboard's tables on a database made "
+                "before them and turns every earlier key off; never made over a key already there",
+       needs=("bench_pull", "bench_pack"))
+def _bench_manager_key(PL, BP):
+    """bench_pull.py --manager-key (5 December 2026), in a folder of its own. Held: the key, 43
+    characters, in private/asks/manager.key and in nothing printed; the pack in
+    reports/bench/packs/production/ named for the day and the key's id, holding its SHA-256 and
+    not the key, with no "-- keys:" line (bench_pack.pack_files passes it over), and its
+    .load.sql copy with no comment line; the command to load it printed; a second run refused
+    with the file untouched; --preview's key in its own file and folder. Loaded into a database
+    made before the dashboard's tables (tests/bench/manager_pipe.js --before-dashboard): the
+    tables made, the key kept as its hash, a line of the log, and the reader let in. Loaded
+    beside an earlier key: that one off and refused, this one read."""
+    import hashlib
+    import os
+    node = _node()
+    if not node:
+        return "skip", "node is not on PATH, so the key's pack could not be loaded into the bench's schema"
+    tmp = Path(tempfile.mkdtemp(prefix="gr-mkey-"))
+    here, saved, pipes, printed = os.getcwd(), (PL.send, sys.argv[:]), [], []
+    try:
+        run_dir = tmp / "run"
+        run_dir.mkdir()
+        os.chdir(run_dir)
+        code, said = _main_said(PL, "--manager-key")
+        printed.append(said)
+        keyfile = Path("private/asks/manager.key")
+        key = keyfile.read_text(encoding="utf-8").strip()
+        digest = hashlib.sha256(key.encode()).hexdigest()
+        assert code == 0 and re.fullmatch(r"[A-Za-z0-9_-]{43}", key) and key not in said, (code, said)
+        folder = Path("reports/bench/packs/production")
+        packs = sorted(p for p in folder.glob("*.sql") if not p.name.endswith(".load.sql"))
+        loads = sorted(folder.glob("*.load.sql"))
+        assert len(packs) == 1 and len(loads) == 1 and re.fullmatch(r"\d{4}-\d\d-\d\d-manager-key-([a-z2-9]{6})\.sql",
+                                                                     packs[0].name), [p.name for p in folder.iterdir()]
+        kid = packs[0].name[-10:-4]
+        text, load = packs[0].read_text(encoding="utf-8"), loads[0].read_text(encoding="utf-8")
+        assert digest in text and digest in load and key not in text and key not in load, "the pack holds the key"
+        assert "-- keys:" not in text and BP.pack_files(folder) == [], "the key's pack reads as a pack of items"
+        assert not any(x.lstrip().startswith("--") for x in load.splitlines()), "the load copy keeps a comment line"
+        assert kid in said and f"npx wrangler d1 execute graniterecord-bench --remote --file {loads[0].as_posix()}" in said, said
+        code, said = _main_said(PL, "--manager-key")
+        printed.append(said)
+        assert isinstance(code, str) and "is there already" in code and \
+            keyfile.read_text(encoding="utf-8").strip() == key and \
+            len([p for p in folder.glob("*.sql") if not p.name.endswith(".load.sql")]) == 1, code
+        code, said = _main_said(PL, "--manager-key", "--preview")
+        printed.append(said)
+        pkey = Path("private/asks/manager-preview.key").read_text(encoding="utf-8").strip()
+        ptext = "".join(p.read_text(encoding="utf-8") for p in Path("reports/bench/packs/preview").glob("*.sql"))
+        assert code == 0 and pkey != key and hashlib.sha256(pkey.encode()).hexdigest() in ptext and pkey not in ptext \
+            and "graniterecord-bench-preview" in said, (code, said)
+        # Loaded into a database made before the dashboard's tables: made, the key kept as its hash.
+        pipe = _ManagerPipe(node, "--before-dashboard")
+        pipes.append(pipe)
+        tables = {r["name"] for r in pipe.rows("SELECT name FROM sqlite_master WHERE type = 'table'")}
+        assert not tables & set(PL.DASH_TABLES), tables
+        pipe.ask({"sql": load})
+        tables = {r["name"] for r in pipe.rows("SELECT name FROM sqlite_master WHERE type = 'table'")}
+        assert set(PL.DASH_TABLES) <= tables, tables
+        assert pipe.rows("SELECT id, key_hash, state FROM manager_keys") == [
+            {"id": kid, "key_hash": digest, "state": "active"}]
+        assert [(r["actor"], r["what"], r["ref"]) for r in pipe.rows("SELECT actor, what, ref FROM activity")] == [
+            ("manager", "key.made", kid)]
+        PL.send = pipe.send
+        code, said = _main_said(PL, "--asks")
+        printed.append(said)
+        assert code == 0 and "Nothing new of yours" in said, (code, said)
+        # Beside an earlier key: that one turned off, and refused; this one read.
+        pipe = _ManagerPipe(node)
+        pipes.append(pipe)
+        pipe.ask({"sql": load})
+        assert {r["id"]: r["state"] for r in pipe.rows("SELECT id, state FROM manager_keys")} == {
+            pipe.kid: "off", kid: "active"}
+        PL.send = pipe.send
+        base = "https://graniterecord.org"
+        assert PL.manager_call(base, pipe.key, {"action": "inbox"}) == (403, {"why": "off"})
+        assert PL.manager_call(base, key, {"action": "inbox", "after": {}})[0] == 200
+        assert not any(k in s for s in printed for k in (key, pkey)), "a key was printed"
+    finally:
+        os.chdir(here)
+        PL.send, sys.argv = saved
+        for p in pipes:
+            p.close()
+        shutil.rmtree(tmp, ignore_errors=True)
+    return "ok", ("a 43-character key in private/asks/manager.key and nothing printed; its SHA-256 alone in its pack, "
+                  "which made the dashboard's 7 tables on a database before them and let the reader in; an earlier "
+                  "key turned off; a second run refused; the preview's apart")
+
+
+@check("build", "the dashboard's records from the laptop (bench_pull.py --send, --look, --reply): each file of "
+                "private/admin/ the whole list of its kind, written only where it changed and pruned to it; a "
+                "record refused naming its file, record and field with nothing removed; a status and a reply on "
+                "her page",
+       needs=("bench_pull",))
+def _bench_send(PL):
+    """bench_pull.py --send, --look and --reply (5 December 2026), on the bench's own route
+    (tests/bench/manager_pipe.js). Held: no key, nothing sent; releases, roadmap and issues
+    written, then unchanged on a second send; a record taken out of its file removed, one
+    changed written again; a record the site refuses naming the file, the record and the field,
+    with nothing of its kind removed; a file naming a key twice, or not JSON, refused before any
+    request; a file not there leaving its kind alone, and an empty list removing every record of
+    its kind; --look printing what the site holds; --reply setting an answer's and a message's
+    status and reply, as her page shows them, an item not there and a bad id refused; and the
+    key in nothing printed."""
+    import os
+    node = _node()
+    if not node:
+        return "skip", "node is not on PATH, so the bench's route could not answer the reader"
+    tmp = Path(tempfile.mkdtemp(prefix="gr-send-"))
+    here, saved, pipe, printed = os.getcwd(), (PL.send, sys.argv[:]), None, []
+    release = {"key": "organization-day", "state": "live", "live_at": "2026-12-04T17:21:00Z",
+               "title": "A release that went live", "readers": ["What a reader sees changed."],
+               "pages": [{"label": "The House", "url": "https://graniterecord.org/house"}],
+               "behind": ["What changed behind it."]}
+    waiting = {"key": "elections-tabs", "state": "waiting", "title": "A release waiting for her word",
+               "preview": "https://dry-run.graniterecord.pages.dev/", "readers": ["What it would change."]}
+    hub = {"key": "votes-hub", "lane": "now", "ord": 1, "title": "An item now", "status": "designing",
+           "aim": "2027-01", "waits_on": ["nav-rows"]}
+    later = {"key": "live-votes", "lane": "next", "ord": 1, "title": "An item next", "status": "planned"}
+    issue = {"key": "night-late", "status": "fixed", "began_at": "2026-10-22T08:00:00Z",
+             "ended_at": "2026-10-23T09:00:00Z", "title": "An issue fixed", "saw": "What readers saw.",
+             "why": "Why.", "back": "How it came back.", "check_added": "The check added.", "checks": ["a check"]}
+    try:
+        pipe = _ManagerPipe(node)
+        PL.send = pipe.send
+        run_dir = tmp / "run"
+        (run_dir / "private" / "admin").mkdir(parents=True)
+        os.chdir(run_dir)
+        admin = Path("private/admin")
+
+        def put(name, recs):
+            (admin / name).write_text(json.dumps(recs, indent=1), encoding="utf-8")
+
+        def run(*args):
+            code, said = _main_said(PL, *args)
+            printed.append(said)
+            return code, said
+
+        def held(table):
+            return [r["key"] for r in pipe.rows(f"SELECT key FROM {table} ORDER BY key")]
+
+        put("releases.json", [release, waiting])
+        put("roadmap.json", [hub, later])
+        put("issues.json", [issue])
+        code, said = run("--send")
+        assert code == 1 and "no key at private/asks/manager.key" in said and not pipe.sent, said
+        Path("private/asks").mkdir(parents=True)
+        Path("private/asks/manager.key").write_text(pipe.key + "\n", encoding="utf-8")
+        code, said = run("--send")
+        assert code == 0 and "private/admin/releases.json: 2 record(s); 2 written, 0 unchanged." in said and \
+            "private/admin/roadmap.json: 2 record(s); 2 written, 0 unchanged." in said and \
+            "private/admin/issues.json: 1 record(s); 1 written, 0 unchanged." in said, said
+        assert held("releases") == ["elections-tabs", "organization-day"] and held("roadmap") == ["live-votes", "votes-hub"] \
+            and held("issues") == ["night-late"]
+        code, said = run("--send")
+        assert code == 0 and "2 record(s); 0 written, 2 unchanged." in said, said
+        put("roadmap.json", [{**hub, "status": "building"}])
+        code, said = run("--send")
+        assert code == 0 and "private/admin/roadmap.json: 1 record(s); 1 written, 0 unchanged; removed 1: live-votes." \
+            in said and held("roadmap") == ["votes-hub"], said
+        # Refused: naming the file, the record and the field, and nothing of its kind removed.
+        put("issues.json", [{**issue, "key": "other-issue"}, {**issue, "key": "bad-one", "status": "maybe"}])
+        code, said = run("--send")
+        assert code == 1 and "private/admin/issues.json, record 2 (bad-one): status: one of watching, progress, " \
+            "fixed. Its records from 1 on were not written, and nothing of issues.json was removed" in said and \
+            held("issues") == ["night-late"], said
+        for text, words in ((json.dumps([issue, issue]), "names the key 'night-late' twice"),
+                            ("[{not json", "does not read as JSON"), (json.dumps({"key": "x"}), "is not a list of records")):
+            (admin / "issues.json").write_text(text, encoding="utf-8")
+            (admin / "releases.json").unlink(missing_ok=True)
+            pipe.sent.clear()
+            code, said = run("--send")
+            assert code == 1 and words in said and not pipe.sent, (words, said, pipe.actions())
+        (admin / "issues.json").unlink()
+        put("roadmap.json", [])
+        code, said = run("--send")
+        assert code == 0 and "private/admin/roadmap.json: 0 record(s); 0 written, 0 unchanged; removed 1: votes-hub." \
+            in said and held("roadmap") == [] and held("issues") == ["night-late"] and \
+            held("releases") == ["elections-tabs", "organization-day"], said
+        code, said = run("--look")
+        looked = json.loads(said)
+        assert code == 0 and [r["key"] for r in looked["releases"]] == ["elections-tabs", "organization-day"] and \
+            looked["roadmap"] == [] and looked["releases"][1]["pages"] == release["pages"], said
+        # A status and a reply, on her page.
+        A = "/api/bench/asks"
+        assert pipe.page(A, action="answer", key="nav-rows", answer="no", note="It wraps.")["status"] == 200
+        assert pipe.page(A, action="message", note="The map's dots are too faint.")["status"] == 200
+        code, said = run("--reply", "1", "--status", "done", "--text", "Fixed in the next update.")
+        assert code == 0 and "Your answer 1: marked done; your reply under it." in said, said
+        code, said = run("--reply", "m1", "--status", "progress")
+        assert code == 0 and "Your message m1: marked in progress." in said, said
+        listed = pipe.page(A, action="list")["data"]
+        trail = next(x for x in listed["asks"] if x["key"] == "nav-rows")["answer"]["trail"]
+        assert (trail["status"], trail["reply"]) == ("done", "Fixed in the next update.") and \
+            listed["messages"][0]["trail"]["status"] == "progress", (trail, listed["messages"])
+        pipe.sent.clear()
+        for argv, words in ((["--reply", "99", "--status", "done"], "the bench holds no answer 99"),
+                            (["--reply", "x1", "--status", "done"], "--reply names an answer"),
+                            (["--reply", "1"], "--reply sets --status, --text, or both")):
+            code, said = run(*argv)
+            assert code == 1 and words in said, (argv, said)
+        assert [x["action"] for x in pipe.actions()] == ["reply"], "a reply with a bad id or nothing to set was sent"
+        code, said = run("--status", "done")
+        assert isinstance(code, str) and "go with --reply" in code, code
+        assert not any(pipe.key in s for s in printed), "the key was printed"
+    finally:
+        os.chdir(here)
+        PL.send, sys.argv = saved
+        if pipe:
+            pipe.close()
+        shutil.rmtree(tmp, ignore_errors=True)
+    return "ok", ("3 files sent, written, unchanged on a second send, an item removed with its line and changed "
+                  "written; a record refused named its file, record and field and removed nothing; 3 bad files "
+                  "refused before any request; an empty list emptied its kind; --look; a status and a reply on an "
+                  "answer and a message, shown on her page")
+
+
+# The admin dashboard's promises that its node tests hold (tests/bench/), each by the name of
+# the test that holds it: run here by name, so each is a line of this suite's own, and a test
+# renamed or taken out is said rather than lost.
+DASHBOARD_HOLDS = (
+    ("the manager's key cannot answer an entry, or make or change a link", "manager.test.js",
+     "what the key cannot do: answer an entry, make or change a link"),
+    ("a key switched off from her Links page is refused", "manager.test.js", "a key turned off stays off"),
+    ("a key is kept only as its SHA-256", "manager.test.js", "the key is kept as its hash alone"),
+    ("everything either of us writes is drawn as text", "dashboard_page.test.js",
+     "every word either of us writes is drawn as text"),
+    ("every value of the dashboard reaches the page through esc", "dashboard_page.test.js",
+     "every value of the dashboard reaches the page through esc"),
+    ("a contributor's link opens the judging bench alone", "dashboard_page.test.js",
+     "a contributor's opens the bench alone"),
+    ("the dashboard's route is her own link's alone", "admin.test.js", "her dashboard's route is her own link's alone"),
+)
+
+
+@check("build", "the admin dashboard's guards, each by its own test: the manager's key cannot answer an entry or "
+                "make a link, a key switched off is refused, keys are kept only hashed, everything written is "
+                "drawn as text, and a contributor's link opens the judging bench alone")
+def _bench_dashboard_holds():
+    """Each of DASHBOARD_HOLDS, run by name with node --test (--test-name-pattern) from its file
+    in tests/bench/, and passed: a test renamed, taken out or failing is said by the promise it
+    held. _bench_tests runs every test of the folder too; this names these. And the schema keeps
+    the manager's key as key_hash alone, with no column that could hold the key itself."""
+    p = _paths.ROOT / "workers" / "bench" / "schema.sql"
+    if p.is_file():
+        cols = _schema_columns(_source(p)).get("manager_keys")
+        assert cols and "key_hash" in cols and not [c for c in cols if c in ("key", "token") or c.endswith("_key")], (
+            f"manager_keys keeps {cols}: the key is kept as its SHA-256 alone (key_hash)")
+    node = _node()
+    if not node:
+        return "skip", "node is not on PATH, so the dashboard's tests could not run"
+    files = sorted({f for _w, f, _n in DASHBOARD_HOLDS})
+    missing = [f for f in files if not (BENCH_TESTS.parent / f).is_file()]
+    assert not missing, f"tests/bench/ has no {', '.join(missing)}"
+    cmd = [node, "--disable-warning=ExperimentalWarning", "--test", "--test-reporter=tap"]
+    for _w, _f, name in DASHBOARD_HOLDS:
+        cmd += ["--test-name-pattern", name]
+    r = _run(cmd + [(BENCH_TESTS.parent / f).as_posix() for f in files], capture_output=True, timeout=300)
+    out = (r.stdout or "") + (r.stderr or "")
+    passed = re.findall(r"^ok \d+ - (.*)$", out, re.M)
+    failed = re.findall(r"^not ok \d+ - (.*)$", out, re.M)
+    gone = [w for w, _f, name in DASHBOARD_HOLDS if not any(name in t for t in passed)]
+    assert not gone and not failed and r.returncode == 0, (
+        "the dashboard's tests do not hold: " + "; ".join(gone or failed or [out.strip()[-300:]]))
+    return "ok", f"{len(DASHBOARD_HOLDS)} promises, each its test's, passed: " + "; ".join(w for w, _f, _n in DASHBOARD_HOLDS)
+
+
+@check("build", "the dashboard's next night is the night timer's: workers/bench/admin.js's NIGHT_CRON is the cron "
+                "workers/night-timer/wrangler.toml starts the nightly at")
+def _bench_night_cron():
+    """Home says when the next night starts (admin.js nextNight, from NIGHT_CRON). The night
+    timer starts it (workers/night-timer/, the person's approval of 23 October 2026), so the
+    two crons are one: a timer moved and a Home left saying the old hour would be a wrong
+    statement on her own page."""
+    admin = _paths.ROOT / "workers" / "bench" / "admin.js"
+    timer = _paths.ROOT / "workers" / "night-timer" / "wrangler.toml"
+    if not admin.is_file() or not timer.is_file():
+        return "skip", "workers/bench/admin.js or workers/night-timer/wrangler.toml is not here"
+    mine = re.search(r'^export const NIGHT_CRON = "([^"]+)";', _source(admin), re.M)
+    theirs = re.search(r'^crons\s*=\s*\["([^"]+)"\]', _source(timer), re.M)
+    assert mine and theirs, "NIGHT_CRON, or the night timer's one cron, is not where this reads it"
+    assert mine.group(1) == theirs.group(1), (
+        f"Home's next night is {mine.group(1)!r} and the night timer's cron {theirs.group(1)!r}")
+    return "ok", f"both {mine.group(1)!r}"
 
 
 # ---- what keeps the bench off, unlisted, and keeping nothing ---------------------------
@@ -1370,6 +2155,19 @@ BENCH_COLUMNS = {
     # The owner's Your input tab (23 November 2026): her list, and her answers to it.
     "asks": ["key", "section", "ord", "card", "pack", "state", "added_on"],
     "ask_answers": ["id", "key", "link", "answer", "note", "hidden", "at", "pulled"],
+    # The admin dashboard (5 December 2026): the manager's key as its hash, her messages, what
+    # became of each item of hers, the three kinds of record, and the log of changes (what and
+    # which, never the words).
+    "manager_keys": ["id", "key_hash", "state", "made_on", "last_at", "checked_at", "writes_day", "writes"],
+    "messages": ["id", "link", "note", "hidden", "at"],
+    "receipts": ["kind", "ref", "read_at", "status", "status_at", "reply", "reply_at"],
+    "releases": ["key", "state", "live_at", "title", "readers", "pages", "behind", "preview", "note", "digest",
+                 "updated_at"],
+    "roadmap": ["key", "lane", "ord", "title", "status", "aim", "was_aim", "slip_why", "waits_on", "note", "digest",
+                "updated_at"],
+    "issues": ["key", "status", "began_at", "ended_at", "title", "saw", "why", "back", "check_added", "checks",
+               "digest", "updated_at"],
+    "activity": ["id", "at", "actor", "what", "ref", "n"],
 }
 _PERSON = re.compile(r"(^|_)(ip|email|e_?mail|mail|address|addr|cookie|agent|device|browser|referr?er|"
                      r"session|phone|token|user|person|who)(_|$)")

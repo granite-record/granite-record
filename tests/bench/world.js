@@ -114,20 +114,41 @@ export function loadAsks(d1, entries) {
          e.state || "open", "2026-11-23"));
 }
 
-// A bench whose database was made before the asks tables were: the schema without them, as
-// the preview's and production's databases stood until a pack brought the list.
-export function benchBeforeAsks() {
+// A bench whose database was made before the tables a part of the schema makes: the schema
+// cut where that part's header begins.
+function benchCutAt(marker, what) {
   const text = readFileSync(SCHEMA, "utf8");
-  const cut = text.indexOf("-- THE OWNER'S LIST");
-  if (cut < 0) throw new Error("schema.sql no longer marks where the owner's list begins");
+  const cut = text.indexOf(marker);
+  if (cut < 0) throw new Error(`schema.sql no longer marks where ${what} begins`);
   const dir = mkdtempSync(join(tmpdir(), "gr-bench-"));
-  const path = join(dir, "schema-before-asks.sql");
+  const path = join(dir, "schema-before.sql");
   writeFileSync(path, text.slice(0, cut));
   try {
     return new FakeD1(path);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+}
+
+// Before the asks tables were: as the preview's and production's databases stood until a
+// pack brought the list.
+export function benchBeforeAsks() {
+  return benchCutAt("-- THE OWNER'S LIST", "the owner's list");
+}
+
+// Before the admin dashboard's tables (5 December 2026): her list and the bench, and no key,
+// message, receipt, record or activity, as production's stands until the key's pack is loaded.
+export function benchBeforeDashboard() {
+  return benchCutAt("-- THE ADMIN DASHBOARD", "the admin dashboard");
+}
+
+// THE MANAGER'S KEY straight into its table, as bench_pull.py --manager-key's pack writes it:
+// { id, key }, the key made at run time and kept in memory alone.
+export async function addManagerKey(d1, { id = "key234", state = "active", made_on = "2026-11-20" } = {}) {
+  const key = newToken();
+  d1.sql.prepare("INSERT INTO manager_keys (id, key_hash, state, made_on) VALUES (?, ?, ?, ?)")
+    .run(id, await hashToken(key), state, made_on);
+  return { id, key };
 }
 
 export const at = (s, base = T0) => new Date(new Date(base).getTime() + s * 1000);
