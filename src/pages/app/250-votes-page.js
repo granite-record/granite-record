@@ -324,10 +324,22 @@ function votesNeedBallots(t){
 // and the lists do not is no filter, as a term or a kind it does not know is
 // none, where the page hung on "Reading the votes"; and a term the reader
 // has not picked moves to the member's votes (votesTermDefault).
+// THE MEMBERS SITTING NOW (who_sat.write_sitting; the owner, 5 December 2026:
+// "Switch them now"): while the seats are as the election left them, the page
+// names the file of the members sitting now (#vpage's data-members), read in
+// legislators.json's place -- a member not returning ("left") among those who
+// have left, a former member elected again among the sitting. A new member has
+// no number, and so no recorded vote, until the General Court gives one.
 function votesNeedPeople(){
   if(VT.peopleAsked)return;
   VT.peopleAsked=true;
-  Promise.all([need("legislators.json").catch(()=>[]),need("former.json").catch(()=>[])]).then(([a,b])=>{
+  const file=((document.getElementById("vpage")||{}).dataset||{}).members||"legislators.json";
+  Promise.all([need(file).catch(()=>[]),need("former.json").catch(()=>[])]).then(([a,b])=>{
+    if(a&&Array.isArray(a.members)){
+      const sit=new Set(a.members.map(m=>String((m&&m.id)||"")));
+      b=(b||[]).filter(m=>m&&!sit.has(String(m.id))).concat(a.left||[]);
+      a=a.members.filter(m=>m&&m.id);
+    }
     const norm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
     VT.people=[].concat(a||[],b||[]).filter(m=>m&&m.slug).map(m=>({
       m,slug:m.slug,ids:(m.member_ids&&m.member_ids.length?m.member_ids:[m.id]).map(String),

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-30.10
+# GRANITE_VERSION: 2026-10-30.11
 """
 One entry a person, joining every number the General Court uses for them.
 
@@ -193,10 +193,13 @@ def load_links(path):
     return out
 
 
-def build(site, data, db, careers, register, links=None):
+def build(site, data, db, careers, register, links=None, sitting=None):
     """(people, report). people is the list people.json publishes; report is
     what a person should know: the joins left undone and why, the register's
-    disagreements with tonight, and the provisional numbers."""
+    disagreements with tonight, and the provisional numbers. `sitting` is the
+    member ids sitting now (who_sat.sitting_now's, which build_exports gives),
+    each person's "sitting"; where none is given, the roster's
+    (site/legislators.json)."""
     site, data = Path(site), Path(data)
     e2p = emp_to_pid(db) or {}
     # A HAND LINK (load_links) is read as the roster would be. It stops where
@@ -244,7 +247,8 @@ def build(site, data, db, careers, register, links=None):
     rows = {}
     for f in ("legislators.json", "former.json"):
         for m in _load(site / f, []):
-            rows.setdefault(str(m.get("id")), dict(m, _sitting=(f == "legislators.json")))
+            rows.setdefault(str(m.get("id")), dict(m, _sitting=(
+                f == "legislators.json" if sitting is None else str(m.get("id")) in sitting)))
     used = set(rows)
     for v in _load(data / "member_votes.json", []):
         if v.get("member_id"):

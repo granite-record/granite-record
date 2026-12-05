@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.52
+# GRANITE_VERSION: 2026-11-16.53
 """
 preflight's checks of the pages the builders write, the shell, exports, feeds and the built site read back.
 
@@ -14467,6 +14467,115 @@ def _legislators_search():
                   "all words together, the Senate over the House under their names; a committee "
                   "match says it; the reader's senator and rep are marked; Search lists the "
                   "chambers apart as the roster's chips; Return opens the member's page")
+
+
+# The Legislators tab's script over a roster and a sitting.json (_legislators_tab_reads_sitting):
+# `node go.js sitting.json` with the box naming that file, `node go.js` with it naming none.
+_LEG_SITTING_JS = r"""
+require("./stub.js");
+const fs = require("fs"), vm = require("vm");
+const named = process.argv[2] || "";
+const row = (slug, name, chamber, party, party_code, county, district, full) => ({slug, name, chamber, party,
+  party_code, county, district, display_full: full, display_plain: full.replace(/ [(].*$/, ""),
+  sort: name.toLowerCase(), committees: []});
+const roster = [row("jodi-nelson-rock-13", "Nelson, Jodi", "H", "Republican", "R", "Rockingham", "13",
+                    "Rep. Jodi Nelson (R - Rock 13)"),
+                row("debra-altschiller-sd-24", "Altschiller, Debra", "S", "Democrat", "D", "Rockingham", "24",
+                    "Sen. Debra Altschiller (D - SD24)")];
+const sitting = {day: "2026-12-03", term: "2027-2028", left: [roster[0]], members: [roster[1],
+  row("george-randell-carr-8", "Randell, George", "H", "I/D", "X", "Carroll", "8", "Rep. George Randell (I/D - Carr 8)"),
+  row("ann-other-rock-13", "Other, Ann", "H", "Democrat", "D", "Rockingham", "13", "Rep. Ann Other (D - Rock 13)"),
+  row("kurt-webber-sd-2", "Webber, Kurt", "S", "Democrat", "D", "", "2", "Sen. Kurt Webber (D - SD2)")]};
+const asked = [];
+globalThis.fetch = async u => {
+  asked.push(String(u));
+  const doc = String(u).endsWith("/sitting.json") ? sitting : String(u).endsWith("/legislators.json") ? roster : null;
+  return doc ? {ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(doc))}
+             : {ok: false, status: 404, json: async () => { throw new Error("404 " + u); }};
+};
+globalThis.dispatchEvent = () => true;
+globalThis.localStorage = {getItem(){ return null; }, setItem(){}, removeItem(){}};
+const create = document.createElement.bind(document);
+function kept(tag) {
+  const e = create(tag || "div"), at = {};
+  e.setAttribute = (k, v) => { at[k] = String(v); };
+  e.getAttribute = k => (k in at ? at[k] : null);
+  e.removeAttribute = k => { delete at[k]; };
+  return e;
+}
+const made = [];
+document.createElement = t => { const e = kept(t); made.push(e); return e; };
+const box = kept(), form = kept("form"), inp = kept("input"), go = kept("button"), res = kept(), out = kept();
+box.dataset = Object.assign({parties: JSON.stringify({Democrat: "Democrat", Republican: "Republican"})},
+                            named ? {members: named} : {});
+box.querySelector = s => s === "form" ? form : s === "#lsq" ? inp : null;
+form.querySelector = () => go;
+const byId = {lsbox: box, lsres: res, out};
+document.getElementById = id => byId[id] || create("div");
+document.addEventListener = () => {};
+globalThis.location.href = "https://x/officials";
+try {
+  vm.runInThisContext(fs.readFileSync("./find.js", "utf8"), {filename: "find.js"});
+  vm.runInThisContext(fs.readFileSync("./legfind.js", "utf8"), {filename: "legfind.js"});
+} catch (e) { console.log("LOAD " + e.message); process.exit(1); }
+const ticks = async () => { for (let i = 0; i < 30; i++) await new Promise(r => setImmediate(r)); };
+(async () => {
+  await ticks();
+  const o = {asked: asked.slice(), out: out.innerHTML};
+  const list = made.find(e => e.tagName === "ul");
+  inp.value = "randell"; inp.fire("input"); await ticks();
+  o.found = list ? list.innerHTML : null;
+  console.log("@@" + JSON.stringify(o));
+})().catch(e => { console.log("RUN " + e.message); process.exit(1); });
+"""
+
+
+@check("frontend", "from the day after Organization Day until the roster turns, the Legislators tab's "
+       "By county view and search box list the members sitting now, from the file the box names")
+def _legislators_tab_reads_sitting():
+    """The owner, 5 December 2026, of "Who sits: town pages and lists still show the 2025-2026
+    members": "Switch them now". While the seats are as the election left them the Legislators
+    tab's box names site/sitting.json (data-members: build_pages.legislator_box, from
+    who_sat.write_sitting), and build_pages.legfind.js reads its members in legislators.json's
+    place. Run in node (_LEG_SITTING_JS) over a roster of two -- Nelson, not returning, and
+    Altschiller -- and a sitting.json of Altschiller and three new members, one printed "I/D":
+    with the box naming the file, it alone is asked for, By county lists its four members and not
+    Nelson, each with their party's chip and the cross-nomination's the neutral one (p-X), and
+    the search box finds a new member by name; with the box naming none, legislators.json is
+    asked for and By county lists the roster, as before."""
+    if not shutil.which("node"):
+        return "skip", "node is not installed"
+    root = Path(tempfile.mkdtemp())
+    got = {}
+    try:
+        (root / "stub.js").write_text(_source("tests/dom_stub.js"), encoding="utf-8")
+        (root / "find.js").write_text(_with_components(_source("src/pages/find.js")), encoding="utf-8")
+        (root / "legfind.js").write_text(_source("src/pages/inline/build_pages.legfind.js"), encoding="utf-8")
+        (root / "go.js").write_text(_LEG_SITTING_JS, encoding="utf-8")
+        for named in ("sitting.json", ""):
+            r = _run(["node", "go.js"] + ([named] if named else []), cwd=root, capture_output=True,
+                     text=True, timeout=60)
+            said = (r.stdout + r.stderr).strip()
+            assert r.returncode == 0 and "@@" in r.stdout, f"node go.js {named}: {said[-300:]}"
+            got[named] = json.loads(r.stdout.rsplit("@@", 1)[1])
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+    def chips(html):
+        return sorted(re.findall(r'<span class="mchip p-([A-Z])" translate="no"><a href="legislator/([^"]+)">',
+                                 html or ""))
+    s, n = got["sitting.json"], got[""]
+    assert s["asked"] == ["https://x/sitting.json"], f"with the box naming sitting.json it asked for {s['asked']}"
+    assert chips(s["out"]) == [("D", "ann-other-rock-13"), ("D", "debra-altschiller-sd-24"),
+                               ("D", "kurt-webber-sd-2"), ("X", "george-randell-carr-8")], (
+        f"By county lists {chips(s['out'])} from sitting.json")
+    assert "<b>George Randell</b>" in (s["found"] or ""), f"the box finds {s['found']!r} for 'randell'"
+    assert n["asked"] == ["https://x/legislators.json"] and chips(n["out"]) == [
+        ("D", "debra-altschiller-sd-24"), ("R", "jodi-nelson-rock-13")], (
+        f"with the box naming no file it asked for {n['asked']} and By county lists {chips(n['out'])}")
+    return "ok", ("with the box naming sitting.json that file alone is read, By county lists its "
+                  "members and not the one leaving, a cross-nomination's chip neutral, and the box finds "
+                  "a new member; naming none, legislators.json is read and listed as before")
 
 
 _TOWN_VOTE_JS = r"""

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-20.7
+# GRANITE_VERSION: 2026-11-20.8
 """
 The Officials overview: the page the Officials section opens on (the owner's
 choice of draft A, 21 November 2026; the mock is the helpers' draft-a.html).
@@ -19,7 +19,9 @@ become, over the box).
 
 Nothing here is fetched and nothing is written. Every number is counted from
 the build's own inputs, never typed: the chambers from home.json's
-composition, the members-elect from site/members_elect.json (as
+composition, or from the day after Organization Day until the roster turns
+the members sitting now's (build_pages.composition_now, by build_site_v2's own
+rule over who_sat.sitting_now), the members-elect from site/members_elect.json (as
 build_members_elect.for_pages reads it), the presiding officers from
 officers.json, every other office from corrections/officials.json as
 build_members_elect.read_officials gives it on the build's day, and the

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-29.8
+# GRANITE_VERSION: 2026-11-29.9
 """
 Whom the record has in a chamber in a term, and the one member a name can mean.
 
@@ -11,6 +11,8 @@ Whom the record has in a chamber in a term, and the one member a name can mean.
     m.mover("H", "P. Long")            # a docket's mover -> (page, surname), or None
     WS.load("data/who_sat")            # for a step before the site data's: a lookup a term,
                                        # .of("2015-2016"), over build_who_sat.py's record
+    WS.sitting_now(site)               # the members sitting now, as every list of who holds
+                                       # a seat draws them (WHO SITS NOW)
 
 ONE RULE, TWO READERS (29 November 2026). A session day links the members its
 journal names (build_session_pages, since 27 November 2026), and a bill's
@@ -28,15 +30,18 @@ rest are left as the docket wrote them.
 
 WHAT IT READS. site/legislators.json and site/former.json, the members' rows
 build_site_v2 writes; site/seat_switch.json while the site switches by date
-(read_switch); generated/careers.json, each number's chambers term by
-term; the floor record's ballots and seats (data/floor_record.json, the same
-step's); and, for a day before 1999, the Manual's seat lists
-(generated/manual_seats.json, through past_roster). The session pages run
-after the site data step and read what it has just written. The histories run
-before it (build_site_v2 reads them), so build_who_sat.py works the same rows
-and ballots out first, by that step's own functions over the same inputs, and
-writes what is read of them here, a file a term (data/who_sat/<term>.json:
-load).
+(read_switch), and then the new members' provisional pages
+(site/elect_pages.json, build_elect_pages's: new_members), which the lists of
+who sits now read (sitting_now) and which it writes for the pages' scripts
+(site/sitting.json: write_sitting); generated/careers.json, each number's
+chambers term by term; the floor record's ballots and seats
+(data/floor_record.json, the same step's); and, for a day before 1999, the
+Manual's seat lists (generated/manual_seats.json, through past_roster). The
+session pages run after the site data step and read what it has just written.
+The histories run before it (build_site_v2 reads them), so build_who_sat.py
+works the same rows and ballots out first, by that step's own functions over
+the same inputs, and writes what is read of them here, a file a term
+(data/who_sat/<term>.json: load).
 """
 
 # The bootstrap: _paths.py, found above this file, puts every code folder on the import path.
@@ -126,7 +131,8 @@ def _chamber_terms(careers, ids):
 # THE SEATS AS THE ELECTION LEFT THEM, from the day after Organization Day until the
 # roster turns: site/seat_switch.json, which members.build_legislators writes and
 # build_legislator_pages, the search (build_indexes), the requests (build_lsrs,
-# build_request_pages) and Members, below, read through read_switch and nothing else.
+# build_request_pages), Members and the lists of who sits now (sitting_now), below, read
+# through read_switch and nothing else.
 # members.py's until 29 November 2026, which imports both back: a bill's history reads
 # it too (Members), from narrative.py, which may not import members.py, since
 # members.py's own imports reach narrative.py (parts, plain_action).
@@ -153,10 +159,11 @@ def read_switch(site):
 
 def switch_rows(doc):
     """read_switch's answer of a switch's document, {"leaving", "moved", "returning": [row],
-    "day", "term"}: the three by member id. Each empty, and the term None, for {}."""
+    "day", "term", "election"}: the three by member id. Each empty, and the term and the
+    election None, for {}."""
     return {**{k: {str(r["id"]): r for r in doc.get(k) or []}
                for k in ("leaving", "moved", "returning")},
-            "day": doc.get("day"), "term": doc.get("term")}
+            "day": doc.get("day"), "term": doc.get("term"), "election": doc.get("election")}
 
 
 def _switch(site):
@@ -167,6 +174,160 @@ def _switch(site):
     once the roster has turned. Read through that one reader, which
     members.py imports back under its own name."""
     return read_switch(site)
+
+
+# WHO SITS NOW (5 December 2026; the owner's answer to "Who sits: town pages and lists still
+# show the 2025-2026 members": "Switch them now"). From the day after Organization Day until the
+# roster turns, every list of who holds a seat names the members sitting now, as the members'
+# own pages and the search already did: each town's page and places.json (build_town_pages),
+# the district map (build_district_map), the directory (build_indexes), the Officials page's
+# Legislators tab, its overview's counts and the county conventions (build_pages), the Votes
+# page's member picker, and legislators.csv and people.json's "sitting" (build_exports). Each
+# reads them here (sitting_now) and nowhere else: the roster as the switch leaves it, and each
+# new member from their provisional page. site/legislators.json stays the General Court's
+# roster, which the night's census counts; and the committee pages and the House seat chart
+# stay on it under their notes (the owner's answers of 2 December). Outside those weeks the
+# lists are the roster's rows, as they are.
+ELECT_PAGES = "elect_pages.json"
+# The same members for the two scripts that draw them in a reader's browser -- the Legislators
+# tab's By county view and search box (build_pages.legfind.js) and the Votes page's member
+# picker (app.js) -- with the members not returning beside them (write_sitting). Written only
+# while the site switches, and named by the page that reads it (its data-members), so that
+# outside those weeks the scripts read legislators.json as before and no page asks for a file
+# that is not there.
+SITTING = "sitting.json"
+# The roster's word for a party a ballot prints as a letter: "D" is "Democrat".
+PARTY_WORDS = ST.party_words("name")
+
+
+def roster_name(printed):
+    """A name as the results print it, given names first, the way the roster writes one,
+    surname first: "Bob McLean" is "McLean, Bob", "Paula Mahon d'Entremont" "d'Entremont, Paula
+    Mahon", "William Lawrence, Jr." "Lawrence, William, Jr." -- the last word the surname, a Jr.
+    or the like (without_suffix) kept at the end. For a surname of two words, which a ballot
+    does not mark, it is a guess ("Charlene Bangs Pedersen" is "Pedersen, Charlene Bangs"): it
+    orders a list and is shown nowhere, every label being the name as printed (page_row)."""
+    s = " ".join(str(printed or "").split())
+    bare = without_suffix(s)
+    words, sfx = bare.split(), s[len(bare):].strip(" ,")
+    if len(words) < 2:
+        return s
+    return f"{words[-1]}, {' '.join(words[:-1])}" + (f", {sfx}" if sfx else "")
+
+
+def page_row(p, election="", took=""):
+    """A new member's row, from their provisional page's entry in site/elect_pages.json (`p`),
+    in the roster's shape as far as the record goes: the page's address, the chamber, county,
+    district and towns; the party as the ballot printed it, in the roster's word where it is
+    one party ("D" is "Democrat") and as printed where it is more ("I/D"), whose chip is then
+    the neutral one (party_code "X", as the members-elect blocks draw a cross-nomination); and
+    the labels the search gives them (build_indexes.elect_rows), the name as printed: "Rep. Bob
+    McLean (D - Belk 6)". No id, email, committee or floor seat: none is published until the
+    General Court numbers them. "took" is the election and the day they took office
+    (`election`, `took`: the file's own), as a returning member's row has it."""
+    ch = "S" if p.get("chamber") == "S" else "H"
+    hon = "Sen." if ch == "S" else "Rep."
+    name = " ".join(str(p.get("name") or "").split())
+    party = str(p.get("party") or "").strip()
+    county = str(p.get("county") or "").strip() if ch == "H" else ""
+    district = str(p.get("district") or "").strip()
+    # The seat as a label writes it ("Belk 6", "SD2"): parts.district_tag's rule over the
+    # state's county table, written here because parts.py's imports come back round to this
+    # module (narrative.py), and an import of it would tie the builders into one cycle.
+    # preflight holds the two to one answer (_who_sits_now).
+    abbr = ST.COUNTY_ABBR_LOWER.get(county.lower(), "")
+    d = (district.lstrip("0") or district) if district.isdigit() else district
+    tag = "" if not d else f"SD{d}" if ch == "S" else f"{abbr} {d}" if abbr else ""
+    seat = " - ".join(x for x in (party, tag) if x)
+    full = f"{hon} {name}" + (f" ({seat})" if seat else "")
+    return {"id": "", "slug": p["slug"], "name": roster_name(name), "chamber": ch,
+            "party": PARTY_WORDS.get(party, party), "party_code": party if len(party) == 1 else "X",
+            "county": county, "county_abbr": abbr,
+            "district": district, "label": full, "display_plain": f"{hon} {name}",
+            "display": f"{hon} {name}" + (f" ({party})" if party else ""), "display_full": full,
+            "district_label": tag, "sort": roster_name(name).lower(),
+            "towns": list(p.get("towns") or []), "email": "", "committees": [],
+            "title": "Senator" if ch == "S" else "Representative", "seat": "", "url": None,
+            "took": {"election": election, "day": took, "key": p.get("race") or ""}}
+
+
+def seated(legs, switch, pages=()):
+    """The members sitting now, as every list of who holds a seat draws them (WHO SITS NOW):
+    the roster's rows (`legs`, site/legislators.json's) as the switch (`switch`, read_switch's
+    answer) leaves them -- not a member who is not returning; one elected to another seat, or
+    to the other chamber, at the seat they won, by the switch's own row; a former member
+    elected again at the seat they won, by its row -- and each new member (`pages`, page_row's
+    rows), one whose page is already among them left out. In the roster's order, by its name
+    ("McLean, Bob"). Where the switch holds nobody -- before the day after Organization Day, and
+    once the roster has turned -- the roster's rows themselves, as they are."""
+    if not TM.is_key(switch.get("term")):
+        return list(legs)
+    gone, moved, back = (switch.get(k) or {} for k in ("leaving", "moved", "returning"))
+    rows = [moved.get(str(m.get("id") or ""), m) for m in legs
+            if str(m.get("id") or "") not in gone]
+    have = {str(m.get("id") or "") for m in rows}
+    rows += [r for i, r in back.items() if str(i) not in have and str(i) not in gone]
+    pages_on = {m.get("slug") for m in rows}
+    rows += [r for r in pages if r.get("slug") and r["slug"] not in pages_on]
+    return sorted(rows, key=lambda m: str(m.get("name") or ""))
+
+
+def new_members(site, switch):
+    """page_row's rows for the provisional pages in site/elect_pages.json (ELECT_PAGES) of the
+    election `switch` (read_switch's answer) was made by. None, which is said, where the file
+    is not here or is another election's: every list would then be short of the new members.
+    A file that will not read stops the reader, as read_switch's does: its step writes it
+    whole."""
+    p = Path(site) / ELECT_PAGES
+    if not p.is_file():
+        print(f"  WARNING: {p.as_posix()} is not here: the lists of who sits name no new member")
+        return []
+    try:
+        doc = json.loads(p.read_text(encoding="utf-8"))
+        if str(doc.get("election") or "") != str(switch.get("election") or ""):
+            print(f"  WARNING: {p.as_posix()} is the {doc.get('election')} election's and the seats "
+                  f"switch by the {switch.get('election')} election's: the lists of who sits name no "
+                  "new member")
+            return []
+        return [page_row(x, doc.get("election") or "", doc.get("takes_office") or "")
+                for x in doc.get("pages") or [] if x.get("slug") and x.get("name")]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        raise SystemExit(f"{p.as_posix()} will not read ({type(e).__name__}: {e}): "
+                         "build_elect_pages writes it whole, so this is a fault to look at")
+
+
+def sitting_now(site):
+    """seated's answer over the site's own files: site/legislators.json, the switch
+    (read_switch) and, while it switches, the new members' provisional pages (new_members).
+    The roster's rows, as they are, where the site does not switch by date."""
+    site = Path(site)
+    legs = json.loads((site / "legislators.json").read_text(encoding="utf-8"))
+    legs = list(legs.values()) if isinstance(legs, dict) else legs
+    sw = read_switch(site)
+    if not TM.is_key(sw.get("term")):
+        return legs
+    return seated(legs, sw, new_members(site, sw))
+
+
+def write_sitting(site):
+    """site/sitting.json (SITTING) while the site switches by date: {"day", "term", "members":
+    sitting_now's rows, "left": the rows of the members not returning, as read_switch has them},
+    which the Legislators tab's and the Votes page's scripts read where their page names it; and
+    no file at any other time, one a night before left taken out, since site/ is never emptied.
+    Returns the file's name where it is written, and "" where it is not."""
+    site = Path(site)
+    p = site / SITTING
+    sw = read_switch(site)
+    if not TM.is_key(sw.get("term")):
+        if p.exists():
+            p.unlink()
+            print(f"  {p.as_posix()}: removed -- the site no longer switches by date")
+        return ""
+    rows = sitting_now(site)
+    p.write_text(json.dumps({"day": sw.get("day"), "term": sw.get("term"), "members": rows,
+                             "left": list((sw.get("leaving") or {}).values())},
+                            separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+    return SITTING
 
 
 # The two files of members' rows the site data step writes, and the list of a term's record

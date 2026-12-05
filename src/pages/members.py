@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-20.8
+# GRANITE_VERSION: 2026-11-20.9
 """
 A member of the General Court as the site has them: how a member is named,
 the roll calls and the floor as a member's record reads them, and the
@@ -1209,9 +1209,14 @@ def turned_addresses(term_rosters, legs, former, links=None, had=None):
 # swearing in ceremony happens on the morning of December 2nd"). The roster
 # installed is the House of 2025-2026 until the General Court publishes the
 # next one, and legislators.json stays exactly that: the night's census counts
-# it, and every list of who holds a seat -- the Legislators tab, the town
-# pages, the map, the committees -- reads it. What switches on the day is each
-# member's own identity, as the roster's turn will draw it:
+# it, and the committee pages and the House seat chart read it under their
+# notes (the owner, 2 December 2026). Every other list of who holds a seat --
+# the Legislators tab and its counts, the directory, the town pages, the map,
+# the Votes page's member box, legislators.csv -- names the members sitting
+# now from the same day (who_sat.sitting_now, WHO SITS NOW; the owner, 5
+# December 2026: "Switch them now"): this switch's rows, and the new members'
+# provisional pages. What switches on the day is each member's own identity,
+# as the roster's turn will draw it:
 #
 #   a member NOT RETURNING (build_members_elect.seat_changes: no race's winners
 #     name them, and their seat's race is decided) is a former member: their
@@ -1242,9 +1247,9 @@ def turned_addresses(term_rosters, legs, former, links=None, had=None):
 # they held then (labels-use-the-seat-held-at-the-time): those are drawn from
 # the ballots and from the roster as it stands, never from this. Written to
 # site/seat_switch.json (SEAT_SWITCH), which build_legislator_pages, the
-# search (build_indexes) and the requests (build_lsrs, build_request_pages)
-# read through read_switch and nothing else; none is written before the day,
-# or once the roster has turned.
+# search (build_indexes), the requests (build_lsrs, build_request_pages) and
+# the lists of who sits now (who_sat.sitting_now) read through read_switch and
+# nothing else; none is written before the day, or once the roster has turned.
 # The file's name and its reader (SEAT_SWITCH, read_switch) are who_sat.py's since
 # 29 November 2026, imported back at the top of this module.
 

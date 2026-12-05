@@ -1987,10 +1987,28 @@ earlier service kept, and no email, committee, floor seat or feed until the
 General Court publishes them. Their rows go to `site/seat_switch.json`, which
 `build_legislator_pages`, `build_indexes` and the requests (`build_lsrs`,
 `build_request_pages`) read through `members.read_switch`; `legislators.json`
-and `former.json` stay the roster's and the record's, so the census and every
-list of who holds a seat (the Legislators tab, the town pages, the map, the
-committees) are the old roster's until it turns, and bills, roll calls and
-committee rosters name each member as they sat. A page keeps its address until
+and `former.json` stay the roster's and the record's, so the census counts the
+old roster until it turns, the committee pages and the House seat chart stay on
+it under their notes (the owner, 2 December 2026), and bills, roll calls and
+committee rosters name each member as they sat. **Every other list of who holds
+a seat names the members sitting now** (the owner, 5 December 2026: "Switch
+them now"), through one reader, `who_sat.sitting_now`: the roster as the switch
+leaves it -- a member not returning out, one moved at the seat they won, a
+former member elected again in -- and each new member from their provisional
+page (`site/elect_pages.json`, `who_sat.page_row`: the name as printed, the
+party the ballot printed, no id, email or committee). Each town's page and
+`places.json` (`build_town_pages`), the district map (`build_district_map`),
+the directory (`build_indexes`), the Officials page's Legislators tab, its
+overview's counts and each county's convention (`build_pages`, which counts them
+again by `build_site_v2.build_composition`'s own rule, `composition_now`),
+`legislators.csv` (its members with an id) and `people.json`'s `sitting`
+(`build_exports`). The two lists a reader's browser draws -- the Legislators
+tab's By county view and search box, and the Votes page's member picker --
+read the same members from `site/sitting.json` (`who_sat.write_sitting`, with
+the members not returning beside them as `left`), which `build_pages` writes
+only in those weeks and each page names in its `data-members`; outside them
+the file is removed, no page names it, and every list is the roster's rows,
+as before. A page keeps its address until
 the turn, when `members.turned_addresses` moves it with a 301 -- a former member
 elected again's too, from the address of their former member's page
 (`former_rows_had`), since no frozen roster holds them. None is written

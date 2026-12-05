@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-09.67
+# GRANITE_VERSION: 2026-09-09.68
 """
 A page per town and ward: everyone who represents the people who live there.
 
@@ -27,8 +27,11 @@ house.txt are the maps, and parse_districts.py turns them into a town-ward
 lookup that includes the floterial districts the General Court's own file
 leaves out.
 
-The people are not. State legislators come from the roster the rest of the
-site uses. The Governor, the five councillors, the two US representatives and
+The people are not. State legislators are the members sitting now, as every
+list of who holds a seat names them (who_sat.sitting_now): the General
+Court's roster, and from the day after Organization Day until it turns, the
+seats as the election left them, the new members among them. The Governor,
+the five councillors, the two US representatives and
 the two senators come from officials.json, which is edited by hand and which
 no generator writes -- a name against an office is a claim about a real
 person, and it should come from somebody who checked. Where a name is blank
@@ -98,6 +101,8 @@ from town_boards import CITIES, board_role, display_name, in_capitals
 # The one person chip for a legislator, the same one the roster, a committee
 # and a bill draw.
 from components import pchip
+# Who sits now, which every list of who holds a seat reads (5 December 2026).
+import who_sat as WS
 # A number that dials, an address that mails, an outward link, and the tabs' script:
 # parts.py's, which the Officials page and the Learn hub use too.
 from parts import PHONE, TABS_JS, _is_address, maillink, tel, weblink
@@ -1733,9 +1738,11 @@ def main():
 
     site = Path(a.site)
     districts = json.loads((site / "districts.json").read_text(encoding="utf-8"))
-    legs = json.loads((site / "legislators.json").read_text(encoding="utf-8"))
-    if isinstance(legs, dict):
-        legs = list(legs.values())
+    # THE MEMBERS SITTING NOW (who_sat.sitting_now; the owner, 5 December 2026: "Switch them
+    # now"): the roster, and from the day after Organization Day until it turns, as the
+    # election left it, its new members among them. Gilford's page listed a representative
+    # not returning, with his email, while his own page read Former.
+    legs = WS.sitting_now(site)
     off = read_officials(a.officials)
     # The clerk and the polling place, if they have been fetched. One file for
     # all 331 towns and wards, keyed by the same slug the pages are named

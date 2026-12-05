@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.19
+# GRANITE_VERSION: 2026-11-16.20
 """
 preflight's checks of sponsors, members and officials.
 
@@ -2341,6 +2341,240 @@ def _seat_changes_rule(BME, L, P):
                   "the switch held through a New term run until the roster turns")
 
 
+# WHO SITS NOW, ON A SITE MADE UP HERE (_who_sits_now): the roster of 2025-2026's four, a former
+# member, and provisional pages for the new members as build_elect_pages writes them.
+def _sits_page(name, party, ch, county, district, towns, slug=None):
+    tag = f"sd-{district}" if ch == "S" else f"{county[:4].lower()}-{district}"
+    return {"slug": slug or "-".join(name.lower().replace(",", "").replace(".", "").split()) + "-" + tag,
+            "name": name, "party": party, "chamber": ch, "county": county, "district": district,
+            "race": f"S|{district}" if ch == "S" else f"H|{county}|{district}", "towns": towns}
+
+
+def _sits_site(site, switch=True, election="2026-11-03", pages=True):
+    """site/ for _who_sits_now: legislators.json, former.json, districts.json, the provisional
+    pages of `election` and, `switch`, site/seat_switch.json as build_legislators writes it.
+    Returns the roster's rows."""
+    put = lambda name, doc: (site / name).write_text(json.dumps(doc), encoding="utf-8")  # noqa: E731
+    row = lambda i, name, ch, party, county, district, slug, full, **kw: dict(  # noqa: E731
+        {"id": i, "name": name, "chamber": ch, "party": party, "county": county,
+         "district": district, "slug": slug, "display_full": full}, **kw)
+    nelson = row("11601", "Nelson, Jodi", "H", "Republican", "Rockingham", "13", "jodi-nelson-rock-13",
+                 "Rep. Jodi Nelson (R - Rock 13)", email="jodi.nelson@gc.nh.gov")
+    example = row("11602", "Example, Pat", "H", "Democrat", "Rockingham", "6", "pat-example-rock-6",
+                  "Rep. Pat Example (D - Rock 6)")
+    altschiller = row("11603", "Altschiller, Debra", "S", "Democrat", "Rockingham", "24",
+                      "debra-altschiller-sd-24", "Sen. Debra Altschiller (D - SD24)")
+    vose = row("11604", "Vose, Michael", "H", "Republican", "Rockingham", "5", "michael-vose-rock-5",
+               "Rep. Michael Vose (R - Rock 5)")
+    holt = row("11605", "Holt, Sam", "H", "R", "Rockingham", "11", "sam-holt-rock-11",
+               "Rep. Sam Holt (R - Rock 11)", former=True)
+    roster = [altschiller, example, nelson, vose]
+    put("legislators.json", roster)
+    put("former.json", [holt])
+    seat = lambda county, d, n: {"county": county, "district": d, "floterial": False, "seats": n}  # noqa: E731
+    put("districts.json", {"Raymond": {"0": {"house": [seat("Rockingham", 13, 2)], "senate": 24}},
+                           "Fremont": {"0": {"house": [seat("Rockingham", 7, 1)], "senate": 23}},
+                           "Kingston": {"0": {"house": [seat("Rockingham", 9, 1)], "senate": 23}},
+                           "Moultonborough": {"0": {"house": [seat("Carroll", 8, 2)], "senate": 3}},
+                           "Laconia": {"1": {"house": [seat("Belknap", 3, 1)], "senate": 7}}})
+    if pages:
+        put("elect_pages.json", {"election": election, "takes_office": "2026-12-02", "until": "2026-12-03",
+                                 "pages": [_sits_page("Ann Other", "D", "H", "Rockingham", "13", ["Raymond"]),
+                                           _sits_page("George Randell", "I/D", "H", "Carroll", "8",
+                                                      ["Moultonborough"]),
+                                           _sits_page("William Lawrence, Jr.", "D", "H", "Belknap", "3",
+                                                      ["Laconia Ward 1"]),
+                                           _sits_page("Kurt Webber", "D", "S", "", "2", ["Gilford"]),
+                                           # One at an address a member's row already has: the row's.
+                                           _sits_page("Sam J. Holt", "R", "H", "Rockingham", "9",
+                                                      ["Kingston"], slug="sam-holt-rock-11")],
+                                 "moved": {}})
+    if switch:
+        put("seat_switch.json", {
+            "day": "2026-12-03", "election": "2026-11-03", "term": "2027-2028",
+            "leaving": [dict(nelson, party="R", former=True, email="")],
+            "moved": [dict(example, district="7", display_full="Rep. Pat Example (D - Rock 7)"),
+                      dict(vose, chamber="S", district="23", display_full="Sen. Michael Vose (R - SD23)")],
+            "returning": [dict(holt, party="Republican", district="9", former=None,
+                               display_full="Rep. Sam Holt (R - Rock 9)",
+                               took={"election": "2026-11-03", "day": "2026-12-02",
+                                     "key": "H|Rockingham|9"})]})
+    return roster
+
+
+def _sits_people(root, site):
+    """people.json's "sitting" by person, as build_exports.people_join gives it over `site`
+    (the five members' numbers in a database dump and careers made up here)."""
+    import build_exports as BX
+    (root / "db").mkdir(exist_ok=True)
+    (root / "data").mkdir(exist_ok=True)
+    (root / "db" / "_columns.json").write_text(json.dumps(
+        {"Legislators": ["PersonID", "LastName", "FirstName", "Employeeno"]}), encoding="utf-8")
+    ids = ("11601", "11602", "11603", "11604", "11605")
+    (root / "db" / "Legislators.psv").write_text(
+        "".join(f"{i}|N|F|37{i[1:]}\n" for i in ids), encoding="utf-8")
+    (root / "careers.json").write_text(json.dumps(
+        {f"37{i[1:]}": {"by_term": {"2025-2026": {"chambers": ["H"], "employee_nos": [f"37{i[1:]}"]}},
+                        "employee_nos": [f"37{i[1:]}"], "first": "F", "last": "N"} for i in ids}),
+        encoding="utf-8")
+    (root / "data" / "sponsors.json").write_text("{}", encoding="utf-8")
+    (root / "data" / "member_votes.json").write_text(json.dumps([{"member_id": i} for i in ids]),
+                                                     encoding="utf-8")
+    people, _rep = BX.people_join(site, root / "data", db=str(root / "db"),
+                                  careers=str(root / "careers.json"),
+                                  register=str(root / "no-register.json"))
+    return {p["person"]: p["sitting"] for p in people}
+
+
+@check("code", "from the day after Organization Day every list of who holds a seat names the members "
+               "sitting now -- the roster less those not returning, a member elected to another seat "
+               "at it, a former member elected again and each new member from their provisional page "
+               "-- and at every other time the roster's own rows",
+       needs=("who_sat", "build_pages", "build_votes_page", "build_exports", "parts"))
+def _who_sits_now(WS, BP, VPG, BX, PT):
+    """The owner, 5 December 2026, of "Who sits: town pages and lists still show the 2025-2026
+    members": "Switch them now". who_sat.sitting_now is what each town's page and places.json,
+    the map, the directory, the Officials page's Legislators tab and its counts, the Votes page's
+    member box, legislators.csv and people.json's "sitting" read. Over a site made up here
+    (_sits_site): the roster's four -- Nelson (Rockingham 13), not returning; Example (Rockingham
+    6), elected to Rockingham 7; Altschiller (SD24); Vose (Rockingham 5), elected to SD23 -- a
+    former member, Holt, elected again for Rockingham 9, and provisional pages for Ann Other
+    (Rockingham 13), George Randell (Carroll 8, printed "I/D"), William Lawrence, Jr. (Belknap 3)
+    and Kurt Webber (SD2), and one at Holt's own address. Held:
+
+      with the switch on file: Nelson out; Example and Vose at the seats they won; Holt in, once,
+        by his record's row; the four new in the roster's shape -- "Other, Ann", "Democrat" and its
+        letter, "Rep. Ann Other (D - Rock 13)", no id, email, committee or seat, the day they took
+        office -- Randell's chip the neutral one (party_code "X") under "I/D" as printed,
+        "Lawrence, William, Jr." for the list's order, Webber a senator; in the roster's order;
+        and each seat written as parts.district_tag writes it (page_row keeps its own copy of
+        the rule, parts.py's imports coming back round to who_sat), a number padded or not, for
+        every county and none;
+      their counts (build_pages.composition_now): each under their party's letter, Randell's the
+        first of his ("I", as the map counts him), the seats nobody holds vacant;
+      site/sitting.json (write_sitting): those members, Nelson as "left", the day and the term,
+        which the Votes page names (members_file); legislators.csv's members those with a number
+        (build_exports.members_ids), and people.json's "sitting" Holt's and not Nelson's;
+      provisional pages of another election, or none on disk: no new member, and said;
+      with no switch on file -- before the day, and once the roster has turned -- the roster's
+        rows themselves, whatever pages are on disk; no site/sitting.json, one left from a night
+        before taken out; the Votes page naming none; people.json's "sitting" the roster's."""
+    import contextlib
+    import io
+    root = Path(tempfile.mkdtemp(prefix="gr-sitsnow-"))
+    was = os.getcwd()
+    bad = []
+    try:
+        os.chdir(root)
+        site = root / "site"
+        site.mkdir()
+        # OUTSIDE THE WEEKS: the roster's own rows, and nothing written.
+        roster = _sits_site(site, switch=False)
+        (site / WS.SITTING).write_text("{}", encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            off_rows = WS.sitting_now(site)
+            off_named = WS.write_sitting(site)
+            off_people = _sits_people(root, site)
+        if off_rows != roster:
+            bad.append(f"with no switch on file the members are {[m.get('name') for m in off_rows]}, "
+                       "not the roster's rows as they are")
+        if off_named or (site / WS.SITTING).exists() or VPG.members_file(site):
+            bad.append(f"with no switch on file sitting.json is named {off_named!r}, left on disk "
+                       f"{(site / WS.SITTING).exists()}, and the Votes page names {VPG.members_file(site)!r}")
+        if sorted(m["id"] for m in BX.members_ids(site)) != ["11601", "11602", "11603", "11604"] \
+                or off_people != {"11601": True, "11602": True, "11603": True, "11604": True,
+                                  "11605": False}:
+            bad.append(f"with no switch on file legislators.csv holds "
+                       f"{sorted(m['id'] for m in BX.members_ids(site))} and people.json's sitting is "
+                       f"{off_people}")
+        # THE WEEKS THE SEATS SWITCH BY DATE.
+        _sits_site(site)
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            rows = WS.sitting_now(site)
+            named = WS.write_sitting(site)
+            on_people = _sits_people(root, site)
+        by = {m["slug"]: m for m in rows}
+        names = [m["name"] for m in rows]
+        if names != ["Altschiller, Debra", "Example, Pat", "Holt, Sam", "Lawrence, William, Jr.",
+                     "Other, Ann", "Randell, George", "Vose, Michael", "Webber, Kurt"] or len(by) != len(rows):
+            bad.append(f"the members sitting now are {names}")
+        moved = {k: (by.get(k) or {}).get("display_full") for k in ("pat-example-rock-6", "michael-vose-rock-5",
+                                                                    "sam-holt-rock-11")}
+        if moved != {"pat-example-rock-6": "Rep. Pat Example (D - Rock 7)",
+                     "michael-vose-rock-5": "Sen. Michael Vose (R - SD23)",
+                     "sam-holt-rock-11": "Rep. Sam Holt (R - Rock 9)"} \
+                or (by.get("sam-holt-rock-11") or {}).get("id") != "11605":
+            bad.append(f"the moved and the returning are drawn {moved}, Holt's row "
+                       f"{by.get('sam-holt-rock-11')}")
+        other = by.get("ann-other-rock-13") or {}
+        want = {"id": "", "name": "Other, Ann", "chamber": "H", "party": "Democrat", "party_code": "D",
+                "county": "Rockingham", "county_abbr": "Rock", "district": "13",
+                "display_full": "Rep. Ann Other (D - Rock 13)", "label": "Rep. Ann Other (D - Rock 13)",
+                "display_plain": "Rep. Ann Other", "display": "Rep. Ann Other (D)",
+                "district_label": "Rock 13", "email": "", "committees": [], "seat": "",
+                "title": "Representative", "towns": ["Raymond"],
+                "took": {"election": "2026-11-03", "day": "2026-12-02", "key": "H|Rockingham|13"}}
+        if {k: other.get(k) for k in want} != want:
+            bad.append(f"a new member's row is {other}")
+        for slug, keys in (("george-randell-carr-8", {"party": "I/D", "party_code": "X",
+                                                      "display_full": "Rep. George Randell (I/D - Carr 8)"}),
+                           ("william-lawrence-jr-belk-3", {"name": "Lawrence, William, Jr.",
+                                                          "display_full": "Rep. William Lawrence, Jr. (D - Belk 3)"}),
+                           ("kurt-webber-sd-2", {"chamber": "S", "county": "", "title": "Senator",
+                                                 "display_full": "Sen. Kurt Webber (D - SD2)"})):
+            got = {k: (by.get(slug) or {}).get(k) for k in keys}
+            if got != keys:
+                bad.append(f"{slug} is drawn {got}, not {keys}")
+        differ = [(ch, d, c) for ch in ("H", "S") for d in ("7", "07", "13", "")
+                  for c in ("Carroll", "Coos", "Hillsborough", "")
+                  if WS.page_row({"slug": "a-b", "name": "A B", "chamber": ch, "county": c, "district": d,
+                                  "party": "D"})["district_label"]
+                  != PT.district_tag(ch, d, county=c if ch == "H" else "")]
+        if differ:
+            bad.append(f"page_row writes a seat otherwise than parts.district_tag for {differ}")
+        comp = BP.composition_now(site, rows)
+        counts = {ch: (comp[ch]["seats"], comp[ch]["sitting"], comp[ch]["vacant"],
+                       {p["code"]: p["n"] for p in comp[ch]["parties"]}) for ch in ("H", "S")}
+        if counts != {"H": (7, 5, 2, {"D": 3, "R": 1, "I": 1}), "S": (24, 3, 21, {"D": 2, "R": 1})} \
+                or sorted((v["county"], v["vacant"]) for v in comp["vacancies"]) != [("Carroll", 1),
+                                                                                      ("Rockingham", 1)]:
+            bad.append(f"the members sitting now are counted {counts}, vacant {comp['vacancies']}")
+        doc = json.loads((site / WS.SITTING).read_text(encoding="utf-8"))
+        if named != WS.SITTING or doc.get("members") != rows or [m.get("id") for m in doc.get("left") or []] \
+                != ["11601"] or (doc.get("day"), doc.get("term")) != ("2026-12-03", "2027-2028") \
+                or VPG.members_file(site) != WS.SITTING:
+            bad.append(f"sitting.json is named {named!r} and holds {sorted(doc)}, its left "
+                       f"{[m.get('id') for m in doc.get('left') or []]}; the Votes page names "
+                       f"{VPG.members_file(site)!r}")
+        if sorted(m["id"] for m in BX.members_ids(site)) != ["11602", "11603", "11604", "11605"] \
+                or on_people != {"11601": False, "11602": True, "11603": True, "11604": True,
+                                 "11605": True}:
+            bad.append(f"while the seats switch legislators.csv holds "
+                       f"{sorted(m['id'] for m in BX.members_ids(site))} and people.json's sitting is "
+                       f"{on_people}")
+        # PAGES OF ANOTHER ELECTION, OR NONE: no new member, and said.
+        for label, kw in (("another election's pages", {"election": "2024-11-05"}),
+                          ("no pages on disk", {"pages": False})):
+            (site / "elect_pages.json").unlink()
+            _sits_site(site, **kw)
+            told = io.StringIO()
+            with contextlib.redirect_stdout(told):
+                got = [m["name"] for m in WS.sitting_now(site)]
+            if got != ["Altschiller, Debra", "Example, Pat", "Holt, Sam", "Vose, Michael"] \
+                    or "WARNING" not in told.getvalue():
+                bad.append(f"with {label} the members are {got}, and it said {told.getvalue()!r}")
+    finally:
+        os.chdir(was)
+        shutil.rmtree(root, ignore_errors=True)
+    assert not bad, "; ".join(bad)
+    return "ok", ("outside the weeks the roster's rows and no sitting.json; from the switch Nelson "
+                  "out, Example and Vose at their new seats, Holt back once, four new members in the "
+                  "roster's shape -- Randell's chip neutral and counted with the Independents -- the "
+                  "counts and vacancies theirs, sitting.json, legislators.csv and people.json the "
+                  "same members, and another election's pages read as none, and said")
+
+
 # What the switch's check reads of a page of the fixture's site, as the reader gets it.
 def _sw_page(site, slug):
     p = site / "legislator" / f"{slug}.html"
@@ -2356,11 +2590,68 @@ def _sw_page(site, slug):
                                                                         flags=re.S), flags=re.S)}
 
 
+# The towns whose lists the switch's check reads: Raymond, of Rockingham 13 and SD24; Brentwood,
+# Fremont and Danville, of Rockingham 6, 7 and 8 under the floterial 32; and Kingston, of
+# Rockingham 9; the last four of SD23.
+_SW_TOWNS = ("raymond", "brentwood", "fremont", "danville", "kingston")
+
+
+def _sw_lists(site):
+    """Every list of who holds a seat on a day of the switch's fixture (`site`, built), by page
+    address, the members-elect blocks taken out: places.json's "m" for _SW_TOWNS and the members
+    on Raymond's own page; the district map's, by district; the directory's; the Officials
+    page's By last name, its "All N sitting members" and its chambers' counts; the file of
+    members its search box and the Votes page's picker name ("" for none); sitting.json's
+    members (None for no file); and legislators.csv's ids."""
+    def read(p):
+        return (site / p).read_text(encoding="utf-8") if (site / p).exists() else ""
+
+    def slugs(h):
+        return sorted(set(re.findall(r'href="/?legislator/([a-z0-9-]+)"', _elect_strip(h))))
+
+    def named(h, el):
+        t = re.search(rf'<[^>]*\bid="{el}"[^>]*>', h)
+        return None if not t else (re.findall(r'data-members="([^"]*)"', t.group(0)) or [""])[0]
+    off = _elect_strip(read("officials.html"))
+    bars = re.findall(r'<b>(House|Senate)</b><span class="statemeta">(\d+) of (\d+) seats filled, '
+                      r'(\d+) vacant</span></div><div class="pbar2">(.*?)</div>', off, re.S)
+    who = json.loads(read("district_map.json") or "{}").get("who") or {}
+    sitting = json.loads(read("sitting.json") or "null")
+    return {
+        "places": {p["s"]: sorted(p.get("m") or [])
+                   for p in json.loads(read("places.json") or "{}").get("places") or []
+                   if p.get("s") in _SW_TOWNS},
+        "raymond": slugs(read("town/raymond.html")),
+        "map": sorted((k, w["s"]) for k, v in who.items() for w in v if w.get("s")),
+        "directory": slugs(read("directory/legislators.html")),
+        "by_last_name": slugs(off[off.find('id="pane-last"'):off.find('id="pane-county"')]),
+        "all_n": re.findall(r"All (\d+) sitting members", off),
+        "counts": sorted({(ch, int(n), int(of), int(v), tuple(sorted(
+            (s, int(k)) for s, k in re.findall(r'class="pseg seg-(\w+)"[^>]*title="[^"]*: (\d+)"', bar))))
+            for ch, n, of, v, bar in bars}),
+        "members": [named(off, "lsbox"), named(read("votes.html"), "vpage")],
+        "sitting": sorted(m.get("slug") for m in sitting["members"]) if sitting else None,
+        "csv": sorted(r.split(",")[0] for r in read("data/legislators.csv").splitlines()[1:] if r),
+    }
+
+
+def _sw_at(x, to):
+    """`x`, an answer of _sw_lists, with each address in `to` read as the one it maps to and its
+    lists put in order again."""
+    if isinstance(x, dict):
+        return {k: _sw_at(v, to) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        y = [_sw_at(v, to) for v in x]
+        return tuple(y) if isinstance(x, tuple) else sorted(y)
+    return to.get(x, x) if isinstance(x, str) else x
+
+
 @check("build", "the seats change hands on the site on 3 December, the day after Organization Day, by "
                 "date: on 1 and 2 December the members-elect and the old titles; from 3 December a "
                 "member not returning is Former on their page, in the search and in Former members, "
                 "one re-elected to another seat or to the Senate drawn at it, the members-elect gone, "
-                "every record as it was; and the night the roster turns changes none of it",
+                "every list of who holds a seat the members sitting now, every record as it was; and "
+                "the night the roster turns changes none of it",
        needs=("build_site_v2", "freeze_term"))
 def _seat_switch_by_day(B, FT):
     """The owner, 25 November 2026: "I would say wait until December 3rd to switch to the new
@@ -2380,13 +2671,20 @@ def _seat_switch_by_day(B, FT):
         Example "Rep. Pat Example (D - Rock 7)" and Vose "Sen. Michael Vose (R - SD23)" on their
         pages and in the search and their requests' chips, at their pages' addresses;
         Altschiller as she was; Newell's provisional page and request "Rep."; Dana Ricard, of a
-        race not final, as before; and legislators.json still the roster's four, so the census
-        and every list of who holds a seat are the old roster's, HB 1442's sponsor and roll call
-        naming each as they sat;
+        race not final, as before; legislators.json still the roster's four, which the census
+        counts, HB 1442's sponsor and roll call naming each as they sat; and every list of who
+        holds a seat (_sw_lists: five towns' rows in places.json and Raymond's page, the map,
+        the directory, the Officials page's By last name and its counts, legislators.csv) the
+        members sitting now -- Nelson gone, Example, Vose and Holt at the seats they won, the
+        four new members by their provisional pages, Ricard's seat vacant -- with
+        site/sitting.json, which the Officials page's search box and the Votes page name (the
+        owner, 5 December 2026: "Switch them now"); on 1 and 2 December each the roster's;
       4 December, the roster turned: every title, heading, search row (but the address, which the
         roster's turn moves with a 301), Former members row and request label of the four as on 3
         December, Nelson's own file key for key and the heads app.js draws from the four's files
-        the same, and no members-elect block or seat_switch.json; and Harold Burns, as the General
+        the same, and no members-elect block, seat_switch.json or sitting.json; every list of
+        who holds a seat the people 3 December's named, at the addresses the turn gives them;
+        and Harold Burns, as the General
         Court spells the ballot's "Hal Burns" (a name the members-elect step does not take for
         his), a member: from the turn the roster alone says who sits. And a member-elect's head
         (app.js, GR_ELECT) lasts until its "until", whatever its takes_office.
@@ -2470,6 +2768,7 @@ def _seat_switch_by_day(B, FT):
                                     and "/:" not in r and "*" not in r),
                 "provisional": _sw_page(site, "pat-newell-rock-32"),
                 "burns": _sw_page(site, "harold-burns-rock-13") if turned else None,
+                "lists": _sw_lists(site),
                 "nelson_file": {k: v for k, v in load("legislators/377204.json").items()
                                 if k not in ("elections", "up")},
                 "own_files": {k: load(f"legislators/{mid}.json")
@@ -2691,14 +2990,64 @@ def _seat_switch_by_day(B, FT):
     if any(r.startswith(("/legislator/pat-example", "/legislator/michael-vose", "/legislator/jodi-nelson"))
            for r in d3["redirects"]):
         bad.append(f"3 December moves an address: {d3['redirects']}")
+    # EVERY LIST OF WHO HOLDS A SEAT (the owner, 5 December 2026: "Switch them now"): the roster's
+    # on 1 and 2 December; from 3 December the members sitting now, by the switch and the
+    # provisional pages, with sitting.json for the two scripts that read it.
+    roster4 = ["debra-altschiller-sd-24", "jodi-nelson-rock-13", "michael-vose-rock-5", "pat-example-rock-6"]
+    sitting8 = ["ann-other-rock-13", "debra-altschiller-sd-24", "hal-burns-rock-13", "michael-vose-rock-5",
+           "pat-example-rock-6", "pat-newell-rock-32", "ruth-gale-rock-6", "sam-holt-rock-11"]
+    want_lists = {
+        "1 Dec": {"places": {"raymond": ["debra-altschiller-sd-24", "jodi-nelson-rock-13"],
+                             "brentwood": ["pat-example-rock-6"], "fremont": [], "danville": [],
+                             "kingston": []},
+                  "raymond": ["debra-altschiller-sd-24", "jodi-nelson-rock-13"],
+                  "map": [("base|RO13", "jodi-nelson-rock-13"), ("base|RO5", "michael-vose-rock-5"),
+                          ("base|RO6", "pat-example-rock-6"), ("senate|24", "debra-altschiller-sd-24")],
+                  "directory": roster4, "by_last_name": roster4, "all_n": ["4"],
+                  "counts": [("House", 3, 7, 4, (("D", 1), ("R", 2), ("V", 4))),
+                             ("Senate", 1, 24, 23, (("D", 1), ("V", 23)))],
+                  "members": ["", ""], "sitting": None, "csv": ["377204", "377207", "377300", "377301"]},
+        "3 Dec": {"places": {"raymond": ["ann-other-rock-13", "debra-altschiller-sd-24", "hal-burns-rock-13"],
+                             "brentwood": ["michael-vose-rock-5", "pat-newell-rock-32", "ruth-gale-rock-6"],
+                             "fremont": ["michael-vose-rock-5", "pat-example-rock-6", "pat-newell-rock-32"],
+                             "danville": ["michael-vose-rock-5", "pat-newell-rock-32"],
+                             "kingston": ["michael-vose-rock-5", "sam-holt-rock-11"]},
+                  "raymond": ["ann-other-rock-13", "debra-altschiller-sd-24", "hal-burns-rock-13"],
+                  "map": [("base|RO13", "ann-other-rock-13"), ("base|RO13", "hal-burns-rock-13"),
+                          ("base|RO6", "ruth-gale-rock-6"), ("base|RO7", "pat-example-rock-6"),
+                          ("base|RO9", "sam-holt-rock-11"), ("float|RO32", "pat-newell-rock-32"),
+                          ("senate|23", "michael-vose-rock-5"), ("senate|24", "debra-altschiller-sd-24")],
+                  "directory": sitting8, "by_last_name": sitting8, "all_n": ["8"],
+                  "counts": [("House", 6, 7, 1, (("D", 3), ("R", 3), ("V", 1))),
+                             ("Senate", 2, 24, 22, (("D", 1), ("R", 1), ("V", 22)))],
+                  "members": ["sitting.json", "sitting.json"], "sitting": sitting8,
+                  "csv": ["377207", "377300", "377301", "377310"]}}
+    for label, want in want_lists.items():
+        for k, v in want.items():
+            if seen[label]["lists"][k] != v:
+                bad.append(f"{label}'s {k} names {seen[label]['lists'][k]}, not {v}")
+    # The turned night's, the roster's alone: the people 3 December's named, at the turn's addresses.
+    lt = _sw_at(dt["lists"], {"harold-burns-rock-13": "hal-burns-rock-13",
+                              "michael-vose-sd-23": "michael-vose-rock-5",
+                              "pat-example-rock-7": "pat-example-rock-6", "sam-holt-rock-9": "sam-holt-rock-11"})
+    for k in ("places", "raymond", "map", "directory", "by_last_name", "all_n", "counts"):
+        if lt[k] != d3["lists"][k]:
+            bad.append(f"the turned night's {k}, at 3 December's addresses, names {lt[k]}, and 3 "
+                       f"December's {d3['lists'][k]}")
+    if (dt["lists"]["members"], dt["lists"]["sitting"], dt["lists"]["csv"]) != (
+            ["", ""], None, ["377207", "377301", "377310", "990103", "990104", "990105", "990106", "990107"]):
+        bad.append(f"the turned night names {dt['lists']['members']} for its members, sitting.json "
+                   f"{dt['lists']['sitting']}, legislators.csv {dt['lists']['csv']}")
     assert not bad, "; ".join(bad)
     return "ok", ("1 and 2 December the same, the members-elect until 3 December; on 3 December "
                   "Nelson Former Rep. on her page, in the search and in Former members, Example at "
                   "Rock 7 and Vose at SD23 on theirs and their requests' chips, Holt, a former member "
                   "elected again, a member at Rock 9 and off Former members, the members-elect gone, "
-                  "legislators.json the roster's four and HB 1442 naming each as they sat; the turned "
-                  "night every title, search row, Former row and request label the same, its 301s "
-                  "covering the three addresses it moves")
+                  "legislators.json the roster's four and HB 1442 naming each as they sat, and every "
+                  "list of who holds a seat -- five towns, the map, the directory, the Officials "
+                  "page's names and counts, legislators.csv, sitting.json -- the members sitting now; "
+                  "the turned night every title, search row, Former row, request label and list the "
+                  "same, its 301s covering the three addresses it moves")
 
 
 @check("naming", "a bill text's sponsor line is read as each era prints it, and a surname is a member only where one fits",
