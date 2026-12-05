@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.15
+# GRANITE_VERSION: 2026-11-16.16
 """
 The model of people, offices, terms, districts and elections, written to data/entities/ from
 the files on disk (src/lib/entities.py says what the model is).
@@ -126,7 +126,8 @@ OFFICERS = "site/officers.json"
 ELECT = "site/members_elect.json"
 # THE SEATS AS THE ELECTION LEFT THEM (who_sat's WHO SITS NOW), from the day after Organization
 # Day until the roster turns: read through who_sat's one rule and nothing else, for who sits now
-# (each person's "sits_now", people.json's "sitting"). There only in those weeks.
+# (each person's "sits_now", people.json's "sitting") and the era the town search's members sit
+# in (printed_districts). There only in those weeks.
 SEAT_SWITCH = "site/seat_switch.json"
 DISTRICTS = "records/districts"
 DISTRICTS_JSON = "site/districts.json"
@@ -931,8 +932,9 @@ def printed_districts(root, settings):
     """([printed], [files not here]): every district spelling the files of PRINTED print, each
     {"file", "where", "kind", "form", "spelling", "era", "record"} with what the file says of
     the district where it says it ("seats", "floterial", "place", "towns"). `era` is the era of
-    the term it is printed for, None for a term before every era on file; `record` gathers the
-    spellings that must name one district (one member's, in the roster and the site data)."""
+    the term it is printed for, None for a term before every era on file -- for the town
+    search's members, who sit now, the term they sit in; `record` gathers the spellings that
+    must name one district (one member's, in the roster and the site data)."""
     root = Path(root)
     out, missing = [], []
     latest = max(EN.eras(settings))
@@ -999,6 +1001,25 @@ def printed_districts(root, settings):
                 add(DISTRICTS_JSON, w, "house", "name", f"{h.get('county')} {h.get('district')}", latest,
                     f"{w} house {h.get('district')}", place=pl, seats=h.get("seats"), floterial=h.get("floterial"))
     doc = read(PLACES_JSON, {})
+    # THE TOWN SEARCH'S MEMBERS ARE WHO SITS NOW (who_sat's rule; _who_sits): each place's "m"
+    # and the "people" they are, read at the seat each one's label names, in the kind its own
+    # form says (EN.label_kinds: "SD8" is the Senate's), and in the era of the term they sit in --
+    # from the day after Organization Day until the roster turns, the switch's, as the election
+    # left the seats; else the roster's. Never at their page's address: one elected to the other
+    # chamber, or again after years away, keeps the address made for a seat they held before
+    # until the roster turns. Only a member with no label is read by the address's end.
+    people = doc.get("people") or {}
+    switching = _who_sits(root)[1]
+    now = EN.era_of(switching, settings) if switching else seated
+
+    def seat_of(slug):
+        """(kind, spelling) of the seat the label in "people" names, or None for no label."""
+        m = LABEL_TAG.search(str((people.get(slug) or [None])[0] or ""))
+        if not m:
+            return None
+        kinds = EN.label_kinds(m.group(1), settings)
+        return (kinds[0] if len(kinds) == 1 else "senate" if "-sd-" in slug else "house"), m.group(1)
+
     for p in doc.get("places") or []:
         pl, w = EN.place_id(p.get("t"), p.get("w") or "0"), str(p.get("s"))
         for county, n, flot in p.get("h") or []:
@@ -1009,13 +1030,16 @@ def printed_districts(root, settings):
         for key in p.get("e") or []:
             add(PLACES_JSON, w, race_kind(key), "results", key, latest, f"{w} {key}", place=pl)
         for slug in p.get("m") or []:
-            add(PLACES_JSON, w, "senate" if "-sd-" in slug else "house", "slug", tail(slug), seated,
-                f"{w} {slug}", place=pl)
-    for slug, (label, _party) in (doc.get("people") or {}).items():
-        m = LABEL_TAG.search(str(label or ""))
-        if m:
-            add(PLACES_JSON, f"people.{slug}", "senate" if "-sd-" in slug else "house", "label", m.group(1),
-                seated, f"{PLACES_JSON} people.{slug}")
+            seat = seat_of(slug)
+            if seat:
+                add(PLACES_JSON, w, seat[0], "label", seat[1], now, f"{w} {slug}", place=pl)
+            else:
+                add(PLACES_JSON, w, "senate" if "-sd-" in slug else "house", "slug", tail(slug), now,
+                    f"{w} {slug}", place=pl)
+    for slug in people:
+        seat = seat_of(slug)
+        if seat:
+            add(PLACES_JSON, f"people.{slug}", seat[0], "label", seat[1], now, f"{PLACES_JSON} people.{slug}")
     for f, kind in (("ec", "council"), ("cd", "congress")):
         for n in (doc.get("offices") or {}).get(f) or {}:
             add(PLACES_JSON, f"offices.{f}.{n}", kind, "number", n, latest)

@@ -2005,7 +2005,10 @@ again by `build_site_v2.build_composition`'s own rule, `composition_now`),
 (`build_exports`, by their ids, `who_sat.sitting_ids`), and the Learn pages'
 counts of the members seated, vacant and with an email
 (`build_civics.members_now`). The people model reads the same
-ids into each person's `sits_now`, so that `people.json` stays its view. The two lists a reader's
+ids into each person's `sits_now`, so that `people.json` stays its view, and
+reads `places.json`'s members at the seat each one's label names, in the era of
+the term they sit in (`build_entities.printed_districts`): a member elected to
+the other chamber keeps a page address made for their old seat. The two lists a reader's
 browser draws -- the Legislators
 tab's By county view and search box, and the Votes page's member picker --
 read the same members from `site/sitting.json` (`who_sat.write_sitting`, with
@@ -3545,7 +3548,11 @@ what the lists read plainly gave, byte for byte). The
 step reads every district the files the site prints districts from spell
 (`build_entities.PRINTED`: the rosters, the members-elect, the town table and
 search, the district map, each election's results, the bills' sponsors), each
-in the era of the term it is printed for, and its manifest's `districts` says
+in the era of the term it is printed for -- the town search's members, who sit
+now, at the seat their label names, of the kind its own form says
+(`entities.label_kinds`: `SD8` is the Senate's), in the era of the term they
+sit in, and never at their page's address, which a member elected to another
+seat keeps until the roster turns -- and its manifest's `districts` says
 what resolves to nothing and where a file and the table disagree (seats, the
 floterial mark, a place, a race's towns, one record naming two districts); a
 seat of a term whose districts the table does not hold is counted, never read
