@@ -1,0 +1,35 @@
+# The watch (the design's D5, which the owner approved on 5 December 2026): every five
+# minutes it looks at graniterecord.org -- the home page and /build.json, up or down, how
+# long each took, the build published -- and writes what it saw to the bench's database,
+# where her dashboard's Home and Site read it. Every hour it reads Healthchecks' checks and
+# GitHub's nightly runs; every morning, yesterday's visits and page views and how many people
+# follow bills. index.js says how, and README.md how the person deploys it. preflight's
+# _watch_worker holds this file.
+#
+# It answers no request: no route, and workers_dev off.
+#
+# NO SECRET IS IN THIS FILE. The person sets each with `wrangler secret put` (README.md);
+# they are named here and nowhere given a value:
+#   HEALTHCHECK_URL  the ping address of the watch's own Healthchecks check
+#   HC_READ_KEY      a read-only Healthchecks API key
+#   GITHUB_TOKEN     a fine-grained token for this repository alone, Actions: Read
+#   CF_API_TOKEN     a Cloudflare API token with Account Analytics: Read
+#   CF_ACCOUNT_ID    the Cloudflare account's id
+#   CF_SITE_TAG      the site's tag in Cloudflare Web Analytics
+name = "graniterecord-watch"
+main = "index.js"
+compatibility_date = "2026-09-04"
+workers_dev = false
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[observability]
+enabled = true
+
+# The bench's production database (the root wrangler.toml's production BENCH_DB), and no
+# other: what the watch writes is what her dashboard reads.
+[[d1_databases]]
+binding = "BENCH_DB"
+database_name = "graniterecord-bench"
+database_id = "178d59e2-2866-44ba-ac3d-4afc10ccc0d3"

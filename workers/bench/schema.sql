@@ -11,7 +11,10 @@
 -- an IP address, a cookie, a device, a browser or a referrer, and adding one
 -- is a decision about the page's promise ("nothing else about you is kept"),
 -- not about this schema. A link's token is never kept: only its SHA-256, which
--- finds the link a request carries in one indexed read.
+-- finds the link a request carries in one indexed read. The one exception is
+-- the owner's own: ADMIN SIGN-IN, below, keeps of each device she signs in its
+-- browser's and system's family, for her Devices menu (her decision, 5
+-- December 2026), and of no one else's.
 --
 -- WHAT IS ANSWERED BECOMES OPEN DATA, with no name on it: the owner merges an
 -- answer into review/checked.jsonl (src/checks/bench_pull.py) under the
@@ -173,3 +176,244 @@ CREATE TABLE IF NOT EXISTS ask_answers (
 );
 CREATE INDEX IF NOT EXISTS ask_answers_key ON ask_answers(key, id);
 CREATE INDEX IF NOT EXISTS ask_answers_pulled ON ask_answers(pulled, id);
+
+-- THE ADMIN DASHBOARD (5 December 2026): what her own link opens besides the
+-- bench (functions/api/bench/admin.js), and the manager's key, with which the
+-- laptop reads her input over the site itself and keeps the dashboard's
+-- records (functions/api/bench/manager.js; bench_pull.py --asks, --send).
+-- ADDITIVE: new tables only, IF NOT EXISTS throughout, and nothing above is
+-- changed (links.role still allows only 'owner' and 'contributor'), so loading
+-- this file again on a database made before them makes them and touches
+-- nothing else. bench_pull.py --manager-key writes these statements into its
+-- pack as they stand here. Every route that reads them treats a database made
+-- before them as holding nothing yet.
+
+-- The manager's key. Never the key: its SHA-256 alone, as a link's token is
+-- kept. A new key's pack turns every earlier one off; she pauses, resumes or
+-- turns it off on her Links page, and a key turned off stays off. `writes`
+-- counts the day's writes (`writes_day`), raised and checked in the statement
+-- that spends them: the key's daily cap.
+CREATE TABLE IF NOT EXISTS manager_keys (
+  id          TEXT PRIMARY KEY,             -- six letters and digits, as a link's id
+  key_hash    TEXT NOT NULL UNIQUE,         -- SHA-256 of the key, hex
+  state       TEXT NOT NULL DEFAULT 'active' CHECK (state IN ('active', 'paused', 'off')),
+  made_on     TEXT NOT NULL,                -- day
+  last_at     TEXT,                         -- the moment it was last used
+  checked_at  TEXT,                         -- the moment it last asked for her input
+  writes_day  TEXT,                         -- the day `writes` counts
+  writes      INTEGER NOT NULL DEFAULT 0
+);
+
+-- Her messages: what she sends from the Message Claude box at the top of Your
+-- input, anything that is not an answer to an entry. Cleaned as her notes are,
+-- several lines and 2,000 characters at most, with `hidden` saying characters
+-- that hide text were taken out.
+CREATE TABLE IF NOT EXISTS messages (
+  id      INTEGER PRIMARY KEY AUTOINCREMENT,
+  link    TEXT NOT NULL REFERENCES links(id),
+  note    TEXT NOT NULL,
+  hidden  INTEGER NOT NULL DEFAULT 0,
+  at      TEXT NOT NULL
+);
+
+-- What became of each of her answers and messages: one row an item, made when
+-- the manager's key first reads it (or replies to it). `status` is where it
+-- stands (NULL: read, nothing said yet), `reply` what the manager wrote back.
+-- An answer pulled before receipts existed has none, and reads as read at a
+-- moment not kept.
+CREATE TABLE IF NOT EXISTS receipts (
+  kind       TEXT NOT NULL CHECK (kind IN ('answer', 'message')),
+  ref        INTEGER NOT NULL,             -- ask_answers.id or messages.id
+  read_at    TEXT NOT NULL,
+  status     TEXT CHECK (status IN ('progress', 'done')),
+  status_at  TEXT,
+  reply      TEXT NOT NULL DEFAULT '',
+  reply_at   TEXT,
+  PRIMARY KEY (kind, ref)
+);
+
+-- THE DASHBOARD'S RECORDS: releases (Updates), the roadmap, and issues (Site).
+-- Each is written whole by the manager's key from a file on the laptop
+-- (private/admin/; bench_pull.py --send), so the laptop holds the source and
+-- this is never the only copy. Words alone, drawn as plain text; an address
+-- only where the page's LINK_RULE takes it. `digest` is the SHA-256 of the
+-- record as it was sent, so a record sent again unchanged is not written again.
+CREATE TABLE IF NOT EXISTS releases (
+  key         TEXT PRIMARY KEY,
+  state       TEXT NOT NULL CHECK (state IN ('waiting', 'live')),
+  live_at     TEXT,                         -- the moment it went live; NULL while it waits
+  title       TEXT NOT NULL,                -- its one-line summary
+  readers     TEXT NOT NULL DEFAULT '[]',   -- JSON: "For readers", one line each
+  pages       TEXT NOT NULL DEFAULT '[]',   -- JSON: [{label, url}], the pages to compare
+  behind      TEXT NOT NULL DEFAULT '[]',   -- JSON: "Behind the scenes", one line each
+  preview     TEXT NOT NULL DEFAULT '',     -- a waiting batch's preview address
+  note        TEXT NOT NULL DEFAULT '',
+  digest      TEXT NOT NULL,
+  updated_at  TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS roadmap (
+  key         TEXT PRIMARY KEY,
+  lane        TEXT NOT NULL CHECK (lane IN ('now', 'next', 'later', 'parked')),
+  ord         INTEGER NOT NULL,             -- its place in its lane, as the file lists it
+  title       TEXT NOT NULL,
+  status      TEXT NOT NULL CHECK (status IN ('planned', 'designing', 'building', 'testing', 'waiting', 'live')),
+  aim         TEXT NOT NULL DEFAULT '',     -- the month aimed at, YYYY-MM, or ''
+  was_aim     TEXT NOT NULL DEFAULT '',     -- the aim it slipped from, YYYY-MM, or ''
+  slip_why    TEXT NOT NULL DEFAULT '',     -- why it slipped: said whenever was_aim is
+  waits_on    TEXT NOT NULL DEFAULT '[]',   -- JSON: the keys of the entries of hers it waits on
+  note        TEXT NOT NULL DEFAULT '',
+  digest      TEXT NOT NULL,
+  updated_at  TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS issues (
+  key          TEXT PRIMARY KEY,
+  status       TEXT NOT NULL CHECK (status IN ('watching', 'progress', 'fixed')),
+  began_at     TEXT NOT NULL,               -- when readers began to see it
+  ended_at     TEXT,                        -- when it was brought back; NULL while it is not
+  title        TEXT NOT NULL,
+  saw          TEXT NOT NULL DEFAULT '',    -- what readers saw
+  why          TEXT NOT NULL DEFAULT '',
+  back         TEXT NOT NULL DEFAULT '',    -- how it was brought back
+  check_added  TEXT NOT NULL DEFAULT '',    -- the check added so it cannot happen again
+  checks       TEXT NOT NULL DEFAULT '[]',  -- JSON: the health checks whose down periods it explains
+  digest       TEXT NOT NULL,
+  updated_at   TEXT NOT NULL
+);
+
+-- ACTIVITY: every change on the dashboard, with its moment -- her answers and
+-- messages, a link made, paused, resumed, turned off or answers taken back, the
+-- key switched, and each read, reply and record of the manager's key. What and
+-- which, never the words: no note, no reply, no name (a link's is read from
+-- links when the page draws it).
+CREATE TABLE IF NOT EXISTS activity (
+  id     INTEGER PRIMARY KEY AUTOINCREMENT,
+  at     TEXT NOT NULL,
+  actor  TEXT NOT NULL CHECK (actor IN ('owner', 'manager')),
+  what   TEXT NOT NULL,                     -- a code: answer, message, link.pause, key.off, read, put.release...
+  ref    TEXT NOT NULL DEFAULT '',          -- which: an entry's key, a link's or key's id, a record's key
+  n      INTEGER NOT NULL DEFAULT 0         -- how many, where it counts
+);
+
+-- ADMIN SIGN-IN (5 December 2026; the design's D6, which the owner approved: "Yes, 30
+-- days"). Her own link opens her dashboard only on a device she has confirmed by email, so
+-- her link alone opens nothing of hers, and a device alone, without the link, opens nothing
+-- either (workers/bench/device.js says how). ADDITIVE, as the dashboard's tables are: new
+-- tables only, IF NOT EXISTS throughout, and nothing above changed. On a database made
+-- before them her link reads as a device not signed in, and nothing of hers opens until they
+-- are loaded.
+--
+-- HER DEVICES, AND NO ONE ELSE'S. These two tables are the one place the bench keeps anything
+-- of a device, and they keep it of her own link's alone: a contributor's link is never asked
+-- for a device and never makes a row here. Of a device, its browser's family and its
+-- system's, one word each from device.js's fixed lists ("Firefox", "Windows"; "Other" for
+-- anything else), never the browser's own string; no address of any kind, no IP. Of a token
+-- or a cookie, its SHA-256 alone. Her email address is not here: it is ADMIN_EMAIL, a secret
+-- on the Pages project, and nothing writes it anywhere.
+
+-- A one-time sign-in link: good once, for 15 minutes, and only in the browser that asked for
+-- it, which carries a cookie whose hash is `pending_hash`. Counted for the cap, 3 an hour and
+-- 10 a day for a link; one whose email could not be sent is counted all the same, and
+-- unusable (`expires_at` = `asked_at`). Kept 90 days.
+CREATE TABLE IF NOT EXISTS sign_ins (
+  id            TEXT PRIMARY KEY,             -- six letters and digits
+  link          TEXT NOT NULL REFERENCES links(id),
+  token_hash    TEXT NOT NULL UNIQUE,         -- SHA-256 of the one-time link's token, hex
+  pending_hash  TEXT NOT NULL,                -- SHA-256 of the asking browser's cookie, hex
+  browser       TEXT NOT NULL,                -- the asking browser's family: Firefox, Chrome... or Other
+  os            TEXT NOT NULL,                -- its system's family: Windows, Mac, iPhone... or Other
+  asked_at      TEXT NOT NULL,
+  expires_at    TEXT NOT NULL,
+  used_at       TEXT                          -- the moment it signed a device in
+);
+CREATE INDEX IF NOT EXISTS sign_ins_link ON sign_ins(link, asked_at);
+
+-- A device signed in, for 30 days from the moment it signed in, unless signed out sooner.
+-- `last_at` is written at most every five minutes.
+CREATE TABLE IF NOT EXISTS devices (
+  id            TEXT PRIMARY KEY,             -- six letters and digits
+  link          TEXT NOT NULL REFERENCES links(id),
+  token_hash    TEXT NOT NULL UNIQUE,         -- SHA-256 of the device cookie's token, hex
+  browser       TEXT NOT NULL,                -- as sign_ins.browser
+  os            TEXT NOT NULL,                -- as sign_ins.os
+  signed_in_at  TEXT NOT NULL,
+  last_at       TEXT NOT NULL,
+  expires_at    TEXT NOT NULL,
+  out_at        TEXT                          -- the moment it was signed out
+);
+CREATE INDEX IF NOT EXISTS devices_link ON devices(link, out_at);
+
+-- THE WATCH (5 December 2026; the design's D5, which the owner approved): what the watch
+-- Worker measures -- workers/watch/, a cron every five minutes, bound to this database alone
+-- -- and her dashboard's Home and Site draw. ADDITIVE: new tables only, IF NOT EXISTS, and
+-- nothing above changed; until a row is here the dashboard says "Not measured yet". Of
+-- readers, counts alone: visits and page views a day, and how many follow bills. No address,
+-- no person, and nothing a request carried but its HTTP status and how long it took.
+
+-- One look at the site, every five minutes: the home page's and /build.json's status and how
+-- long each took, the build /build.json names, and since when it has been the one published.
+-- Kept 90 days.
+CREATE TABLE IF NOT EXISTS watch_probes (
+  at            TEXT PRIMARY KEY,             -- the run's scheduled moment, to the minute
+  home_status   INTEGER NOT NULL,             -- the home page's HTTP status; 0 where none came
+  home_ms       INTEGER,                      -- how long it took, in milliseconds
+  build_status  INTEGER NOT NULL,             -- /build.json's
+  build_ms      INTEGER,
+  commit_sha    TEXT,                         -- the commit /build.json names (40 hex), or NULL
+  built         TEXT,                         -- its "finished", as written there, or NULL
+  since         TEXT                          -- when the watch first saw that commit published;
+                                              -- NULL where it was published before the watch began
+);
+
+-- Healthchecks' checks, as a read-only key reads them every hour: each one's name and state.
+CREATE TABLE IF NOT EXISTS watch_checks (
+  key        TEXT PRIMARY KEY,                -- the check's unique_key, a read-only key's name for it
+  label      TEXT NOT NULL,                   -- the check's name in Healthchecks, 100 characters at most
+  status     TEXT NOT NULL,                   -- new, started, up, grace, down or paused (Healthchecks' words); other for anything else
+  last_ping  TEXT,
+  read_at    TEXT NOT NULL
+);
+
+-- Each check's changes between up and down (Healthchecks' "flips"). Kept 90 days.
+CREATE TABLE IF NOT EXISTS watch_flips (
+  check_key  TEXT NOT NULL,
+  at         TEXT NOT NULL,
+  up         INTEGER NOT NULL CHECK (up IN (0, 1)),
+  PRIMARY KEY (check_key, at)
+);
+
+-- The nightly's runs on GitHub (nightly.yml), read every hour. Kept 90 days.
+CREATE TABLE IF NOT EXISTS watch_nights (
+  run_id      INTEGER PRIMARY KEY,
+  title       TEXT NOT NULL,                  -- the run's name, as GitHub shows it
+  event       TEXT NOT NULL,                  -- schedule, workflow_dispatch...
+  branch      TEXT NOT NULL,
+  status      TEXT NOT NULL,                  -- queued, in_progress, completed
+  conclusion  TEXT,                           -- success, failure, cancelled... once completed
+  started_at  TEXT NOT NULL,
+  updated_at  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS watch_nights_started ON watch_nights(started_at);
+
+-- A day, by New Hampshire's date: its visits and page views (Cloudflare Web Analytics, read
+-- the next morning), and how many people followed bills when it was read that day. Counts
+-- alone. Kept 400 days.
+CREATE TABLE IF NOT EXISTS watch_days (
+  day        TEXT PRIMARY KEY,                -- YYYY-MM-DD, New Hampshire's
+  visits     INTEGER,
+  views      INTEGER,
+  followers  INTEGER,
+  read_at    TEXT NOT NULL
+);
+
+-- When each of the watch's reads last ran, whether it worked, and the last time it did: a
+-- code alone, never a secret, an address or anything an answer said (checks, nights, visits,
+-- followers, prune; the look itself is watch_probes).
+CREATE TABLE IF NOT EXISTS watch_tasks (
+  task   TEXT PRIMARY KEY,
+  at     TEXT NOT NULL,
+  ok     INTEGER NOT NULL CHECK (ok IN (0, 1)),
+  said   TEXT NOT NULL DEFAULT '',
+  ok_at  TEXT
+);

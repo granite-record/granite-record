@@ -22,17 +22,29 @@ async function bench(opts) {
 const yes = { answer: "yes" };
 const stepsYes = n => ({ steps: Array.from({ length: n }, () => ({ answer: "yes" })) });
 
-test("the schema keeps no column about a person but the link's name and two days", () => {
+test("the schema keeps no column about a person but the link's name, two days, and her devices' families", () => {
   const d1 = makeBench();
   const cols = Object.fromEntries(d1.tables().map(t => [t, d1.columns(t)]));
   assert.deepEqual(cols.links, ["id", "name", "token_hash", "role", "queues", "state", "made_on", "last_on",
                                 "daily_cap"]);
   assert.deepEqual(Object.keys(cols).sort(),
-                   ["ask_answers", "asks", "calib", "calib_holds", "groups", "items", "judgments", "link_days", "links",
-                    "queues"]);
-  const all = Object.values(cols).flat().join(" ");
-  assert.doesNotMatch(all, /\b(ip|email|mail|address|cookie|agent|device|browser|referr?er|session|token)\b/i,
+                   ["activity", "ask_answers", "asks", "calib", "calib_holds", "devices", "groups", "issues", "items",
+                    "judgments", "link_days", "links", "manager_keys", "messages", "queues", "receipts", "releases",
+                    "roadmap", "sign_ins", "watch_checks", "watch_days", "watch_flips", "watch_nights", "watch_probes",
+                    "watch_tasks"]);
+  // THE ONE EXCEPTION, the owner's own (the admin sign-in; her decision of 5 December 2026): of
+  // each device she signs in, its browser's family and its system's, a word each, in these two
+  // tables alone -- never the browser's own string, and never an address.
+  assert.deepEqual(cols.sign_ins, ["id", "link", "token_hash", "pending_hash", "browser", "os", "asked_at", "expires_at",
+                                   "used_at"]);
+  assert.deepEqual(cols.devices, ["id", "link", "token_hash", "browser", "os", "signed_in_at", "last_at", "expires_at",
+                                  "out_at"]);
+  const others = Object.entries(cols).filter(([t]) => t !== "sign_ins" && t !== "devices").flatMap(([, c]) => c).join(" ");
+  assert.doesNotMatch(others, /\b(ip|email|mail|address|cookie|agent|device|browser|os|referr?er|session|token)\b/i,
     "no column for an address, a cookie, a device or a referrer, and none for a token but its hash");
+  const all = Object.values(cols).flat().join(" ");
+  assert.doesNotMatch(all, /\b(ip|email|mail|address|cookie|agent|referr?er|session|token)\b/i,
+    "nor in her devices' tables: no address, cookie, agent string or referrer, and no token but its hash");
   assert.equal(all.match(/\bname\b/g).length, 1, "one name, the link's");
 });
 

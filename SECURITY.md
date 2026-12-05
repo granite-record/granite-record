@@ -14,8 +14,9 @@ enough to read in an afternoon.
 
 **graniterecord.org is files on a CDN.** Every page a reader asks for was built
 ahead of time by the scripts in this repository. There is no application
-server, no database any page waits on, no login, no session and no cookie set
-by this site.
+server, no database any page waits on, and no login, session or cookie for a
+reader. The one cookie this code sets is the owner's own, on a device she has
+signed in to her bench dashboard (below).
 
 What arrives is not quite byte-for-byte what the build produced, which is worth
 knowing before you go looking for the difference. The pages link Public Sans,
@@ -27,7 +28,7 @@ request, which is why a contact address on the page only resolves once a
 Cloudflare script has run. Those two are dashboard switches rather than
 anything this repository emits, and `src/checks/check_live.py` reports both.
 
-**In this project's own code there are six exceptions**, and each says so
+**In this project's own code there are seven exceptions**, and each says so
 in its own header or README:
 
 - `functions/api/report.js`, the endpoint behind the "report a problem" box
@@ -67,14 +68,42 @@ in its own header or README:
 - **The shared bench** (approved 17 November 2026), where people the owner
   invites check the site's work one item at a time: the page
   `functions/bench.js` (`/bench`), the endpoints under `functions/api/bench/`
-  (next, judge, undo, hold, and the owner's links and her list of what waits
-  on her word), and `workers/bench/`, its
+  (next, judge, undo, hold, and the owner's links, her list of what waits
+  on her word, her dashboard and her devices), and `workers/bench/`, its
   database's schema and the code they share, on a D1 database of its own. It
   is reached only through a private link the owner sends, whose token travels
   after "#" and in request bodies, never in an address; it keeps of a person
   the name the owner gives the link and the day it was last used; and it
-  answers 404 everywhere until that database is bound.
+  answers 404 everywhere until that database is bound. The owner's own link
+  (5 December 2026) opens her dashboard only on a device she has confirmed
+  by email: a one-time link sent to an address held as a secret on the Pages
+  project (`ADMIN_EMAIL`, never in the repository), good once, for 15
+  minutes, and only in the browser that asked, three an hour and ten a day
+  at most. The device then holds an HttpOnly, Secure, SameSite=Strict cookie
+  on `/api/bench` for 30 days; the bench keeps its SHA-256 and the browser's
+  and system's family, a word each, for her Devices menu, and no address.
+  Her link alone opens nothing of hers, a device alone opens nothing, and
+  without the secret nothing of hers opens at all. One endpoint there,
+  `/api/bench/manager` (5 December 2026), is no page's: the laptop reads the
+  owner's input and writes her dashboard's records through it with a key of
+  its own, sent in an `Authorization` header and kept as its SHA-256 alone.
+  It refuses any request that says it came from a page, cannot answer for
+  her, make or change a link, send an email or read anything of a
+  contributor's, spends at most 2,000 writes a day, and the owner turns it
+  off from her Links menu.
   `workers/bench/README.md` says what it keeps and what each part does.
+- `workers/watch/` (5 December 2026), a Worker with no address whose cron,
+  every five minutes, loads the home page and `/build.json` as anyone could
+  and pings its own Healthchecks check; every hour it reads Healthchecks'
+  checks and the nightly's runs on GitHub, and every morning the day
+  before's visits and page views from Cloudflare Web Analytics and the
+  follower count `/api/follow/count` already publishes, for the owner's
+  dashboard. It answers no request, is bound to the bench's database and no
+  other, keeps of readers counts alone, and deletes its looks after 90 days.
+  Its three keys and its check's ping address are secrets on the Worker,
+  each sent to its own host alone. Each key is made to read and nothing
+  more, as `workers/watch/README.md` says how, and a Healthchecks key that
+  could change the checks is refused.
 
 If you are looking for something to attack, it is the first two, and the
 bench once its database is bound.
@@ -118,6 +147,9 @@ Worth saying in advance, so you do not spend an evening on them:
 - Anything that reads a follower's address or what they follow, sends mail
   to an address that never confirmed, or lets one reader's link change
   another reader's follows.
+- A way into the owner's bench dashboard without both her link and a device
+  she confirmed by email, or a way to make the bench send its sign-in email
+  anywhere but her own address.
 - A way to get the project's fetching to hammer the General Court. Their
   firewall has blocked this address twice already, and the cost of a third
   block falls on a Clerk's office as much as on us. Every script that asks

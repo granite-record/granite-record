@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.44
+# GRANITE_VERSION: 2026-11-16.45
 """
 preflight's checks of the repository's guards: stamps, addresses, secrets, the scripts as scripts, the suite itself.
 
@@ -2513,8 +2513,10 @@ def _boundary_problems(root=None, dirs=_paths.CODE_DIRS):
         probe_db;
       - only src/fetch/youtube/ (and src/ops/livestreams.py, the night's
         livestream step) use yt-dlp or the YouTube API;
-      - src/checks asks only graniterecord.org, and every other folder under
-        src/ that is not in src/fetch/ asks nobody.
+      - src/checks asks only graniterecord.org -- the site, or a preview of it
+        at https://<name>.graniterecord.pages.dev, its own deployment, which
+        bench_pull.py's reader reads with --preview (5 December 2026) -- and
+        every other folder under src/ that is not in src/fetch/ asks nobody.
     The last is by default, not by a list of folders, so that a folder added
     to _paths.SRC_DIRS is held to it the day it is listed: a list here would
     have let a request from the new folder through until somebody remembered
@@ -2548,10 +2550,11 @@ def _boundary_problems(root=None, dirs=_paths.CODE_DIRS):
         if folder == "src/checks" and _ASKS.search(src):
             hosts = {u for u in _URL.findall(src)
                      if not re.match(r"https?://(?:www\.)?graniterecord\.org$|https?://"
-                                     r"(?:127\.0\.0\.1|localhost)(?::\d+)?$", u)}
+                                     r"(?:127\.0\.0\.1|localhost)(?::\d+)?$"
+                                     r"|https://[a-z0-9-]+\.graniterecord\.pages\.dev$", u)}
             if hosts:
                 bad.append(f"{rel} asks {', '.join(sorted(hosts))}, and src/checks/ asks only "
-                           "graniterecord.org")
+                           "graniterecord.org and its previews")
     return bad
 
 
@@ -2581,7 +2584,9 @@ def _network_boundaries():
             "src/hearings/yt.py": "import yt_dlp\n",
             "src/pages/asks.py": 'U = "https://example.org"\n' + ask,
             "src/checks/live.py": 'U = "https://graniterecord.org"\n' + ask,
+            "src/checks/preview.py": 'U = "https://dry-run.graniterecord.pages.dev"\n' + ask,
             "src/checks/away.py": 'U = "https://example.org"\n' + ask,
+            "src/checks/lookalike.py": 'U = "https://dry-run.graniterecord.pages.dev.example.org"\n' + ask,
             "src/fetch/other/sos.py": 'U = "https://app.sos.nh.gov"\n' + ask,
             "src/later/new.py": 'U = "https://app.sos.nh.gov"\n' + ask,
             "src/ops/livestreams.py": 'import yt_dlp\nU = "https://www.googleapis.com/youtube/v3"\n' + ask,
@@ -2592,10 +2597,11 @@ def _network_boundaries():
         want = ["unchecked.py is in src/fetch/gc_web/ and never calls",
                 "checked.py calls refusal.check()", "sql.py opens", "yt.py uses yt-dlp",
                 "asks.py makes a request", "away.py asks https://example.org",
+                "lookalike.py asks https://dry-run.graniterecord.pages.dev.example.org",
                 "new.py makes a request, and src/later/ asks nobody",
                 "elsewhere.py uses yt-dlp"]
         assert len(got) == len(want) and all(any(w in g for g in got) for w in want), \
-            f"the reader of the network lines found {got} in a tree made to cross eight"
+            f"the reader of the network lines found {got} in a tree made to cross nine"
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     bad = _boundary_problems()

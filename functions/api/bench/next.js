@@ -7,12 +7,16 @@
  * Body, JSON: { t, queue }, t the token from after "#" in the link, queue
  * one of the link's queues or "mix". A wrong token, or a link turned off, is
  * the same 404 as no bench at all. Every route of the bench answers 404 until
- * BENCH_DB is bound (workers/bench/common.js).
+ * BENCH_DB is bound (workers/bench/common.js). The owner's own link answers
+ * only on a device she has signed in by email (workers/bench/device.js
+ * ownerDevice): 401 { why: "device" } on any other, and 503 { why: "setup" }
+ * where ADMIN_EMAIL is not set; a contributor's link is asked for nothing more.
  */
 
 import { linkFor, touch } from "../../../workers/bench/store.js";
 import { clock, errName, json, note, notHere, plain, readJson, rightPlace, sameSite }
   from "../../../workers/bench/common.js";
+import { ownerDevice } from "../../../workers/bench/device.js";
 import { chosenQueue, view } from "../../../workers/bench/view.js";
 
 const PATH = "/api/bench/next";
@@ -26,6 +30,8 @@ export async function onRequest({ request, env }) {
     const link = body && await linkFor(db, body.t);
     if (!link || link.state === "off") return notHere();
     const now = clock(env);
+    const gate = await ownerDevice(db, env, request, link, now);
+    if (!gate.ok) return gate.response;
     await touch(db, link, now);
     const v = await view(db, link, chosenQueue(body, link), now);
     note("next.items", v.items.length);

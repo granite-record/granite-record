@@ -3,12 +3,15 @@
  * another ten minutes (workers/bench/store.js hold). The page asks every two
  * minutes while it is open, so a page closed lets its items go within ten.
  *
- * Body, JSON: { t }. Answers 200 and { held: n }. A wrong token is a 404.
+ * Body, JSON: { t }. Answers 200 and { held: n }. A wrong token is a 404. The
+ * owner's own link answers only on a device she has signed in by email
+ * (workers/bench/device.js ownerDevice).
  */
 
 import { hold, linkFor } from "../../../workers/bench/store.js";
 import { clock, errName, json, note, notHere, plain, readJson, rightPlace, sameSite }
   from "../../../workers/bench/common.js";
+import { ownerDevice } from "../../../workers/bench/device.js";
 
 const PATH = "/api/bench/hold";
 
@@ -20,7 +23,10 @@ export async function onRequest({ request, env }) {
     const db = env.BENCH_DB, body = await readJson(request);
     const link = body && await linkFor(db, body.t);
     if (!link || link.state === "off") return notHere();
-    const n = link.state === "active" ? await hold(db, link, clock(env)) : 0;
+    const now = clock(env);
+    const gate = await ownerDevice(db, env, request, link, now);
+    if (!gate.ok) return gate.response;
+    const n = link.state === "active" ? await hold(db, link, now) : 0;
     return json(200, { held: n });
   } catch (e) {
     note(`hold.error.${errName(e)}`);

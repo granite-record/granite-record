@@ -12,13 +12,16 @@
  * Answers: 200 and the page's next view; 409 when the item is no longer this
  * link's (answered already, or its hold lapsed) or the link is paused; 400
  * for an answer the item does not take; 429 within a second of the last, or
- * when the day's answers are all given. A wrong token is a 404.
+ * when the day's answers are all given. A wrong token is a 404. The owner's
+ * own link answers only on a device she has signed in by email
+ * (workers/bench/device.js ownerDevice).
  */
 
 import { cleanNote } from "../report.js";
 import { NOTE_MOST, judge, linkFor, touch } from "../../../workers/bench/store.js";
 import { clock, errName, json, note, notHere, oneNote, plain, readJson, rightPlace, sameSite }
   from "../../../workers/bench/common.js";
+import { ownerDevice } from "../../../workers/bench/device.js";
 import { chosenQueue, view } from "../../../workers/bench/view.js";
 
 const PATH = "/api/bench/judge";
@@ -33,6 +36,8 @@ export async function onRequest({ request, env }) {
     const link = body && await linkFor(db, body.t);
     if (!link || link.state === "off") return notHere();
     const now = clock(env), queue = chosenQueue(body, link);
+    const gate = await ownerDevice(db, env, request, link, now);
+    if (!gate.ok) return gate.response;
     if (link.state !== "active") return json(409, { why: "paused", ...(await view(db, link, queue, now)) });
     const said = oneNote(cleanNote(typeof body.note === "string" ? body.note : ""), NOTE_MOST);
     const r = await judge(db, link, { ref: body.ref, answer: body.answer, note: said }, now);

@@ -4,7 +4,8 @@
 // an answered one; an entry and its parts; every value escaped, and a link the list's format
 // refuses never drawn as one; an answer required, sent with its note, and the list back with
 // the row answered; her latest answer and note shown again; Escape for Back, keeping what she
-// typed; the quiet count; and a contributor's page with no tab, asking nothing of it. Every
+// typed; the quiet count; and a contributor's page with no tab, asking nothing of it. Her link
+// lands on the dashboard's Home (tests/bench/dashboard_page.test.js holds the rest of it). Every
 // token and every link here is made up: a claude.ai artifact's is one letter over and over,
 // and preflight's _no_artifact_links refuses any other in a tracked file.
 
@@ -50,6 +51,9 @@ function run({ view = OWNER, asks = LIST, answer = null } = {}) {
   const state = { asks: JSON.parse(JSON.stringify(asks)) };
   const respond = (path, body) => {
     if (path === "/api/bench/next") return { status: 200, data: view };
+    if (path === "/api/bench/admin" && body.action === "home")
+      return { status: 200, data: { waiting: view.asks ?? null, top: [], claude: null, followers: null, issues: [],
+                                    release: null, waiting_release: null, night: "2026-11-24T08:17:00.000Z" } };
     if (path === "/api/bench/asks" && body.action === "list") return { status: 200, data: { asks: state.asks, waiting: 2 } };
     if (path === "/api/bench/asks" && body.action === "answer") {
       if (answer) return answer(body, state);
@@ -105,22 +109,24 @@ test("the tab is her link's alone, with the number waiting beside its name", asy
   assert.equal(sam.els.tabs.hidden, true, "a contributor's page shows no tabs");
   assert.equal(sam.els.inputn.hidden, true);
   assert.equal(sam.els.top.className, "top");
-  assert.ok(sam.sent.every(s => s.path !== "/api/bench/asks"), "and asks nothing of the list");
+  assert.ok(sam.sent.every(s => s.path !== "/api/bench/asks" && s.path !== "/api/bench/admin"),
+            "and asks nothing of the list or the dashboard");
   const none = run({ view: { ...OWNER, asks: null } });
   await none.settle();
   assert.equal(none.els.inputn.hidden, true, "no number before the list's tables are made");
   const html = await benchPage().text();
-  assert.match(html, /<button type="button" id="inputtab" data-tab="input">Your input<span class="n" id="inputn" aria-hidden="true" hidden><\/span><\/button><\/nav>/);
-  assert.match(html, /Only you see your answers and notes here; they reach the laptop when you pull them, and never become part of Granite Record’s open data\./);
-  // In dark mode the note box's scrollbar and resize grip are drawn dark too, and nothing else's
-  // scheme changes: a color-scheme on :root would restyle the Judge tab's player and select.
-  assert.match(html, /@media \(prefers-color-scheme:dark\)\{#asknote\{color-scheme:dark\}\}/);
-  assert.equal([...html.matchAll(/[{;]\s*color-scheme\s*:/g)].length, 1, "the note box's alone");
+  assert.match(html, /<button type="button" id="inputtab" data-tab="input"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">[^]*?<\/svg><span class="n" id="inputn" aria-hidden="true" hidden><\/span><\/span><span>Your input<\/span><\/button>/);
+  assert.match(html, /Only you see your answers, notes and messages here; Claude reads them on the laptop, and they never become part of Granite Record’s open data\./);
+  // In dark mode the note boxes' scrollbars and resize grips are drawn dark too, and nothing
+  // else's scheme changes: a color-scheme on :root would restyle the Judging view's player and select.
+  assert.match(html, /@media \(prefers-color-scheme:dark\)\{#asknote,#msgnote\{color-scheme:dark\}\}/);
+  assert.equal([...html.matchAll(/[{;]\s*color-scheme\s*:/g)].length, 1, "the note boxes' alone");
 });
 
 test("the list: by section in the list's order, a waiting row and a quieter answered one", async () => {
   const p = await onTab();
-  assert.deepEqual(p.sent.map(s => [s.path, s.body.action || ""]), [["/api/bench/next", ""], ["/api/bench/asks", "list"]]);
+  assert.deepEqual(p.sent.map(s => [s.path, s.body.action || ""]),
+                   [["/api/bench/next", ""], ["/api/bench/admin", "home"], ["/api/bench/asks", "list"]]);
   assert.ok(p.sent.every(s => s.body.t === TOKEN), "the token in the body");
   const h = p.els.inputbody.innerHTML;
   assert.equal(p.els.input.hidden, false);

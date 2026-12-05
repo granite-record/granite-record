@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.5
+# GRANITE_VERSION: 2026-11-16.6
 """
 preflight's checks of the GitHub workflows.
 
@@ -112,6 +112,88 @@ def _night_timer():
         f"the night's timer fails {len(fails)}: " + "; ".join(repr(n) for n, _s in fails[:5])
         + f" ({count or out.strip()[-300:]}). `node --test {t.as_posix()}` shows each")
     return "ok", f"{count['pass']} tests of the timer, its cron the workflow's"
+
+
+# THE WATCH (the design's D5; the owner approved it on 5 December 2026): workers/watch/, a cron
+# every five minutes that looks at the site, reads Healthchecks, GitHub's nights and Cloudflare's
+# count of visits, and writes what it saw to the bench's database for her dashboard. Its secrets,
+# named in its wrangler.toml and given a value nowhere in the repository; the hosts it may ask, as
+# its HOSTS lists them; and what its wrangler.toml may set at all.
+WATCH_SECRETS = ("HEALTHCHECK_URL", "HC_READ_KEY", "GITHUB_TOKEN", "CF_API_TOKEN", "CF_ACCOUNT_ID", "CF_SITE_TAG")
+WATCH_HOSTS = ("graniterecord.org", "healthchecks.io", "hc-ping.com", "api.github.com", "api.cloudflare.com")
+WATCH_TOML_KEYS = {"name", "main", "compatibility_date", "workers_dev", "triggers", "observability", "d1_databases"}
+# How many tests tests/watch.test.js had when this was written: a count that falls means a test
+# was lost or the file stopped loading.
+WATCH_TESTS_AT_LEAST = 18
+
+
+@check("workflows", "the watch Worker: a cron every five minutes and no address, the bench's production database "
+                    "bound and nothing else, each secret named and given no value, its five hosts and no other, "
+                    "the README's command for each secret and the deploy, and its tests pass in node")
+def _watch_worker():
+    """workers/watch/ (the design's D5, approved 5 December 2026), held as the night's timer is:
+    its wrangler.toml sets a cron of every five minutes, workers_dev off and no route, so nothing
+    can ask it anything; binds BENCH_DB, the very database the site's production BENCH_DB is
+    (the root wrangler.toml), and nothing else -- no follow database, no bucket, no vars; and
+    names each of its six secrets in a comment while no line gives one a value. Its index.js asks
+    the five hosts its HOSTS lists, writes no other https host, and reads nothing of env but
+    BENCH_DB and those secrets. Its README carries the person's command for each secret and the
+    deploy. And tests/watch.test.js -- the look and its row, the hourly and daily reads, the
+    read-write key refused, each secret to its own host, no secret or answer's words in a log
+    line, a row or a ping -- passes in node."""
+    import tomllib
+    toml_path, js_path = Path("workers/watch/wrangler.toml"), Path("workers/watch/index.js")
+    readme, tests = Path("workers/watch/README.md"), Path("tests/watch.test.js")
+    if not toml_path.is_file():
+        return "skip", "workers/watch/ is not here"
+    for p in (js_path, readme, tests, Path("wrangler.toml"), Path("workers/bench/schema.sql"),
+              Path("workers/follow/common.js"), Path("tests/follow/fake_d1.js")):
+        assert p.is_file(), f"{p.as_posix()} is not here, and the watch needs it"
+    text = _source(toml_path)
+    conf = tomllib.loads(text)
+    extra = sorted(set(conf) - WATCH_TOML_KEYS)
+    assert not extra, (f"workers/watch/wrangler.toml sets {extra}: the watch has a cron, its one database and "
+                       "nothing else (no route, no vars, no other binding, no environment)")
+    assert conf.get("workers_dev") is False, "workers/watch/wrangler.toml must keep workers_dev = false: no address"
+    assert conf.get("triggers") == {"crons": ["*/5 * * * *"]}, (
+        f"workers/watch/wrangler.toml's triggers are {conf.get('triggers')}: the watch looks every five minutes")
+    site = tomllib.loads(_source(Path("wrangler.toml")))
+    prod = [d for d in site.get("env", {}).get("production", {}).get("d1_databases", []) if d.get("binding") == "BENCH_DB"]
+    assert len(prod) == 1, "the root wrangler.toml binds no single production BENCH_DB to hold the watch's to"
+    want = {"binding": "BENCH_DB", "database_name": prod[0]["database_name"], "database_id": prod[0]["database_id"]}
+    assert conf.get("d1_databases") == [want], (
+        f"workers/watch/wrangler.toml binds {conf.get('d1_databases')}: the watch writes to the site's production "
+        f"bench database ({want['database_name']}) and is given no other")
+    named = set(re.findall(r"^#\s+([A-Z][A-Z0-9_]+)\s{2,}\S", text, re.M))
+    assert named == set(WATCH_SECRETS), (
+        f"workers/watch/wrangler.toml names the secrets {sorted(named)}, and the watch reads {sorted(WATCH_SECRETS)}")
+    valued = [s for s in WATCH_SECRETS if re.search(rf"^\s*{s}\s*=", text, re.M)]
+    assert not valued, f"workers/watch/wrangler.toml gives {valued} a value: a secret goes in with wrangler secret put"
+    js = _source(js_path)
+    hosts = re.search(r"^export const HOSTS = \[([^\]]*)\];$", js, re.M)
+    assert hosts and tuple(re.findall(r'"([^"]+)"', hosts.group(1))) == WATCH_HOSTS, (
+        f"workers/watch/index.js's HOSTS is not {list(WATCH_HOSTS)}")
+    asked = sorted(set(re.findall(r"https://([A-Za-z0-9.-]+)", js)) - set(WATCH_HOSTS))
+    assert not asked, f"workers/watch/index.js names {asked}, which are not among its HOSTS"
+    env = sorted(set(re.findall(r"\benv\.(\w+)", js)) - {"BENCH_DB", *WATCH_SECRETS})
+    assert not env, f"workers/watch/index.js reads env.{env}: the watch is given BENCH_DB and its secrets alone"
+    rd = " ".join(_source(readme).split())
+    missing = [s for s in WATCH_SECRETS if f"wrangler secret put {s} --config workers/watch/wrangler.toml" not in rd]
+    assert not missing, f"workers/watch/README.md does not give the command that sets {missing}"
+    assert "wrangler deploy --config workers/watch/wrangler.toml" in rd, \
+        "workers/watch/README.md does not give the command that deploys the watch"
+    node = shutil.which("node") or shutil.which("node.exe")
+    if not node:
+        return "skip", "node is not on PATH, so tests/watch.test.js did not run"
+    r = _run([node, "--test", "--test-reporter=tap", tests.as_posix()], capture_output=True, text=True, timeout=120)
+    out = (r.stdout or "") + (r.stderr or "")
+    count = {k: int(v) for k, v in re.findall(r"^# (tests|pass|fail) (\d+)$", out, re.M)}
+    fails = _tap_failures(out)
+    assert not fails and r.returncode == 0 and count.get("pass", 0) >= WATCH_TESTS_AT_LEAST, (
+        f"the watch fails {len(fails)}: " + "; ".join(repr(n) for n, _s in fails[:5])
+        + f" ({count or out.strip()[-300:]}). `node --test {tests.as_posix()}` shows each")
+    return "ok", (f"{count['pass']} tests of the watch; every five minutes, no address, the bench's production "
+                  f"database alone, {len(WATCH_SECRETS)} secrets named and none given a value, {len(WATCH_HOSTS)} hosts")
 
 
 @check("build", "a committee page's live hook: outside app.js's root, carrying the Worker's own window "
