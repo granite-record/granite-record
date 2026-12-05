@@ -3008,8 +3008,11 @@ candidate is linked by the certain rule around that term (`special_window`: the
 term, or the one before or after on the same lines). An uncontested race is a card too,
 labelled Unopposed (19 November 2026). On an Unopposed card, here and on the
 elections pages, the scattered write-ins are a row of their own ("Write-ins")
-and every share is of all the votes cast with them; a contested card keeps them
-in its note.
+and every share is of all the votes cast with them. So they are on a contested
+card for one seat, whose shares were always of every vote cast, so that its
+rows add up to every vote cast (the owner, 1 December 2026), and on a town
+page's card for one seat (`town_elections.cand_rows`); a card for more than one
+seat, or one whose winner is held back, keeps them in its note.
 
 Every race card, on the elections pages and the tab, marks with an asterisk
 inside the name's chip, after the party ("Loren Selig (D)*",

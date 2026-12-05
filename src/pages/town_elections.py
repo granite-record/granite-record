@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-19.9
+# GRANITE_VERSION: 2026-11-19.10
 """
 A town page's Elections tab (the owner, 19 November 2026: "Town pages should
 also have an elections tab organized by election and year which should
@@ -629,7 +629,12 @@ def cand_rows(race, primary=False):
     vote cast in a race for one seat, the scattered write-ins included, and of
     the votes for the candidates listed in a race for more (the owner's rule
     of 19 November 2026); in an unopposed race the write-ins are a row of
-    their own and every share is of all of it.
+    their own and every share is of all of it. In a race for one seat they
+    are that row too, where no winner is held back, so that the rows add up
+    to every vote the town cast (the owner, 1 December 2026: "Write ins can
+    be grouped together so that the total numbers match up with the actual
+    voting record"; the elections page's card, build_elections.candidate_rows,
+    draws the same row).
 
     THE RESULT IS THE ELECTIONS PAGE'S CHECK MARK (build_elections.mark), in
     the row's first cell, the race's own: Elected on a winner of the whole
@@ -644,7 +649,8 @@ def cand_rows(race, primary=False):
     unopp = bool(race.get("unopposed"))
     chamber = str(race.get("key") or "")[:1]
     counted = sum(c["votes"] for c in cands) + (scatter if seats == 1 or unopp else 0)
-    top = max([c["votes"] for c in cands] + ([scatter] if unopp else []), default=0) or 1
+    wirow = bool(scatter) and (unopp or (seats == 1 and not race.get("held")))
+    top = max([c["votes"] for c in cands] + ([scatter] if wirow else []), default=0) or 1
     out = []
     for c in cands:
         p = str(c["party"] or "").upper()
@@ -663,7 +669,7 @@ def cand_rows(race, primary=False):
                    + f'</span><span class="er-n">{c["votes"]:,}{share}</span>'
                    f'<span class="er-b" aria-hidden="true"><i class="er-{bar}" '
                    f'style="width:{100 * c["votes"] / top:.1f}%"></i></span></li>')
-    if unopp and scatter:
+    if wirow:
         share = f' <span>&middot; {100 * scatter / counted:.1f}%</span>' if counted else ""
         out.append('<li class="er-row er-wirow"><span class="er-ckc"></span><span class="er-who">Write-ins</span>'
                    f'<span class="er-n">{scatter:,}{share}</span>'

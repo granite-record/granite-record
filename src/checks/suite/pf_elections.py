@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.62
+# GRANITE_VERSION: 2026-11-16.63
 """
 preflight's checks of members-elect and election results.
 
@@ -2228,10 +2228,14 @@ def _elections_margins_built(BE, EM, BME):
 
 
 def _row_shares(card):
-    """{name: share} of a race card's rows, the share as printed ("" for none)."""
+    """{name: share} of a race card's rows, the share as printed ("" for none); the scattered
+    write-ins' own row (er-wirow) under the word it prints, "Write-ins"."""
     out = {}
-    for row in re.findall(r'<li class="er-row[^"]*">(.*?)</li>', card, re.S):
-        name = re.search(r'class="mchip[^"]*"[^>]*>(?:<a[^>]*>)?([^<]+?)\s*<span class="mtag">', row).group(1)
+    for cls, row in re.findall(r'<li class="(er-row[^"]*)">(.*?)</li>', card, re.S):
+        if "er-wirow" in cls.split():
+            name = re.search(r'<span class="er-who">([^<]*)</span>', row).group(1)
+        else:
+            name = re.search(r'class="mchip[^"]*"[^>]*>(?:<a[^>]*>)?([^<]+?)\s*<span class="mtag">', row).group(1)
         sh = re.search(r'<span class="er-n">[\d,]+ <span>&middot; ([\d.]+)%</span>', row)
         out[name] = sh.group(1) if sh else ""
     return out
@@ -2246,8 +2250,10 @@ def _election_shares(BE):
     Alice Wade's 8,807 of the listed 29,275 is 30.1% (of 29,316 with the scattered it would be 30.0%),
     Joseph D. Morganella's 3,852 is 13.2%, and the note says the shares are of the votes cast for the
     candidates listed; Strafford 15 of 2024, one seat, 2 scattered, keeps the share of every vote:
-    2,047 of 2,918, 70.2%, and Keith Mistretta's 869 29.8%; a race of two seats with a winner held
-    back gives no share at all; the tab's intro says the same in both languages."""
+    2,047 of 2,918, 70.2%, and Keith Mistretta's 869 29.8%, its 2 write-ins a row of their own at
+    0.1% (the owner, 1 December 2026: "Keep every vote cast"; _election_one_seat_writeins holds
+    the row); a race of two seats with a winner held back gives no share at all; the tab's intro
+    says the same in both languages."""
     def race(seats, scatter, *cands):
         return {"seats": seats, "scatter": scatter, "towns": ["Dover Ward 1"], "candidates": [
             {"name": n, "party": p, "votes": v, "write_in": False, "elected": e} for n, p, v, e in cands]}
@@ -2260,11 +2266,11 @@ def _election_shares(BE):
             in card and "no share" not in card), f"Strafford 21's note: {card[-400:]}"
     s15 = race(1, 2, ("Alice Wade", "d", 2047, True), ("Keith Mistretta", "r", 869, False))
     card = BE.race_card("H|Strafford|15", s15, {"seats": 1, "elected": [], "not_final": 0}, {}, {}, "2024-11-05")
-    assert _row_shares(card) == {"Alice Wade": "70.2", "Keith Mistretta": "29.8"} and \
+    assert _row_shares(card) == {"Alice Wade": "70.2", "Keith Mistretta": "29.8", "Write-ins": "0.1"} and \
         "could choose" not in card, f"Strafford 15's shares: {_row_shares(card)}"
     big = BE.race_card("S|9", race(1, 100, ("Ann", "r", 500, True), ("Bo", "d", 400, False)),
                        {"seats": 1, "elected": [], "not_final": 0}, {}, {}, "2026-11-03")
-    assert _row_shares(big) == {"Ann": "50.0", "Bo": "40.0"}, (
+    assert _row_shares(big) == {"Ann": "50.0", "Bo": "40.0", "Write-ins": "10.0"}, (
         f"one seat, 100 scattered: the share is not of every vote cast: {_row_shares(big)}")
     held =BE.race_card("H|Strafford|21", s21, {"seats": 3, "elected": [], "not_final": 0}, {}, {}, "2026-11-03",
                         {"held": {"H|Strafford|21": {"Geoff Smith": "x"}}})
@@ -2280,14 +2286,15 @@ def _election_shares(BE):
 
 
 @check("build", "an unopposed race's card shows its scattered write-ins as a row of their own, every share of "
-       "all the votes cast with them, still labelled Unopposed; a contested card keeps them in its note",
-       needs=("build_elections",))
+       "all the votes cast with them, still labelled Unopposed; a contested card for more than one seat "
+       "keeps them in its note", needs=("build_elections",))
 def _election_unopposed_writeins(BE):
     """The owner, 19 November 2026 ("Unopposed races like that can still show write-ins
     separately"), on the real counts of 2024's Cheshire 1 (Dylan Germana 1,639, 12 scattered:
     99.3% and Write-ins 0.7%) and Grafton 12 (four seats, four candidates, 19 scattered), a
     named write-in standing alone (marked write-in, beside the Write-ins row), and a contested race
-    (its scattered votes still the note's)."""
+    for two seats (its scattered votes still the note's; a contested race for one seat draws them as
+    a row since 1 December 2026, which _election_one_seat_writeins holds)."""
     def race(seats, scatter, *cands):
         return {"seats": seats, "scatter": scatter, "towns": ["Keene Ward 1"], "candidates": [
             {"name": n, "party": p, "votes": v, "write_in": bool(w), "elected": True} for n, p, v, *w in cands]}
@@ -2313,12 +2320,117 @@ def _election_unopposed_writeins(BE):
     w = BE.race_card("H|Rockingham|7", race(1, 41, ("Sam Wright", "", 212, True)), me, {}, {}, "2026-11-03")
     assert [r[0] for r in rows(w)] == ["Sam Wright write-in", "Write-ins"] and "Unopposed" in w, (
         f"a named write-in standing alone: {rows(w)}")
-    c = BE.race_card("H|Cheshire|9", race(1, 7, ("Rich Nalevanko", "r", 1524), ("Daniel Adams Eaton", "d", 1485)),
-                     me, {}, {}, "2024-11-05")
-    assert "Write-ins" not in c and "7 scattered write-in votes are not shown." in c and "R+1.3" in c, (
-        f"a contested card: {c[-300:]}")
+    c = BE.race_card("H|Cheshire|16", race(2, 7, ("Ann Ames", "r", 1524), ("Bo Bell", "d", 1485), ("Cy Cole", "d", 1400)),
+                     dict(me, seats=2), {}, {}, "2024-11-05")
+    assert "Write-ins" not in c and "7 scattered write-in votes are not shown." in c and "Unopposed" not in c, (
+        f"a contested card for two seats: {c[-300:]}")
     return "ok", ("Cheshire 1: Dylan Germana 99.3%, Write-ins 12 (0.7%), Unopposed; Grafton 12's four and its "
-                  "19; a named write-in alone; a contested card's write-ins still in its note")
+                  "19; a named write-in alone; a contested card for two seats' write-ins still in its note")
+
+
+@check("build", "a race for one seat shows its scattered write-ins as a row of their own under the candidates, "
+       "so that its rows add up to every vote cast, on the elections page's and a member's card and on a "
+       "town page's; a race for more seats, or one whose winner is held back, keeps them in the note",
+       needs=("build_elections", "town_elections"))
+def _election_one_seat_writeins(BE, TE):
+    """The owner, 1 December 2026, on "Race cards: scattered write-ins in a one-seat race's
+    share": "Keep every vote cast", and "Write ins can be grouped together so that the total
+    numbers match up with the actual voting record". A share in a race for one seat was already
+    of every vote cast, the write-ins included, but the write-ins were only a note under the card
+    (Strafford 15 of 2024: "2 scattered write-in votes are not shown."), so the rows did not add
+    up to the total. Held on build_elections.race_card (the elections pages and a member's
+    Elections tab) and town_elections.race_card (a town page's tab):
+
+      2024's Strafford 15 as collected/election_2024.json has it (Alice Wade 2,047, Keith
+        Mistretta 869, 2 scattered): a third row, "Write-ins", 2 at 0.1%, last, with no mark, its
+        rows adding up to 2,918, every vote cast; no note of write-ins not shown; its margin
+        still D+40.4, and the sentence under it;
+      a made-up primary's card for one seat (a member's tab), with a candidate of another
+        party: the write-ins a row, the other party's votes still said in the note;
+      a race for three seats: no row, its write-ins in the note, as the owner chose on 19 November;
+      a race for one seat whose winner is held back: no row and no share, the write-ins in the note;
+      a made-up race for one seat whose 100 write-ins outnumber its candidates' 30 and 20: each
+        bar scaled to the most votes of a row shown, the write-ins' among them;
+      a town page's card for one seat, the town's 900, 100 and 4 scattered: the row, the rows
+        adding up to 1,004, and its bars scaled as the elections page's; for two seats, with a
+        winner held back, or with no seat count printed (Strafford's commissioners at large): no
+        row."""
+    def race(seats, scatter, *cands):
+        return {"seats": seats, "scatter": scatter, "towns": ["Keene Ward 1"], "candidates": [
+            {"name": n, "party": p, "votes": v, "write_in": False, "elected": e} for n, p, v, e in cands]}
+
+    def rows(card):
+        """[(the name or "Write-ins", votes, share, its mark cell, its class)] in order."""
+        out = []
+        for cls, li in re.findall(r'<li class="(er-row[^"]*)">(.*?)</li>', card, re.S):
+            who = re.search(r'<span class="er-who">(.*?)</span><span class="er-n">', li, re.S).group(1)
+            n = re.search(r'<span class="er-n">([\d,]+)(?: <span>&middot; ([\d.]+)%</span>)?</span>', li)
+            cell = re.match(r'<span class="er-ckc">(.*?)</span>', li, re.S)
+            out.append((re.sub(r"\s*\([A-Z]\)\s*$", "", re.sub(r"<[^>]+>", "", who)).strip(),
+                        int(n.group(1).replace(",", "")), n.group(2) or "", cell.group(1) if cell else None, cls))
+        return out
+    me = {"seats": 1, "elected": [], "not_final": 0}
+    bad = []
+    s15 = race(1, 2, ("Alice Wade", "d", 2047, True), ("Keith Mistretta", "r", 869, False))
+    c15 = BE.race_card("H|Strafford|15", s15, me, {}, {}, "2024-11-05")
+    r15 = rows(c15)
+    if [(w, v, s) for w, v, s, _c, _k in r15] != [("Alice Wade", 2047, "70.2"), ("Keith Mistretta", 869, "29.8"),
+                                                  ("Write-ins", 2, "0.1")] \
+            or r15[-1][3] != "" or "er-wirow" not in r15[-1][4].split() or sum(r[1] for r in r15) != 2918:
+        bad.append(f"Strafford 15's rows: {[r[:4] for r in r15]}")
+    if "scattered write-in" in c15 or ">D+40.4</span>" not in c15 or "Alice Wade won by <b>1,178 votes</b>" not in c15:
+        bad.append(f"Strafford 15's note or margin: {c15[-400:]}")
+    prim = dict(race(1, 20, ("Ann Ames", "r", 500, None), ("Bo Bell", "r", 300, None)), other_votes=5, other_rows=1)
+    prim["candidates"][0]["nominated"] = True
+    pc = BE.race_card("S|9", prim, {}, {"election": "2026-09-08", "races": {}}, {}, "2026-09-08", {},
+                      anchor=False, primary="R")
+    rp = rows(pc)
+    if [(w, v, s) for w, v, s, _c, _k in rp] != [("Ann Ames", 500, "60.6"), ("Bo Bell", 300, "36.4"),
+                                                 ("Write-ins", 20, "2.4")] \
+            or "1 candidate of another party, with 5 votes, is not shown." not in pc or "scattered write-in" in pc:
+        bad.append(f"a primary's card for one seat: {[r[:3] for r in rp]}; {pc[-300:]}")
+    s21 = race(3, 41, ("Seth Miller", "d", 8468, True), ("Geoff Smith", "d", 8148, True),
+               ("Alice Wade", "d", 8807, True), ("Joseph D. Morganella", "r", 3852, False))
+    many = BE.race_card("H|Strafford|21", s21, dict(me, seats=3), {}, {}, "2026-11-03")
+    if "Write-ins" in many or "41 scattered write-in votes are not shown." not in many:
+        bad.append(f"a race for three seats: {[r[:3] for r in rows(many)]}; {many[-300:]}")
+    held = BE.race_card("H|Strafford|15", s15, me, {}, {}, "2024-11-05",
+                        {"held": {"H|Strafford|15": {"Alice Wade": "x"}}})
+    if [(w, s) for w, _v, s, _c, _k in rows(held)] != [("Keith Mistretta", "")] \
+            or "2 scattered write-in votes are not shown." not in held or "not shown here yet" not in held:
+        bad.append(f"a race for one seat with its winner held back: {rows(held)}; {held[-300:]}")
+    # Each bar is scaled to the most votes of a row shown, the write-ins' among them.
+    bars = lambda card: re.findall(r'<span class="er-b" aria-hidden="true"><i class="er-\w+" style="width:([\d.]+)%"', card)
+    odd = BE.race_card("H|Coos|1", race(1, 100, ("Ann Ames", "r", 30, False), ("Bo Bell", "d", 20, False)),
+                       me, {}, {}, "2024-11-05")
+    if bars(odd) != ["30.0", "20.0", "100.0"]:
+        bad.append(f"a race for one seat whose write-ins are the most votes draws its bars at {bars(odd)}")
+
+    def town(seats, scatter, cands, held_=False):
+        return TE.race_card({"key": "H|Grafton|12", "name": "State House, Grafton 12", "seats": seats,
+                             "cands": [{"name": n, "party": p, "votes": v, "won": w} for n, p, v, w in cands],
+                             "scatter": scatter, "unopposed": False, "held": held_, "margin": None,
+                             "winner": "", "href": "", "not_final": False})
+    t1 = rows(town(1, 4, [("Ann Lead", "d", 900, False), ("Bo Win", "r", 100, True)]))
+    if [(w, v, s) for w, v, s, _c, _k in t1] != [("Ann Lead", 900, "89.6"), ("Bo Win", 100, "10.0"),
+                                                 ("Write-ins", 4, "0.4")] \
+            or t1[-1][3] != "" or sum(r[1] for r in t1) != 1004:
+        bad.append(f"a town page's card for one seat: {[r[:4] for r in t1]}")
+    t_odd = bars(town(1, 100, [("Ann Ames", "r", 30, False), ("Bo Bell", "d", 20, False)]))
+    if t_odd != ["30.0", "20.0", "100.0"]:
+        bad.append(f"a town page's card for one seat whose write-ins are the most votes draws its bars at {t_odd}")
+    for what, card in (("two seats", town(2, 4, [("Cy One", "d", 500, True), ("Di Two", "d", 450, True),
+                                                 ("Ed Out", "r", 470, False)])),
+                       ("a winner held back", town(1, 4, [("Ida Lost", "r", 70, False)], True)),
+                       ("no seat count", town(None, 4, [("Cullen", "r", 1978, None), ("Rollo", "d", 2232, None)]))):
+        if "Write-ins" in card or "er-wirow" in card:
+            bad.append(f"a town page's card with {what} draws the write-ins' row: {[r[:3] for r in rows(card)]}")
+    assert not bad, "; ".join(bad)
+    return "ok", ("Strafford 15's third row 'Write-ins' 2 (0.1%), unmarked and last, its rows adding up to 2,918 "
+                  "and no note of write-ins not shown; a primary's one seat the same, its other party still in "
+                  "the note; three seats and a held winner keep the note; the bars scaled with the row among them; "
+                  "a town page's one-seat card adds up to 1,004 with its row, and none for two seats, a held "
+                  "winner or no seat count")
 
 
 # A MEMBER'S ELECTIONS TAB (the owner's design of 10 November 2026; src/pages/
