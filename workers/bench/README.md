@@ -25,9 +25,14 @@ a route, as `workers/follow/`'s does.
 - `admin.js` -- the admin dashboard's calls (5 December 2026): the manager's
   key, her messages and what became of each item of hers, the dashboard's
   records, Home, and the log of changes.
-- `device.js` -- her device's sign-in by email (5 December 2026): the gate
-  every route her link uses asks, the one-time link and its email, the
-  cookies, and the Devices menu.
+- `device.js` -- her device's sign-in (5 December 2026): the gate every
+  route her link uses asks, the one-time link and its email, the cookies, the
+  Devices menu, and the code one device of hers makes to sign in another
+  (6 December).
+- `passkey.js` -- her passkeys (6 December 2026): WebAuthn checked by hand,
+  with no package -- a CBOR reader, a COSE key made a JWK, the stamped
+  challenge and every check of a passkey made and of one used -- and the
+  notice each one added sends her.
 - `page.js` -- the page itself, which `functions/bench.js` answers: the
   judging bench for a contributor's link, the admin dashboard for hers.
 
@@ -46,18 +51,21 @@ environment, and only at its own address on the site's own names:
 | `POST /api/bench/links` | the owner's Links menu: list, make, pause, resume, take back, turn off; the manager's key paused, resumed or turned off |
 | `POST /api/bench/asks` | the owner's Your input tab: her list, her answer to one entry, a message to the manager |
 | `POST /api/bench/admin` | the owner's dashboard: Home, Updates, Roadmap, Site, Activity (reads alone) |
-| `POST /api/bench/device` | the owner's device: a one-time link by email, the button that signs the device in, and her Devices menu (*Her device*, below) |
+| `POST /api/bench/device` | the owner's device: a one-time link by email, the button that signs the device in, and her Devices menu -- a code for another device, and her passkeys (*Her device*, below) |
+| `POST /api/bench/signin` | a device signed in without her link: by one of her passkeys, or by a code (*Her device*, below) |
 | `POST /api/bench/manager` | the laptop's reader, with the manager's key: no page's route (below) |
 
 Each post but the manager's is JSON of at most 4 KiB (8 KiB to
-`/api/bench/asks`, for a note of 2,000 characters) from the site's own page
-(its Origin, and Sec-Fetch-Site where the browser sends it), carrying the
-token from after "#" in the link. A wrong token, or a link turned off, is one
-indexed read and the same 404 as no bench at all; so is any link but hers on
-`links`, `asks`, `admin` and `device`. Her own link answers on every route it
-uses only from a device she has signed in by email (*Her device*): 401 `{
-why: "device" }` from any other, and 503 `{ why: "setup" }` everywhere while
-the `ADMIN_EMAIL` secret is not set. `/api/bench/manager` is the other way
+`/api/bench/asks`, for a note of 2,000 characters, and 16 KiB to
+`/api/bench/device` and `/api/bench/signin`, for a passkey's) from the site's
+own page (its Origin, and Sec-Fetch-Site where the browser sends it),
+carrying the token from after "#" in the link -- or, from her device signed
+in, none at all. A wrong token, or a link turned off, is one indexed read and
+the same 404 as no bench at all; so is any link but hers on `links`, `asks`,
+`admin` and `device`. Her own link answers on every route it uses only from a
+device she has signed in (*Her device*): 401 `{ why: "device" }` from any
+other, and 503 `{ why: "setup" }` everywhere while the `ADMIN_EMAIL` secret
+is not set. `/api/bench/manager` is the other way
 round: a request that says it came from a page is refused, and the key
 travels in a header (*The manager's key*).
 
@@ -69,12 +77,18 @@ token itself is never kept, only its SHA-256. An answer is kept with the
 link's id, and goes into the public ledger under that id, never the name,
 once the owner approves it on the laptop (`src/checks/bench_pull.py`).
 
-The one exception is the owner's own (her decision, 5 December 2026): of each
-device she signs in (`sign_ins` and `devices`), its browser's family and its
-system's, a word each from `device.js`'s fixed lists, and when it was asked,
-signed in, last used and signed out, with its cookie's and its one-time
-link's tokens as their SHA-256. Never the browser's own string, never an
-address, and never anything of a contributor's.
+The one exception is the owner's own (her decisions, 5 and 6 December 2026):
+of each device she signs in (`sign_ins` and `devices`), its browser's family
+and its system's, a word each from `device.js`'s fixed lists, and when it was
+asked, signed in, last used and signed out, with its cookie's and its
+one-time link's tokens as their SHA-256; of each passkey she adds
+(`passkeys`), what checks its signatures -- its credential id, its public
+key, its algorithm and its sign count -- with the browser's and system's
+family it was added from and when it was added, last used and removed; and of
+each code (`codes`), its SHA-256 alone, which of her devices made it and
+which it signed in, and when. Never the browser's own string, never a name or
+an address (every passkey is made for one fixed user, `granite-record-owner`),
+and never anything of a contributor's.
 
 The dashboard's tables keep the owner's own input and the manager's work, and
 nothing about anyone else: her messages, and for each answer and message of
@@ -221,15 +235,21 @@ where the page's own rule (`LINK_RULE`) takes the address.
 
 ## Her device
 
-Her own link opens her dashboard only on a device she has confirmed by email
-(the design's D6; her answer of 5 December 2026: "Yes, 30 days";
-`device.js`). Every route her link uses -- `next`, `judge`, `undo`, `hold`,
+Her dashboard opens only on a device she has signed in (the design's D6;
+her answers of 5 December 2026, "Yes, 30 days", and 6 December, "a passkey
+alone signs a device in"; `device.js` and `passkey.js`), three ways: by her
+link and an email, by one of her passkeys, or by a code from another of her
+devices. Every route her link uses -- `next`, `judge`, `undo`, `hold`,
 `links`, `asks` and `admin` -- asks for the device straight after the link is
-found, before anything of hers is read or touched. So her link alone opens
-nothing of hers, and a device alone opens nothing either: a device is bound
-to the link it signed in with, and a new link of hers (`bench_pull.py
---owner-link`) means confirming each device again. A contributor's link is
-never asked, and the manager's key is not a link.
+found, before anything of hers is read or touched. The link is the token's
+where one is sent, right or wrong; with none, it is the owner link her
+device's cookie is bound to, where the device is signed in and the link is
+on (`device.js` `linkOf`). So her link alone opens nothing of hers; a device
+signed in opens her dashboard with no link at all; and a device signed out,
+run out past its 30 days, or bound to a link turned off opens nothing. A new
+link of hers (`python3 src/checks/bench_pull.py --owner-link`) means signing
+each device in again. A contributor's link is never asked, and the manager's
+key is not a link: it can make no code, add no passkey and sign nothing in.
 
 1. **Confirm this device.** A device not signed in shows her that button
    and nothing else of hers. Pressing it posts `ask`: a one-time link goes
@@ -254,15 +274,65 @@ never asked, and the manager's key is not a link.
 | `confirm`, `c` | 200 `{ signed, device }` and the device's cookie; 409 `{ why: "unknown" \| "used" \| "expired" \| "elsewhere" }`, each spending nothing |
 | `list` | her devices signed in: each as `Firefox on Windows`, when it signed in, when it was last used, until when, and which is this one |
 | `out`, `id` | one signed out (this one's cookie cleared where it is this one); 409 for one not hers or out already |
-| `outall` | every one, this one with them, and every one-time link not yet spent |
+| `outall` | every one, this one with them, and every one-time link and code not yet used; her passkeys stay |
+| `code` | "Sign in another device": 200 `{ code, expires, now, minutes }`, eight digits good once for 10 minutes; 429 `{ why: "hour" \| "day", next }` past 5 an hour or 20 a day |
+| `passkey.options` | what this browser is asked to make a passkey with: 200 `{ options }`, its challenge bound to this device |
+| `passkey.add`, `id`, `clientData`, `attestation` | the passkey kept, once every check holds and its notice has gone to `ADMIN_EMAIL`: 200 `{ added, passkeys }`; 409 `{ why: "passkey" }` where a check refuses it (the log says which); 429 `{ why: "hour" \| "day", next }` past 5 an hour or 10 a day; 502 `{ why: "mail" }` where the notice could not be sent, and nothing kept |
+| `passkey.remove`, `id` | one removed: it signs nothing in again, and the devices it signed in stay signed in until signed out |
 
-`list`, `out` and `outall` need this device signed in too. The cookies are
-the bench's own and the page's script never reads them: `__Secure-bench-device`
-on `Path=/api/bench` for 30 days, and the pending `__Secure-bench-ask` on
-`Path=/api/bench/device` for 15 minutes, each HttpOnly, Secure and
-SameSite=Strict. Activity records "asked to sign in", "signed in" and "signed
-out", with which device, never an address. One-time links, and devices
-signed out or run out, are deleted after 90 days.
+`ask` and `confirm` need her link's token; every other action needs this
+device signed in too, and the code's and passkeys' answer 409 `{ why:
+"unready" }` on a database made before their tables.
+
+**Her passkeys.** Added from Devices on a device already signed in: the
+bench hands the browser a challenge bound to that device, the browser makes a
+passkey with the device's own lock (Face ID, a fingerprint, the screen lock),
+and `passkey.js` checks what it made -- the challenge, the origin (exactly the
+page's own), the relying party's hash, the user-present, user-verified and
+attested-data flags, and the key (ES256 or RS256; attestation "none", so any
+format, its statement not read). A notice goes to `ADMIN_EMAIL` before the
+passkey is kept: what was added, from which browser and system, when, and "if
+it was not you, remove it in Devices and sign out everywhere". Afterwards,
+"Sign in with a passkey" on `/bench` asks `/api/bench/signin` for a challenge
+and the browser offers her passkeys; the bench checks the same and the
+signature, refuses a passkey removed and a sign count that did not grow, and
+signs the device in as a confirmed link does. A challenge is stamped, not
+kept -- `1.<purpose>.<device>.<expiry>.<nonce>.<HMAC>`, under a key the
+bench makes on her first "Add a passkey" -- and good for 5 minutes, and
+spent by a row written only after every check, so it works once and nothing a
+device not signed in sends writes a row. The relying party is `BENCH_RP_ID`
+where it is set, else the address's host without "www.", so a passkey made on
+`graniterecord.org` is that address's, and a preview's address needs its own.
+
+**Her codes.** "Sign in another device" in Devices shows eight digits, as
+`4821 7730`, with the time it has left. On the other device, "Sign in with a
+code" on `/bench` takes them, once, within 10 minutes. A code is kept as its
+SHA-256 alone; five wrong tries, counted across every live code, void them
+all; and a try while none is live writes nothing. After a code, where the
+browser can make a passkey with the device's own lock, the page offers "Add a
+passkey for this device" once.
+
+| `/api/bench/signin` action | answers |
+|---|---|
+| `options` | 200 `{ options }`: a challenge for any passkey of hers, written nowhere; 409 `{ why: "none" }` before she has added one |
+| `passkey`, `id`, `clientData`, `authData`, `sig`, `userHandle` | 200 `{ signed, device }` and the device's cookie; 401 `{ why: "passkey" }` where any check refuses it, with nothing written |
+| `code`, `code` | 200 `{ signed, device }` and the device's cookie; 401 `{ why: "code" }` for one wrong, spent, run out or voided; 400 `{ why: "bad" }` for anything not eight digits |
+
+It finds no link by a token or a cookie: a device it signs in is bound to her
+active owner link (the newest, where there are several). Without
+`ADMIN_EMAIL`, or with no owner link on, every action answers 503 `{ why:
+"setup" }`; before the tables, 409 `{ why: "unready" }`.
+
+The cookies are the bench's own and the page's script never reads them:
+`__Secure-bench-device` on `Path=/api/bench` for 30 days, and the pending
+`__Secure-bench-ask` on `Path=/api/bench/device` for 15 minutes, each
+HttpOnly, Secure and SameSite=Strict. "Sign out everywhere" signs every
+device out and voids every one-time link and code not yet used; her passkeys
+stay until she removes them, and its question says so. Activity records
+"asked to sign in", "signed in" (by which way), "signed out", "made a sign-in
+code", and a passkey added or removed, with which device, never an address.
+One-time links, codes, passkeys removed, and devices signed out or run out,
+are deleted after 90 days.
 
 `ADMIN_EMAIL` is a secret on the Pages project, read from env alone: it is in
 no file here, no answer, no page and no log line, and no test holds a real
@@ -273,8 +343,10 @@ device sign-in needs the secret, naming no address: nothing of hers opens.
 **Going live, in this order** (the person's steps; the assistant runs no
 wrangler):
 
-1. Load the schema again on each database, which makes `sign_ins` and
-   `devices` (and the watch's tables) and changes nothing else:
+1. Load the schema again on each database, which makes whichever of its
+   tables are not there yet -- `sign_ins` and `devices`; the passkeys' and
+   codes', `passkeys`, `stamp_key`, `spent_challenges` and `codes`; and the
+   watch's -- and changes nothing else:
 
        npx wrangler d1 execute graniterecord-bench-preview --remote --file workers/bench/schema.sql
        npx wrangler d1 execute graniterecord-bench --remote --file workers/bench/schema.sql
@@ -287,7 +359,9 @@ wrangler):
 
 3. Then deploy. Deployed before the secret, her dashboard says the secret is
    missing and opens nothing of hers until it is set; before the schema, her
-   link reads as a device not signed in, and asking says it is not ready.
+   link reads as a device not signed in, and asking says it is not ready;
+   before the passkeys' and codes' tables, everything else is as it was, and
+   adding a passkey, making a code and signing in by either say not ready.
 
 ## The manager's key
 
@@ -423,6 +497,9 @@ preflight's `_bench_tests` runs them. The laptop's reader is tested against
 the route itself, answering over a pipe (`tests/bench/manager_pipe.js`), by
 preflight's `_bench_reader`, `_bench_reader_brief`, `_bench_manager_key` and
 `_bench_send`. Her device's sign-in is held by `_bench_sign_in_holds`: the
-gate's place in each of her routes, the terms (30 days, 15 minutes, 3 an
-hour, 10 a day), the cookies' flags, no `ADMIN_EMAIL` in any `wrangler.toml`,
-and one named test in `tests/bench/device.test.js` for each promise above.
+gate's place in each of her routes, the sign-in route's finding no link, the
+terms (30 days, 15 minutes, 3 an hour, 10 a day; a code's 10 minutes, 5 an
+hour, 20 a day and 5 tries; a challenge's 5 minutes, and 5 passkeys an hour
+and 10 a day), the cookies' flags, no `ADMIN_EMAIL` in any `wrangler.toml`,
+and one named test in `tests/bench/device.test.js`, `passkey.test.js` (real
+ES256 and RS256 keys) or `dashboard_page.test.js` for each promise above.
