@@ -153,6 +153,13 @@ export function benchBeforeSignIn() {
   return benchCutAt(SIGN_IN, "the admin sign-in", { signIn: false });
 }
 
+// Before the passkeys' and codes' tables (6 December 2026): the one-time link and the devices, and
+// no passkey, challenge, stamp key or code, as a database stands until that part of the schema is
+// loaded. The watch's tables, which follow it, are cut with it; nothing these tests ask reads them.
+export function benchBeforePasskeys() {
+  return benchCutAt("-- PASSKEYS AND CODES", "the passkeys and codes");
+}
+
 // HER ADMIN ADDRESS, made up: what every test gives env.ADMIN_EMAIL. The real one is a secret
 // on the Pages project, and in no file here.
 export const ADMIN_TEST_EMAIL = "admin@example.test";

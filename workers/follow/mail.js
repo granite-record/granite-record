@@ -460,10 +460,11 @@ function button(href, words, margin = "20px 0") {
 }
 
 // THE FRAME, THE BUTTON AND A PARAGRAPH'S STYLE, LENT (5 December 2026): the
-// bench's one email -- the owner's device sign-in, workers/bench/device.js
-// signInEmail -- looks as these emails look, so it is drawn with these and
-// not a copy of them. Nothing else here is lent, and no email of the follows
-// changes for it.
+// bench's two emails -- the owner's device sign-in, workers/bench/device.js
+// signInEmail, and the notice of a passkey she added (6 December 2026),
+// workers/bench/passkey.js passkeyEmail -- look as these emails look, so they
+// are drawn with these and not a copy of them. Nothing else here is lent, and
+// no email of the follows changes for them.
 export { button as mailButton, frame as mailFrame, P as MAIL_P };
 
 // today: New Hampshire's day, for the beta line; the day it is sent where

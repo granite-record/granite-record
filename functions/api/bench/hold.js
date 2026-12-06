@@ -4,14 +4,15 @@
  * minutes while it is open, so a page closed lets its items go within ten.
  *
  * Body, JSON: { t }. Answers 200 and { held: n }. A wrong token is a 404. The
- * owner's own link answers only on a device she has signed in by email
- * (workers/bench/device.js ownerDevice).
+ * owner's own link answers only on a device she has signed in, by email, a
+ * passkey or a code, whose cookie finds her link where no token is sent
+ * (workers/bench/device.js ownerDevice, linkOf).
  */
 
-import { hold, linkFor } from "../../../workers/bench/store.js";
+import { hold } from "../../../workers/bench/store.js";
 import { clock, errName, json, note, notHere, plain, readJson, rightPlace, sameSite }
   from "../../../workers/bench/common.js";
-import { ownerDevice } from "../../../workers/bench/device.js";
+import { linkOf, ownerDevice } from "../../../workers/bench/device.js";
 
 const PATH = "/api/bench/hold";
 
@@ -21,7 +22,7 @@ export async function onRequest({ request, env }) {
   if (!sameSite(request, env)) return plain(403, "Forbidden\n");
   try {
     const db = env.BENCH_DB, body = await readJson(request);
-    const link = body && await linkFor(db, body.t);
+    const link = body && await linkOf(db, env, request, body);
     if (!link || link.state === "off") return notHere();
     const now = clock(env);
     const gate = await ownerDevice(db, env, request, link, now);

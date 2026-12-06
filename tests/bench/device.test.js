@@ -1,11 +1,13 @@
-// GRANITE_VERSION: 2026-12-05.1
+// GRANITE_VERSION: 2026-12-05.2
 // Her device, signed in by email (the admin sign-in, the design's D6; the owner, 5 December 2026:
 // "Yes, 30 days"): workers/bench/device.js and functions/api/bench/device.js, on the fake D1,
 // with fetch stood in for so that nothing reaches Resend. One test for each guard: her link alone
-// opens nothing of hers; a device alone opens nothing; a one-time link works once, within 15
-// minutes, and only in the browser that asked; a prefetch spends nothing; a device signed out is
-// refused; a contributor's link and the manager's key are as they were; the cookies' flags; the
-// caps; ADMIN_EMAIL missing fails closed; and no address in any answer, page, log line or row.
+// opens nothing of hers; a device opens hers only once signed in, with no link, and not once
+// signed out, run out or its link turned off (passkey.test.js holds the passkeys and the codes); a
+// one-time link works once, within 15 minutes, and only in the browser that asked; a prefetch
+// spends nothing; a device signed out is refused; a contributor's link and the manager's key are
+// as they were; the cookies' flags; the caps; ADMIN_EMAIL missing fails closed; and no address in
+// any answer, page, log line or row.
 // Her address here is ADMIN_TEST_EMAIL, made up; every token is made at run time.
 
 import test from "node:test";
@@ -21,7 +23,7 @@ import { onRequest as adminFn } from "../../functions/api/bench/admin.js";
 import { onRequest as deviceFn } from "../../functions/api/bench/device.js";
 import { onRequest as managerFn } from "../../functions/api/bench/manager.js";
 import { activityList } from "../../workers/bench/admin.js";
-import { ASK_COOKIE, DEVICE_COOKIE, adminEmail, deviceWords, families, signInEmail } from "../../workers/bench/device.js";
+import { ASK_COOKIE, DEVICE_COOKIE, adminEmail, deviceWords, families, linkOf, signInEmail } from "../../workers/bench/device.js";
 import { ADMIN_TEST_EMAIL, SITE, T0, addLink, addManagerKey, askCard, benchBeforeSignIn, loadAsks, loadPack,
          makeBench, signedIn } from "./world.js";
 
@@ -149,16 +151,40 @@ test("her link alone opens nothing of hers: every route she uses answers 401, an
   } finally { w.close(); }
 });
 
-test("a device alone opens nothing: no link, a wrong one, a contributor's, or her link made again", async () => {
+// A DEVICE ALONE OPENED NOTHING until the owner's decision of 6 December 2026 ("a passkey alone
+// signs a device in"). What holds instead: a device opens hers only once it is signed in -- by her
+// link and an email (here), by a passkey or by a code (passkey.test.js) -- with no link at all,
+// and not once it is signed out, has run out, or its link is turned off.
+test("a device opens hers only once signed in, and not once signed out, run out, or its link turned off", async () => {
   const w = await world();
   try {
-    const dev = await signedIn(w.d1, w.owner);
     const b = w.browser();
+    const MINE = [...HERS, ["/api/bench/device", { action: "list" }]];
+    // Not signed in: no link and no cookie, a cookie that is no device's, or one malformed.
+    for (const [path, body] of MINE) assert.equal((await b.call(path, body)).status, 404, `${path}, no link, no device`);
+    for (const value of ["A".repeat(43), "short", "A".repeat(42) + "!"]) {
+      b.set(DEVICE_COOKIE, value);
+      assert.equal((await b.call("/api/bench/next", { queue: "topic" })).status, 404, value);
+    }
+    // Signed in: hers with no link, as with it -- each route answers as her own, never 401 or 404.
+    const dev = await signedIn(w.d1, w.owner);
     b.set(DEVICE_COOKIE, dev.token);
-    assert.equal((await b.call("/api/bench/next", { t: w.owner.token, queue: "topic" })).data.role, "owner", "with her link: hers");
-    for (const [path, body] of [...HERS, ["/api/bench/device", { action: "list" }]])
-      for (const t of [undefined, "A".repeat(43), w.owner.token.slice(1)])
-        assert.equal((await b.call(path, { t, ...body })).status, 404, `${path} with ${t === undefined ? "no link" : "a wrong one"}`);
+    for (const [path, body] of MINE) {
+      const r = await b.call(path, body);
+      assert.ok(![401, 404].includes(r.status), `${path} on her device signed in, with no link: ${r.status}`);
+    }
+    const mine = await b.call("/api/bench/next", { queue: "topic" });
+    assert.deepEqual([mine.status, mine.data.role], [200, "owner"]);
+    assert.equal((await b.call("/api/bench/admin", { action: "home" })).status, 200);
+    assert.deepEqual((await b.call("/api/bench/device", { action: "list" })).data.devices.map(d => [d.id, d.this]),
+                     [["dev234", true]]);
+    // A token sent is the token's alone, right or wrong, whatever the cookie: a wrong one is the 404.
+    for (const t of ["A".repeat(43), w.owner.token.slice(1), "short"])
+      for (const [path, body] of MINE) assert.equal((await b.call(path, { t, ...body })).status, 404, `${path}, ${t}`);
+    // The email's way in still needs her link's token: asking or confirming without it is the 404.
+    for (const action of ["ask", "confirm"])
+      assert.equal((await b.call("/api/bench/device", { action, c: "A".repeat(43) })).status, 404, action);
+    assert.equal(w.box.mails.length, 0, "no email asked for without her link");
     // A contributor's link in a browser her device's cookie is in: the contributor's bench, and nothing of hers.
     const r = await b.call("/api/bench/next", { t: w.sam.token, queue: "topic" });
     assert.equal(r.status, 200);
@@ -166,10 +192,39 @@ test("a device alone opens nothing: no link, a wrong one, a contributor's, or he
     assert.ok(!("asks" in r.data), "no word of her list");
     for (const path of ["/api/bench/links", "/api/bench/asks", "/api/bench/admin", "/api/bench/device"])
       assert.equal((await b.call(path, { t: w.sam.token, action: "list" })).status, 404, path);
+    // Signed out, or run out past its 30 days: nothing with no link, and with her link the sign-in.
+    for (const gone of [await signedIn(w.d1, w.owner, { id: "out234", out: T0 }),
+                        await signedIn(w.d1, w.owner, { id: "old234", at: "2026-10-01T15:00:00.000Z" })]) {
+      const g = w.browser();
+      g.set(DEVICE_COOKIE, gone.token);
+      for (const [path, body] of MINE) assert.equal((await g.call(path, body)).status, 404, `${gone.id}: ${path}`);
+      assert.deepEqual([(await g.call("/api/bench/next", { t: w.owner.token, queue: "topic" })).status], [401], gone.id);
+    }
+    // Signed out from its own Devices menu, with no link, and its cookie kept anyway (copied before): nothing.
+    const s = w.browser(), sel = await signedIn(w.d1, w.owner, { id: "sel234" });
+    s.set(DEVICE_COOKIE, sel.token);
+    assert.equal((await s.call("/api/bench/device", { action: "out", id: "sel234" })).data.self, true);
+    assert.ok(!s.jar.has(DEVICE_COOKIE), "its cookie let go");
+    s.set(DEVICE_COOKIE, sel.token);
+    assert.equal((await s.call("/api/bench/next", { queue: "topic" })).status, 404, "signed out, its cookie opens nothing");
+    // The link a device's cookie finds (device.js linkOf), read straight: her owner link while it is
+    // on, and nothing for a link paused or turned off, or for a device row planted on a contributor's
+    // link -- which no route makes, since a contributor always sends a token.
+    const asking = token => new Request(SITE + "/api/bench/next", { method: "POST", headers: { Cookie: `${DEVICE_COOKIE}=${token}` } });
+    const her = await signedIn(w.d1, w.owner, { id: "her234" });
+    assert.equal((await linkOf(w.d1, w.env, asking(her.token), {}))?.id, "owner2");
+    for (const state of ["paused", "off"]) {
+      w.d1.sql.prepare(`UPDATE links SET state = '${state}' WHERE id = 'owner2'`).run();
+      assert.equal(await linkOf(w.d1, w.env, asking(her.token), {}), null, `her link ${state}`);
+    }
+    w.d1.sql.prepare("UPDATE links SET state = 'active' WHERE id = 'owner2'").run();
+    const planted = await signedIn(w.d1, w.sam, { id: "sam567" });
+    assert.equal(await linkOf(w.d1, w.env, asking(planted.token), {}), null, "a contributor's link is never a cookie's");
     // Her link made again (bench_pull.py --owner-link turns the earlier one off): a device signed in
-    // with the earlier link opens nothing for the new one until it is confirmed again.
+    // for the earlier link opens nothing, with no link or with the new one, until it signs in again.
     w.d1.sql.prepare("UPDATE links SET state = 'off' WHERE id = 'owner2'").run();
     const again = await addLink(w.d1, { id: "owner3", name: "You", role: "owner" });
+    for (const [path, body] of MINE) assert.equal((await b.call(path, body)).status, 404, `link off: ${path}`);
     const n = await b.call("/api/bench/next", { t: again.token, queue: "topic" });
     assert.deepEqual([n.status, n.data], NOT_SIGNED);
     assert.equal((await b.call("/api/bench/next", { t: w.owner.token, queue: "topic" })).status, 404, "the old link is off");

@@ -12,7 +12,8 @@
  * THE TOKEN TRAVELS IN A BODY. A link is /bench#<token>: the part after "#"
  * never leaves the browser, and the page posts the token in the body of each
  * request, never in an address. A wrong token, or a link turned off, costs
- * one indexed read and a 404, the same 404 as no bench at all.
+ * one indexed read and a 404, the same 404 as no bench at all. The owner's
+ * device signed in may send none: its cookie finds her link (device.js linkOf).
  */
 
 import { clock, esc, readCapped } from "../follow/common.js";
@@ -23,6 +24,10 @@ export const MAX_BODY = 4096;
 // The owner's answer on her Your input tab carries a note of up to 2,000 characters, so
 // that route's body may be 8 KiB (functions/api/bench/asks.js); every other keeps MAX_BODY.
 export const ASKS_BODY = 8192;
+// A passkey's response carries its signature, its authenticator data and, to add one, the
+// attestation object with its public key (workers/bench/passkey.js), so the two routes that take
+// one -- her devices' and the sign-in's (functions/api/bench/device.js, signin.js) -- may be 16 KiB.
+export const PASSKEY_BODY = 16384;
 
 // ---- the log ------------------------------------------------------------------
 // A code and a count, and nothing else: no token, no link's name or id, no
@@ -69,8 +74,8 @@ export function sameSite(request, env) {
   return hostAllowed(request.headers.get("Origin"), env);
 }
 
-// The body, as JSON, of at most MAX_BODY bytes (or `max`, ASKS_BODY's route alone); null
-// for anything else.
+// The body, as JSON, of at most MAX_BODY bytes (or `max`: ASKS_BODY's route, and
+// PASSKEY_BODY's two); null for anything else.
 export async function readJson(request, max = MAX_BODY) {
   if (!(request.headers.get("Content-Type") || "").startsWith("application/json")) return null;
   const raw = await readCapped(request, max);
@@ -98,7 +103,7 @@ export function json(status, obj) {
 }
 
 // An answer that sets cookies, each its own Set-Cookie line: her device's sign-in
-// (workers/bench/device.js), and no other answer of the bench's.
+// (workers/bench/device.js, by email, a passkey or a code), and no other answer of the bench's.
 export function jsonCookies(status, obj, cookies) {
   const headers = new Headers({ ...BASE, "Referrer-Policy": "same-origin",
                                 "Content-Type": "application/json; charset=utf-8" });

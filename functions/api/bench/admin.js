@@ -1,9 +1,11 @@
-// GRANITE_VERSION: 2026-12-05.3
+// GRANITE_VERSION: 2026-12-05.4
 /*
  * POST /api/bench/admin -- what the admin dashboard's tabs read (the owner,
  * 5 December 2026: "rework the bench into more of an admin dashboard for me"),
- * which only her own link opens. Any other link, a wrong token, or a link
- * turned off, is the same 404 as no bench at all, as /api/bench/links answers.
+ * which only her own link opens, on a device she has signed in, whose cookie
+ * finds her link where no token is sent (workers/bench/device.js linkOf). Any
+ * other link, a wrong token, or a link turned off, is the same 404 as no bench
+ * at all, as /api/bench/links answers.
  * Reads alone: what she changes is changed through asks (her answers and
  * messages) and links (links, and the manager's key).
  *
@@ -22,14 +24,15 @@
  *   site                 every issue, open first, followers, what the watch
  *                        measured with uptime, the health checks, the last runs
  *                        and its reads besides, and `now`
- *   activity  before     the log, newest first, 50 at a time
+ *   activity  before     the log, newest first, 50 at a time: a device's and a
+ *                        passkey's rows named by its browser and system
  * What the watch Worker (workers/watch/) has not measured yet is sent as
  * nothing (workers/bench/admin.js watchView), and the page says so.
  */
 
 import { activityList, followers, homeView, records, roadmapView, watchView } from "../../../workers/bench/admin.js";
-import { ownerDevice } from "../../../workers/bench/device.js";
-import { askWaiting, iso, linkFor, touch } from "../../../workers/bench/store.js";
+import { linkOf, ownerDevice } from "../../../workers/bench/device.js";
+import { askWaiting, iso, touch } from "../../../workers/bench/store.js";
 import { clock, errName, json, note, notHere, plain, readJson, rightPlace, sameSite }
   from "../../../workers/bench/common.js";
 
@@ -41,7 +44,7 @@ export async function onRequest({ request, env }) {
   if (!sameSite(request, env)) return plain(403, "Forbidden\n");
   try {
     const db = env.BENCH_DB, body = await readJson(request);
-    const link = body && await linkFor(db, body.t);
+    const link = body && await linkOf(db, env, request, body);
     if (!link || link.role !== "owner" || link.state !== "active") return notHere();
     const now = clock(env), action = String(body.action || "home");
     const gate = await ownerDevice(db, env, request, link, now);

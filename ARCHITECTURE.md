@@ -1131,6 +1131,21 @@ the follower count, and writes them to the bench's database, where
 yet, or does not measure, the dashboard says is not measured.
 `workers/watch/README.md` has its secrets and the deploy.
 
+Her dashboard opens only on a device she has signed in (the design's D6, 5
+December 2026), and since 6 December a device signed in opens it with no link
+at all. A device signs in one of three ways: by her link and a one-time link
+emailed to the `ADMIN_EMAIL` secret (`workers/bench/device.js`); by one of her
+passkeys, WebAuthn checked by hand with no package (`workers/bench/passkey.js`,
+through `/api/bench/signin`), each one added sent to that address as a notice
+before it is kept; or by an eight-digit code a device already signed in made,
+good once for ten minutes. Every route her link uses asks for the device
+straight after the link is found -- the token's where one is sent, else the
+owner link the device's cookie is bound to (`linkOf`) -- and the sign-in route
+finds no link but her one active owner link. A passkey's challenge is stamped
+with an HMAC rather than kept, and spent by a row written in the batch that
+signs the device in, so nothing a device not signed in sends writes a row
+before a signature or a code checks.
+
 `workers/bench/README.md` has the routes, the limits and the commands.
 
 ## Topics as tags, switched off until the registry is in force (17 November 2026)

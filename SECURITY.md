@@ -69,21 +69,30 @@ in its own header or README:
   invites check the site's work one item at a time: the page
   `functions/bench.js` (`/bench`), the endpoints under `functions/api/bench/`
   (next, judge, undo, hold, and the owner's links, her list of what waits
-  on her word, her dashboard and her devices), and `workers/bench/`, its
+  on her word, her dashboard, her devices, and the sign-in by her passkey or
+  a code), and `workers/bench/`, its
   database's schema and the code they share, on a D1 database of its own. It
   is reached only through a private link the owner sends, whose token travels
   after "#" and in request bodies, never in an address; it keeps of a person
   the name the owner gives the link and the day it was last used; and it
-  answers 404 everywhere until that database is bound. The owner's own link
-  (5 December 2026) opens her dashboard only on a device she has confirmed
-  by email: a one-time link sent to an address held as a secret on the Pages
-  project (`ADMIN_EMAIL`, never in the repository), good once, for 15
-  minutes, and only in the browser that asked, three an hour and ten a day
-  at most. The device then holds an HttpOnly, Secure, SameSite=Strict cookie
-  on `/api/bench` for 30 days; the bench keeps its SHA-256 and the browser's
-  and system's family, a word each, for her Devices menu, and no address.
-  Her link alone opens nothing of hers, a device alone opens nothing, and
-  without the secret nothing of hers opens at all. One endpoint there,
+  answers 404 everywhere until that database is bound. The owner's
+  dashboard (5 December 2026) opens only on a device she has signed in, one
+  of three ways: by her link and a one-time link sent to an address held as
+  a secret on the Pages project (`ADMIN_EMAIL`, never in the repository),
+  good once, for 15 minutes, and only in the browser that asked, three an
+  hour and ten a day at most; by one of her passkeys (6 December 2026),
+  WebAuthn checked by hand in `workers/bench/passkey.js` -- the origin, the
+  relying party, user presence and verification, the signature and the sign
+  count -- against a challenge stamped with an HMAC and spent once, each
+  passkey's addition sent to that address as a notice before it is kept; or
+  by an eight-digit code one of her signed-in devices made, good once for 10
+  minutes, kept as its SHA-256, and voided with every other live code after
+  five wrong tries. The device then holds an HttpOnly, Secure,
+  SameSite=Strict cookie on `/api/bench` for 30 days; the bench keeps its
+  SHA-256 and the browser's and system's family, a word each, for her
+  Devices menu, and no address. Her link alone opens nothing of hers; a
+  device opens it only while it is signed in and its link is on; and without
+  the secret nothing of hers opens or signs in at all. One endpoint there,
   `/api/bench/manager` (5 December 2026), is no page's: the laptop reads the
   owner's input and writes her dashboard's records through it with a key of
   its own, sent in an `Authorization` header and kept as its SHA-256 alone.

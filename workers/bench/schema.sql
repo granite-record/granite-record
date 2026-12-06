@@ -12,9 +12,9 @@
 -- is a decision about the page's promise ("nothing else about you is kept"),
 -- not about this schema. A link's token is never kept: only its SHA-256, which
 -- finds the link a request carries in one indexed read. The one exception is
--- the owner's own: ADMIN SIGN-IN, below, keeps of each device she signs in its
--- browser's and system's family, for her Devices menu (her decision, 5
--- December 2026), and of no one else's.
+-- the owner's own: ADMIN SIGN-IN, below, keeps of each device she signs in, and
+-- of each passkey she adds, its browser's and system's family, for her Devices
+-- menu (her decisions, 5 and 6 December 2026), and of no one else's.
 --
 -- WHAT IS ANSWERED BECOMES OPEN DATA, with no name on it: the owner merges an
 -- answer into review/checked.jsonl (src/checks/bench_pull.py) under the
@@ -297,16 +297,17 @@ CREATE TABLE IF NOT EXISTS activity (
 );
 
 -- ADMIN SIGN-IN (5 December 2026; the design's D6, which the owner approved: "Yes, 30
--- days"). Her own link opens her dashboard only on a device she has confirmed by email, so
--- her link alone opens nothing of hers, and a device alone, without the link, opens nothing
--- either (workers/bench/device.js says how). ADDITIVE, as the dashboard's tables are: new
--- tables only, IF NOT EXISTS throughout, and nothing above changed. On a database made
--- before them her link reads as a device not signed in, and nothing of hers opens until they
--- are loaded.
+-- days"; and the passkeys and codes of 6 December, below). Her dashboard opens only on a
+-- device signed in to it -- by her link and an email, by a passkey, or by a code from a device
+-- of hers signed in already -- so her link alone opens nothing of hers, and a device signed in
+-- opens it with no link until it is signed out or runs out (workers/bench/device.js says how).
+-- ADDITIVE, as the dashboard's tables are: new tables only, IF NOT EXISTS throughout, and
+-- nothing above changed. On a database made before them her link reads as a device not signed
+-- in, and nothing of hers opens until they are loaded.
 --
--- HER DEVICES, AND NO ONE ELSE'S. These two tables are the one place the bench keeps anything
--- of a device, and they keep it of her own link's alone: a contributor's link is never asked
--- for a device and never makes a row here. Of a device, its browser's family and its
+-- HER DEVICES, AND NO ONE ELSE'S. These tables are the one place the bench keeps anything of a
+-- device, and they keep it of her own alone: a contributor's link is never asked for a device
+-- and never makes a row here. Of a device, its browser's family and its
 -- system's, one word each from device.js's fixed lists ("Firefox", "Windows"; "Other" for
 -- anything else), never the browser's own string; no address of any kind, no IP. Of a token
 -- or a cookie, its SHA-256 alone. Her email address is not here: it is ADMIN_EMAIL, a secret
@@ -343,6 +344,72 @@ CREATE TABLE IF NOT EXISTS devices (
   out_at        TEXT                          -- the moment it was signed out
 );
 CREATE INDEX IF NOT EXISTS devices_link ON devices(link, out_at);
+
+-- PASSKEYS AND CODES (6 December 2026; the owner: "a passkey alone signs a device in"): the two
+-- ways a device signs in without her link (workers/bench/passkey.js and device.js). ADDITIVE, as
+-- the tables above are: new tables only, IF NOT EXISTS, and nothing above changed, so loading
+-- this file again by the commands at its top makes them and touches nothing else. On a database
+-- made before them, adding a passkey, making a code and signing in by either answer "not ready",
+-- and everything else is as it was. From a device not signed in, nothing is written here before a
+-- passkey's signature or a code checks -- but a wrong code's count, while a code is live -- since
+-- a challenge is stamped (stamp_key), not kept.
+
+-- Her passkeys. Of each, what checks its signatures -- its credential id, its public key as a
+-- JWK, its algorithm (-7 ES256, -257 RS256) and its sign count -- and, for her Devices menu, the
+-- browser's and system's family it was added from, in device.js's words, and when it was added,
+-- last used and removed. No name and no address: every passkey is made for one fixed user,
+-- "granite-record-owner". One removed signs nothing in, and is kept 90 days.
+CREATE TABLE IF NOT EXISTS passkeys (
+  id             TEXT PRIMARY KEY,             -- six letters and digits
+  credential_id  TEXT NOT NULL UNIQUE,         -- base64url, as the authenticator made it
+  public_key     TEXT NOT NULL,                -- JSON: the public key, a JWK
+  alg            INTEGER NOT NULL CHECK (alg IN (-7, -257)),
+  sign_count     INTEGER NOT NULL DEFAULT 0,
+  browser        TEXT NOT NULL,                -- as devices.browser, of the device it was added from
+  os             TEXT NOT NULL,                -- as devices.os
+  added_at       TEXT NOT NULL,
+  last_at        TEXT,                         -- the moment it last signed a device in
+  removed_at     TEXT
+);
+
+-- The key every challenge is stamped with (HMAC-SHA-256): made once, by her first "Add a
+-- passkey", on a device signed in, and kept. One row.
+CREATE TABLE IF NOT EXISTS stamp_key (
+  id       INTEGER PRIMARY KEY CHECK (id = 1),
+  secret   TEXT NOT NULL,                      -- 32 random bytes, base64url
+  made_at  TEXT NOT NULL
+);
+
+-- A challenge spent: written only once its passkey's signature (to sign in), or its attestation
+-- and her device signed in (to add one), have checked, in the batch that does what it was for,
+-- so a challenge is used once. `ref` is what it made: the device it signed in, or the passkey it
+-- added, each new to the one request that spent it, which is how what the batch keeps knows that
+-- request was this one. Kept until the challenge's own expiry, five minutes after it was made.
+CREATE TABLE IF NOT EXISTS spent_challenges (
+  nonce       TEXT PRIMARY KEY,                -- the challenge's random part, base64url
+  purpose     TEXT NOT NULL CHECK (purpose IN ('in', 'add')),
+  ref         TEXT NOT NULL,                   -- a device's id ('in') or a passkey's ('add')
+  expires_at  TEXT NOT NULL,
+  spent_at    TEXT NOT NULL
+);
+
+-- A code from a device signed in ("Sign in another device"): eight digits, good once, for 10
+-- minutes, kept as its SHA-256 alone. Counted for the cap, 5 an hour and 20 a day. `misses`
+-- counts the wrong tries made while it was live, and at 5 every live code is voided
+-- (`expires_at` = that moment). `made_by` is the device that made it, `used_by` the one it
+-- signed in. Kept 90 days.
+CREATE TABLE IF NOT EXISTS codes (
+  id          TEXT PRIMARY KEY,                -- six letters and digits
+  link        TEXT NOT NULL REFERENCES links(id),
+  code_hash   TEXT NOT NULL UNIQUE,            -- SHA-256 of the eight digits, hex
+  made_by     TEXT NOT NULL,                   -- a device's id
+  made_at     TEXT NOT NULL,
+  expires_at  TEXT NOT NULL,
+  misses      INTEGER NOT NULL DEFAULT 0,
+  used_at     TEXT,
+  used_by     TEXT                             -- a device's id
+);
+CREATE INDEX IF NOT EXISTS codes_made ON codes(made_at);
 
 -- THE WATCH (5 December 2026; the design's D5, which the owner approved): what the watch
 -- Worker measures -- workers/watch/, a cron every five minutes, bound to this database alone

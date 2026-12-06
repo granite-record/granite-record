@@ -9,7 +9,9 @@
  * a new tab or a reload opens it again. A token in the address always wins and
  * replaces the kept one. The device forgets it when the bench answers it 404 (a
  * link turned off, or a wrong one) and when "Forget this link on this
- * device" is pressed, for a shared computer.
+ * device" is pressed, for a shared computer. With no link on the device the
+ * page asks the bench all the same, with none, so her device signed in opens
+ * her dashboard by its cookie alone (below).
  *
  * WHAT IT IS (the design of 17 November 2026 and its mockups): one item, and
  * only its evidence. A timing: the bill, the proceeding, the day, and the
@@ -52,18 +54,27 @@
  * link opens the judging bench alone, as before: no tab, no menu, and nothing
  * of the dashboard asked for.
  *
- * HER DEVICE, SIGNED IN BY EMAIL (the design's D6, 5 December 2026): her link
- * opens her dashboard only on a device confirmed by email
- * (workers/bench/device.js). A device not signed in is shown "Confirm this
- * device", which asks the bench to email a one-time link to her admin address.
- * That link opens this page at /bench#confirm=<token>: read and taken out of the
+ * HER DEVICE, SIGNED IN (the design's D6, 5 December 2026; a passkey or a code,
+ * 6 December): her link opens her dashboard only on a device signed in
+ * (workers/bench/device.js), and a device signed in opens it with no link at
+ * all. A device not signed in that holds her link is shown "Confirm this
+ * device", which asks the bench to email a one-time link to her admin address,
+ * and, where the browser has passkeys, "Sign in with a passkey" beside it. That
+ * link opens this page at /bench#confirm=<token>: read and taken out of the
  * address as a link's token is, kept in this page alone and never stored, and
  * sent by one button, "Sign in this device", and by nothing else, so a mail
- * scanner that opens the address spends nothing. Without the ADMIN_EMAIL secret
- * the page says so, naming no address, and opens nothing of hers. The menu's
- * Devices lists her devices signed in, with Sign out and Sign out everywhere.
- * The device's cookie is the bench's own (HttpOnly): this script never reads or
- * writes a cookie.
+ * scanner that opens the address spends nothing. A device with no link and not
+ * signed in is told the page needs a link and, quietly under it, "Signing in to
+ * your dashboard?", with "Sign in with a passkey" (where the browser has them)
+ * and "Sign in with a code" (functions/api/bench/signin.js); after a code, where
+ * the browser can make a passkey with the device's own lock, "Add a passkey for
+ * this device" is offered once. Without the ADMIN_EMAIL secret the page says so,
+ * naming no address, and opens nothing of hers. The menu's Devices lists her
+ * devices signed in, with Sign out; Sign in another device, which shows a code
+ * and the minutes it has left; her passkeys, with Remove and Add a passkey; and
+ * Sign out everywhere. The device's cookie is the bench's own (HttpOnly): this
+ * script never reads or writes a cookie, and a passkey's prompt is the
+ * browser's own.
  *
  * Light and dark in the site's palette (site.gen.js PAGE_PALETTE, read from
  * app.css), and the site's three faces. Every value written into the page
@@ -407,6 +418,14 @@ font-size:15px}
 .keyrow:first-of-type{border-top:0;margin-top:0;padding-top:0}
 .keyrow .who{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .trailbox{margin:0 0 12px}
+.quiet{margin:26px 0 0;padding:16px 0 0;border-top:1px solid var(--rule)}
+.quiet h2{font:600 15px/1.3 var(--sans);color:var(--ink-2);margin:0 0 10px}
+.quiet .btn,.empty .btn{margin:0 6px 6px 0}
+.codein input{display:block;width:12ch;min-height:44px;margin:8px 0 10px;padding:6px 10px;border:1px solid var(--edge);
+border-radius:var(--r-in);background:var(--surface);font:600 22px/1 var(--sans);letter-spacing:.12em;font-variant-numeric:tabular-nums}
+.sub{margin:22px 0 0}
+.sub h2{font:600 19px/1.3 var(--serif);margin:0 0 6px}
+.code{font:600 34px/1.2 var(--sans);letter-spacing:.08em;font-variant-numeric:tabular-nums;margin:8px 0 0}
 `;
 
 const FONTS = `<link rel="preconnect" href="https://fonts.googleapis.com">
@@ -420,19 +439,34 @@ const FORGET = "Forget this link on this device";
 const FORGET_ASK = "Forget this link on this device? To open the bench here again, you will need the link.";
 const KEPT = "Your answers are kept with this link, and nothing else about you is. Answers and notes become " +
   "part of Granite Record’s open data, with no name on them.";
-// Hers, since the admin sign-in: what is kept of her devices besides.
+// Hers, since the admin sign-in: what is kept of her devices and her passkeys besides.
 const KEPT_OWNER = "Your answers are kept with this link, and of each device you sign in, its browser and system " +
-  "and when it signed in and was last used; nothing else about you is. Answers and notes become part of Granite " +
-  "Record’s open data, with no name on them.";
-// HER DEVICE, NOT SIGNED IN (the admin sign-in): what the page says, and its one button.
+  "and when it signed in and was last used, and of each passkey you add, its id and public key, the browser and " +
+  "system it was added on, and when it was added and last used; nothing else about you is. Answers and notes become " +
+  "part of Granite Record’s open data, with no name on them.";
+// HER DEVICE, NOT SIGNED IN (the admin sign-in): what the page says, and its buttons.
 const SIGNIN_TITLE = "This device is not signed in";
-const SIGNIN_WORDS = "Your dashboard opens only on a device confirmed by email. Press Confirm this device, and a " +
+const SIGNIN_WORDS = "Your dashboard opens only on a device you have signed in. Press Confirm this device, and a " +
   "one-time link goes to your admin address. Open it on this device, in this browser, within 15 minutes, and the " +
   "device stays signed in for 30 days.";
 const SIGNIN_BUTTON = "Confirm this device";
 const SETUP_TITLE = "Device sign-in is not set up";
-const SETUP_WORDS = "Your dashboard opens only on a device confirmed by email, and sending that email needs the " +
+const SETUP_WORDS = "Your dashboard opens only on a device you have signed in, and signing one in needs the " +
   "ADMIN_EMAIL secret on the Pages project. Until it is set, nothing of your dashboard opens.";
+// HER TWO WAYS IN WITHOUT A LINK (6 December 2026): a passkey, or a code from a device of hers
+// signed in. Quietly, under what a page with no link says; and the passkey beside Confirm this
+// device, where her link is on a device not signed in.
+const QUIET_TITLE = "Signing in to your dashboard?";
+const PASSKEY_BUTTON = "Sign in with a passkey";
+const CODE_BUTTON = "Sign in with a code";
+const CODE_WORDS = "On a device already signed in, open Devices in the menu and press Sign in another device. Type " +
+  "the code it shows here.";
+// After a code signs this device in, where its browser can make a passkey with the device's own
+// lock: offered once.
+const OFFER_TITLE = "Signed in";
+const OFFER_WORDS = "This device is signed in for 30 days. Add a passkey for it, and it signs in again by itself, " +
+  "with its screen lock, a fingerprint or your face, and no code.";
+const OFFER_BUTTON = "Add a passkey for this device";
 // The page a one-time link opens: one button, and nothing asked of the bench before it is pressed.
 const CONFIRM_TITLE = "Sign in this device?";
 const CONFIRM_WORDS = "You asked to open your dashboard on this device. Press Sign in to finish. The link works " +
@@ -440,12 +474,18 @@ const CONFIRM_WORDS = "You asked to open your dashboard on this device. Press Si
 const CONFIRM_BUTTON = "Sign in";
 const CONFIRM_ELSEWHERE = "A sign-in link works only in the browser that asked for it, which holds your link. Open " +
   "it there, on the device where you pressed Confirm this device.";
-// The Devices menu: what it is, and the two questions asked before signing out.
+// The Devices menu: what it is, the questions asked before signing out or removing a passkey, and
+// what its code and its passkeys are.
 const DEVICES_LEDE = "Each device your dashboard is signed in on: its browser and system, when it signed in and " +
   "was last used. A device stays signed in for 30 days.";
-const OUT_SELF_ASK = "Sign out this device? Your dashboard opens here again only after you confirm it by email.";
-const OUTALL_ASK = "Sign out every device, this one too? Each one opens your dashboard again only after you " +
-  "confirm it by email.";
+const OUT_SELF_ASK = "Sign out this device? Your dashboard opens here again only once you sign it in again.";
+const OUTALL_ASK = "Sign out every device, this one too? Each opens your dashboard again only once you sign it in " +
+  "again. Codes not yet used stop working; your passkeys stay until you remove them.";
+const CODE_LEDE = "A code to type on another device, under Sign in with a code. It works once, within 10 minutes.";
+const PASSKEYS_LEDE = "A passkey signs a device in by itself, with no link or code, until you remove it. Adding one " +
+  "sends a notice to your admin address.";
+const PASSKEY_REMOVE_ASK = "Remove this passkey? It signs no device in again. Devices it signed in stay signed in " +
+  "until you sign them out.";
 // The owner's Your input tab: one line at its top, what it is and that her notes stay hers.
 const INPUT_LEDE = "Things waiting on your word, one at a time, and a box for anything else. Only you see your " +
   "answers, notes and messages here; Claude reads them on the laptop, and they never become part of Granite " +
@@ -525,20 +565,29 @@ var S={view:null,queue:"mix",item:null,step:0,steps:[],mode:"ask",note:false,you
 tab:"judge",links:null,made:null,open:{},label:"",saved:null,toastT:0,
 asks:null,ask:null,pick:"",drafts:{},
 land:true,menu:false,admin:{},failed:{},skew:0,filter:"",msgs:[],allmsgs:false,claude:null,keys:null,goto:"",
-devs:null,signin:"",devsaid:""};
+devs:null,signin:"",devsaid:"",pks:false,code:null};
 // The dashboard's panes: her five tabs, and the menu's four (judge is the bench itself).
 var FIVE=["home","input","updates","roadmap","site"],MENU=["judge","links","devices","activity"],
 PANES=["home","input","updates","roadmap","site","links","devices","activity"],ADMIN=["home","updates","roadmap","site","activity"];
 var TOAST_MS=6000,HOLD_EVERY=120000,LEAD=8,SWIPE=80,NOTE_MOST=2000,NOTE_NEAR=300,TOKEN=/^[A-Za-z0-9_-]{43}$/;
+// HER PASSKEYS (6 December 2026): whether this browser has WebAuthn at all; where it has not,
+// no passkey button is drawn. A challenge, and what the browser signs or makes, travel as base64url.
+var PK=!!(window.PublicKeyCredential&&navigator.credentials&&navigator.credentials.get&&navigator.credentials.create);
+function bin(s){s=String(s||"").replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";
+var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
+function b64(x){var u=new Uint8Array(x),s="";for(var i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);
+return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
 
-// Every request: the link's token in the body, and the device's cookie, which the browser
-// alone holds and sends. HER LINK ON A DEVICE NOT SIGNED IN (401 "device"), or a bench without
-// the ADMIN_EMAIL secret (503 "setup"): what asked is left unanswered, and the sign-in drawn.
-function api(path,body){var b={t:T};for(var k in body)if(Object.prototype.hasOwnProperty.call(body,k))b[k]=body[k];
-return fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b),
+// Every request: the link's token in the body where this device holds one, and the device's
+// cookie, which the browser alone holds and sends -- so her device signed in needs no link at all.
+// HER LINK ON A DEVICE NOT SIGNED IN (401 "device"), or a bench without the ADMIN_EMAIL secret
+// (503 "setup"): what asked is left unanswered, and the sign-in drawn. post() is the request
+// alone, for the sign-in's own route, which takes no link and whose answers are its own to say.
+function post(path,b){return fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b),
 credentials:"same-origin",cache:"no-store"}).then(function(r){return r.text().then(function(x){
-var d=null;try{d=JSON.parse(x);}catch(e){}return {status:r.status,data:d};});},function(){return {status:0,data:null};})
-.then(function(r){return gated(r)?new Promise(function(){}):r;});}
+var d=null;try{d=JSON.parse(x);}catch(e){}return {status:r.status,data:d};});},function(){return {status:0,data:null};});}
+function api(path,body){var b=T?{t:T}:{};for(var k in body)if(Object.prototype.hasOwnProperty.call(body,k))b[k]=body[k];
+return post(path,b).then(function(r){return gated(r)?new Promise(function(){}):r;});}
 function gated(r){var w=r.data&&r.data.why;if(!(r.status===401&&w==="device")&&!(r.status===503&&w==="setup"))return false;
 signIn(w);return true;}
 
@@ -641,28 +690,41 @@ function show(v){S.view=v;var it=(v.items||[])[0]||null;S.item=it;S.step=0;S.ste
 if(it&&it.card.type==="moment"&&S.tab==="judge")cue(it.card.player.id,it.card.steps[0].at);
 S.label=v.progress?v.progress.label:"";draw();}
 // HER LINK LANDS ON HOME, the first time the page asks the bench; a contributor's on the bench.
-// A one-time sign-in link opened (C) shows its one button first, and asks the bench nothing.
-function start(){if(C)return confirmView();if(!TOKEN.test(T))return lost();$("forget").hidden=false;
-api("/api/bench/next",{queue:S.queue}).then(function(r){if(r.status===404)return lost();
+// WITH NO LINK ON THIS DEVICE the bench is asked all the same, with none: her device signed in
+// opens her dashboard by its cookie alone, and any other is told the page needs a link. A
+// one-time sign-in link opened (C) shows its one button first, and asks the bench nothing.
+function start(){if(C)return confirmView();var had=TOKEN.test(T);if(T&&!had)forget();$("forget").hidden=!had;
+api("/api/bench/next",{queue:S.queue}).then(function(r){if(r.status===404)return had?lost():needs();
 if(!r.data||r.status>=500)return message("The bench cannot be reached just now","Nothing was lost. Try again in a minute.",true);
 S.queue=r.data.queue||"mix";var land=S.land&&r.data.role==="owner";S.land=false;
 if(land){S.tab="home";show(r.data);return admin("home");}show(r.data);});}
-// No link, or one the bench does not know (404: turned off, or wrong),
-// which the device then forgets, so a dead link does not linger.
-function lost(){forget();needs();}
+// A link the bench does not know (404: turned off, or wrong), which the device then forgets, so a
+// dead link does not linger; and the bench asked once more without one, for a device signed in.
+function lost(){forget();start();}
 function needs(){S.view=null;S.item=null;S.tab="judge";S.links=null;S.made=null;S.open={};
 S.asks=null;S.ask=null;S.pick="";S.drafts={};S.admin={};S.failed={};S.msgs=[];S.claude=null;S.keys=null;S.goto="";
-S.devs=null;S.signin="";
+S.devs=null;S.signin="";S.pks=false;S.code=null;
 drawTop();$("far").hidden=true;
 $("judge").hidden=false;PANES.forEach(function(p){$(p).hidden=true;});$("answers").hidden=false;$("toast").hidden=true;
-message("${NEEDS_LINK}","${NEEDS_WORDS}");}
+message("${NEEDS_LINK}","${NEEDS_WORDS}",false,waysIn());}
+// NO LINK HERE: quietly, under what the page says, her two ways in without one -- a passkey, where
+// this browser has them, and a code from a device of hers signed in, whose box opens on asking.
+function waysIn(){return '<section class="quiet" aria-labelledby="quiettitle"><h2 id="quiettitle">${QUIET_TITLE}</h2><p>'+
+(PK?'<button type="button" class="btn" data-do="pkin">${PASSKEY_BUTTON}</button>':"")+
+'<button type="button" class="btn" data-do="codeopen">${CODE_BUTTON}</button></p>'+
+'<div class="codein" id="codewrap" hidden><p class="small">${CODE_WORDS}</p><input type="text" id="codein" '+
+'inputmode="numeric" autocomplete="one-time-code" maxlength="12" spellcheck="false" aria-label="The code">'+
+'<button type="button" class="btn primary" data-do="codesend">Sign in</button></div>'+
+'<p class="small" id="devsay" role="status"></p></section>';}
 // HER LINK ON A DEVICE NOT SIGNED IN: nothing of hers is drawn, the link stays on the device, and
-// one button asks for a one-time link by email (what the bench said of the last one, kept); a
-// bench without the ADMIN_EMAIL secret says so, naming no address, and Try again asks afresh.
-// Signed in, her dashboard lands on Home.
-function signIn(why){S.busy=false;needs();S.signin=why;S.land=true;$("forget").hidden=!T;
+// one button asks for a one-time link by email (what the bench said of the last one, kept), with
+// a passkey beside it where this browser has them; a bench without the ADMIN_EMAIL secret says so,
+// naming no address, and Try again asks afresh. Signed in, her dashboard lands on Home. A device
+// with no link, signed out, is told the page needs a link, and her two ways in.
+function signIn(why){S.busy=false;needs();if(why==="device"&&!T)return;S.signin=why;S.land=true;$("forget").hidden=!T;
 if(why==="setup")return message("${SETUP_TITLE}","${SETUP_WORDS}",true);
-message("${SIGNIN_TITLE}","${SIGNIN_WORDS}",false,'<p><button type="button" class="btn primary" data-do="devask">${SIGNIN_BUTTON}</button></p>'+
+message("${SIGNIN_TITLE}","${SIGNIN_WORDS}",false,'<p><button type="button" class="btn primary" data-do="devask">${SIGNIN_BUTTON}</button>'+
+(PK?'<button type="button" class="btn" data-do="pkin">${PASSKEY_BUTTON}</button>':"")+'</p>'+
 '<p class="small" id="devsay" role="status"></p>');$("devsay").textContent=S.devsaid;}
 function devAsk(){if(S.busy||S.signin!=="device")return;S.busy=true;$("devsay").textContent="Sending…";
 api("/api/bench/device",{action:"ask"}).then(function(r){S.busy=false;if(r.status===404)return lost();var d=r.data||{};
@@ -692,6 +754,71 @@ var w=r.data&&r.data.why;
 if(r.status===200&&r.data&&r.data.signed){C="";S.signin="";S.devsaid="";S.land=true;return start();}
 if(r.status===409&&Object.prototype.hasOwnProperty.call(REFUSED,w)){C="";S.signin="";return message("Not signed in",REFUSED[w],true);}
 $("devsay").textContent="Not signed in: the bench could not be reached. Try again.";});}
+// SIGNING IN WITH A PASSKEY OR A CODE (functions/api/bench/signin.js), which take no link: what
+// the bench or the browser said, in one line under the buttons, which stay. A passkey: a
+// challenge from the bench, the browser's own prompt (the screen lock, a fingerprint or a face),
+// and what it signed sent back; nothing of it kept in the page.
+function say(id,t){if(id==="devsay")S.devsaid=t;var s=$(id);if(s)s.textContent=t;}
+var PKSAID={none:"No passkey is set up for your dashboard yet. Sign in another way, then add one in Devices.",
+passkey:"Not signed in: the bench did not accept that passkey. Try again, or sign in another way.",
+code:"Not signed in: that code is wrong, used, or past its 10 minutes. Make a new one and try again.",
+cancel:"Not signed in: the passkey prompt was closed or timed out.",
+fail:"Not signed in: this browser could not use a passkey here.",
+setup:"Not signed in: device sign-in is not set up, since the ADMIN_EMAIL secret is not set.",
+unready:"Not signed in: this way in is not ready yet, since the bench’s tables for it are not loaded.",
+net:"Not signed in: the bench could not be reached. Try again."};
+function pkIn(){if(S.busy||!PK)return;S.busy=true;say("devsay","Waiting for your passkey…");
+post("/api/bench/signin",{action:"options"}).then(function(r){var o=r.data&&r.data.options;
+if(r.status!==200||!o)throw {said:ownOf(PKSAID,r.data&&r.data.why)||PKSAID.net};
+return navigator.credentials.get({publicKey:{challenge:bin(o.challenge),rpId:o.rpId,timeout:o.timeout,
+userVerification:o.userVerification,allowCredentials:[]}});})
+.then(function(c){var x=c.response;return post("/api/bench/signin",{action:"passkey",id:b64(c.rawId),
+clientData:b64(x.clientDataJSON),authData:b64(x.authenticatorData),sig:b64(x.signature),
+userHandle:x.userHandle&&x.userHandle.byteLength?b64(x.userHandle):null});})
+.then(function(r){S.busy=false;if(r.status===200&&r.data&&r.data.signed)return signedIn("passkey");
+say("devsay",ownOf(PKSAID,r.data&&r.data.why)||PKSAID.net);})
+.catch(function(e){S.busy=false;say("devsay",e&&e.said?e.said:e&&e.name==="NotAllowedError"?PKSAID.cancel:PKSAID.fail);});}
+function codeOpen(){var w=$("codewrap");if(w)w.hidden=false;var i=$("codein");if(i&&i.focus)i.focus();}
+function codeSend(){if(S.busy)return;var i=$("codein"),v=String(i&&i.value||"").replace(/[\s-]/g,"");
+if(!/^\d{8}$/.test(v))return say("devsay","A code is eight digits.");S.busy=true;say("devsay","Signing in…");
+post("/api/bench/signin",{action:"code",code:v}).then(function(r){S.busy=false;
+if(r.status===200&&r.data&&r.data.signed){if(i)i.value="";return signedIn("code");}
+var w=r.data&&r.data.why;say("devsay",w==="bad"?"A code is eight digits.":w==="code"||w==="setup"||w==="unready"?PKSAID[w]:PKSAID.net);});}
+// SIGNED IN by either: her dashboard, asked afresh. After a code, where this browser can make a
+// passkey with the device's own lock, one is offered first, once.
+function signedIn(how){S.signin="";S.devsaid="";S.land=true;var P=window.PublicKeyCredential;
+if(how!=="code"||!PK||!P.isUserVerifyingPlatformAuthenticatorAvailable)return start();
+P.isUserVerifyingPlatformAuthenticatorAvailable().then(function(y){if(y)return offer();start();},function(){start();});}
+function offer(){S.signin="offer";message("${OFFER_TITLE}","${OFFER_WORDS}",false,
+'<p><button type="button" class="btn primary" data-do="pkadd">${OFFER_BUTTON}</button><button type="button" class="btn" '+
+'data-do="pknot">Not now</button></p><p class="small" id="devsay" role="status"></p>');}
+// ADDING A PASSKEY on her device signed in (functions/api/bench/device.js): a challenge bound to
+// this device, the browser's prompt to make one, and what it made sent back. The bench emails her
+// admin address before it keeps one. From Devices, the list drawn again; from the offer, Home.
+var ADDSAID={passkey:"Not added: the bench did not accept what this browser made. Try again.",
+mail:"Not added: the notice to your admin address could not be sent. Try again in a few minutes.",
+unready:"Not added: passkeys are not ready yet, since the bench’s tables for them are not loaded.",
+cancel:"Not added: the passkey prompt was closed or timed out.",
+known:"Not added: a passkey of yours is on this device already.",
+fail:"Not added: this browser could not make a passkey here.",
+net:"Not added: the bench could not be reached. Try again."};
+function pkAdd(){if(S.busy||!PK)return;var at=S.tab==="devices"?"pksay":"devsay";S.busy=true;say(at,"Waiting for your passkey…");
+api("/api/bench/device",{action:"passkey.options"}).then(function(r){var o=r.data&&r.data.options;if(r.status===404)throw {lost:true};
+if(r.status!==200||!o)throw {said:ownOf(ADDSAID,r.data&&r.data.why)||ADDSAID.net};
+return navigator.credentials.create({publicKey:{challenge:bin(o.challenge),rp:o.rp,
+user:{id:bin(o.user.id),name:o.user.name,displayName:o.user.displayName},pubKeyCredParams:o.pubKeyCredParams,
+timeout:o.timeout,attestation:o.attestation,authenticatorSelection:o.authenticatorSelection,
+excludeCredentials:(o.excludeCredentials||[]).map(function(x){return {type:x.type,id:bin(x.id)};})}});})
+.then(function(c){return api("/api/bench/device",{action:"passkey.add",id:b64(c.rawId),
+clientData:b64(c.response.clientDataJSON),attestation:b64(c.response.attestationObject)});})
+.then(function(r){S.busy=false;if(r.status===404)return lost();var d=r.data||{};
+if(r.status===200&&d.added){if(at==="devsay")return start();if(Array.isArray(d.passkeys))S.pks=d.passkeys;drawDevices();
+return say("pksay","Added. A notice went to your admin address.");}
+say(at,r.status===429?"Not added: "+(d.why==="day"?"ten passkeys have been added in the last day.":
+"five passkeys have been added in the last hour.")+(d.next?" Add another after "+when(d.next)+".":""):
+ownOf(ADDSAID,d.why)||ADDSAID.net);})
+.catch(function(e){S.busy=false;if(e&&e.lost)return lost();say(at,e&&e.said?e.said:e&&e.name==="NotAllowedError"?
+ADDSAID.cancel:e&&e.name==="InvalidStateError"?ADDSAID.known:ADDSAID.fail);});}
 function toast(said,undo){$("toastwords").textContent=said;$("undo").hidden=!undo;$("toast").hidden=false;
 clearTimeout(S.toastT);S.toastT=setTimeout(function(){$("toast").hidden=true;},TOAST_MS);}
 // AN ANSWER IS SENT ONLY WHEN IT IS GIVEN. Nothing is chosen in advance.
@@ -731,6 +858,8 @@ if(t.dataset.ask)return askOpen(t.dataset.ask);if(t.dataset.pick)return askPick(
 if(t.dataset.filter!==undefined)return filterTo(t.dataset.filter);if(t.dataset.goask)return goAsk(t.dataset.goask);
 if(t.dataset.dev)return devAct(t.dataset.dev,t.dataset.id);
 var d=t.dataset.do,st=step();if(d==="retry")return start();if(d==="devask")return devAsk();if(d==="devconfirm")return devConfirm();
+if(d==="pkin")return pkIn();if(d==="codeopen")return codeOpen();if(d==="codesend")return codeSend();
+if(d==="pkadd")return pkAdd();if(d==="pknot")return start();
 if(d==="menu")return menu(!S.menu);if(d==="msgsend")return msgSend();
 if(d==="adminretry")return S.tab==="devices"?devices({action:"list"}):admin(S.tab);
 if(d==="older")return older();if(d==="allmsgs"){S.allmsgs=!S.allmsgs;return drawMsgs();}
@@ -739,6 +868,8 @@ if(d==="forget"){if(!confirm("${FORGET_ASK}"))return;forget();return needs();}if
 if(d==="play"&&st)return play(st.at);if(d==="back")return nudge(-10);if(d==="fwd")return nudge(10);});
 $("kind").addEventListener("change",function(){S.queue=this.value;start();});
 document.addEventListener("keydown",function(e){
+// The code's box: Enter signs in with it, and no key does anything else there.
+if(e.target&&e.target.id==="codein"){if(e.key==="Enter"){e.preventDefault();codeSend();}return;}
 // The menu open: Escape closes it, and no other key does anything else first.
 if(S.menu&&e.key==="Escape"){e.preventDefault();menu(false);var mb=$("menubtn");if(mb.focus)mb.focus();return;}
 // On her Your input tab no key judges anything: Escape is Back, from the note box too.
@@ -1016,14 +1147,20 @@ var DID={answer:"answered",message:"sent a message","link.make":"made a link","l
 "prune.roadmap":"took down the roadmap item","prune.issue":"took down the issue",
 // Her devices: which one by its browser and system (admin.js deviceLabels), never an address.
 "device.ask":"asked for a sign-in link for","device.in":"signed in","device.out":"signed out",
-"device.outall":"signed out every device"};
+"device.outall":"signed out every device",
+// Since 6 December 2026: a device signed in by a passkey or by a code (the way said after its
+// name, VIA), a code made, and a passkey added or removed, named by where it was added.
+"device.passkey":"signed in","device.code":"signed in","code.make":"made a sign-in code",
+"passkey.add":"added a passkey on","passkey.remove":"removed the passkey added on"};
+var VIA={"device.passkey":" with a passkey","device.code":" with a code"};
 function drawActivity(){var A=S.admin.activity,b=$("activitybody");if(!A){b.innerHTML=paneWait("activity");return;}
 if(A.ready===false){b.innerHTML='<p class="prose">The log begins once the dashboard’s tables are loaded.</p>';return;}
 var R=A.rows||[];if(!R.length){b.innerHTML='<p class="prose">Nothing yet.</p>';return;}
 b.innerHTML='<ul class="acts2">'+R.map(function(x){var w=String(x.what||""),ref=String(x.ref||""),
 did=w==="reply"?(ref.indexOf("answer")===0?"replied to your answer":"replied to your message"):DID[w]||w,
 name=x.label||(/^(link|key|put|prune)\./.test(w)?ref:""),
-more=w==="read"&&x.n?" ("+num(x.n)+(x.n===1?" item)":" items)"):(w==="link.takeback"||w==="device.outall")&&x.n?" ("+num(x.n)+")":"";
+more=(w==="read"&&x.n?" ("+num(x.n)+(x.n===1?" item)":" items)"):(w==="link.takeback"||w==="device.outall")&&x.n?" ("+num(x.n)+")":"")+
+(ownOf(VIA,w)||"");
 return '<li><span class="at">'+esc(when(x.at))+"</span><span><b>"+(x.actor==="manager"?"Claude":"You")+"</b> "+esc(did)+
 (name?" &ldquo;"+esc(name)+"&rdquo;":"")+more+"</span></li>";}).join("")+"</ul>"+
 (A.more?'<p><button type="button" class="btn" data-do="older">Show older</button></p>':"");}
@@ -1092,23 +1229,60 @@ S.made=null;links({action:what,id:id});}
 
 // ---- her Devices (the menu) ------------------------------------------------------------
 // The devices her dashboard is signed in on (workers/bench/device.js): each by its browser's and
-// system's family, when it signed in and was last used, and Sign out; Sign out everywhere at the
-// foot. No address is kept, and none is drawn. This device signed out draws the sign-in at once.
+// system's family, when it signed in and was last used, and Sign out; then Sign in another device,
+// which makes a code; then her passkeys (workers/bench/passkey.js), each with Remove, and Add a
+// passkey; Sign out everywhere at the foot. No address is kept, and none is drawn. This device
+// signed out draws the sign-in at once.
 function devices(body){if(!S.devs&&body.action==="list")$("devicesbody").innerHTML=paneWait("devices");
 return api("/api/bench/device",body).then(function(r){if(r.status===404)return lost();
 if(r.status===200&&r.data&&r.data.self){S.devsaid="";return signIn("device");}
-if(r.data&&Array.isArray(r.data.devices)){S.devs=r.data.devices;S.failed.devices=false;}else S.failed.devices=true;
+var d=r.data||{};if(Array.isArray(d.devices)||Array.isArray(d.passkeys)){if(Array.isArray(d.devices))S.devs=d.devices;
+if(d.passkeys!==undefined)S.pks=d.passkeys;S.failed.devices=false;}else S.failed.devices=true;
 if(S.tab==="devices")drawDevices();});}
 function drawDevices(){var D=S.devs,b=$("devicesbody");if(!D){b.innerHTML=paneWait("devices");return;}
 b.innerHTML=(D.length?D.map(function(v){return '<article class="rec"><div class="recrow"><h3>'+esc(v.label)+"</h3>"+
 (v.this?'<span class="flag">This device</span>':"")+'</div><p class="small">Signed in '+esc(when(v.signed_in_at))+
 " &middot; last used "+esc(ago(v.last_at))+" &middot; signed in until "+esc(when(v.expires_at))+"</p>"+
-'<div class="acts"><button class="btn warn" type="button" data-dev="out" data-id="'+esc(v.id)+'">Sign out</button></div></article>';}).join("")+
-'<p><button class="btn warn" type="button" data-dev="outall">Sign out everywhere</button></p>':'<p class="prose">No device is signed in.</p>')+
+'<div class="acts"><button class="btn warn" type="button" data-dev="out" data-id="'+esc(v.id)+'">Sign out</button></div></article>';}).join(""):
+'<p class="prose">No device is signed in.</p>')+codeHtml()+pkHtml()+
+(D.length?'<p><button class="btn warn" type="button" data-dev="outall">Sign out everywhere</button></p>':"")+
 (S.failed.devices?'<p class="askmsg" role="status">Not changed: the bench could not be reached. Try again.</p>':"");}
+// SIGN IN ANOTHER DEVICE: a code made here (device.js makeCode), shown once, as two fours, with the
+// time it has left, and Done, which only stops showing it.
+function codeHtml(){var c=S.code;return '<section class="sub" aria-labelledby="codetitle"><h2 id="codetitle">Sign in another device</h2>'+
+(c?'<p class="code">'+esc(c.code.slice(0,4)+" "+c.code.slice(4))+'</p><p class="small" id="codeleft">'+esc(codeLeft(c))+"</p>"+
+'<p><button class="btn" type="button" data-dev="codedone">Done</button></p>':'<p class="small">${CODE_LEDE}</p>'+
+'<p><button class="btn" type="button" data-dev="code">Sign in another device</button></p>')+
+'<p class="small" id="codesay" role="status"></p></section>';}
+function codeLeft(c){var s=Math.max(0,Math.ceil((c.until-Date.now())/1000));
+return s?"Type it on the other device within "+Math.floor(s/60)+":"+(s%60<10?"0":"")+s%60+". It works once.":
+"This code has run out. Make another if you need one.";}
+// The code's time left, each second, while Devices shows it.
+setInterval(function(){var c=S.code,e=$("codeleft");if(c&&S.tab==="devices"&&e)e.textContent=codeLeft(c);},1000);
+function codeMake(){if(S.busy)return;S.busy=true;say("codesay","Making a code…");
+api("/api/bench/device",{action:"code"}).then(function(r){S.busy=false;if(r.status===404)return lost();var d=r.data||{};
+if(r.status===200&&/^\d{8}$/.test(String(d.code||""))){var span=Date.parse(d.expires)-Date.parse(d.now);
+S.code={code:String(d.code),until:Date.now()+(span>0?span:600000)};return drawDevices();}
+say("codesay",r.status===429?"Not made: "+(d.why==="day"?"twenty codes have been made in the last day.":
+"five codes have been made in the last hour.")+(d.next?" Make another after "+when(d.next)+".":""):
+d.why==="unready"?"Not made: codes are not ready yet, since the bench’s tables for them are not loaded.":
+"Not made: the bench could not be reached. Try again.");});}
+// HER PASSKEYS: each by the browser and system it was added on, when it was added and last used,
+// and Remove; Add a passkey where this browser can make one. None drawn until the bench has said.
+function pkHtml(){var P=S.pks;if(P===false)return "";
+return '<section class="sub" aria-labelledby="pktitle"><h2 id="pktitle">Passkeys</h2>'+(Array.isArray(P)?
+'<p class="small">${PASSKEYS_LEDE}</p>'+P.map(function(k){return '<article class="rec"><div class="recrow"><h3>'+esc(k.label)+
+'</h3></div><p class="small">Added '+esc(when(k.added_at))+" &middot; "+(k.last_at?"last used "+esc(ago(k.last_at)):"not used yet")+
+'</p><div class="acts"><button class="btn warn" type="button" data-dev="pkremove" data-id="'+esc(k.id)+'">Remove</button></div></article>';}).join("")+
+(PK?'<p><button class="btn" type="button" data-dev="pkadd">Add a passkey</button></p>':'<p class="small">This browser cannot make a passkey.</p>'):
+'<p class="small">Passkeys are not ready yet, since the bench’s tables for them are not loaded.</p>')+
+'<p class="small" id="pksay" role="status"></p></section>';}
 function devAct(what,id){var v=(S.devs||[]).filter(function(x){return x.id===id;})[0];
 if(what==="out"&&v){if(v.this&&!confirm("${OUT_SELF_ASK}"))return;return devices({action:"out",id:id});}
-if(what==="outall"){if(!confirm("${OUTALL_ASK}"))return;return devices({action:"outall"});}}
+if(what==="outall"){if(!confirm("${OUTALL_ASK}"))return;return devices({action:"outall"});}
+if(what==="code")return codeMake();if(what==="codedone"){S.code=null;return drawDevices();}
+if(what==="pkadd")return pkAdd();
+if(what==="pkremove"){if(!confirm("${PASSKEY_REMOVE_ASK}"))return;return devices({action:"passkey.remove",id:id});}}
 
 // ---- the owner's Your input tab ------------------------------------------------------
 // What waits on her word, from the list the manager keeps: a list grouped by section, and
