@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-05.2
+// GRANITE_VERSION: 2026-12-05.3
 // The watch (workers/watch/index.js; the design's D5), on the bench's own schema in the
 // follow tests' fake D1, against an internet that is a function: the site, Healthchecks,
 // GitHub and Cloudflare each answering in the shape its documentation gives. What it looks
@@ -122,6 +122,23 @@ test("since: none for a build published before the watch began, the minute a new
     [["12-05T14:00", 200, "a", null], ["12-05T14:05", 503, null, null], ["12-06T08:45", 200, "b", "12-06T08:45"],
      ["12-06T08:50", 200, "b", "12-06T08:45"], ["12-06T15:05", 200, null, "12-06T15:05"], ["12-06T15:10", 200, null, null],
      ["12-06T15:15", 200, null, "12-06T15:05"]]);
+});
+
+test("fetch is called as a function, as Cloudflare's own fetch requires: a `this` of another object is refused", async () => {
+  const w = world();
+  // Cloudflare's fetch throws "Illegal invocation" when called as a method of another object;
+  // node's does not, so the stand-in here refuses it the same way.
+  const strict = function (url, init) {
+    if (this !== undefined && this !== globalThis) throw new TypeError("Illegal invocation: function called with incorrect `this` reference");
+    return w.net.fetchImpl(url, init);
+  };
+  const out = await run({ BENCH_DB: w.d1, ...SECRETS }, { now: new Date("2026-12-05T14:00:07.250Z"), fetchImpl: strict,
+                                                          tick: w.net.tick, timeoutMs: 50 });
+  const [row] = w.d1.rows("watch_probes");
+  assert.deepEqual([row.home_status, row.build_status], [200, 200]);
+  assert.deepEqual(out.codes.slice(0, 2), ["home 200", "build 200"]);
+  assert.ok(!out.codes.some(c => /http-0|unreachable/.test(c)), out.codes.join(" | "));
+  assert.equal(w.n("hc-ping.com"), 1, "the ping went out");
 });
 
 test("a site that does not answer is a look recorded as down, and the run's ping is a plain one", async () => {

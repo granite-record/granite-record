@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-05.2
+// GRANITE_VERSION: 2026-12-05.3
 /*
  * THE WATCH (the design's D5; the owner approved it on 5 December 2026). A Worker with no
  * address whose cron, every five minutes, looks at graniterecord.org and writes what it saw
@@ -359,7 +359,11 @@ export function line(out) {
 
 export async function run(env, { now = new Date(), fetchImpl = fetch, tick = Date.now, timeoutMs = TIMEOUT_MS } = {}) {
   const out = { codes: [], fail: false };
-  const net = { fetchImpl, tick, timeoutMs };
+  // fetch is called as a function, never as `net.fetchImpl(...)`: Cloudflare's fetch refuses a
+  // `this` that is not its own ("Illegal invocation"), and every request then failed as no answer
+  // (the first deploy, 6 December 2026: home 0, every read http-0, the ping unreachable). Node's
+  // fetch does not mind, which is how the tests missed it until they asked the same of theirs.
+  const net = { fetchImpl: (url, init) => fetchImpl(url, init), tick: () => tick(), timeoutMs };
   const db = env.BENCH_DB;
   if (!db) {
     out.codes.push("no-database");
