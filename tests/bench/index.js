@@ -13,3 +13,4 @@ import "./manager.test.js";
 import "./admin.test.js";
 import "./dashboard_page.test.js";
 import "./device.test.js";
+import "./passkey.test.js";

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.116
+# GRANITE_VERSION: 2026-09-04.117
 """
 The nightly run. Fetch the day's bulk files, rebuild, check, compile what
 readers reported and what changed -- and publish only if told to.
@@ -7182,8 +7182,8 @@ def not_asked_page(recs):
 #   /bench                   200 and its page where BENCH_DB is bound (the shared
 #                            bench, approved 17 November 2026), its own 404 where
 #                            it is not; /api/bench/next, /judge, /undo, /hold,
-#                            /links, /asks, /admin, /device and /manager 405 as
-#                            /api/report does, or the same 404
+#                            /links, /asks, /admin, /device, /signin and
+#                            /manager 405 as /api/report does, or the same 404
 #
 # What each environment binds is read from wrangler.toml, which has owned the
 # project's configuration since 12 September: production and the previews
@@ -7214,6 +7214,7 @@ FUNCTION_PROBES = (
     ("/api/bench/asks", "BENCH_DB", "post"),
     ("/api/bench/admin", "BENCH_DB", "post"),
     ("/api/bench/device", "BENCH_DB", "post"),
+    ("/api/bench/signin", "BENCH_DB", "post"),
     ("/api/bench/manager", "BENCH_DB", "post"),
 )
 FUNCTIONS_GAP = 1.0             # seconds between two Functions asked

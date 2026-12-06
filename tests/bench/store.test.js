@@ -28,18 +28,27 @@ test("the schema keeps no column about a person but the link's name, two days, a
   assert.deepEqual(cols.links, ["id", "name", "token_hash", "role", "queues", "state", "made_on", "last_on",
                                 "daily_cap"]);
   assert.deepEqual(Object.keys(cols).sort(),
-                   ["activity", "ask_answers", "asks", "calib", "calib_holds", "devices", "groups", "issues", "items",
-                    "judgments", "link_days", "links", "manager_keys", "messages", "queues", "receipts", "releases",
-                    "roadmap", "sign_ins", "watch_checks", "watch_days", "watch_flips", "watch_nights", "watch_probes",
-                    "watch_tasks"]);
-  // THE ONE EXCEPTION, the owner's own (the admin sign-in; her decision of 5 December 2026): of
-  // each device she signs in, its browser's family and its system's, a word each, in these two
-  // tables alone -- never the browser's own string, and never an address.
+                   ["activity", "ask_answers", "asks", "calib", "calib_holds", "codes", "devices", "groups", "issues",
+                    "items", "judgments", "link_days", "links", "manager_keys", "messages", "passkeys", "queues",
+                    "receipts", "releases", "roadmap", "sign_ins", "spent_challenges", "stamp_key", "watch_checks",
+                    "watch_days", "watch_flips", "watch_nights", "watch_probes", "watch_tasks"]);
+  // THE ONE EXCEPTION, the owner's own (the admin sign-in; her decisions of 5 and 6 December 2026):
+  // of each device she signs in, and of each passkey she adds, its browser's family and its
+  // system's, a word each, in these three tables alone -- never the browser's own string, and
+  // never an address. A passkey's public key is kept to check its signatures, and no name with it.
   assert.deepEqual(cols.sign_ins, ["id", "link", "token_hash", "pending_hash", "browser", "os", "asked_at", "expires_at",
                                    "used_at"]);
   assert.deepEqual(cols.devices, ["id", "link", "token_hash", "browser", "os", "signed_in_at", "last_at", "expires_at",
                                   "out_at"]);
-  const others = Object.entries(cols).filter(([t]) => t !== "sign_ins" && t !== "devices").flatMap(([, c]) => c).join(" ");
+  assert.deepEqual(cols.passkeys, ["id", "credential_id", "public_key", "alg", "sign_count", "browser", "os", "added_at",
+                                   "last_at", "removed_at"]);
+  // A code, a challenge spent and the stamp's key: a hash, a nonce and a secret, and nothing of a person.
+  assert.deepEqual(cols.codes, ["id", "link", "code_hash", "made_by", "made_at", "expires_at", "misses", "used_at",
+                                "used_by"]);
+  assert.deepEqual(cols.spent_challenges, ["nonce", "purpose", "ref", "expires_at", "spent_at"]);
+  assert.deepEqual(cols.stamp_key, ["id", "secret", "made_at"]);
+  const others = Object.entries(cols).filter(([t]) => !["sign_ins", "devices", "passkeys"].includes(t))
+    .flatMap(([, c]) => c).join(" ");
   assert.doesNotMatch(others, /\b(ip|email|mail|address|cookie|agent|device|browser|os|referr?er|session|token)\b/i,
     "no column for an address, a cookie, a device or a referrer, and none for a token but its hash");
   const all = Object.values(cols).flat().join(" ");

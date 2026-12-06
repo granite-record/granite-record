@@ -95,12 +95,15 @@ test("the token is kept on the device: an address's wins, /bench alone reads it 
   assert.deepEqual(p.sent.map(s => s.body.t), [A], "the tab's token is used");
   assert.equal(p.local["gr.bench"], A, "and moved to the device");
   assert.ok(!("bench" in p.session), "and not left in the tab");
-  // Nothing in the address and nothing kept: no request, and the page says how to begin.
-  p = run();
+  // Nothing in the address and nothing kept: the bench asked once, with no token, for a device
+  // signed in (hers, which its cookie alone opens); any other is told how to begin, and quietly
+  // shown her ways in without a link.
+  p = run({ status: 404, data: { error: "not here" } });
   await p.settle();
-  assert.equal(p.sent.length, 0);
+  assert.deepEqual(p.sent, [{ path: "/api/bench/next", body: { queue: "mix" } }], "asked once, with no token");
   assert.match(p.els.body.innerHTML, /This page needs a link/);
   assert.match(p.els.body.innerHTML, /Open the private link you were sent once on this device, and this page will remember it\./);
+  assert.match(p.els.body.innerHTML, /<h2 id="quiettitle">Signing in to your dashboard\?<\/h2>/);
   assert.equal(p.els.forget.hidden, true, "nothing to forget");
 });
 
@@ -109,6 +112,7 @@ test("a link the bench answers 404 is forgotten on the device; one it cannot rea
     const p = run({ ...start, status: 404, data: { error: "not here" } });
     await p.settle();
     assert.ok(!("gr.bench" in p.local), `a 404 leaves the dead link on the device (${JSON.stringify(start)})`);
+    assert.deepEqual(p.sent.map(s => s.body.t), [A, undefined], "and the bench asked once more without it, for a device signed in");
     assert.match(p.els.body.innerHTML, /This page needs a link/);
     assert.equal(p.els.forget.hidden, true);
   }

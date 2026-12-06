@@ -1,15 +1,26 @@
-// GRANITE_VERSION: 2026-12-05.1
+// GRANITE_VERSION: 2026-12-05.2
 /*
- * HER DEVICE, SIGNED IN BY EMAIL (the design's D6; the owner, 5 December 2026: "Yes, 30
- * days"). Her own link opens her dashboard only on a device she has confirmed by email.
- * Every route her link uses -- next, judge, undo, hold, links, asks and admin -- asks
- * ownerDevice() for this device's cookie as well as her link, so the link alone opens
- * nothing of hers; and a device is bound to the link it signed in with, so a device alone,
- * without the link, opens nothing either. A contributor's link is never asked for one: the
- * gate looks at nothing of a contributor's request but its link's role. The manager's key
- * (functions/api/bench/manager.js) is not a link and is not asked.
+ * HER DEVICE, SIGNED IN (the design's D6; the owner, 5 December 2026: "Yes, 30 days"; and 6
+ * December 2026: "a passkey alone signs a device in"). Her dashboard opens only on a device
+ * signed in to it. Every route her link uses -- next, judge, undo, hold, links, asks and admin
+ * -- asks ownerDevice() for this device's cookie, so her link alone opens nothing of hers. A
+ * device is signed in three ways, and each makes the same row here, bound to her owner link,
+ * for DEVICE_DAYS:
+ *   her link and an email  "Confirm this device", below: the way back in, which needs nothing
+ *                          but her link and her admin address;
+ *   a passkey              Face ID, a fingerprint or the screen lock, and no link at all
+ *                          (workers/bench/passkey.js; functions/api/bench/signin.js);
+ *   a code                 eight digits one of her devices signed in shows ("Sign in another
+ *                          device", below), typed on the new one within CODE_MINUTES.
+ * Every route finds its link by linkOf(): the one whose token the request sends, or, where it
+ * sends none, the owner link this device's cookie is signed in for, while the device is signed
+ * in and the link active. So a device signed in opens her dashboard at /bench with no link, and
+ * opens nothing once it is signed out, has run out, or its link is turned off. A contributor's
+ * link is never asked for a device: the gate looks at nothing of a contributor's request but
+ * its link's role. The manager's key (functions/api/bench/manager.js) is not a link, is not
+ * asked, and has no way to add a passkey, make a code or sign anything in.
  *
- * THE FLOW (functions/api/bench/device.js):
+ * THE FLOW (functions/api/bench/device.js; ask and confirm need her link's token):
  *   ask      her page's "Confirm this device": a one-time link to ADMIN_EMAIL through the
  *            follow feature's mail path (workers/follow/mail.js sendMail, Resend), and a
  *            pending cookie on this browser, which the link is bound to, so opened in
@@ -21,22 +32,28 @@
  *            request carries, and the page asks nothing until the button is pressed -- and
  *            a scanner that presses it has no pending cookie. It sets the device cookie:
  *            HttpOnly, Secure, SameSite=Strict, Path=/api/bench, DEVICE_DAYS days.
- *   list, out, outall   the Devices menu: her devices signed in, one signed out, or all
- *            (and every one-time link not spent with them).
+ *   list, out, outall   the Devices menu: her devices signed in and her passkeys; one device
+ *            signed out, or all of them (and every one-time link and code not spent with them;
+ *            her passkeys stay until she removes them).
+ *   code     "Sign in another device": eight digits, good once, for CODE_MINUTES, CODE_HOUR an
+ *            hour and CODE_DAY a day. CODE_TRIES wrong tries, counted across every live code,
+ *            void them all; a try when none is live writes nothing.
+ *   passkey.options, passkey.add, passkey.remove   her passkeys (workers/bench/passkey.js).
  *
- * WHAT IS KEPT (schema.sql, ADMIN SIGN-IN): of a token or a cookie, its SHA-256 alone; of a
- * device, its browser's and its system's family, a word each from BROWSERS and SYSTEMS,
+ * WHAT IS KEPT (schema.sql, ADMIN SIGN-IN): of a token, a cookie or a code, its SHA-256 alone;
+ * of a device, its browser's and its system's family, a word each from BROWSERS and SYSTEMS,
  * never the browser's own string; no address of any kind. Her email address is ADMIN_EMAIL,
  * a secret on the Pages project, read from env alone and written nowhere: not the database,
- * an answer, the page or the log. Without it nothing of hers opens (fail closed), and her
- * page says the secret is missing without naming any address.
+ * an answer, the page or the log. Without it nothing of hers opens and no device signs in, by
+ * any of the three ways (fail closed), and her page says the secret is missing without naming
+ * any address.
  */
 
 import { hashToken } from "../follow/address.js";
 import { nhClock } from "../follow/common.js";
 import { MAIL_P, PALETTE, clockTime, longDate, mailButton, mailFrame } from "../follow/mail.js";
-import { esc, json, note } from "./common.js";
-import { LINK_ID, TOKEN, iso, newId, newToken, orNone } from "./store.js";
+import { clock, esc, json, note } from "./common.js";
+import { LINK_ID, TOKEN, iso, linkFor, newId, newToken, noTable, orNone, queuesOf } from "./store.js";
 
 export const DEVICE_COOKIE = "__Secure-bench-device";
 export const ASK_COOKIE = "__Secure-bench-ask";
@@ -148,6 +165,128 @@ export async function ownerDevice(db, env, request, link, now) {
   return { ok: true, device };
 }
 
+// ---- finding her link ------------------------------------------------------------------------
+// Whether a request sends a token at all. One that does is found by its token alone, right or
+// wrong: a wrong one is the same 404 as no bench, whatever cookie comes with it.
+export const tokenSent = body => body?.t !== undefined && body?.t !== null && body?.t !== "";
+
+const LINK_COLUMNS = "id, name, role, queues, state, made_on, last_on, daily_cap";
+
+// THE LINK A REQUEST IS FOR: the token's, where one is sent (store.js linkFor); where none is,
+// the owner link this device's cookie is signed in for, while the device is signed in and the
+// link is active (one indexed read); null otherwise. A contributor always sends a token.
+export async function linkOf(db, env, request, body) {
+  if (tokenSent(body)) return linkFor(db, body.t);
+  const token = cookieOf(request, DEVICE_COOKIE);
+  if (!token) return null;
+  const h = await hashToken(token);
+  const row = await orNone(() => db.prepare(
+    `SELECT ${LINK_COLUMNS.split(", ").map(c => "l." + c).join(", ")} FROM devices d JOIN links l ON l.id = d.link ` +
+    "WHERE d.token_hash = ?1 AND d.out_at IS NULL AND d.expires_at > ?2 AND l.role = 'owner' AND l.state = 'active'")
+    .bind(h, iso(clock(env))).first(), null);
+  return row ? { ...row, queues: queuesOf(row) } : null;
+}
+
+// HER OWNER LINK, which a device a passkey or a code signs in is bound to: the one link with role
+// 'owner' and state 'active'. bench_pull.py --owner-link turns every earlier one off as it makes
+// a new one, so there is one; were there more, the newest is taken. null where there is none.
+export async function ownerLink(db) {
+  const row = await db.prepare(`SELECT ${LINK_COLUMNS} FROM links WHERE role = 'owner' AND state = 'active' ` +
+    "ORDER BY made_on DESC, rowid DESC LIMIT 1").first();
+  return row ? { ...row, queues: queuesOf(row) } : null;
+}
+
+// ---- a device signed in without her link -----------------------------------------------------------
+// A device to sign in, for `link`: its id, its cookie's token and that token's hash, the asking
+// browser's family, and its DEVICE_DAYS. Nothing is written until deviceInsert's proof holds.
+export async function newDevice(link, fam, now) {
+  const token = newToken();
+  return { id: newId(), token, hash: await hashToken(token), link: link.id, browser: fam.browser, os: fam.os,
+           at: iso(now), expires: later(now, DEVICE_DAYS * DAY_MS) };
+}
+
+// The device's row, made only where `proof` holds in the same statement: SQL over the device's
+// own ?1 to ?7 and `args` from ?8 on -- the spent challenge (passkey.js) or the spent code
+// (codeSignIn) that signs it in, spent by this device id at this moment.
+export function deviceInsert(db, d, proof, ...args) {
+  return db.prepare(
+    "INSERT OR IGNORE INTO devices (id, link, token_hash, browser, os, signed_in_at, last_at, expires_at) " +
+    `SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?6, ?7 WHERE ${proof}`)
+    .bind(d.id, d.link, d.hash, d.browser, d.os, d.at, d.expires, ...args);
+}
+
+// ---- a code from a device signed in ---------------------------------------------------------------
+// "SIGN IN ANOTHER DEVICE" (the owner, 6 December 2026): eight digits that one of her devices
+// signed in shows, typed on the new one. Good once, for CODE_MINUTES; kept as its SHA-256 alone.
+// CODE_HOUR may be made in an hour and CODE_DAY in a day, which leaves a guesser at most
+// CODE_TRIES tries at each, among a hundred million.
+export const CODE_MINUTES = 10;
+export const CODE_HOUR = 5;
+export const CODE_DAY = 20;
+export const CODE_TRIES = 5;
+
+// Eight digits, every one of the 100,000,000 as likely: a draw at or past 4,200,000,000, the last
+// whole multiple of 10^8 that 32 bits hold, is drawn again, so no remainder is likelier.
+export function newCode() {
+  const x = new Uint32Array(1);
+  for (;;) {
+    crypto.getRandomValues(x);
+    if (x[0] < 4200000000) return String(x[0] % 100000000).padStart(8, "0");
+  }
+}
+
+// Which cap making a code has met, and when one may be made again, or null.
+async function codeCapped(db, now) {
+  const r = await db.prepare(
+    "SELECT (SELECT COUNT(*) FROM codes WHERE made_at > ?1) AS h, (SELECT MIN(made_at) FROM codes WHERE made_at > ?1) AS h0, " +
+    "(SELECT COUNT(*) FROM codes WHERE made_at > ?2) AS d, (SELECT MIN(made_at) FROM codes WHERE made_at > ?2) AS d0")
+    .bind(iso(new Date(now.getTime() - HOUR_MS)), iso(new Date(now.getTime() - DAY_MS))).first();
+  if (Number(r.d) >= CODE_DAY) return { why: "day", next: later(new Date(r.d0), DAY_MS) };
+  if (Number(r.h) >= CODE_HOUR) return { why: "hour", next: later(new Date(r.h0), HOUR_MS) };
+  return null;
+}
+
+// A CODE MADE on her device signed in (`device`), for its link: counted and kept in one statement,
+// so codes asked for at once cannot all pass the caps. { ok, id, code, expires }, or { ok: false,
+// why, next } past a cap.
+export async function makeCode(db, link, device, now) {
+  const t = iso(now), expires = later(now, CODE_MINUTES * 60 * 1000);
+  const hour = iso(new Date(now.getTime() - HOUR_MS)), day = iso(new Date(now.getTime() - DAY_MS));
+  for (let tries = 0; tries < 3; tries++) {
+    const id = newId(), code = newCode();
+    const r = await db.prepare(
+      "INSERT OR IGNORE INTO codes (id, link, code_hash, made_by, made_at, expires_at) SELECT ?1, ?2, ?3, ?4, ?5, ?6 " +
+      "WHERE (SELECT COUNT(*) FROM codes WHERE made_at > ?7) < ?8 AND (SELECT COUNT(*) FROM codes WHERE made_at > ?9) < ?10")
+      .bind(id, link.id, await hashToken(code), device.id, t, expires, hour, CODE_HOUR, day, CODE_DAY).run();
+    if (r?.meta?.changes) return { ok: true, id, code, expires };
+    const cap = await codeCapped(db, now);
+    if (cap) return { ok: false, ...cap };
+    // Neither a cap nor kept: an id, or a code of the last 90 days, drawn again. Another.
+  }
+  return { ok: false, why: "busy" };
+}
+
+// A CODE TYPED on a new device, in one batch: the code spent -- once, within its minutes, for her
+// owner link -- and the device `dev` (newDevice) made where this device spent it just now; where
+// not, every live code's wrong tries counted one more, and every live code voided once any has
+// CODE_TRIES. (A code voided here keeps its moment as its expiry, so the last statement still
+// counts it as it works down the rows.) Where no code is live, nothing is written. { ok }, or
+// { ok: false, why: "code" | "busy", voided }.
+export async function codeSignIn(db, link, code, dev, now) {
+  const t = iso(now), h = await hashToken(code);
+  const r = await db.batch([
+    db.prepare("UPDATE codes SET used_at = ?1, used_by = ?2 WHERE code_hash = ?3 AND link = ?4 AND used_at IS NULL " +
+               "AND expires_at > ?1").bind(t, dev.id, h, link.id),
+    deviceInsert(db, dev, "EXISTS (SELECT 1 FROM codes WHERE code_hash = ?8 AND used_by = ?1 AND used_at = ?6)", h),
+    db.prepare("UPDATE codes SET misses = misses + 1 WHERE used_at IS NULL AND expires_at > ?1 AND NOT EXISTS " +
+               "(SELECT 1 FROM codes WHERE code_hash = ?2 AND used_by = ?3 AND used_at = ?1)").bind(t, h, dev.id),
+    db.prepare("UPDATE codes SET expires_at = ?1 WHERE used_at IS NULL AND expires_at > ?1 AND " +
+               "(SELECT MAX(misses) FROM codes WHERE used_at IS NULL AND expires_at >= ?1) >= ?2").bind(t, CODE_TRIES),
+  ]);
+  if (r[1]?.meta?.changes) return { ok: true };
+  return { ok: false, why: r[0]?.meta?.changes ? "busy" : "code", voided: r[3]?.meta?.changes ?? 0 };
+}
+
 // ---- asking: a one-time link -----------------------------------------------------------------
 // Which cap a link has met, and when it may ask again, or null.
 async function capped(db, link, now) {
@@ -237,15 +376,22 @@ export async function signOut(db, link, id, now) {
   return r?.meta?.changes ?? 0;
 }
 
-// Every device of hers signed out, and every one-time link of hers not spent made unusable,
-// in one batch: how many devices.
+// Every device of hers signed out, and every one-time link of hers and every code not spent made
+// unusable, in one batch: how many devices. Her passkeys stay until she removes them. On a
+// database made before the codes' table, the devices and the one-time links, as before it.
 export async function signOutAll(db, link, now) {
   const t = iso(now);
-  const r = await db.batch([
+  const out = () => [
     db.prepare("UPDATE devices SET out_at = ?1 WHERE link = ?2 AND out_at IS NULL AND expires_at > ?1").bind(t, link.id),
     db.prepare("UPDATE sign_ins SET expires_at = ?1 WHERE link = ?2 AND used_at IS NULL AND expires_at > ?1")
-      .bind(t, link.id),
-  ]);
+      .bind(t, link.id)];
+  let r;
+  try {
+    r = await db.batch([...out(), db.prepare("UPDATE codes SET expires_at = ?1 WHERE used_at IS NULL AND expires_at > ?1").bind(t)]);
+  } catch (e) {
+    if (!noTable(e)) throw e;
+    r = await db.batch(out());
+  }
   return r[0]?.meta?.changes ?? 0;
 }
 
@@ -258,24 +404,29 @@ export async function pruneSignIns(db, now) {
   ]);
 }
 
-// Activity's words for a row about a device (admin.js activityList): the device's, from the
-// one-time link or the device the row names; "" where neither is kept any more.
+// Activity's words for a row about a device or a passkey (admin.js activityList): the device's,
+// from the one-time link, the device or the passkey the row names; "" where none is kept any more.
+// A device's rows: signed in by email ("device.in"), by a passkey or by a code, and signed out.
+const DEVICE_ROWS = ["device.in", "device.passkey", "device.code", "device.out"];
+const PASSKEY_ROWS = ["passkey.add", "passkey.remove"];
 export async function deviceLabels(db, rows) {
-  const asks = rows.filter(r => r.what === "device.ask").map(r => r.ref);
-  const devs = rows.filter(r => r.what === "device.in" || r.what === "device.out").map(r => r.ref);
+  const refs = whats => rows.filter(r => whats.includes(r.what)).map(r => r.ref);
   const read = async (table, ids) => (ids.length ? await orNone(async () => (await db.prepare(
     `SELECT id, browser, os FROM ${table} WHERE id IN (SELECT value FROM json_each(?1))`)
     .bind(JSON.stringify(ids)).all()).results || [], []) : []);
-  const a = new Map((await read("sign_ins", asks)).map(r => [r.id, deviceWords(r.browser, r.os)]));
-  const d = new Map((await read("devices", devs)).map(r => [r.id, deviceWords(r.browser, r.os)]));
-  return rows.map(r => (r.what === "device.ask" ? a.get(r.ref) : /^device\.(in|out)$/.test(r.what) ? d.get(r.ref) : null) || "");
+  const words = async (table, whats) => new Map((await read(table, refs(whats))).map(r => [r.id, deviceWords(r.browser, r.os)]));
+  const a = await words("sign_ins", ["device.ask"]), d = await words("devices", DEVICE_ROWS),
+        p = await words("passkeys", PASSKEY_ROWS);
+  return rows.map(r => (r.what === "device.ask" ? a.get(r.ref) : DEVICE_ROWS.includes(r.what) ? d.get(r.ref)
+                        : PASSKEY_ROWS.includes(r.what) ? p.get(r.ref) : null) || "");
 }
 
 // ---- the email -------------------------------------------------------------------------------
-// THE ONE EMAIL THE BENCH SENDS, to her admin address alone: plain and short, in the follow
-// emails' frame (workers/follow/mail.js, the site's header and its pine button). What it is
-// for, the browser that asked and when, the 15 minutes, and what to do if it was not her. No
-// tracking: its one link is the sign-in page's, with the token after "#".
+// ONE OF THE BENCH'S TWO EMAILS (the other is passkey.js's notice of a passkey added), to her
+// admin address alone: plain and short, in the follow emails' frame (workers/follow/mail.js, the
+// site's header and its pine button). What it is for, the browser that asked and when, the 15
+// minutes, and what to do if it was not her. No tracking: its one link is the sign-in page's,
+// with the token after "#".
 export const confirmPage = (origin, token) => `${origin}/bench#confirm=${token}`;
 
 export function signInEmail({ origin, token, browser, os, now }) {

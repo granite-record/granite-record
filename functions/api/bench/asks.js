@@ -27,16 +27,17 @@
  * only through bench_pull.py --asks (private/asks/answers.jsonl): never the
  * ledger, never the open data. Each answer and message goes into the activity
  * log as what it was and which entry, never its words. Her link answers only
- * on a device she has signed in by email (workers/bench/device.js
- * ownerDevice).
+ * on a device she has signed in, by email, a passkey or a code, whose cookie
+ * finds her link where no token is sent (workers/bench/device.js ownerDevice,
+ * linkOf).
  */
 
 import { cleanNote } from "../report.js";
-import { ASK_NOTE_MOST, askAnswer, askList, askWaiting, linkFor, touch } from "../../../workers/bench/store.js";
+import { ASK_NOTE_MOST, askAnswer, askList, askWaiting, touch } from "../../../workers/bench/store.js";
 import { claudeState, logActivity, messageList, sendMessage, withTrails } from "../../../workers/bench/admin.js";
 import { ASKS_BODY, clock, errName, json, note, notHere, plain, readJson, rightPlace, sameSite }
   from "../../../workers/bench/common.js";
-import { ownerDevice } from "../../../workers/bench/device.js";
+import { linkOf, ownerDevice } from "../../../workers/bench/device.js";
 
 const PATH = "/api/bench/asks";
 const STATUS = { gone: 409, bad: 400, long: 400, fast: 429, empty: 400, unready: 409 };
@@ -74,7 +75,7 @@ export async function onRequest({ request, env }) {
   if (!sameSite(request, env)) return plain(403, "Forbidden\n");
   try {
     const db = env.BENCH_DB, body = await readJson(request, ASKS_BODY);
-    const link = body && await linkFor(db, body.t);
+    const link = body && await linkOf(db, env, request, body);
     if (!link || link.role !== "owner" || link.state !== "active") return notHere();
     const now = clock(env), action = String(body.action || "list");
     const gate = await ownerDevice(db, env, request, link, now);

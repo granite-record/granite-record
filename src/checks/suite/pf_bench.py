@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.23
+# GRANITE_VERSION: 2026-11-16.24
 """
 preflight's checks of the bench: the ledger a person's judgments are kept in
 (review/checked.jsonl) and every reader of it (src/lib/bench_ledger.py,
@@ -2032,11 +2032,16 @@ def _holds(node, holds, whose):
         f"{whose} tests do not hold: " + "; ".join(gone or failed or [out.strip()[-300:]]))
 
 
-# THE ADMIN SIGN-IN'S GUARDS (the design's D6; the owner, 5 December 2026: "Yes, 30 days"),
-# each by the name of the test that holds it, as DASHBOARD_HOLDS are held.
+# THE ADMIN SIGN-IN'S GUARDS (the design's D6; the owner, 5 December 2026: "Yes, 30 days"; and
+# her passkeys and codes, 6 December 2026: "a passkey alone signs a device in"), each by the name
+# of the test that holds it, as DASHBOARD_HOLDS are held. "A device alone opens nothing" held
+# until a passkey could sign one in; what holds since is that a device opens hers only once
+# signed in -- by her link and an email, a passkey or a code -- and not once signed out, run out,
+# or its link turned off.
 SIGN_IN_HOLDS = (
     ("her link alone opens nothing of hers", "device.test.js", "her link alone opens nothing of hers"),
-    ("a device alone, without her link, opens nothing", "device.test.js", "a device alone opens nothing"),
+    ("a device opens hers only once signed in, and not once signed out, run out, or its link turned off",
+     "device.test.js", "a device opens hers only once signed in, and not once signed out, run out, or its link turned off"),
     ("a one-time link works once, within 15 minutes, only in the browser that asked", "device.test.js",
      "a one-time link works once, within 15 minutes, and only in the browser that asked for it"),
     ("a prefetch spends nothing", "device.test.js", "a prefetch spends nothing"),
@@ -2051,14 +2056,57 @@ SIGN_IN_HOLDS = (
      "no address in any answer, page, log line or row"),
     ("without ADMIN_EMAIL nothing of hers opens", "device.test.js", "ADMIN_EMAIL not set, or not one address"),
     ("three emails an hour and ten a day", "device.test.js", "three an hour and ten a day for her link"),
+    # Her passkeys (workers/bench/passkey.js), with real ES256 and RS256 keys.
+    ("a passkey alone signs a device in, which then opens hers with no link", "passkey.test.js",
+     "a passkey alone signs a device in, which then opens her dashboard with no link"),
+    ("each check of a passkey's response refuses it, and nothing is written", "passkey.test.js",
+     "signing in is refused, and nothing written, for each check of a passkey's response"),
+    ("adding a passkey needs her device signed in and every check of the attestation; neither a "
+     "contributor's link nor the manager's key can", "passkey.test.js",
+     "adding a passkey needs her device signed in, its own challenge and every check of the attestation"),
+    ("the notice goes to her admin address alone, before a passkey is kept", "passkey.test.js",
+     "the notice goes to her admin address alone, before a passkey is kept"),
+    ("what is kept checks again what was read: two at once, or anything changed between, keep nothing",
+     "passkey.test.js", "what keeps a passkey or signs a device in checks again what was read"),
+    ("five passkeys an hour and ten a day", "passkey.test.js", "five passkeys an hour and ten a day"),
+    ("the sign-in route finds no link by a token or a cookie", "passkey.test.js",
+     "the sign-in route: a GET is 405 before anything is read, and it finds no link by a token or a cookie"),
+    ("the WebAuthn pieces read only what they should", "passkey.test.js",
+     "the WebAuthn pieces read only what they should"),
+    # Her codes (workers/bench/device.js), and what signs in without ADMIN_EMAIL.
+    ("a code works once, within 10 minutes; five wrong tries void them; a device not signed in makes none",
+     "passkey.test.js", "a code works once, within 10 minutes; five wrong tries void every live code"),
+    ("sign out everywhere voids every code not used, and the passkeys stay until removed", "passkey.test.js",
+     "sign out everywhere voids every code not used, and her passkeys stay until removed"),
+    ("without ADMIN_EMAIL or her owner link nothing signs in", "passkey.test.js",
+     "without ADMIN_EMAIL or her owner link nothing signs in"),
+    # The page: with no link it sends no token, and what refuses is said with the buttons left.
+    ("with no link the page asks once with none, and only her device signed in lands on Home",
+     "dashboard_page.test.js", "with no link the page asks the bench once with none"),
+    ("a passkey's prompt refused or closed is said in one line, and the buttons stay", "dashboard_page.test.js",
+     "a passkey signs this device in: the bench's challenge to the browser"),
+    ("a code is eight digits, and one refused is said", "dashboard_page.test.js",
+     "a code signs this device in: eight digits, spaces allowed"),
 )
 # The routes her link uses, each of which asks for her device (workers/bench/device.js
-# ownerDevice) straight after her link is found and the clock read; and the sign-in's own route,
-# which asks for it for its Devices menu after the two actions that sign a device in.
+# ownerDevice) straight after her link is found (device.js linkOf: the token's link where one is
+# sent, else the owner link of her device's cookie) and the clock read; and the device route,
+# which asks for it for its Devices menu -- a code, and adding or removing a passkey, among it --
+# after the two actions that sign a device in by email. The one route that signs a device in
+# without a link, /api/bench/signin, finds no link by a token or a cookie and asks for no device:
+# it takes her one owner link (ownerLink) only once ADMIN_EMAIL is set.
 GATED = ("next", "judge", "undo", "hold", "links", "asks", "admin")
 GATE = ("const gate = await ownerDevice(db, env, request, link, now);", "if (!gate.ok) return gate.response;")
-# The person's decisions, in workers/bench/device.js alone: 30 days; about 3 an hour and 10 a day.
-SIGN_IN_TERMS = {"DEVICE_DAYS": 30, "ASK_MINUTES": 15, "ASK_HOUR": 3, "ASK_DAY": 10}
+LINK_LINE = "const link = body && await linkOf(db, env, request, body);"
+SIGN_IN_ROUTE = "/api/bench/signin"
+# The person's decisions, in workers/bench/device.js alone: 30 days; about 3 an hour and 10 a day;
+# a code good once for 10 minutes, and five wrong tries void every live code (6 December 2026).
+# CODE_HOUR and CODE_DAY were the helper's to pick and state, as she asked: 5 an hour, 20 a day.
+SIGN_IN_TERMS = {"DEVICE_DAYS": 30, "ASK_MINUTES": 15, "ASK_HOUR": 3, "ASK_DAY": 10,
+                 "CODE_MINUTES": 10, "CODE_HOUR": 5, "CODE_DAY": 20, "CODE_TRIES": 5}
+# And in workers/bench/passkey.js: a challenge good for five minutes (hers); five passkeys an
+# hour and ten a day (picked and stated as the codes' caps were).
+PASSKEY_TERMS = {"CHALLENGE_MINUTES": 5, "PASSKEY_HOUR": 5, "PASSKEY_DAY": 10}
 
 
 def _gate_problems(src, route):
@@ -2067,7 +2115,7 @@ def _gate_problems(src, route):
     between -- so nothing of hers is read, written or touched before the device is known."""
     body = src[src.find("export async function onRequest"):]
     lines = [x.strip() for x in body.splitlines()]
-    at = next((i for i, x in enumerate(lines) if x.startswith("const link = body && await linkFor(db, body.t);")), -1)
+    at = next((i for i, x in enumerate(lines) if x.startswith(LINK_LINE)), -1)
     if at < 0:
         return [f"{route} does not find its link as the gated routes do"]
     got = lines[at + 1:at + 5]
@@ -2078,35 +2126,77 @@ def _gate_problems(src, route):
     return []
 
 
-@check("build", "the admin sign-in's guards, each by its own test: her link alone and a device alone open nothing, "
-                "a one-time link works once within 15 minutes in the browser that asked, a prefetch spends nothing, "
-                "a device signed out is refused, contributors are as they were, the cookies' flags, and no address "
-                "anywhere; every route her link uses asks for the device first, and the manager's route never")
+def _signin_problems(src):
+    """What is wrong with /api/bench/signin, the one route that signs a device in without her
+    link: it must be there; find no link by a token or a device's cookie (no linkFor, linkOf,
+    tokenSent or body.t) and ask for no device (it is how one comes to be signed in); refuse
+    without ADMIN_EMAIL, then take her one owner link (ownerLink) and refuse without it, before
+    any of its three actions."""
+    if not src:
+        return [f"{SIGN_IN_ROUTE} is not here"]
+    bad = []
+    body = src[src.find("export async function onRequest"):]
+    found = [w for w in ("linkFor(", "linkOf(", "tokenSent(", "ownerDevice(", "cookieOf(") if w in src]
+    found += ["body.t"] if re.search(r"\bbody\.t\b", src) else []
+    if found:
+        bad.append(f"{SIGN_IN_ROUTE} finds a link or a device as the gated routes do ({', '.join(found)}); "
+                   "it takes her owner link alone")
+    order = [body.find(x) for x in ("if (!adminEmail(env))", "const link = await ownerLink(db);", "if (!link)",
+                                    'action === "options"', 'action === "passkey"', 'action === "code"')]
+    if -1 in order or order != sorted(order):
+        bad.append(f"{SIGN_IN_ROUTE} does not refuse without ADMIN_EMAIL, then without her owner link, before "
+                   "any action")
+    return bad
+
+
+@check("build", "the admin sign-in's guards, each by its own test: her link alone opens nothing, a device opens hers "
+                "only once signed in, a one-time link works once within 15 minutes in the browser that asked, a "
+                "prefetch spends nothing, a device signed out is refused, contributors are as they were, the "
+                "cookies' flags, and no address anywhere; a passkey signs in only past every check, a code once "
+                "within 10 minutes; every route her link uses asks for the device first, the sign-in route finds "
+                "no link, and the manager's route never")
 def _bench_sign_in_holds():
-    """THE ADMIN SIGN-IN (workers/bench/device.js, functions/api/bench/device.js). Read here
+    """THE ADMIN SIGN-IN (workers/bench/device.js, functions/api/bench/device.js), and her
+    passkeys and codes (workers/bench/passkey.js, functions/api/bench/signin.js). Read here
     without node: each route of GATED asks ownerDevice() straight after her link is found and
     the clock read (_gate_problems, its reader tried on planted routes first); the routes that
-    ask for it are GATED and the sign-in's own, no other -- the manager's key is not a link --
-    and every route that finds a link by its token is one of them; the sign-in's own route asks
-    for the device after "ask" and "confirm" and before its Devices menu's actions; the
-    person's terms (SIGN_IN_TERMS) are device.js's; the cookies are HttpOnly, Secure and
+    ask for it are GATED and the device route, no other -- the manager's key is not a link --
+    and every route that finds a link, by its token or by a device's cookie (linkFor, linkOf),
+    is one of them; the device route asks for the device after "ask" and "confirm", which need
+    her link's token, and before its Devices menu's actions, a code and a passkey's among them;
+    the sign-in route finds no link but her one owner link, after ADMIN_EMAIL is known set and
+    before any action, and asks for no device; the person's terms (SIGN_IN_TERMS,
+    PASSKEY_TERMS) are device.js's and passkey.js's; the cookies are HttpOnly, Secure and
     SameSite=Strict; and no wrangler.toml sets ADMIN_EMAIL, a secret. Then each of
     SIGN_IN_HOLDS run by name with node, as DASHBOARD_HOLDS are."""
     routes = _bench_routes()
     device = _paths.ROOT / "workers" / "bench" / "device.js"
+    passkey = _paths.ROOT / "workers" / "bench" / "passkey.js"
     if not routes or not device.is_file():
         return "skip", "no functions/api/bench/ or workers/bench/device.js here"
     sample = ("export async function onRequest({ request, env }) {\n"
               "    const db = env.BENCH_DB, body = await readJson(request);\n"
-              "    const link = body && await linkFor(db, body.t);\n"
+              f"    {LINK_LINE}\n"
               "    if (!link || link.state === \"off\") return notHere();\n"
               "    const now = clock(env), action = String(body.action || \"list\");\n"
               f"    {GATE[0]}\n    {GATE[1]}\n    await touch(db, link, now);\n")
     assert not _gate_problems(sample, "/api/bench/x"), _gate_problems(sample, "/api/bench/x")
     for planted in (sample.replace(f"    {GATE[0]}\n    {GATE[1]}\n", ""),
                     sample.replace("    const now = clock(env)", "    await touch(db, link, clock(env));\n    const now = clock(env)"),
-                    sample.replace(GATE[1], "if (!gate.ok && false) return gate.response;")):
+                    sample.replace(GATE[1], "if (!gate.ok && false) return gate.response;"),
+                    sample.replace(LINK_LINE, "const link = body && await linkFor(db, body.t);")):
         assert _gate_problems(planted, "/api/bench/x"), f"the reader of a route's gate missed: {planted!r}"
+    signin = ("export async function onRequest({ request, env }) {\n"
+              "    if (!adminEmail(env)) return json(503, { why: \"setup\" });\n"
+              "    const link = await ownerLink(db);\n    if (!link) return json(503, { why: \"setup\" });\n"
+              "    if (action === \"options\") return 1;\n    if (action === \"passkey\") return 2;\n"
+              "    if (action === \"code\") return 3;\n")
+    assert not _signin_problems(signin), _signin_problems(signin)
+    for planted in (signin.replace("    const link = await ownerLink(db);", "    const link = await linkOf(db, env, request, body);"),
+                    signin.replace("if (!adminEmail(env)) return json(503, { why: \"setup\" });\n", "")
+                    + "    if (!adminEmail(env)) return 0;\n",
+                    signin + "    const gate = await ownerDevice(db, env, request, link, now);\n", ""):
+        assert _signin_problems(planted), f"the reader of the sign-in route missed: {planted!r}"
     bad = []
     for name in GATED:
         p = routes.get(f"/api/bench/{name}")
@@ -2118,21 +2208,32 @@ def _bench_sign_in_holds():
     want = sorted([f"/api/bench/{n}" for n in GATED] + ["/api/bench/device"])
     if asking != want:
         bad.append(f"the routes that ask for her device are {asking}, not {want}")
-    linked = sorted(r for r, p in routes.items() if "linkFor(" in _source(p))
+    linked = sorted(r for r, p in routes.items() if "linkFor(" in _source(p) or "linkOf(" in _source(p))
     if not set(linked) <= set(want):
         bad.append(f"these find a link and never ask for her device: {sorted(set(linked) - set(want))}")
     own = _source(routes["/api/bench/device"]) if "/api/bench/device" in routes else ""
-    order = [own.find(x) for x in ('if (!adminEmail(env))', 'action === "ask"', 'action === "confirm"',
+    own = own[own.find("export async function onRequest"):]
+    order = [own.find(x) for x in ('if (!adminEmail(env))', 'action === "ask") return tokenSent(body) ?',
+                                   'action === "confirm") return tokenSent(body) ?',
                                    "ownerDevice(db, env, request, link, now)", 'action === "list"',
-                                   'action === "out"', 'action === "outall"')]
+                                   'action === "out"', 'action === "outall"', 'action === "code"',
+                                   'action === "passkey.options"', 'action === "passkey.add"',
+                                   'action === "passkey.remove"')]
     if -1 in order or order != sorted(order):
-        bad.append("functions/api/bench/device.js does not refuse without ADMIN_EMAIL first, then sign a device in, "
-                   "then ask for the device before its Devices menu")
+        bad.append("functions/api/bench/device.js does not refuse without ADMIN_EMAIL first, then sign a device in "
+                   "by her link's token alone, then ask for the device before its Devices menu: a code, and a "
+                   "passkey's options, adding and removing")
+    bad += _signin_problems(_source(routes[SIGN_IN_ROUTE]) if SIGN_IN_ROUTE in routes else "")
     src = _source(device)
     for k, v in SIGN_IN_TERMS.items():
         m = re.search(rf"^export const {k} = (\d+);", src, re.M)
         if not m or int(m.group(1)) != v:
             bad.append(f"workers/bench/device.js's {k} is {m.group(1) if m else 'not there'}, and the decision is {v}")
+    psrc = _source(passkey) if passkey.is_file() else ""
+    for k, v in PASSKEY_TERMS.items():
+        m = re.search(rf"^export const {k} = (\d+);", psrc, re.M)
+        if not m or int(m.group(1)) != v:
+            bad.append(f"workers/bench/passkey.js's {k} is {m.group(1) if m else 'not there'}, and the decision is {v}")
     if "HttpOnly; Secure; SameSite=Strict" not in src or 'DEVICE_PATH = "/api/bench"' not in src \
             or 'ASK_PATH = "/api/bench/device"' not in src:
         bad.append("workers/bench/device.js's cookies are not HttpOnly, Secure and SameSite=Strict on the bench's paths")
@@ -2145,8 +2246,9 @@ def _bench_sign_in_holds():
         return "skip", (f"{len(GATED)} routes ask for her device first, and the manager's never; node is not on PATH, "
                         "so the sign-in's tests could not run")
     _holds(node, SIGN_IN_HOLDS, "the admin sign-in's")
-    return "ok", (f"{len(GATED)} routes ask for her device straight after her link, the sign-in's own after signing "
-                  f"one in, the manager's never; {len(SIGN_IN_HOLDS)} promises, each its test's, passed")
+    return "ok", (f"{len(GATED)} routes ask for her device straight after her link, the device route after signing "
+                  f"one in by email, the sign-in route finds no link but hers once ADMIN_EMAIL is set, the "
+                  f"manager's never; {len(SIGN_IN_HOLDS)} promises, each its test's, passed")
 
 
 @check("build", "the dashboard's next night is the night timer's: workers/bench/admin.js's NIGHT_CRON is the cron "
@@ -2298,6 +2400,14 @@ BENCH_COLUMNS = {
     # each token as its hash, and of a device its browser's and system's family alone.
     "sign_ins": ["id", "link", "token_hash", "pending_hash", "browser", "os", "asked_at", "expires_at", "used_at"],
     "devices": ["id", "link", "token_hash", "browser", "os", "signed_in_at", "last_at", "expires_at", "out_at"],
+    # Her passkeys and codes (6 December 2026): of a passkey what checks its signatures, and the
+    # browser's and system's family it was added from; the key challenges are stamped with; a
+    # challenge spent; and a code as its hash, with the devices that made and used it.
+    "passkeys": ["id", "credential_id", "public_key", "alg", "sign_count", "browser", "os", "added_at", "last_at",
+                 "removed_at"],
+    "stamp_key": ["id", "secret", "made_at"],
+    "spent_challenges": ["nonce", "purpose", "ref", "expires_at", "spent_at"],
+    "codes": ["id", "link", "code_hash", "made_by", "made_at", "expires_at", "misses", "used_at", "used_by"],
     # The watch (5 December 2026, the design's D5): the site's look every five minutes, the
     # health checks and their flips, the nightly's runs, a day's counts, and each read's state.
     "watch_probes": ["at", "home_status", "home_ms", "build_status", "build_ms", "commit_sha", "built", "since"],
@@ -2309,10 +2419,11 @@ BENCH_COLUMNS = {
 }
 _PERSON = re.compile(r"(^|_)(ip|email|e_?mail|mail|address|addr|cookie|agent|device|browser|referr?er|"
                      r"session|phone|token|user|person|who)(_|$)")
-# THE ONE EXCEPTION, the owner's own (the admin sign-in; her decision of 5 December 2026): of
-# each device she signs in, its browser's family, a word from workers/bench/device.js's fixed
-# list, for her Devices menu. In these two columns and no others; never a contributor's.
-OWNER_DEVICE = {"sign_ins.browser", "devices.browser"}
+# THE ONE EXCEPTION, the owner's own (the admin sign-in; her decisions of 5 and 6 December 2026):
+# of each device she signs in, and each passkey she adds, its browser's family, a word from
+# workers/bench/device.js's fixed list, for her Devices menu. In these three columns and no
+# others; never a contributor's.
+OWNER_DEVICE = {"sign_ins.browser", "devices.browser", "passkeys.browser"}
 
 
 def _schema_columns(text):
@@ -2361,9 +2472,13 @@ def _bench_keeps_nothing():
     page = _source(_paths.ROOT / "workers" / "bench" / "page.js")
     assert re.search(r'^const KEPT_OWNER = "[^"]*of each device you sign in, its browser and system', page, re.M), (
         "her page no longer says what is kept of her devices (page.js KEPT_OWNER)")
+    whole = re.search(r'^const KEPT_OWNER = ((?:"[^"]*"\s*\+?\s*)+);', page, re.M)
+    kept = "".join(re.findall(r'"([^"]*)"', whole.group(1))) if whole else ""
+    assert "of each passkey you add, its id and public key, the browser and system it was added on" in kept, (
+        "her page no longer says what is kept of her passkeys (page.js KEPT_OWNER)")
     return "ok", (f"{len(cols)} tables, {sum(len(c) for c in cols.values())} columns, every one the design's; "
                   "of a person, links.name and the days made and last used, and of the owner's own devices "
-                  "their browser's and system's family, which her page says")
+                  "and passkeys their browser's and system's family, which her page says")
 
 
 @check("build", "the shared bench is linked from nowhere and answers unindexed and uncached: no page or "

@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-05.3
+// GRANITE_VERSION: 2026-12-05.4
 // Her admin dashboard, on the page (workers/bench/page.js; the owner, 5 December 2026): the
 // page's own script run in a context of its own, on a stub of its elements and of fetch, as
 // input_page.test.js runs it. Her link lands on Home, with five tabs and a menu of four; a
@@ -10,7 +10,11 @@
 // link, and every word either of us writes drawn as text. Every token and link is made up.
 // Her device's sign-in (the design's D6): a device not signed in is shown "Confirm this device"
 // and nothing of hers; a one-time link's page sends nothing before its button is pressed; the
-// menu's Devices lists her devices, and signing this one out draws the sign-in at once.
+// menu's Devices lists her devices, and signing this one out draws the sign-in at once. Her
+// passkeys and codes (6 December 2026): a device with no link asks the bench with none, and her
+// device signed in lands on Home; any other is shown her two ways in; a passkey's prompt and a
+// code sign it in, and what refuses is said in one line; Devices makes a code and lists, adds and
+// removes her passkeys. A browser's passkeys are stood in for (passkeys() below).
 
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -120,8 +124,9 @@ const WATCH_SITE = { ...WATCH, from: "2026-09-06T06:10:00.000Z", to: NOW,
            nights: { at: "2026-12-05T05:40:00.000Z", ok: false, said: "http-401", ok_at: "2026-12-04T05:40:00.000Z" },
            visits: { at: "2026-12-05T05:40:00.000Z", ok: false, said: "no-token", ok_at: null } } };
 
-function run({ view = OWNER, data = {}, respond = null, confirmed = true, hash = "", stored = TOKEN } = {}) {
-  const sent = [], els = {}, on = {};
+function run({ view = OWNER, data = {}, respond = null, confirmed = true, hash = "", stored = TOKEN, pk = null,
+               clock = null } = {}) {
+  const sent = [], els = {}, on = {}, asked = [], ticks = [];
   const el = id => (els[id] ||= { id, hidden: id === "forget", innerHTML: "", textContent: "", value: "", className: "",
     style: {}, dataset: {}, attrs: {}, focused: 0, classList: { add() {}, remove() {} },
     toggleAttribute(k, v) { if (v) this.attrs[k] = ""; else delete this.attrs[k]; },
@@ -160,8 +165,11 @@ function run({ view = OWNER, data = {}, respond = null, confirmed = true, hash =
     localStorage: storage(store), sessionStorage: storage({}),
     document: { hidden: false, head: { appendChild() {} }, createElement: () => ({}), querySelectorAll: () => [],
                 getElementById: id => el(id), addEventListener: (t, f) => { on[t] = f; } },
-    window: { addEventListener() {}, scrollTo() {} }, navigator: {}, confirm: () => confirmed,
-    setInterval: () => 0, setTimeout: () => 0, clearTimeout() {},
+    window: { addEventListener() {}, scrollTo() {}, ...(pk ? { PublicKeyCredential: pk.PKC } : {}) },
+    navigator: pk ? { credentials: pk.credentials } : {},
+    confirm: q => { asked.push(q); return confirmed; },
+    setInterval: (f, ms) => { ticks.push({ f, ms }); return ticks.length; }, setTimeout: () => 0, clearTimeout() {},
+    btoa, atob, ...(clock ? { Date: clock.Date } : {}),
     fetch: (path, opts) => {
       const body = JSON.parse(opts.body);
       sent.push({ path, body });
@@ -175,7 +183,9 @@ function run({ view = OWNER, data = {}, respond = null, confirmed = true, hash =
   const key = k => on.keydown({ key: k, target: { matches: () => false }, preventDefault() {} });
   const type = (id, text) => { el(id).value = text; on.input({ target: { id } }); };
   const look = () => on.visibilitychange();
-  return { sent, els, settle, click, key, type, look, d, store };
+  const enter = id => on.keydown({ key: "Enter", target: { id, matches: () => true }, preventDefault() {} });
+  const tick = ms => ticks.filter(t => t.ms === ms).forEach(t => t.f());
+  return { sent, els, settle, click, key, type, look, d, store, asked, enter, tick };
 }
 
 async function at(tab, opts) {
@@ -530,8 +540,8 @@ test("every value of the dashboard reaches the page through esc(), and its colou
   };
   const fields = ["x.title", "x.note", "x.saw", "x.why", "x.back", "x.check_added", "x.slip_why", "x.preview", "x.key",
                   "g.label", "g.url", "t.reply", "m.note", "y.id", "q.title", "rel.title", "wr.title",
-                  // her devices
-                  "v.label", "v.id",
+                  // her devices, and her passkeys
+                  "v.label", "v.id", "k.label", "k.id",
                   // what the watch read from Healthchecks and GitHub
                   "c.label", "n.title", "n.branch"];
   for (const f of fields) {
@@ -565,7 +575,7 @@ test("her link on a device not signed in: Confirm this device, and nothing of he
   await p.settle();
   assert.deepEqual(calls(p), [["/api/bench/next", ""]], "nothing of the dashboard asked");
   const b = p.els.body.innerHTML;
-  assert.match(b, /^<h1>This device is not signed in<\/h1><p class="prose">Your dashboard opens only on a device confirmed by email\./);
+  assert.match(b, /^<h1>This device is not signed in<\/h1><p class="prose">Your dashboard opens only on a device you have signed in\. Press Confirm this device, and a one-time link goes to your admin address\./);
   assert.match(b, /<p><button type="button" class="btn primary" data-do="devask">Confirm this device<\/button><\/p><p class="small" id="devsay" role="status"><\/p>/);
   assert.deepEqual([p.els.tabs.hidden, p.els.menubtn.hidden, p.els.home.hidden, p.els.judge.hidden], [true, true, true, false]);
   assert.equal(p.store["gr.bench"], TOKEN, "her link stays on the device");
@@ -610,7 +620,7 @@ test("a bench without the ADMIN_EMAIL secret says so, names no address, and open
   const p = run({ respond: path => (path === "/api/bench/next" ? { status: 503, data: { why: "setup" } } : null) });
   await p.settle();
   const b = p.els.body.innerHTML;
-  assert.match(b, /^<h1>Device sign-in is not set up<\/h1><p class="prose">Your dashboard opens only on a device confirmed by email, and sending that email needs the ADMIN_EMAIL secret on the Pages project\. Until it is set, nothing of your dashboard opens\.<\/p>/);
+  assert.match(b, /^<h1>Device sign-in is not set up<\/h1><p class="prose">Your dashboard opens only on a device you have signed in, and signing one in needs the ADMIN_EMAIL secret on the Pages project\. Until it is set, nothing of your dashboard opens\.<\/p>/);
   assert.doesNotMatch(b, /@|data-do="devask"/, "no address, and no button that could not send");
   assert.match(b, /data-do="retry">Try again<\/button>/);
   assert.deepEqual([p.els.tabs.hidden, p.els.home.hidden], [true, true]);
@@ -711,8 +721,327 @@ test("Activity names a device by its browser and system, never an id or an addre
   assert.doesNotMatch(a, /saf567|dev234|ask234|gone23|@/);
   // What is kept: hers names her devices; a contributor's is as it was.
   const p = await at("home");
-  assert.match(p.els.kept.textContent, /^Your answers are kept with this link, and of each device you sign in, its browser and system and when it signed in and was last used; nothing else about you is\./);
+  assert.match(p.els.kept.textContent, /^Your answers are kept with this link, and of each device you sign in, its browser and system and when it signed in and was last used, and of each passkey you add, its id and public key, the browser and system it was added on, and when it was added and last used; nothing else about you is\./);
   const sam = run({ view: SAM });
   await sam.settle();
   assert.match(sam.els.kept.textContent, /^Your answers are kept with this link, and nothing else about you is\./);
+});
+
+// ---- her passkeys and codes (6 December 2026) ------------------------------------------------------
+// A BROWSER WITH PASSKEYS, stood in for: what navigator.credentials.get and .create were asked, and
+// what they give back (made-up bytes, which the page sends as base64url), or the error they throw.
+function passkeys({ platform = true, getError = null, createError = null } = {}) {
+  const asked = { get: [], create: [] };
+  const buf = a => new Uint8Array(a).buffer;
+  const fail = name => Object.assign(new Error(name), { name });
+  const PKC = function PublicKeyCredential() {};
+  PKC.isUserVerifyingPlatformAuthenticatorAvailable = async () => platform;
+  const credentials = {
+    get: async o => {
+      asked.get.push(o);
+      if (getError) throw fail(getError);
+      return { rawId: buf([1, 2, 3]), response: { clientDataJSON: buf([123, 125]), authenticatorData: buf([5, 6, 7]),
+                                                  signature: buf([8, 9]), userHandle: buf([10]) } };
+    },
+    create: async o => {
+      asked.create.push(o);
+      if (createError) throw fail(createError);
+      return { rawId: buf([4, 5, 6]), response: { clientDataJSON: buf([123, 125]), attestationObject: buf([160]) } };
+    },
+  };
+  return { PKC, credentials, asked };
+}
+
+// The page's clock, set by the test: Date.now() and a new Date() read it.
+function fakeClock(at) {
+  const clock = { now: Date.parse(at) };
+  clock.Date = class extends Date {
+    constructor(...a) { super(...(a.length ? a : [clock.now])); }
+    static now() { return clock.now; }
+  };
+  return clock;
+}
+
+const OPTIONS_IN = { challenge: "AAECAw", rpId: "example.test", timeout: 300000, userVerification: "required",
+                     allowCredentials: [] };
+const OPTIONS_ADD = { challenge: "BwgJ", rp: { id: "example.test", name: "Granite Record" },
+  user: { id: Buffer.from("granite-record-owner").toString("base64url"), name: "Granite Record dashboard",
+          displayName: "Granite Record dashboard" },
+  pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }], timeout: 300000,
+  attestation: "none", authenticatorSelection: { residentKey: "required", requireResidentKey: true, userVerification: "required" },
+  excludeCredentials: [{ type: "public-key", id: "AQID" }] };
+const PASSKEYS = [{ id: "pk2345", label: "Safari on iPhone", added_at: READ, last_at: null }];
+const NOT_HERE = { status: 404, data: { error: "not here" } };
+const SIGNED = { status: 200, data: { signed: true, device: "Firefox on Windows" } };
+
+// A DEVICE WITH NO LINK: nothing of hers until the sign-in's answer sets its cookie (here, the
+// bench's own `signed`), and then her dashboard by the cookie alone.
+function noLink({ pk = null, signin = {}, device = {}, clock = null } = {}) {
+  const state = { signed: false };
+  const p = run({ stored: null, pk, clock, respond: (path, body) => {
+    if (path === "/api/bench/signin") {
+      const r = typeof signin[body.action] === "function" ? signin[body.action](body) : signin[body.action];
+      if (r && r.status === 200 && r.data && r.data.signed) state.signed = true;
+      return r || { status: 400, data: { why: "no such action" } };
+    }
+    if (!state.signed) return NOT_HERE;
+    if (path === "/api/bench/device" && device[body.action]) return device[body.action];
+    return null;
+  } });
+  p.state = state;
+  return p;
+}
+
+test("with no link the page asks the bench once with none: her device signed in lands on Home, and any other is told how to begin, with her two ways in", async () => {
+  // Her device signed in, with no link on it: Home, and no token in anything it sends.
+  const her = run({ stored: null });
+  await her.settle();
+  assert.deepEqual(calls(her), [["/api/bench/next", ""], ["/api/bench/admin", "home"]]);
+  assert.ok(her.sent.every(s => !("t" in s.body)), "no token in any body");
+  assert.deepEqual([her.els.home.hidden, her.els.tabs.hidden, her.els.forget.hidden], [false, false, true]);
+  // Any other: asked once, and how to begin, with quietly under it her two ways in -- the passkey
+  // only where the browser has passkeys, and the code's box shut until asked for.
+  const other = noLink();
+  await other.settle();
+  assert.deepEqual(other.sent, [{ path: "/api/bench/next", body: { queue: "mix" } }]);
+  assert.match(other.els.body.innerHTML, new RegExp("^<h1>This page needs a link</h1><p class=\"prose\">Open the private link " +
+    "you were sent once on this device, and this page will remember it\\.</p><section class=\"quiet\" aria-labelledby=\"quiettitle\">" +
+    "<h2 id=\"quiettitle\">Signing in to your dashboard\\?</h2><p><button type=\"button\" class=\"btn\" data-do=\"codeopen\">" +
+    "Sign in with a code</button></p><div class=\"codein\" id=\"codewrap\" hidden><p class=\"small\">On a device already signed " +
+    "in, open Devices in the menu and press Sign in another device\\. Type the code it shows here\\.</p><input type=\"text\" " +
+    "id=\"codein\" inputmode=\"numeric\" autocomplete=\"one-time-code\" maxlength=\"12\" spellcheck=\"false\" aria-label=\"The code\">" +
+    "<button type=\"button\" class=\"btn primary\" data-do=\"codesend\">Sign in</button></div><p class=\"small\" id=\"devsay\" " +
+    "role=\"status\"></p></section>$"));
+  assert.deepEqual([other.els.tabs.hidden, other.els.home.hidden, other.els.forget.hidden], [true, true, true]);
+  const pk = noLink({ pk: passkeys() });
+  await pk.settle();
+  assert.match(pk.els.body.innerHTML, /<p><button type="button" class="btn" data-do="pkin">Sign in with a passkey<\/button><button type="button" class="btn" data-do="codeopen">Sign in with a code<\/button><\/p>/);
+  // Her link on a device not signed in: the passkey beside Confirm this device.
+  const linked = run({ pk: passkeys(), respond: path => (path === "/api/bench/next" ? NOT_SIGNED : null) });
+  await linked.settle();
+  assert.match(linked.els.body.innerHTML, /<p><button type="button" class="btn primary" data-do="devask">Confirm this device<\/button><button type="button" class="btn" data-do="pkin">Sign in with a passkey<\/button><\/p><p class="small" id="devsay" role="status"><\/p>$/);
+  // A device with no link that signs itself out from Devices: how to begin, and no Confirm this
+  // device, which needs her link.
+  const out = run({ stored: null, respond: (path, body) => (path === "/api/bench/device" && body.action === "out"
+    ? { status: 200, data: { changed: 1, self: true, devices: [] } } : null) });
+  await out.settle();
+  out.click({ tab: "devices" });
+  await out.settle();
+  out.click({ dev: "out", id: "dev234" });
+  await out.settle();
+  assert.match(out.els.body.innerHTML, /^<h1>This page needs a link<\/h1>[^]*Signing in to your dashboard\?/);
+  assert.doesNotMatch(out.els.body.innerHTML, /data-do="devask"/);
+  assert.deepEqual([out.els.tabs.hidden, out.els.devices.hidden], [true, true]);
+});
+
+test("a passkey signs this device in: the bench's challenge to the browser, what it signed sent back, and Home; refused or closed, said in one line and the buttons left", async () => {
+  const pk = passkeys();
+  const p = noLink({ pk, signin: { options: { status: 200, data: { options: OPTIONS_IN } }, passkey: SIGNED } });
+  await p.settle();
+  p.click({ do: "pkin" });
+  await p.settle();
+  const o = pk.asked.get[0].publicKey;
+  assert.deepEqual([[...o.challenge], o.rpId, o.timeout, o.userVerification, [...o.allowCredentials]],
+                   [[0, 1, 2, 3], "example.test", 300000, "required", []]);
+  assert.deepEqual(p.sent.slice(1, 3), [
+    { path: "/api/bench/signin", body: { action: "options" } },
+    { path: "/api/bench/signin", body: { action: "passkey", id: "AQID", clientData: "e30", authData: "BQYH", sig: "CAk", userHandle: "Cg" } }]);
+  assert.deepEqual(calls(p).slice(3), [["/api/bench/next", ""], ["/api/bench/admin", "home"]], "signed in: Home");
+  assert.ok(p.sent.every(s => !("t" in s.body)), "no link in anything sent");
+  assert.equal(p.els.home.hidden, false);
+  const IN = { status: 200, data: { options: OPTIONS_IN } };
+  for (const [o2, words] of [
+    [{ signin: { options: { status: 409, data: { why: "none" } } } },
+     "No passkey is set up for your dashboard yet. Sign in another way, then add one in Devices."],
+    [{ signin: { options: IN, passkey: { status: 401, data: { why: "passkey" } } } },
+     "Not signed in: the bench did not accept that passkey. Try again, or sign in another way."],
+    [{ signin: { options: IN }, pk: passkeys({ getError: "NotAllowedError" }) }, "Not signed in: the passkey prompt was closed or timed out."],
+    [{ signin: { options: IN }, pk: passkeys({ getError: "SecurityError" }) }, "Not signed in: this browser could not use a passkey here."],
+    [{ signin: { options: { status: 503, data: { why: "setup" } } } },
+     "Not signed in: device sign-in is not set up, since the ADMIN_EMAIL secret is not set."],
+    [{ signin: { options: { status: 409, data: { why: "unready" } } } },
+     "Not signed in: this way in is not ready yet, since the bench’s tables for it are not loaded."],
+    [{ signin: { options: { status: 0, data: null } } }, "Not signed in: the bench could not be reached. Try again."]]) {
+    const q = noLink({ pk: passkeys(), ...o2 });
+    await q.settle();
+    const before = q.els.body.innerHTML;
+    q.click({ do: "pkin" });
+    await q.settle();
+    assert.equal(q.els.devsay.textContent, words);
+    assert.equal(q.els.body.innerHTML, before, `${words}: the buttons stay`);
+    assert.equal(q.sent.filter(s => s.path === "/api/bench/next").length, 1, "nothing of hers asked");
+  }
+});
+
+test("a code signs this device in: eight digits, spaces allowed, by Enter or Sign in; refused, said; after it a passkey offered once, where the browser can make one", async () => {
+  const p = noLink({ signin: { code: b => (b.code === "48217730" ? SIGNED : { status: 401, data: { why: "code" } }) } });
+  await p.settle();
+  assert.match(p.els.body.innerHTML, /<div class="codein" id="codewrap" hidden>/, "the box shut until asked for");
+  p.els.codewrap = { hidden: true };
+  p.click({ do: "codeopen" });
+  assert.deepEqual([p.els.codewrap.hidden, p.els.codein.focused], [false, 1]);
+  // Not eight digits: said, and nothing sent.
+  p.type("codein", "4821 773");
+  p.enter("codein");
+  await p.settle();
+  assert.deepEqual([p.els.devsay.textContent, p.sent.length], ["A code is eight digits.", 1]);
+  // Wrong: said, and the box left to try again.
+  p.type("codein", "1234 5678");
+  p.enter("codein");
+  await p.settle();
+  assert.deepEqual(p.sent.at(-1), { path: "/api/bench/signin", body: { action: "code", code: "12345678" } });
+  assert.equal(p.els.devsay.textContent, "Not signed in: that code is wrong, used, or past its 10 minutes. Make a new one and try again.");
+  // Right, by the button: the box emptied, and Home, with no passkey offered where the browser has none.
+  p.type("codein", "4821-7730");
+  p.click({ do: "codesend" });
+  await p.settle();
+  assert.deepEqual(p.sent.at(-3), { path: "/api/bench/signin", body: { action: "code", code: "48217730" } });
+  assert.deepEqual(calls(p).slice(-2), [["/api/bench/next", ""], ["/api/bench/admin", "home"]]);
+  assert.deepEqual([p.els.codein.value, p.els.home.hidden], ["", false]);
+  // Where the browser can make a passkey with the device's own lock: offered, before Home, once.
+  const pk = passkeys();
+  const q = noLink({ pk, signin: { code: SIGNED }, device: { "passkey.options": { status: 200, data: { options: OPTIONS_ADD } },
+                                                              "passkey.add": { status: 200, data: { added: true, passkeys: PASSKEYS } } } });
+  await q.settle();
+  q.click({ do: "codeopen" });
+  q.type("codein", "48217730");
+  q.enter("codein");
+  await q.settle();
+  assert.match(q.els.body.innerHTML, /^<h1>Signed in<\/h1><p class="prose">This device is signed in for 30 days\. Add a passkey for it, and it signs in again by itself, with its screen lock, a fingerprint or your face, and no code\.<\/p><p><button type="button" class="btn primary" data-do="pkadd">Add a passkey for this device<\/button><button type="button" class="btn" data-do="pknot">Not now<\/button><\/p>/);
+  assert.equal(q.sent.at(-1).path, "/api/bench/signin", "nothing of hers asked before she chooses");
+  q.click({ do: "pkadd" });
+  await q.settle();
+  const c = pk.asked.create[0].publicKey, plain = x => JSON.parse(JSON.stringify(x));
+  assert.deepEqual([[...c.challenge], plain(c.rp), [...c.user.id], c.user.name, c.user.displayName, c.attestation, c.timeout,
+                    plain(c.authenticatorSelection), plain(c.pubKeyCredParams),
+                    [...c.excludeCredentials].map(x => [x.type, [...x.id]])],
+                   [[7, 8, 9], OPTIONS_ADD.rp, [...Buffer.from("granite-record-owner")], "Granite Record dashboard",
+                    "Granite Record dashboard", "none", 300000, OPTIONS_ADD.authenticatorSelection, OPTIONS_ADD.pubKeyCredParams,
+                    [["public-key", [1, 2, 3]]]]);
+  assert.deepEqual(q.sent.slice(-4, -2).map(s => s.body), [{ action: "passkey.options" },
+                   { action: "passkey.add", id: "BAUG", clientData: "e30", attestation: "oA" }]);
+  assert.deepEqual(calls(q).slice(-2), [["/api/bench/next", ""], ["/api/bench/admin", "home"]]);
+  // Not now: Home, and nothing made; a device with no lock the browser can use: no offer at all.
+  for (const [r, press] of [[noLink({ pk: passkeys(), signin: { code: SIGNED } }), true],
+                            [noLink({ pk: passkeys({ platform: false }), signin: { code: SIGNED } }), false]]) {
+    await r.settle();
+    r.click({ do: "codeopen" });
+    r.type("codein", "48217730");
+    r.enter("codein");
+    await r.settle();
+    assert.equal(/Add a passkey for this device/.test(r.els.body.innerHTML), press);
+    if (press) {
+      r.click({ do: "pknot" });
+      await r.settle();
+    }
+    assert.deepEqual(calls(r).slice(-2), [["/api/bench/next", ""], ["/api/bench/admin", "home"]]);
+    assert.ok(!r.sent.some(s => s.body.action === "passkey.options"), "nothing made");
+  }
+  // Refused by the bench, or not reachable: said.
+  for (const [reply, words] of [[{ status: 503, data: { why: "setup" } }, "Not signed in: device sign-in is not set up, since the ADMIN_EMAIL secret is not set."],
+                                [{ status: 409, data: { why: "unready" } }, "Not signed in: this way in is not ready yet, since the bench’s tables for it are not loaded."],
+                                [{ status: 0, data: null }, "Not signed in: the bench could not be reached. Try again."]]) {
+    const r = noLink({ signin: { code: reply } });
+    await r.settle();
+    r.type("codein", "48217730");
+    r.click({ do: "codesend" });
+    await r.settle();
+    assert.equal(r.els.devsay.textContent, words);
+  }
+});
+
+test("Devices: Sign in another device shows a code with its time left and Done; her passkeys with Remove and Add a passkey; Sign out everywhere last, its question saying her passkeys stay", async () => {
+  const clock = fakeClock(NOW);
+  let made = { status: 200, data: { code: "48217730", expires: "2026-12-05T06:20:00.000Z", now: NOW, minutes: 10 } };
+  const p = await at("devices", { clock, respond: (path, body) => (path !== "/api/bench/device" ? null
+    : body.action === "list" ? { status: 200, data: { devices: DEVICES, passkeys: PASSKEYS } }
+    : body.action === "code" ? made
+    : body.action === "passkey.remove" ? { status: 200, data: { changed: 1, passkeys: [] } } : null) });
+  let h = p.els.devicesbody.innerHTML;
+  assert.match(h, /<\/article><section class="sub" aria-labelledby="codetitle"><h2 id="codetitle">Sign in another device<\/h2><p class="small">A code to type on another device, under Sign in with a code\. It works once, within 10 minutes\.<\/p><p><button class="btn" type="button" data-dev="code">Sign in another device<\/button><\/p>/);
+  assert.match(h, /<section class="sub" aria-labelledby="pktitle"><h2 id="pktitle">Passkeys<\/h2><p class="small">A passkey signs a device in by itself, with no link or code, until you remove it\. Adding one sends a notice to your admin address\.<\/p><article class="rec"><div class="recrow"><h3>Safari on iPhone<\/h3><\/div><p class="small">Added Fri 4 Dec, 11:10 pm &middot; not used yet<\/p><div class="acts"><button class="btn warn" type="button" data-dev="pkremove" data-id="pk2345">Remove<\/button><\/div><\/article><p class="small">This browser cannot make a passkey\.<\/p>/);
+  assert.match(h, /<p><button class="btn warn" type="button" data-dev="outall">Sign out everywhere<\/button><\/p>$/);
+  // A code: two fours, its ten minutes counting down each second, and Done.
+  p.click({ dev: "code" });
+  await p.settle();
+  assert.deepEqual(p.sent.at(-1).body, { t: TOKEN, action: "code" });
+  h = p.els.devicesbody.innerHTML;
+  assert.match(h, /<p class="code">4821 7730<\/p><p class="small" id="codeleft">Type it on the other device within 10:00\. It works once\.<\/p><p><button class="btn" type="button" data-dev="codedone">Done<\/button><\/p>/);
+  clock.now += 61500;
+  p.tick(1000);
+  assert.equal(p.els.codeleft.textContent, "Type it on the other device within 8:59. It works once.");
+  clock.now += 600000;
+  p.tick(1000);
+  assert.equal(p.els.codeleft.textContent, "This code has run out. Make another if you need one.");
+  p.click({ dev: "codedone" });
+  assert.match(p.els.devicesbody.innerHTML, /data-dev="code">Sign in another device<\/button>/);
+  assert.doesNotMatch(p.els.devicesbody.innerHTML, /4821/);
+  // Past a cap, or not ready: said, with when another can be made.
+  for (const [reply, words] of [
+    [{ status: 429, data: { why: "hour", next: "2026-12-05T07:10:00.000Z" } },
+     "Not made: five codes have been made in the last hour. Make another after Sat 5 Dec, 2:10 am."],
+    [{ status: 429, data: { why: "day", next: "2026-12-06T04:10:00.000Z" } },
+     "Not made: twenty codes have been made in the last day. Make another after Sat 5 Dec, 11:10 pm."],
+    [{ status: 409, data: { why: "unready" } }, "Not made: codes are not ready yet, since the bench’s tables for them are not loaded."]]) {
+    made = reply;
+    p.click({ dev: "code" });
+    await p.settle();
+    assert.equal(p.els.codesay.textContent, words);
+  }
+  // Remove: asked first; then the list as the bench sends it back.
+  p.click({ dev: "pkremove", id: "pk2345" });
+  await p.settle();
+  assert.equal(p.asked.at(-1), "Remove this passkey? It signs no device in again. Devices it signed in stay signed in until you sign them out.");
+  assert.deepEqual(p.sent.at(-1).body, { t: TOKEN, action: "passkey.remove", id: "pk2345" });
+  assert.doesNotMatch(p.els.devicesbody.innerHTML, /pk2345/);
+  // Cancel signs nothing out and removes nothing; Sign out everywhere's question says the passkeys stay.
+  const kept = await at("devices", { confirmed: false });
+  kept.click({ dev: "outall" });
+  kept.click({ dev: "pkremove", id: "pk2345" });
+  await kept.settle();
+  assert.equal(kept.asked[0], "Sign out every device, this one too? Each opens your dashboard again only once you sign it in again. " +
+                              "Codes not yet used stop working; your passkeys stay until you remove them.");
+  assert.ok(!kept.sent.some(s => ["outall", "passkey.remove"].includes(s.body.action)));
+  // A bench made before the passkeys' tables: said in place of the list.
+  const old = await at("devices", { respond: (path, body) => (path === "/api/bench/device" && body.action === "list"
+    ? { status: 200, data: { devices: DEVICES, passkeys: null } } : null) });
+  assert.match(old.els.devicesbody.innerHTML, /<h2 id="pktitle">Passkeys<\/h2><p class="small">Passkeys are not ready yet, since the bench’s tables for them are not loaded\.<\/p>/);
+  // A browser with passkeys: Add a passkey, and the list drawn again with the one added.
+  for (const [addReply, err, words] of [
+    [{ status: 200, data: { added: true, passkeys: PASSKEYS } }, null, "Added. A notice went to your admin address."],
+    [{ status: 409, data: { why: "passkey" } }, null, "Not added: the bench did not accept what this browser made. Try again."],
+    [{ status: 502, data: { why: "mail" } }, null, "Not added: the notice to your admin address could not be sent. Try again in a few minutes."],
+    [{ status: 429, data: { why: "day", next: "2026-12-06T04:10:00.000Z" } }, null,
+     "Not added: ten passkeys have been added in the last day. Add another after Sat 5 Dec, 11:10 pm."],
+    [null, "NotAllowedError", "Not added: the passkey prompt was closed or timed out."],
+    [null, "InvalidStateError", "Not added: a passkey of yours is on this device already."]]) {
+    const pk = passkeys({ createError: err });
+    const q = await at("devices", { pk, respond: (path, body) => (path !== "/api/bench/device" ? null
+      : body.action === "list" ? { status: 200, data: { devices: DEVICES, passkeys: [] } }
+      : body.action === "passkey.options" ? { status: 200, data: { options: OPTIONS_ADD } }
+      : body.action === "passkey.add" ? addReply : null) });
+    assert.match(q.els.devicesbody.innerHTML, /<p><button class="btn" type="button" data-dev="pkadd">Add a passkey<\/button><\/p>/);
+    q.click({ dev: "pkadd" });
+    await q.settle();
+    assert.deepEqual(q.sent.slice(-2).map(s => s.body.action), err ? ["list", "passkey.options"] : ["passkey.options", "passkey.add"]);
+    assert.equal(q.els.pksay.textContent, words);
+    assert.equal(/data-dev="pkremove" data-id="pk2345"/.test(q.els.devicesbody.innerHTML), addReply?.status === 200,
+                 "the passkey added is listed, and only once added");
+    assert.equal(q.els.devices.hidden, false, "still on Devices");
+  }
+});
+
+test("Activity: a device signed in by a passkey or a code says which way, and a code made or a passkey added or removed is named by where; never an id", async () => {
+  const rows = [{ id: 20, at: NOW, actor: "owner", what: "passkey.remove", ref: "pk2345", n: 0, label: "Safari on iPhone" },
+                { id: 19, at: NOW, actor: "owner", what: "device.code", ref: "lap234", n: 0, label: "Firefox on Windows" },
+                { id: 18, at: NOW, actor: "owner", what: "code.make", ref: "cod234", n: 0, label: "" },
+                { id: 17, at: READ, actor: "owner", what: "device.passkey", ref: "saf567", n: 0, label: "Safari on iPhone" },
+                { id: 16, at: READ, actor: "owner", what: "passkey.add", ref: "pk2345", n: 0, label: "Safari on iPhone" },
+                { id: 15, at: READ, actor: "owner", what: "device.passkey", ref: "gone23", n: 0, label: "" }];
+  const a = (await at("activity", { data: { activity: { rows, more: false, ready: true } } })).els.activitybody.innerHTML;
+  assert.deepEqual([...a.matchAll(/<b>You<\/b> ([^<]*)<\/span>/g)].map(m => m[1]), [
+    "removed the passkey added on &ldquo;Safari on iPhone&rdquo;", "signed in &ldquo;Firefox on Windows&rdquo; with a code",
+    "made a sign-in code", "signed in &ldquo;Safari on iPhone&rdquo; with a passkey",
+    "added a passkey on &ldquo;Safari on iPhone&rdquo;", "signed in with a passkey"]);
+  assert.doesNotMatch(a, /pk2345|lap234|cod234|saf567|gone23|@/);
 });
