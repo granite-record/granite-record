@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-20.9
+# GRANITE_VERSION: 2026-11-20.10
 """
 A member of the General Court as the site has them: how a member is named,
 the roll calls and the floor as a member's record reads them, and the
@@ -1684,7 +1684,9 @@ def build_officers(out, votes_by_member, legs, today=None):
 
     offices, chair = {}, None
     seated = {str(mid): m for mid, m in legs.items() if not m.get("former")}
-    for (body, title), t in OF.holders(tens, mentions, today).items():
+    held = OF.holders(tens, mentions, today)
+    for (body, title), t in list(held.items()) + [((t["body"], t["title"]), t)
+                                                   for t in OF.also_holding(tens, held, today)]:
         if t.get("member_id"):
             hit = [t["member_id"]] if str(t["member_id"]) in seated else []
         else:

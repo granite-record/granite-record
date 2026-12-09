@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-07.77
+# GRANITE_VERSION: 2026-09-07.78
 """
 A page's worth of data for every committee.
 
@@ -493,10 +493,14 @@ def committee_card(c, dated=False):
     if c.get("formerly"):
         # "Formerly", as the search says it (17 October 2026).
         bits.append("Formerly " + S.E("; ".join(c["formerly"])))
+    # THE TERM BEFORE'S OFFICERS AND MEMBERS, SAID SO (9 December 2026): while a committee's page
+    # lists them under roster_note, its card names the term, so "Chaired by" is not read as today's.
+    then = f"In {C.term_words(c['roster_of'])}, " if c.get("roster_of") else ""
     if c["chair"]:
-        bits.append(f"Chaired by {S.E(c['chair'])}")
+        bits.append(f"{then}{'c' if then else 'C'}haired by {S.E(c['chair'])}")
+        then = ""
     if c["n_members"]:
-        bits.append(f"{c['n_members']} member"
+        bits.append(f"{then}{c['n_members']} member"
                     + ("" if c["n_members"] == 1 else "s"))
     counts = []
     if c["n_bills"]:
@@ -804,22 +808,90 @@ def who_sits(site, data):
             return False
         mine = assigned.get(str(seat.get("id")))
         return True if mine is None else code in mine
+    # The officers named for the new term before its members (named_officers): such a committee
+    # has no members until the assignments are announced, here and in with_roster's count.
+    named = named_officers(prior, code_of)
     return types.SimpleNamespace(web=web, seats=seats, codes=codes, retired=retired,
                                  legs=legs, by_name=by_name, bare=bare, code_of=code_of,
-                                 lead=lead, on_it_today=on_it_today, prior=prior)
+                                 lead=lead, on_it_today=on_it_today, prior=prior, named=named)
 
 
-def roster_note(prior, today=None):
-    """The note over a committee's members while the new term's are not announced (the owner's
-    wording, approved 2 December 2026), or "" where nothing is pending."""
-    if not prior:
-        return ""
+def _day_term(today=None):
     import datetime as _dt
     day = today or build_date.today()
-    term = P.term_on(day.isoformat() if isinstance(day, _dt.date) else str(day))
+    return P.term_on(day.isoformat() if isinstance(day, _dt.date) else str(day))
+
+
+def roster_note(prior, today=None, chamber=""):
+    """The note over a committee's members while the new term's are not announced (the owner's
+    wording, approved 2 December 2026), or "" where nothing is pending. A Senate committee's says
+    that its officers are the term before's too (the owner, 9 December 2026: the Senate's chairs
+    are "still to be named"); a House committee whose officers the Speaker has named has
+    named_note's instead, and no members."""
+    if not prior:
+        return ""
+    term = _day_term(today)
+    if chamber == "S":
+        return (f"The Senate's committee chairs and assignments for the {C.term_words(term)} term have "
+                f"not been announced yet. Until they are, this page lists the committee's members and "
+                f"officers in {C.term_words(prior)}. "
+                "Bills are referred to committees in late December or early January.")
     return (f"Committee assignments for the {C.term_words(term)} term have not been made yet. "
             f"Until they are, this page lists the committee's members in {C.term_words(prior)}. "
             "Bills are referred to committees in late December or early January.")
+
+
+# THE OFFICERS NAMED BEFORE THE ASSIGNMENTS (the owner, 9 December 2026). The Speaker named the
+# House's committee chairs and vice chairs for 2027-2028 on 7 December, a fortnight before the
+# members; the pages still said "chaired by" the chairs of 2025-2026. Asked how a page should show
+# them: "Chairs only, new members will be assigned in a couple weeks". So a committee named in
+# this file shows the named officers and no members while its term's assignments are pending.
+NAMED = Path("corrections/committee_officers.json")
+
+
+def named_officers(prior, code_of, today=None, path=NAMED):
+    """{code: {"officers": [{role, member_id, name}], "by", "on", "title", "url"}} for the
+    committees corrections/committee_officers.json names for the day's term, while that term's
+    assignments are pending (`prior`, the term the site still shows); {} otherwise, and where the
+    file is not there. A committee or an officer that does not read is said, in a WARNING line,
+    and left out rather than half shown."""
+    if not prior:
+        return {}
+    try:
+        doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except ValueError as e:
+        print(f"  WARNING: {path} does not read ({e}): no committee shows named officers")
+        return {}
+    out = {}
+    for chamber, block in ((doc.get(_day_term(today)) or {}).items()):
+        src = block.get("source") or {}
+        for name, c in (block.get("committees") or {}).items():
+            code = code_of(name, chamber)
+            offs = [o for o in (c or {}).get("officers") or []
+                    if isinstance(o, dict) and o.get("role") and o.get("name")
+                    and str(o.get("member_id") or "").isdigit()]
+            if not code or not offs or len(offs) != len((c or {}).get("officers") or []):
+                print(f"  WARNING: {path}: {chamber} {name!r} " + (
+                    "names no committee this site has" if not code
+                    else "has an officer without a role, a name or a member number") + "; left out")
+                continue
+            out[code] = {"officers": [{"role": o["role"], "member_id": str(o["member_id"]),
+                                       "name": o["name"]} for o in offs],
+                         "by": block.get("named_by") or "", "on": block.get("named_on") or "",
+                         "title": src.get("title") or "", "url": src.get("url") or ""}
+    return out
+
+
+def named_note(named, today=None):
+    """The note over a committee whose officers were named before its members: who named them,
+    for which term, on which day; and that the members are still to be assigned."""
+    roles = "chair and vice chair" + (", and those of its divisions,"
+                                      if any(o["role"].startswith("Division") for o in named["officers"])
+                                      else "")
+    return (f"{named['by']} named this committee's {roles} for the {C.term_words(_day_term(today))} "
+            f"term on {C.date_words(named['on'], 'full')}. Its members have not been assigned yet.")
 
 
 def with_roster(site="site", data="data"):
@@ -833,7 +905,7 @@ def with_roster(site="site", data="data"):
     into an empty site."""
     R = who_sits(Path(site), Path(data))
     return sum(1 for code, held in R.seats.items()
-               if presentable(committee_name(code, R.lead, R.codes))
+               if presentable(committee_name(code, R.lead, R.codes)) and code not in R.named
                and any(R.on_it_today(m, code) for m in held or []))
 
 
@@ -1191,6 +1263,12 @@ def main():
     if note:
         print(f"  committees: the members of {R.prior}, under a note, until the new term's are "
               "announced (proceedings.ANNOUNCED)")
+    if R.named:
+        print(f"  committees: {len(R.named)} show the officers named for the new term and no members "
+              f"({NAMED})")
+    # Each named officer's page: the roster's row, or former.json's for a member returning after
+    # a time away (Reps. Goley and Egan, 2027-2028), whose number is the one they served under.
+    rows_by_id = PR._site_rows(site) if R.named else {}
     # Both files, CONCATENATED per bill rather than one shadowing the other.
     # setdefault kept only the first: a bill reported by a House committee and
     # then by a Senate one -- which is most bills that pass a chamber -- lost
@@ -1457,9 +1535,10 @@ def main():
             skipped.append(f"{code}" + (f" ({name})" if name else " (unnamed)"))
             continue
         chamber = chamber_of(code)
+        named = R.named.get(code)
         members = []
         for m in seats.get(code, []):
-            if not on_it_today(m, code):
+            if named or not on_it_today(m, code):
                 continue
             lg = legs.get(m["id"]) or {}
             # A MEMBER WHO HAS LEFT IS NAMED LIKE ONE WHO HAS NOT. The roster
@@ -1510,6 +1589,16 @@ def main():
             officers.append({"role": role, "name": nm,
                              "slug": (seat or {}).get("slug", ""),
                              "label": (seat or {}).get("label") or nm})
+        # The officers named for the new term, in their stead (named_officers), each joined to
+        # their page by the General Court's number; the clerk of the term before goes with them.
+        if named:
+            officers = [{"role": o["role"], "name": o["name"],
+                         "slug": (rows_by_id.get(o["member_id"]) or {}).get("slug", ""),
+                         "label": (rows_by_id.get(o["member_id"]) or {}).get("display_full")
+                         or o["name"]} for o in named["officers"]]
+            offices = [(o["role"], o["name"]) for o in named["officers"]]
+            info = {**info, "chair": next((n for r, n in offices if r == "Chair"), ""),
+                    "vice_chair": next((n for r, n in offices if r == "Vice Chair"), ""), "clerk": ""}
 
         sessions = []
         for (term, date), items in sorted(days.get(code, {}).items(),
@@ -1549,7 +1638,11 @@ def main():
         rec = {
             "code": code, "name": name, "chamber": chamber,
             **({"names": formerly} if formerly else {}),
-            **({"roster_of": R.prior, "roster_note": note} if note and members else {}),
+            **({"roster_of": R.prior, "roster_note": roster_note(R.prior, chamber=chamber)}
+               if note and members else {}),
+            **({"roster_note": named_note(named), "named_source": {"title": named["title"],
+                                                                  "url": named["url"]}}
+               if named else {}),
             "chair": info.get("chair", ""), "vice_chair": info.get("vice_chair", ""),
             "clerk": info.get("clerk", ""), "officers": officers,
             "aide": info.get("aide", ""),
@@ -1641,6 +1734,7 @@ def main():
         index.append({
             "code": code, "name": name, "chamber": chamber,
             "chair": rec["chair"], "n_members": len(members),
+            **({"roster_of": rec["roster_of"]} if rec.get("roster_of") else {}),
             "n_bills": sum(len(v) for v in rec["bills"].values()),
             "n_sessions": met_days,
             "terms": sorted(rec["bills"]),

@@ -1,0 +1,445 @@
+{
+  "_about": "The officers a presiding officer has named to each committee for a term whose committee assignments are not yet made, with the source. build_committees.py reads it (named_officers) only while proceedings.assignments_pending('committees') names the term before: a committee named here shows these officers and no members, and once a person sets the term's day in proceedings.ANNOUNCED the General Court's own record is read and this is not. Names as the General Court's roster spells them, with the announcement's spelling in as_printed where it differs; member_id is the General Court's number. A person's file: nothing writes it.",
+  "2027-2028": {
+    "H": {
+      "named_by": "Speaker Alexis Simpson",
+      "named_on": "2026-12-07",
+      "source": {
+        "title": "Speaker Simpson Announces Committee Chairs and Vice Chairs",
+        "printed_by": "InDepthNH.org, \"House Democrats Announce Leadership, Committee Chairs\", a news release of 7 December 2026",
+        "url": "https://indepthnh.org/2026/12/07/house-democrats-announce-leadership-committee-chairs/",
+        "owner": "The owner, in chat on 9 December 2026: \"committee chairs have been assigned\", with the same list pasted; and, asked how a committee page should show them, \"Chairs only, new members will be assigned in a couple weeks\""
+      },
+      "committees": {
+        "Children and Family Law": {
+          "as_printed": "Children & Family Law",
+          "officers": [
+            {
+              "role": "Chair",
+              "member_id": "10779",
+              "name": "Heather Raymond",
+              "town": "Nashua"
+            },
+            {
+              "role": "Vice Chair",
+              "member_id": "11218",
+              "name": "Erin Kerwin",
+              "town": "Manchester"
+            }
+          ]
+        },
+        "Commerce and Consumer Affairs": {
+          "as_printed": "Commerce & Consumer Affairs",
+          "officers": [
+            {
+              "role": "Chair",
+              "member_id": "10761",
+              "name": "Jared Sullivan",
+              "town": "Bethlehem"
+            },
+            {
+              "role": "Vice Chair",
+              "member_id": "11193",
+              "name": "Santosh Salvi",
+              "town": "Nashua"
+            }
+          ]
+        },
+        "Criminal Justice and Public Safety": {
+          "as_printed": "Criminal Justice & Public Safety",
+          "officers": [
+            {
+              "role": "Chair",
+              "member_id": "720",
+              "name": "Linda Harriott-Gathright",
+              "town": "Nashua",
+              "as_printed": "Linda Harriot-Gathright"
+            },
+            {
+              "role": "Vice Chair",
+              "member_id": "11267",
+              "name": "Buzz Scherr",
+              "town": "Portsmouth"
+            }
+          ]
+        },
+        "Education Funding": {
+          "as_printed": "Education Funding",
+          "officers": [
+            {
+              "role": "Chair",
+              "member_id": "880",
+              "name": "David Luneau",
+              "town": "Hopkinton"
+            },
+            {
+              "role": "Vice Chair",
+              "member_id": "10910",
+              "name": "Hope Damon",
+              "town": "Croydon"
+            }
+          ]
+        },
+        "Education Policy and Administration": {
+          "as_printed": "Education Policy & Administration",
+          "officers": [
+            {
+              "role": "Chair",
+              "member_id": "10352",
+              "name": "Muriel Hall",
+              "town": "Bow"
+            },
+            {
+              "role": "Vice Chair",
+              "member_id": "10885",
+              "name": "Peggy Balboni",
+              "town": "Rye"
+            }
+          ]
+        },
+        "Election Law": {
+          "as_printed": "Election Law",
+          "officers": [
+            {
+              "role": "Chair",
+              "member_id": "9156",
+              "name": "Connie Lane",
+              "town": "Concord"
+            },
+            {
+              "role": "Vice Chair",
+              "member_id": "9890",
+              "name": "Russell Muirhead",
+              "town": "Hanover"
+            }
+          ]
+        },
+        "Environment and Agriculture": {
+          "as_printed": "Environment & Agriculture",
+          "officers": [
+            {
+              "role": "Chair",
+              "member_id": "678",
+              "name": "Peter Bixby",
+              "town": "Dover"
+            },
+            {
+              "role": "Vice Chair",
+              "member_id": "10748",
+              "name": "Nicholas Germana",
+              "town": "Keene"
+            }
+          ]
+        },
+        "Executive Departments and Administration": {
+          "as_printed": "Executive Departments & Administration",
+          "officers": [
+            {
+              "role": "Chair",
+              "member_id": "460",
+              "name": "Jeffrey Goley",
+              "town": "Manchester"
+            },
+            {
+              "role": "Vice Chair",
+              "member_id": "11177",
+              "name": "Patrick Long",
+              "town": "Manchester"
+            }
+          ]
+        },
+        "Finance": {
+          "as_printed": "Finance",
+          "officers": [
+            {
+              "role": "Chair",
+              "member_id": "411",
+              "name": "Mary Jane Wallner",
+              "town": "Concord"
+            },
+            {
+              "role": "Vice Chair",
+              "member_id": "700",
+              "name": "Karen Ebel",
+              "town": "New London"
+            },
+            {
+              "role": "Division I Chair",
+              "member_id": "700",
+              "name": "Karen Ebel",
+              "town": "New London"
+            },
+            {
+              "role": "Division I Vice Chair",
+              "member_id": "450",
+              "name": "Peter Leishman",
+              "town": "Peterborough"
+            },
+            {
+              "role": "Division II Chair",
+              "member_id": "9889",
+              "name": "Mary Hakken-Phillips",
+              "town": "Hanover"
+            },
+            {
+              "role": "Division II Vice Chair",
+              "member_id": "9441",
+              "name": "Eileen Kelly",
+              "town": "Bradford"
+            },
+            {
+              "role": "Division III Chair",
+              "member_id": "9058",
+              "name": "Jerry Stringham",
+              "town": "Woodstock"
+            },
+            {
+              "role": "Division III Vice Chair",
+              "member_id": "11181",
+              "name": "Janet Lucas",
+              "town": "Campton"
+            }
+          ]
+        },
+        "Fish and Game and Marine Resources": {
+          "as_printed": "Fish & Game & Marine Resources",
+          "officers": [
+            {
+              "role": "Chair",
+              "member_id": "8479",
+              "name": "Cathryn Harvey",
+              "town": "Chesterfield"
+            },
+            {
+              "role": "Vice Chair",
+              "member_id": "8830",
+              "name": "Timothy Egan",
+              "town": "Sugar Hill"
+            }
+          ]
+        },
+        "Health, Human Services and Elderly Affairs": {
+          "as_printed": "Health, Human Services, & Elderly Affairs",
+          "officers": [
+            {
+              "role": "Chair",
+              "member_id": "531",
+              "name": "Lucy Weber",
+              "town": "Walpole"
+            },
+            {
+              "role": "Vice Chair",
+              "member_id": "10900",
+              "name": "Jessica LaMontagne",
+              "town": "Dover"
+            }
+          ]
+        },
+        "Housing": {
+          "as_printed": "Housing",
+          "officers": [
+            {
+              "role": "Chair",
+              "member_id": "10903",
+              "name": "Allan Howland",
+              "town": "Durham"
+            },
+            {
+              "role": "Vice Chair",
+              "member_id": "10750",
+              "name": "Jodi Newell",
+              "town": "Keene"
+            }
+          ]
+        },
+        "Judiciary": {
+          "as_printed": "Judiciary",
+          "officers": [
+            {
+              "role": "Chair",
+              "member_id": "676",
+              "name": "Paul Berch",
+              "town": "Westmoreland"
+            },
+            {
+              "role": "Vice Chair",
+              "member_id": "10407",
+              "name": "Catherine Rombeau",
+              "town": "Bedford"
+            }
+          ]
+        },
+        "Labor, Industrial and Rehabilitative Services": {
+          "as_printed": "Labor, Industrial, & Rehabilitative Services",
+          "officers": [
+            {
+              "role": "Chair",
+              "member_id": "8986",
+              "name": "Brian Sullivan",
+              "town": "Grantham"
+            },
+            {
+              "role": "Vice Chair",
+              "member_id": "599",
+              "name": "Timothy Soucy",
+              "town": "Concord"
+            }
+          ]
+        },
+        "Legislative Administration": {
+          "as_printed": "Legislative Administration",
+          "officers": [
+            {
+              "role": "Chair",
+              "member_id": "415",
+              "name": "Janet Wall",
+              "town": "Madbury"
+            },
+            {
+              "role": "Vice Chair",
+              "member_id": "10834",
+              "name": "Stephanie Payeur",
+              "town": "Henniker"
+            }
+          ]
+        },
+        "Municipal and County Government": {
+          "as_printed": "Municipal & County Government",
+          "officers": [
+            {
+              "role": "Chair",
+              "member_id": "9063",
+              "name": "Laurel Stavis",
+              "town": "Lebanon"
+            },
+            {
+              "role": "Vice Chair",
+              "member_id": "9224",
+              "name": "Jim Maggiore",
+              "town": "North Hampton"
+            }
+          ]
+        },
+        "Public Works and Highways": {
+          "as_printed": "Public Works & Highways",
+          "officers": [
+            {
+              "role": "Chair",
+              "member_id": "427",
+              "name": "John Cloutier",
+              "town": "Claremont"
+            },
+            {
+              "role": "Vice Chair",
+              "member_id": "733",
+              "name": "Martin Jack",
+              "town": "Nashua"
+            }
+          ]
+        },
+        "Resources, Recreation and Development": {
+          "as_printed": "Resources, Recreation, & Development",
+          "officers": [
+            {
+              "role": "Chair",
+              "member_id": "10785",
+              "name": "Will Darby",
+              "town": "Nashua"
+            },
+            {
+              "role": "Vice Chair",
+              "member_id": "10856",
+              "name": "Allison Knab",
+              "town": "Stratham"
+            }
+          ]
+        },
+        "Rules": {
+          "as_printed": "Rules",
+          "officers": [
+            {
+              "role": "Chair",
+              "member_id": "904",
+              "name": "Alexis Simpson",
+              "town": "Exeter"
+            },
+            {
+              "role": "Vice Chair",
+              "member_id": "8986",
+              "name": "Brian Sullivan",
+              "town": "Grantham"
+            }
+          ]
+        },
+        "Science, Technology and Energy": {
+          "as_printed": "Science, Technology, & Energy",
+          "officers": [
+            {
+              "role": "Chair",
+              "member_id": "6966",
+              "name": "Kat McGhee",
+              "town": "Hollis"
+            },
+            {
+              "role": "Vice Chair",
+              "member_id": "10769",
+              "name": "Thomas Cormen",
+              "town": "Lebanon"
+            }
+          ]
+        },
+        "State-Federal Relations and Veterans Affairs": {
+          "as_printed": "State-Federal Relations & Veterans’ Affairs",
+          "officers": [
+            {
+              "role": "Chair",
+              "member_id": "10783",
+              "name": "Christal Lloyd",
+              "town": "Nashua"
+            },
+            {
+              "role": "Vice Chair",
+              "member_id": "9077",
+              "name": "Christine Seibert",
+              "town": "Manchester"
+            }
+          ]
+        },
+        "Transportation": {
+          "as_printed": "Transportation",
+          "officers": [
+            {
+              "role": "Chair",
+              "member_id": "11291",
+              "name": "Seth Miller",
+              "town": "Dover"
+            },
+            {
+              "role": "Vice Chair",
+              "member_id": "11134",
+              "name": "Erik Johnson",
+              "town": "Lee"
+            }
+          ]
+        },
+        "Ways and Means": {
+          "as_printed": "Ways & Means",
+          "officers": [
+            {
+              "role": "Chair",
+              "member_id": "742",
+              "name": "Dennis Malloy",
+              "town": "Greenland"
+            },
+            {
+              "role": "Vice Chair",
+              "member_id": "11184",
+              "name": "Terry Spahr",
+              "town": "Hanover"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

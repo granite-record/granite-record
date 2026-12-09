@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.21
+# GRANITE_VERSION: 2026-11-16.22
 """
 preflight's checks of sponsors, members and officials.
 
@@ -5509,6 +5509,51 @@ def _officers_of_organization_day(OF, B):
                   "to Organization Day 2028; the record's Speaker over the chair, the chair alone otherwise")
 
 
+@check("people", "an officer the owner named gives way to the record once the journals name the same office "
+                 "from that day: one tenure, not two, and a record that names someone else is said",
+       needs=("officers",))
+def _officers_hand_entry_gives_way(OF):
+    """THE NIGHT OF 9 DECEMBER 2026 WAS HELD for it. The Organization Day journals arrived, and each
+    of the owner's entries of 2 December was kept beside the record's tenure of the same office and
+    day: the Speaker and the Senate President twice each on the Officials page, and the model broke
+    its rule of one tenure an id. The record's tenure stands; the entry is caught up with where the
+    record names the same person ("Perkins-Kwoka" or "Perkins Kwoka"), and overruled, and said,
+    where it names someone else. An office the record does not name, the party leaders', keeps the
+    entry; and a record of an earlier term overrules nothing."""
+    end = OF.term_end("2027-2028")
+
+    def hand(body, title, name, mid, start="2026-12-02"):
+        return {"body": body, "title": title, "office": OF.OFFICE[(body, title)], "name": name,
+                "member_id": mid, "from": start, "to": end, "kind": "hand", "source": "the owner"}
+
+    def said(body, title, name, iso, book):
+        return OF._mention(body, title, name, iso, "elected", f"j/{iso}.txt", f"{name} elected", book)
+
+    entries = [hand("H", "Speaker", "Alexis Simpson", "904"),
+               hand("S", "President", "Rebecca Perkins Kwoka", "9856"),
+               hand("H", "Majority Leader", "David Paige", "10741")]
+    record = [said("H", "Speaker", "Sherman Packard", "2024-12-04", "H"),
+              said("H", "Speaker", "Alexis Simpson", "2026-12-02", "H"),
+              said("S", "President", "Rebecca Perkins-Kwoka", "2026-12-02", "S")]
+    tens = OF.tenures(record, entries)
+    now = [(t["office"], t["name"], t["kind"]) for t in tens if t["from"] <= "2026-12-09" < t["to"]]
+    assert sorted(now) == sorted([("Speaker of the House", "Alexis Simpson", "elected"),
+                                  ("President of the Senate", "Rebecca Perkins-Kwoka", "elected"),
+                                  ("House Majority Leader", "David Paige", "hand")]), now
+    assert OF.overruled(tens, entries) == [], OF.overruled(tens, entries)
+    # Before the journals: the entries alone, as on 2 December.
+    early = OF.tenures(record[:1], entries)
+    assert sum(t["kind"] == "hand" for t in early) == 3, early
+    # A record that names someone else: its tenure, and the entry said.
+    other = [said("H", "Speaker", "Jason Osborne", "2026-12-02", "H")]
+    tens = OF.tenures(other, entries[:1])
+    assert [(t["name"], t["kind"]) for t in tens] == [("Jason Osborne", "elected")], tens
+    why = OF.overruled(tens, entries[:1])
+    assert len(why) == 1 and "Jason Osborne" in why[0][1], why
+    return "ok", ("the record's Speaker and President stand alone once the journals name them, the "
+                  "Majority Leader keeps the owner's entry, and a record naming someone else is said")
+
+
 @check("people", "from the switch day until the new term's committee assignments and House seats are "
                  "announced, the site shows the term before's, and from the day they are, its own",
        needs=("proceedings",))
@@ -5565,6 +5610,106 @@ def _committee_roster_note(BC):
     assert at != -1 and chips != -1 and at < chips and "in 2025\u20132026" in noted, noted[:500]
     assert 'class="src fill rnote"' not in plain and '<p class="mlist">' in plain, plain[:400]
     return "ok", "the owner's note over the term before's members, and no note without one"
+
+
+@check("people", "the officers named for the new term before its members: a House committee shows its "
+                 "named chair and vice chair and no members, a Senate one says its officers are the term "
+                 "before's, and the index card names the term",
+       needs=("build_committees",))
+def _committee_named_officers(BC):
+    """THE OWNER, 9 DECEMBER 2026: "committee chairs have been assigned", with the Speaker's list of
+    7 December, and asked how a page should show them, "Chairs only, new members will be assigned in a
+    couple weeks"; the Senate's chairs "not yet, or not sure", so its note says its officers are the
+    term before's. corrections/committee_officers.json is her file: it reads whole, every one of the
+    House's 23 committees with members, each with a Chair and a Vice Chair by member number, and
+    Finance with its three divisions'. Read only while the term's assignments are pending; a name the
+    site has no committee for, or an officer with no number, is said and left out."""
+    import contextlib, io
+    doc = json.loads((_paths.ROOT / "corrections" / "committee_officers.json").read_text(encoding="utf-8"))
+    house = doc["2027-2028"]["H"]
+    assert (house["named_by"], house["named_on"]) == ("Speaker Alexis Simpson", "2026-12-07"), house
+    assert house["source"]["url"].startswith("https://") and house["source"]["owner"], house["source"]
+    want = {"Children and Family Law", "Commerce and Consumer Affairs", "Criminal Justice and Public Safety",
+            "Education Funding", "Education Policy and Administration", "Election Law",
+            "Environment and Agriculture", "Executive Departments and Administration", "Finance",
+            "Fish and Game and Marine Resources", "Health, Human Services and Elderly Affairs", "Housing",
+            "Judiciary", "Labor, Industrial and Rehabilitative Services", "Legislative Administration",
+            "Municipal and County Government", "Public Works and Highways",
+            "Resources, Recreation and Development", "Rules", "Science, Technology and Energy",
+            "State-Federal Relations and Veterans Affairs", "Transportation", "Ways and Means"}
+    assert set(house["committees"]) == want, set(house["committees"]) ^ want
+    for name, c in house["committees"].items():
+        roles = [o["role"] for o in c["officers"]]
+        assert roles[:2] == ["Chair", "Vice Chair"] and all(
+            str(o["member_id"]).isdigit() and o["name"] for o in c["officers"]), (name, c)
+    assert len(house["committees"]["Finance"]["officers"]) == 8
+    assert house["committees"]["Criminal Justice and Public Safety"]["officers"][0]["name"] == \
+        "Linda Harriott-Gathright", "the General Court's spelling, not the release's"
+    # Read through named_officers, as the build does: with every name a committee, all 23; nothing
+    # where nothing is pending.
+    codes = {n: f"H{i:02d}" for i, n in enumerate(sorted(want), 1)}
+    real = BC.named_officers("2025-2026", lambda n, ch: codes.get(n) if ch == "H" else None,
+                             today="2026-12-09", path=BC.NAMED)
+    assert len(real) == 23 and all(v["by"] == "Speaker Alexis Simpson" for v in real.values()), len(real)
+    assert BC.named_officers("", lambda n, ch: "H01", today="2026-12-09", path=BC.NAMED) == {}
+    fin = real[codes["Finance"]]
+    assert BC.named_note(fin, today="2026-12-09") == (
+        "Speaker Alexis Simpson named this committee's chair and vice chair, and those of its divisions, "
+        "for the 2027–2028 term on December 7, 2026. Its members have not been assigned yet.")
+    assert BC.named_note(real[codes["Judiciary"]], today="2026-12-09").startswith(
+        "Speaker Alexis Simpson named this committee's chair and vice chair for the 2027–2028 term")
+    # A name with no committee, and an officer with no number: said, and left out.
+    tmp = Path(tempfile.mkdtemp(prefix="gr-named-"))
+    try:
+        p = tmp / "named.json"
+        p.write_text(json.dumps({"2027-2028": {"H": {"named_by": "Speaker X", "named_on": "2026-12-07",
+            "committees": {"Nowhere": {"officers": [{"role": "Chair", "member_id": "1", "name": "A B"}]},
+                           "Judiciary": {"officers": [{"role": "Chair", "member_id": "", "name": "C D"}]},
+                           "Housing": {"officers": [{"role": "Chair", "member_id": "7", "name": "E F"}]}}}}}),
+            encoding="utf-8")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            got = BC.named_officers("2025-2026", lambda n, ch: codes.get(n), today="2026-12-09", path=p)
+        assert list(got) == [codes["Housing"]], got
+        assert out.getvalue().count("WARNING") == 2, out.getvalue()
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    # The Senate's note, and the card of a committee whose officers are the term before's.
+    s = BC.roster_note("2025-2026", "2026-12-09", chamber="S")
+    assert s.startswith("The Senate's committee chairs and assignments for the 2027–2028 term have "
+                        "not been announced yet. Until they are, this page lists the committee's members "
+                        "and officers in 2025–2026."), s
+    assert BC.roster_note("2025-2026", "2026-12-09", chamber="H").startswith("Committee assignments"), \
+        "a House committee the Speaker has not named keeps the owner's note of 2 December"
+    card = BC.committee_card({"code": "S04", "name": "Judiciary", "chair": "Sharon Carson", "n_members": 5,
+                              "n_bills": 0, "n_sessions": 0, "roster_of": "2025-2026"})
+    assert "In 2025–2026, chaired by Sharon Carson &middot; 5 members" in card, card
+    card = BC.committee_card({"code": "H10", "name": "Judiciary", "chair": "Paul Berch", "n_members": 0,
+                              "n_bills": 0, "n_sessions": 0})
+    assert ">Chaired by Paul Berch</span>" in card, card
+    # The page: Leadership, the note citing the release, the two officers' chips; Members otherwise.
+    c = {"code": "H10", "name": "Judiciary", "chamber": "H", "members": [],
+         "roster_note": BC.named_note(real[codes["Judiciary"]], today="2026-12-09"),
+         "named_source": {"title": "Speaker Simpson Announces Committee Chairs and Vice Chairs",
+                          "url": "https://example.org/release"},
+         "officers": [{"role": "Chair", "name": "Paul Berch", "slug": "paul-berch-ches-6",
+                       "label": "Rep. Paul Berch (D - Ches 6)"},
+                      {"role": "Vice Chair", "name": "Catherine Rombeau", "slug": "catherine-rombeau-hills-2",
+                       "label": "Rep. Catherine Rombeau (D - Hills 2)"}]}
+    m = {"name": "Rep. Ada Example", "label": "Rep. Ada Example (D - Hills 6)", "slug": "ada-example-hills-6",
+         "party_code": "D", "role": "Member"}
+    got = _app_js("[scope.committeeSections(" + json.dumps(c) + "), scope.committeeSections("
+                  + json.dumps({**c, "members": [m], "roster_note": "", "named_source": None, "officers": []})
+                  + ")]", names=("committeeSections",))
+    if got is None:
+        return "ok", "the file, the notes and the card; node or app.js is not here to draw the page"
+    named, plain = got
+    assert '<h2 class="w4h">Leadership</h2>' in named and "Members" not in named, named[:600]
+    assert 'href="https://example.org/release"' in named and "Its members have not been assigned yet." in named
+    assert "paul-berch-ches-6" in named and "catherine-rombeau-hills-2" in named, named[:800]
+    assert '<h2 class="w4h">Members <span class="w4n">1</span></h2>' in plain, plain[:400]
+    return "ok", ("23 House committees with the Speaker's chair and vice chair and no members, Finance's "
+                  "divisions too; the Senate's note says its officers are 2025-2026's; the card names the term")
 
 
 @check("people", "once the roster has turned and the new term's are not announced, the term before's "

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-09.7
+# GRANITE_VERSION: 2026-10-09.8
 """
 Who held the chair's offices, and on which days, from the record on disk.
 
@@ -515,20 +515,50 @@ def tenures(mentions, hand=()):
                             "name": m["name"], "from": m["date"],
                             "to": (day + _dt.timedelta(days=1)).isoformat(),
                             "kind": "day", "source": _source(m)})
-    out += list(hand)
+    # A PERSON'S ENTRY GIVES WAY TO THE RECORD (9 December 2026). The entries
+    # are for what the record on disk does not name yet, and on the night the
+    # Organization Day journals of 2026 arrived each entry was kept beside the
+    # record's tenure of the same day: the Speaker and the Senate President
+    # twice each, on the Officials page and in the model, which held the night.
+    # An entry whose office the record gives someone on the entry's first day
+    # is the record's now; overruled() says where the two name different people.
+    out += [h for h in hand if not _recorded(out, h)]
     return sorted(out, key=lambda t: (t["body"], RANK[t["title"]], t["from"], t["name"]))
+
+
+def _recorded(tens, h):
+    """The record's tenures of `h`'s office that cover the day `h` begins."""
+    return [t for t in tens if t["kind"] != "hand" and t["office"] == h["office"]
+            and t["from"] <= h["from"] < t["to"]]
+
+
+def overruled(tens, hand):
+    """[(entry, why)] for each person's entry the record overrules with someone
+    else: the record's tenure stands, and the build says so. An entry the
+    record names the same person for has simply been caught up with."""
+    out = []
+    for h in hand:
+        rec = _recorded(tens, h)
+        # "Perkins-Kwoka" and "Perkins Kwoka" are one surname.
+        if rec and not any(same_person(t["name"].replace("-", " "), h["name"].replace("-", " "))
+                           for t in rec):
+            out.append((h, f"the record names {rec[0]['name']} in the office from {rec[0]['from']} "
+                           f"({rec[0]['source']}), and its tenure stands"))
+    return out
 
 
 _CACHE = {}
 
 
 def load(house=HOUSE, senate=SENATE, calendars=CALENDARS, hand=HAND):
-    """(tenures, mentions, rejected hand entries), read once per process."""
+    """(tenures, mentions, hand entries left out or overruled), read once per
+    process."""
     key = (str(house), str(senate), str(calendars), str(hand))
     if key not in _CACHE:
         ms = mentions(house, senate, calendars)
         good, bad = hand_entries(hand)
-        _CACHE[key] = (tenures(ms, good), ms, bad)
+        tens = tenures(ms, good)
+        _CACHE[key] = (tens, ms, bad + overruled(tens, good))
     return _CACHE[key]
 
 
@@ -576,6 +606,16 @@ def mentions(house=HOUSE, senate=SENATE, calendars=CALENDARS):
 def on(tens, body, iso):
     """The tenures of `body` that cover the day."""
     return [t for t in tens if t["body"] == body and t["from"] <= iso < t["to"]]
+
+
+def also_holding(tens, held, iso):
+    """The person's entries covering the day in an office `held` (holders') already gives someone
+    else: an office the Speaker filled twice at once. The release of 7 December 2026 named two
+    Speakers Pro Tempore, Reps. Weber and Ebel, and holders' one tenure an office gave the second
+    page nothing."""
+    have = {(t["body"], t["title"], t["name"]) for t in held.values()}
+    return [t for t in tens if t["kind"] == "hand" and t["from"] <= iso < t["to"]
+            and (t["body"], t["title"]) in held and (t["body"], t["title"], t["name"]) not in have]
 
 
 def holders(tens, mentions, iso):

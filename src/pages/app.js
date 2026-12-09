@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-09-07.386
+// GRANITE_VERSION: 2026-09-07.387
 // esc, dateWords and dateSpan, clock, cmteLink and pchip are components.js's,
 // which every page loads before this file (the component plan's C1 and C2),
 // and so is WORDBOOK, the words of src/pages/words/ that the build writes into
@@ -12199,8 +12199,14 @@ function committeeSections(c){
   // THE TERM BEFORE'S MEMBERS, SAID (the owner, 2 December 2026): from the switch day until
   // the new term's assignments are announced, the record lists the term before's members and
   // carries the note that says so (build_committees.roster_note).
-  if(members.length||extra.length)S.push(section(`Members`,`${c.roster_note?`<p class="src fill rnote">${
-    esc(c.roster_note)}</p>`:""}<p class="mlist">${
+  // THE OFFICERS NAMED BEFORE THE MEMBERS (the owner, 9 December 2026: "Chairs only, new members
+  // will be assigned in a couple weeks"): a committee with officers and no members yet is headed
+  // Leadership, not "Members 0", and its note cites the announcement (build_committees.named_note).
+  const src=c.named_source&&c.named_source.url?` Source: <a href="${esc(c.named_source.url)}" target="_blank"
+    rel="noopener">${esc(c.named_source.title||"the announcement")}</a>.`:"";
+  const head=members.length?"Members":"Leadership";
+  if(members.length||extra.length)S.push(section(head,`${c.roster_note?`<p class="src fill rnote">${
+    esc(c.roster_note)}${src}</p>`:""}<p class="mlist">${
     members.map(mchip).concat(extra).join(" ")}</p>${emailCommittee(c)}`,"members")
     .replace('<h2 class="w4h">Members</h2>',`<h2 class="w4h">Members <span class="w4n">${members.length}</span></h2>`));
   if(rule)S.push(section("What It Does",`<p>${esc(rule.text||"")}</p>
