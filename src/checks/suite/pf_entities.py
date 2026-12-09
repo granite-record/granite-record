@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.40
+# GRANITE_VERSION: 2026-11-16.41
 """
 preflight's checks of the model of people, offices, terms, districts and elections
 (src/lib/entities.py, written by src/parse/build_entities.py into data/entities/).
@@ -198,7 +198,8 @@ def _entity_shapes(EN):
     """The eight kinds (src/lib/entities.py), held on a model made up here: a model that keeps
     every rule passes, and each of these is seen -- a district of a redrawn kind with no era in
     its id, a tenure of a district the model does not hold, two dated tenures of one seat that
-    overlap, more members sitting in a district than it has seats, a member-elect under an id of
+    overlap, two holding an office of one seat at once (where two Speakers Pro Tempore, an office
+    of two seats since 7 December 2026, pass), more members sitting in a district than it has seats, a member-elect under an id of
     ours (no id until the General Court numbers them), a winner who takes no seat, a party on a
     person (party belongs to a tenure), a day that is no day, a floterial district over the wrong
     districts, a term that does not follow the one before, seats that do not add up to the
@@ -210,7 +211,9 @@ def _entity_shapes(EN):
             {"office": "house", "name": "House", "chamber": "house", "code": "H", "scope": "district",
              "district_kind": "house", "filled_by": "election", "constitution": [], "source": "made up"},
             {"office": "speaker", "name": "Speaker", "code": "H", "scope": "chamber", "seats": 1,
-             "filled_by": "chamber", "constitution": [], "source": "made up"}],
+             "filled_by": "chamber", "constitution": [], "source": "made up"},
+            {"office": "pro-tem", "name": "Speaker Pro Tempore", "code": "H", "scope": "chamber", "seats": 2,
+             "filled_by": "appointment", "constitution": [], "source": "made up"}],
         "district_kinds": {"house": {"office": "house"}, "county": {"eras": False}},
         "district_eras": {"2022": {"first_term": "2023-2024"}}}
     offices = EN.offices(settings)
@@ -238,6 +241,11 @@ def _entity_shapes(EN):
             {"tenure": "t3", "office": "speaker", "person": "11600", "from": "2024-12-04",
              "to": "2026-12-02", "files": ["m"]},
             {"tenure": "t4", "office": "speaker", "person": "376002", "from": "2026-12-02", "files": ["m"]},
+            # An office of two seats held by two at once (two Speakers Pro Tempore, 7 December 2026).
+            {"tenure": "t6", "office": "pro-tem", "person": "11600", "from": "2026-12-07",
+             "to": "2028-12-05", "files": ["m"]},
+            {"tenure": "t7", "office": "pro-tem", "person": "376002", "from": "2026-12-07",
+             "to": "2028-12-05", "files": ["m"]},
             {"tenure": "t5", "office": "house", "district": "house:2022:a-1", "term": "2027-2028",
              "person": None, "printed": "Ed New", "from": "2026-12-02",
              "candidacy": "2026-11-03.general.house.a-1.ed-new-d", "files": ["m"]}],
@@ -267,6 +275,9 @@ def _entity_shapes(EN):
     fault("two dated tenures of one seat that overlap",
           lambda m: tenure(m, "t1").update(to="2026-04-01", **{"from": "2025-01-01"}) or
           tenure(m, "t2").update(to="2026-12-01"), "of one seat overlap")
+    fault("two holding at once an office of one seat",
+          lambda m: next(o for o in m["office"] if o["office"] == "pro-tem").update(seats=1),
+          "of one seat overlap")
     fault("more sitting in a district than its seats",
           lambda m: tenure(m, "t1").update(sitting=True), "sit in house:2022:a-2")
     fault("a member-elect under an id of ours",
@@ -287,7 +298,8 @@ def _entity_shapes(EN):
           "the register does not hold")
     fault("a person twice", lambda m: m["person"].append(dict(m["person"][0])), "in the model twice")
     return "ok", ("a model that keeps every rule, a mid-term change as two dated tenures of one seat "
-                  "among them, passes; thirteen faults are each seen, from a district id with no era "
+                  "and an office of two seats held by two at once among them, passes; fourteen faults "
+                  "are each seen, from a district id with no era "
                   "to a member-elect under an id of ours")
 
 

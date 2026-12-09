@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.65
+# GRANITE_VERSION: 2026-11-16.66
 """
 preflight's checks of the bill pages, versions, requests and topics (build_site_v2.py).
 
@@ -8495,7 +8495,12 @@ def _speaker_page_built(B, OF):
         + (f" the record names {sorted(named)} Speaker on {built or 'the build day'}," if named else "")
         + f" and the offices on file are {offices}: rebuild the site data")
     others = {k: o for k, o in offices.items() if k not in speaker}
-    assert len(set(others.values())) == len(others), f"one office, two members: {others}"
+    # ONE OFFICE, NO MORE MEMBERS THAN ITS SEATS (9 December 2026): the Speaker named two Speakers
+    # Pro Tempore for 2027-2028, and src/lib/state_settings.json says how many each office seats.
+    seats = {o["name"]: o.get("seats") or 1 for o in json.loads(
+        (_paths.ROOT / "src" / "lib" / "state_settings.json").read_text(encoding="utf-8")).get("offices", [])}
+    many = {o: n for o, n in Counter(others.values()).items() if n > seats.get(o, 1)}
+    assert not many, f"one office, more members than its seats: {many} ({others})"
     if others:
         assert of.exists(), f"offices on file and no site/officers.json: {others}"
         held = {(t["id"], t["office"]) for t in tens if holds(t)}
