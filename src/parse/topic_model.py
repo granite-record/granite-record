@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-16.17
+# GRANITE_VERSION: 2026-09-16.18
 """A topic for the 29,449 bills the General Court never gave one -- second model.
 
     python3 src/parse/topic_model.py --apply              # write topics_assigned.json
@@ -149,7 +149,15 @@ REPO = _paths.ROOT
 # topics.py and build_data.py address their files relative to the working
 # folder, so this module has to be standing in the repository to read them.
 # build_all.py already runs its steps from there; this is for a run that is not.
-if not (Path("data") / "bills.json").exists() and (REPO / "data" / "bills.json").exists():
+# A RUN OF THIS FILE MOVES, AN IMPORT NEVER DOES (14 December 2026): build_lsrs
+# (through request_topics) and build_indexes import this module part-way through
+# their run, so on a disk that holds data/bills.json a preflight check that ran
+# either in a folder of its own was moved into the repository, and wrote its
+# fixture into the real site/ -- a fake 2028 requests' index, a directory hub
+# and six x.test addresses in sitemap.xml -- while its own folder stayed empty
+# and the check failed. preflight's _no_chdir_on_import holds every module to it.
+if __name__ == "__main__" and not (Path("data") / "bills.json").exists() \
+        and (REPO / "data" / "bills.json").exists():
     os.chdir(REPO)
 
 import topics as base   # noqa: E402  (the baseline, imported not replaced)

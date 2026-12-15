@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.45
+# GRANITE_VERSION: 2026-11-16.46
 """
 preflight's checks of the repository's guards: stamps, addresses, secrets, the scripts as scripts, the suite itself.
 
@@ -746,6 +746,130 @@ def _no_disk_asks_per_node():
         + "; ".join(found[:8]))
     return "ok", (f"no loop over ast.walk in the suite's {len(files)} file(s) asks the disk in its "
                   "body")
+
+
+def _main_only(test):
+    """Whether an if's test holds only in a run of the file itself:
+    `__name__ == "__main__"`, alone or as one term of an `and`."""
+    terms = test.values if isinstance(test, ast.BoolOp) and isinstance(test.op, ast.And) \
+        else [test]
+    return any(isinstance(t, ast.Compare) and isinstance(t.left, ast.Name)
+               and t.left.id == "__name__" and len(t.ops) == 1 and isinstance(t.ops[0], ast.Eq)
+               and isinstance(t.comparators[0], ast.Constant)
+               and t.comparators[0].value == "__main__" for t in terms)
+
+
+def _chdir_on_import(tree):
+    """[line] of every os.chdir (or a bare chdir) a module calls as it is
+    imported: in its body, a class's body, or an if, try, with or loop there;
+    not in a function, and not under an if that holds only when the file is
+    run (_main_only), though its else is still the import's."""
+    found = []
+
+    def body(stmts):
+        for s in stmts:
+            if isinstance(s, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            if isinstance(s, ast.ClassDef):
+                body(s.body)
+                continue
+            if isinstance(s, ast.If):
+                found.extend(calls(s.test))
+                if not _main_only(s.test):
+                    body(s.body)
+                body(s.orelse)
+                continue
+            parts = [getattr(s, k, None) or [] for k in ("body", "orelse", "finalbody")]
+            parts += [h.body for h in getattr(s, "handlers", None) or []]
+            if any(parts):
+                heads = [getattr(s, k) for k in ("test", "iter", "items") if getattr(s, k, None)]
+                for h in heads:
+                    for x in (h if isinstance(h, list) else [h]):
+                        found.extend(calls(x))
+                for p in parts:
+                    body(p)
+                continue
+            found.extend(calls(s))
+
+    def calls(node):
+        return [n.lineno for n in ast.walk(node) if isinstance(n, ast.Call) and (
+            isinstance(n.func, ast.Attribute) and n.func.attr == "chdir"
+            or isinstance(n.func, ast.Name) and n.func.id == "chdir")]
+
+    body(tree.body)
+    return sorted(found)
+
+
+@check("files", "no module moves the working folder as it is imported")
+def _no_chdir_on_import():
+    """AN IMPORT NEVER MOVES THE PROCESS (14 December 2026). topic_model.py
+    called os.chdir(the repository) as it was imported wherever the working
+    folder held no data/bills.json, to read topics.py's relative paths in a
+    run started elsewhere. build_lsrs (through request_topics) and
+    build_indexes import it part-way through a run, so on the desktop, with
+    the data on disk, two checks that run them in a folder of their own were
+    moved into the repository mid-run: they wrote their fixture into the real
+    site/ -- a 2028 requests' index naming two invented requests, a directory
+    hub, find.json and six https://x.test addresses in sitemap.xml -- and
+    failed on the empty folder they had made, while the summary said nothing
+    had touched the site. GitHub's code checks never saw it: no data/bills.json
+    is there, so nothing moved. Held: the reader (_chdir_on_import) finds a
+    module-level, class-level, nested and else-branch call on a sample and
+    passes over one in a function or under `if __name__ == "__main__"`; no
+    code file calls os.chdir as it is imported; and topic_model, imported in
+    a child standing in an empty folder of its own, leaves it standing there."""
+    sample = ('import os\n'                                  # 1
+              'os.chdir("a")\n'                              # 2  found
+              'if True:\n'                                   # 3
+              '    os.chdir("b")\n'                          # 4  found
+              'def f():\n'                                   # 5
+              '    os.chdir("c")\n'                          # 6
+              'if __name__ == "__main__":\n'                 # 7
+              '    os.chdir("d")\n'                          # 8
+              'if __name__ == "__main__" and x:\n'           # 9
+              '    os.chdir("e")\n'                          # 10
+              'else:\n'                                      # 11
+              '    os.chdir("f")\n'                          # 12 found
+              'from os import chdir\n'                       # 13
+              'chdir("g")\n'                                 # 14 found
+              'class K:\n'                                   # 15
+              '    os.chdir("h")\n'                          # 16 found
+              '    def m(self):\n'                           # 17
+              '        os.chdir("i")\n'                      # 18
+              'try:\n'                                       # 19
+              '    pass\n'                                   # 20
+              'except OSError:\n'                            # 21
+              '    os.chdir("j")\n')                         # 22 found
+    got = _chdir_on_import(ast.parse(sample))
+    assert got == [2, 4, 12, 14, 16, 22], (
+        f"the reader of import-time chdir found lines {got} in the sample, not 2, 4, 12, 14, 16 "
+        "and 22")
+    files = _paths.code_files("*.py")
+    found = []
+    for f in files:
+        try:
+            tree = _parsed(f)
+        except SyntaxError:
+            continue
+        found += [f"{f.relative_to(_paths.ROOT).as_posix()}:{line}" for line in _chdir_on_import(tree)]
+    assert not found, (
+        "a module moves the working folder as it is imported, so whatever imports it writes its "
+        "relative paths somewhere else from then on; move it under if __name__ == \"__main__\": "
+        + "; ".join(found[:8]))
+    tmp = Path(tempfile.mkdtemp(prefix="gr-no-chdir-"))
+    try:
+        r = _run([sys.executable, "-c",
+                  "import os, sys; sys.path.insert(0, sys.argv[1]); import _paths; "
+                  "import topic_model; print(os.getcwd())", str(_paths.ROOT)],
+                 cwd=str(tmp), capture_output=True, text=True, timeout=120)
+        assert r.returncode == 0, (r.stderr or r.stdout)[-400:]
+        stood = Path(r.stdout.strip().splitlines()[-1]).resolve()
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    assert stood == tmp.resolve(), (
+        f"importing topic_model from an empty folder moved the process to {stood}")
+    return "ok", (f"none of {len(files)} code files moves the working folder as it is imported, "
+                  "and topic_model imported from an empty folder stays in it")
 
 
 @check("files", "the registry, the runner and the helpers the checks share are modules of "
