@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-11.89
+# GRANITE_VERSION: 2026-10-11.90
 """
 The how-to guides: their words, their sources, and what each was checked
 against. Read by build_civics.py, which draws them on the Resources hub's
@@ -1496,7 +1496,12 @@ def _document(path):
         with pdfplumber.open(path) as pdf:
             words = "\n\f".join(p.extract_text() or "" for p in pdf.pages)
         return words, words
-    raw = Path(path).read_text(encoding="utf-8", errors="replace")
+    # A FILE IS READ IN THE ENCODING IT CAME IN (14 December 2026): Members.txt
+    # has come as UTF-16 since 1 December, and read as UTF-8 it said none of
+    # the words its claim quotes, which stopped the weekly before its fetches
+    # on 7 and 14 December. gc_text reads it as build_data does.
+    import gc_text
+    raw = gc_text.decode(Path(path).read_bytes())
     if path.endswith((".html", ".htm")):
         return raw, html.unescape(re.sub(r"<[^>]+>", " ", raw))
     return raw, raw
