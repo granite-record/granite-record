@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.9
+# GRANITE_VERSION: 2026-11-16.10
 """
 preflight's checks of livestreams, markers, dockets and proceedings.
 
@@ -1511,10 +1511,25 @@ def _manifest_prefers_aired(build_manifest):
 
 # ======================================================== code: livestreams ==
 
+# NOT A RUNNER, AND NOT TONIGHT'S RUN EITHER (16 December 2026): nightly.yml sets
+# NEW_TERM in its top-level env, so the code checks job of a New term run has it
+# "true", and a livestreams fixture that inherited it asked for no captions ("a
+# New term run: no captions are asked for tonight"). Three checks failed for it
+# on the first New term run (49821828594), and the publish job runs only after
+# the code checks pass, so the switch could not publish. It is SET empty, never
+# only left out: child.run lays the env it is given over this process's own, so
+# a name merely missing comes back from os.environ (as _Seal.env says of the
+# proxies), and livestreams.py reads it as a New term run only when it is
+# "true". A check that means a New term run says so itself
+# (dict(_ls_env(), NEW_TERM="true")); one in this process pops it (_LS_NOT_HERE).
+_LS_NOT_HERE = ("YOUTUBE_API_KEY", "GITHUB_ACTIONS", "NEW_TERM")
+
+
 def _ls_env():
-    """A child environment that can reach no key and thinks it is no runner."""
-    env = {k: v for k, v in os.environ.items()
-           if k not in ("YOUTUBE_API_KEY", "GITHUB_ACTIONS")}
+    """A child environment that can reach no key, thinks it is no runner, and
+    is not a New term run."""
+    env = {k: v for k, v in os.environ.items() if k not in _LS_NOT_HERE}
+    env["NEW_TERM"] = ""
     env["PYTHONUTF8"] = "1"
     return env
 
@@ -3271,8 +3286,7 @@ def _ls_no_ytdlp(livestreams):
     here = os.getcwd()
     real = importlib.util.find_spec
     real_ask, asks = livestreams.ask_track, []
-    saved = {k: os.environ.pop(k) for k in ("YOUTUBE_API_KEY", "GITHUB_ACTIONS")
-             if k in os.environ}
+    saved = {k: os.environ.pop(k) for k in _LS_NOT_HERE if k in os.environ}
     try:
         _ls_fixture(root, livestreams)
         os.chdir(root)
@@ -3307,6 +3321,39 @@ def _ls_no_ytdlp(livestreams):
         os.environ.update(saved)
         os.chdir(here)
         shutil.rmtree(root, ignore_errors=True)
+
+
+@check("livestreams", "the livestreams checks answer as they do anywhere in the code checks of a "
+                      "New term run, whose workflow sets NEW_TERM for every step",
+       needs=("livestreams", "build_manifest", "nightly"))
+def _ls_checks_in_a_new_term_run(livestreams, build_manifest, nightly):
+    """The code checks job of a New term run inherits nightly.yml's NEW_TERM,
+    "true". On the first one (16 December 2026, run 49821828594) the three
+    checks below inherited it too, took their fixture for a New term run that
+    asks for no captions, and failed, and the publish job, which runs only
+    after the code checks pass, could not publish the switch. Here they run
+    with it set as that job sets it, and must answer ok; a child's environment
+    must carry it empty, since a name left out comes back from this process's
+    own (_ls_env)."""
+    had = os.environ.get("NEW_TERM")
+    os.environ["NEW_TERM"] = "true"
+    try:
+        assert _ls_env().get("NEW_TERM") == "", \
+            f"_ls_env() hands a child NEW_TERM={_ls_env().get('NEW_TERM')!r}"
+        said = []
+        for fn, args in ((_ls_nights, (livestreams, build_manifest)),
+                         (_ls_laptop_read, (livestreams, nightly)),
+                         (_ls_no_ytdlp, (livestreams,))):
+            r = fn(*args)
+            assert r and r[0] == "ok", f"{fn.__name__} with NEW_TERM=true: {r!r}"
+            said.append(fn.__name__)
+        assert os.environ.get("NEW_TERM") == "true", "a check took NEW_TERM away and kept it"
+        return "ok", f"with NEW_TERM=true: {', '.join(said)} ok; a child is handed it empty"
+    finally:
+        if had is None:
+            os.environ.pop("NEW_TERM", None)
+        else:
+            os.environ["NEW_TERM"] = had
 
 
 @check("livestreams", "a refused YouTube key warns and the night goes out, with the recordings "
