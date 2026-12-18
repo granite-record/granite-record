@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.54
+# GRANITE_VERSION: 2026-11-16.55
 """
 preflight's checks of the pages the builders write, the shell, exports, feeds and the built site read back.
 
@@ -18151,6 +18151,55 @@ def _sponsors_csv_early_party():
         assert run(False).get(("1993-1994", "HB108", "365809")) == "", "with no site a party was taken"
         return "ok", ("a 1993 sponsor takes the party the bill's page draws, one it gives none keeps none, "
                       "a 2001 row takes nothing from a page, and no site takes nothing")
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+@check("naming", "sponsors.csv leaves out, and says, a numbered request of the sitting term the docket does "
+       "not hold yet, and keeps an older term's row for the key to stop on")
+def _sponsors_csv_numbered_requests():
+    """The first New term run (16 December 2026) stopped at the bulk downloads: the General Court's
+    sponsor file named the sponsors of HB 51-66 of 2027-2028, requests with a number and not yet on
+    the docket, so on no term file and in no row of bills.csv, and schema.json's key from sponsors.csv
+    to bills.csv broke on their 46 rows. A request becomes a bill's row when it is introduced (the
+    owner, 8 November 2026). Held on a fixture: 2027-2028 SB 11, listed, keeps its row; 2027-2028
+    HB 51, listed nowhere, is left out and named; 2025-2026 HB 1 keeps its row; 2025-2026 HB 999,
+    listed nowhere, keeps its row, so the key still stops the build on an older term; and with no
+    site built nothing is left out."""
+    here = Path(".").resolve()
+    root = Path(tempfile.mkdtemp())
+    try:
+        for d in ("data", "out", "site"):
+            (root / d).mkdir()
+        w = lambda p, o: (root / p).write_text(json.dumps(o), encoding="utf-8")
+        _bill_index_write(root / "site", [{"term": "2027-2028", "id": "SB11", "title": "a bill"},
+                                          {"term": "2025-2026", "id": "HB1", "title": "a bill"}])
+        w("data/bills.json", {"2025-2026": {"HB1": {}}, "2027-2028": {"SB11": {}}})
+        row = lambda mid, prime: {"member_id": mid, "name": f"M{mid}", "label": f"M{mid}", "party": "D",
+                                  "chamber": "H", "prime": prime, "source": "sponsor file"}
+        w("data/sponsors.json", {"2027-2028": {"SB11": [row("1", True)],
+                                               "HB51": [row("2", True), row("3", False)]},
+                                 "2025-2026": {"HB1": [row("4", True)], "HB999": [row("5", True)]}})
+
+        def run(with_site):
+            r = _run([sys.executable, "-c",
+                      "import sys; sys.path.insert(0, sys.argv[1]); import _paths; "
+                      "from pathlib import Path; import build_exports as BE; "
+                      "BE.sponsors(Path('out'), 'data', None, " + ("Path('site')" if with_site else "None") + ")",
+                      str(here)], cwd=root, capture_output=True, text=True, timeout=60)
+            assert r.returncode == 0, (r.stderr or r.stdout)[-300:]
+            with (root / "out" / "sponsors.csv").open(encoding="utf-8", newline="") as fh:
+                return sorted((x["term"], x["bill"]) for x in csv.DictReader(fh)), r.stdout
+        got, said = run(True)
+        assert got == [("2025-2026", "HB1"), ("2025-2026", "HB999"), ("2027-2028", "SB11")], \
+            f"sponsors.csv holds {got}"
+        assert "2 row(s) of 1 bill(s)" in said and "2027-2028 HB51" in said, \
+            f"the left-out request is not said: {said[-300:]!r}"
+        whole, said = run(False)
+        assert ("2027-2028", "HB51") in whole and "left out" not in said, \
+            "with no site built a row was left out"
+        return "ok", ("a numbered request of the sitting term is left out and named, a listed bill and an "
+                      "older term's unlisted one keep their rows, and with no site nothing is left out")
     finally:
         shutil.rmtree(root, ignore_errors=True)
 

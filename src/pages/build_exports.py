@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-10.78
+# GRANITE_VERSION: 2026-09-10.79
 """
 The record as CSV, for anyone who wants to work with it rather than read it.
 
@@ -520,11 +520,30 @@ def sponsors(out, data, person_of=None, site=None):
         bills_ = load(Path(data) / "bills.json", {})
         TS.seat_into(sp, current=max(bills_) if bills_ else None)
     person_of = person_of or {}
+    # A NUMBERED REQUEST IS NOT A ROW UNTIL THE DOCKET HOLDS IT (16 December 2026).
+    # On the first New term run the General Court's sponsor file named the sponsors
+    # of HB 51-66 of 2027-2028 -- requests given a number and not yet introduced, so
+    # on no term file and in no row of bills.csv -- and schema.json's key from
+    # sponsors.csv to bills.csv broke on their 46 rows, which stopped the build. A
+    # request becomes a bill's row, and its page a bill's, when it is introduced
+    # (the owner, 8 November 2026). So a bill of the sitting term, or of a newer
+    # one, that no term file lists is left out here and said; a bill of any older
+    # term is kept, and the key still stops the build on it, as it should. With no
+    # site built, nothing is left out.
+    listed, newest = set(), None
+    if site:
+        for b in SR.bill_index(site) or []:
+            listed.add((str(b.get("term", "")), str(b.get("id", ""))))
+        newest = max((t for t, _ in listed), default=None)
+    unlisted = {}
     cols = ["term", "bill", "member_id", "member", "party", "chamber",
             "prime", "role", "source", "person"]
     rows = []
     for term, bills_ in (sp.items() if isinstance(sp, dict) else []):
         for bill, people in (bills_.items() if isinstance(bills_, dict) else []):
+            if newest and str(term) >= newest and (str(term), str(bill)) not in listed:
+                unlisted[(str(term), str(bill))] = len(people) if isinstance(people, list) else 0
+                continue
             for m in (people if isinstance(people, list) else []):
                 party = m.get("party", "")
                 if not party and str(term)[:4] < "1999" and early:
@@ -537,6 +556,14 @@ def sponsors(out, data, person_of=None, site=None):
                              1 if m.get("prime") else 0, m.get("role", ""),
                              m.get("source") or "sponsor file",
                              person_of.get(str(m.get("member_id") or ""), "")])
+    if unlisted:
+        named = sorted(unlisted, key=lambda k: (k[0], BO.bill_key(k[1])))
+        print(f"  sponsors.csv: {sum(unlisted.values()):,} row(s) of {len(unlisted):,} bill(s) "
+              f"of the sitting term no term file lists, left out: "
+              + ", ".join(f"{t} {b}" for t, b in named[:8])
+              + (f" and {len(named) - 8:,} more" if len(named) > 8 else "")
+              + ". Requests with a number the docket does not hold yet; their rows come "
+              "once it does")
     rows.sort(key=lambda r: (r[0], BO.bill_key(r[1]), -r[6]))
     return write(out, "sponsors.csv", cols, rows,
                  "Who put their name to which bill, and who was prime. "
