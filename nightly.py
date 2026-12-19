@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.117
+# GRANITE_VERSION: 2026-09-04.118
 """
 The nightly run. Fetch the day's bulk files, rebuild, check, compile what
 readers reported and what changed -- and publish only if told to.
@@ -1620,9 +1620,19 @@ def census(site, walk=None):
             return len(SR.bill_index(site) or [])
         except SR.Broken:
             return 0
+    def count_elect():
+        # The members-elect pages (elect_pages.json's pages), which a New term run's
+        # legislators gate may count (NEW_TERM_ELECT_MAKES_UP); none where the file is
+        # missing or will not read.
+        try:
+            pages = json.loads((site / "elect_pages.json").read_text(encoding="utf-8")).get("pages")
+            return len(pages) if isinstance(pages, list) else 0
+        except Exception:
+            return 0
     if walk is not None:
         return {"bills": count_bills(),
                 "legislators": count_json("legislators.json"),
+                "elect": count_elect(),
                 "bill_data": walk.count("bills/*/*.json", "bills/*.json"),
                 "bill_pages": walk.count("bill/**/*.html"),
                 "feeds": walk.count("feed/**/*.xml"),
@@ -1630,6 +1640,7 @@ def census(site, walk=None):
                 "terms": term_counts(site)}
     return {"bills": count_bills(),
             "legislators": count_json("legislators.json"),
+            "elect": count_elect(),
             "bill_data": (sum(1 for _ in (site / "bills").glob("*/*.json"))
                           + sum(1 for _ in (site / "bills").glob("*.json"))),
             "bill_pages": sum(1 for _ in (site / "bill").rglob("*.html")),
@@ -1655,6 +1666,14 @@ TERM_FALL_MOST = 0.01
 # Day fills the seats an election left empty (406 of 424 sat on 5 October
 # 2026), so a real one does not fall past the 2% gate.
 NEW_TERM_MAY_FALL = ("feeds",)
+# AND THE SITTING LEGISLATORS, AS FAR AS THE MEMBERS-ELECT PAGES MAKE UP AND NO FURTHER (the
+# owner, 19 December 2026). The turn of 2027-2028 came with the General Court's legislators.txt
+# holding 238 members, 213 of the House, because it had not yet numbered the newcomers, two weeks
+# after Organization Day; the other 174 had their members-elect pages (site/elect_pages.json).
+# So on a New term run the legislators may fall where those pages bring the count back within
+# the gate (238 + 174 against 406), and a roster cut short with nothing to make it up -- the
+# review's case of 5 October -- still stops it. A night that is not a New term run never counts them.
+NEW_TERM_ELECT_MAKES_UP = "legislators"
 
 
 def term_counts(site):
@@ -1736,12 +1755,16 @@ def gated(before, after, force, new_term=False):
     blocked, held = [], []
     for key, tol in GATES:
         b, n = before[key], after[key]
+        made_up = ""
         if b and n < b * (1 - tol):
             blocked.append(f"{key} fell from {b:,} to {n:,}")
-            if new_term and key not in NEW_TERM_MAY_FALL:
+            elect = int(after.get("elect") or 0)
+            if new_term and key == NEW_TERM_ELECT_MAKES_UP and elect and n + elect >= b * (1 - tol):
+                made_up = f", with {elect:,} members-elect pages {n + elect:,}"
+            elif new_term and key not in NEW_TERM_MAY_FALL:
                 held.append(blocked[-1])
         pct = f"{(n - b) / b * 100:+.1f}%" if b else "n/a"
-        lines.append(f"  {key:<14}{b:>10,}{n:>10,}   {pct}")
+        lines.append(f"  {key:<14}{b:>10,}{n:>10,}   {pct}{made_up}")
     fell = terms_fell(before, after)
     blocked += fell
     if not isinstance(before.get("terms"), dict) or not before.get("terms"):

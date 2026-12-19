@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.32
+# GRANITE_VERSION: 2026-11-16.33
 """
 preflight's checks of the night, the week and what runs them (nightly.py, build_all.py, handoff, the gate).
 
@@ -5691,6 +5691,21 @@ def _nightly_guards(NI):
     assert not stop and blocked, "--force did not pass the census gate it is for"
     stop, _, _ = NI.gated(before, dict(before, files=NI.FILE_CEILING), force=True)
     assert stop, "--force carried a deploy past the file ceiling"
+    # THE MEMBERS-ELECT PAGES MAKE UP A NEW TERM RUN'S FALL OF LEGISLATORS, AND NOTHING ELSE'S
+    # (NEW_TERM_ELECT_MAKES_UP, the owner's of 19 December 2026): the turn of 2027-2028's 406 to
+    # 238 with 174 pages goes through and says so; with none, or with too few to make it up, or
+    # on a night that is not a New term run, it stops.
+    was = dict(before, legislators=406)
+    stop, blocked, lines = NI.gated(was, dict(was, legislators=238, elect=174), force=False, new_term=True)
+    assert not stop and blocked == ["legislators fell from 406 to 238"] and \
+        any("174 members-elect pages 412" in ln for ln in lines), (stop, blocked, lines)
+    for after, why in ((dict(was, legislators=238), "with no members-elect pages"),
+                       (dict(was, legislators=100, elect=174), "with too few to make it up")):
+        stop, _, _ = NI.gated(was, after, force=False, new_term=True)
+        assert stop == ["legislators fell from 406 to " + f"{after['legislators']}"], \
+            f"a New term run let the legislators fall {why}: {stop}"
+    stop, _, _ = NI.gated(was, dict(was, legislators=238, elect=174), force=False)
+    assert stop, "a night that is not a New term run let the members-elect pages make up the legislators"
 
     tree = ast.parse(_source(_paths.locate("nightly.py")))
     withs = [w for w in ast.walk(tree) if isinstance(w, ast.With)
