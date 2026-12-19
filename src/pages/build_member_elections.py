@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-10.24
+# GRANITE_VERSION: 2026-11-10.25
 """
 Each member's Elections tab: the general elections on file in which the member
 is recorded, newest first (the owner's design of 10 November 2026,
@@ -238,7 +238,9 @@ class Roster:
     `rolls` is the roll calls' record of who sat (RollCalls; roll_calls(site)),
     which incumbents() reads: without it nobody is marked an incumbent."""
 
-    def __init__(self, sitting, former, terms, history=None, forms=None, rolls=None):
+    def __init__(self, sitting, former, terms, history=None, forms=None, rolls=None, frozen=None):
+        """`frozen` is frozen_rosters(): {term: rows} of a term before the newest whose own
+        roster is frozen, each row's seat held in that term by the member of its id."""
         self.members, self.by_name = {}, defaultdict(list)
         self.rolls = rolls if rolls is not None else RollCalls()
         # {folded printed form: the form the owner tied it to} (build_lsrs.name_forms).
@@ -265,6 +267,16 @@ class Roster:
                                   for k in ks}
                 if p["seat"] and p["term"]:
                     p["held"].add((p["term"], p["seat"]))
+                # AND THE SEAT A FROZEN ROSTER GIVES THEM IN ITS TERM (19 December 2026). After
+                # the turn the sitting roster's one seat is the new term's, so a member re-elected
+                # to another seat held only that one: on the build of 2027-2028 Alice Wade, Straf
+                # 15 in 2025-2026 and Straf 21 now, lost her 2024 primary card, which the seat of
+                # 2025-2026 matched while that roster was the sitting one. The term before's
+                # roster is its freeze (prior_roster), the record of who held what then.
+                for t, rows_ in (frozen or {}).items():
+                    k = BME.seat_of((rows_ or {}).get(p["id"]) or {})
+                    if k:
+                        p["held"].add((t, k))
                 p["readings"], p["sfx"] = BME.readings(p["name"])
                 p["party"] = str(m.get("party") or "")[:1].upper()
                 self.members[p["id"]] = p
@@ -1100,6 +1112,17 @@ def with_no_primary(by_member, prims):
     return by_member
 
 
+def frozen_rosters(site, terms, root=Path(".")):
+    """{term: {member id: row}} of the term before the site's newest (`terms`, newest first)
+    where its own roster is frozen and the installed files are the newer term's
+    (prior_roster.rows); {} before the turn, or with no freeze on disk."""
+    if not isinstance(terms, list) or len(terms) < 2:
+        return {}
+    import prior_roster as PR
+    rows = PR.rows(terms[1], Path(site), root)
+    return {terms[1]: rows} if rows else {}
+
+
 def build(site, collected, hand_path, today, sponsors=BME.SPONSORS_DEFAULT, up=None):
     """(rows by member id, report lines, elections) for the site folder.
     Given a dict `up`, fills it with the upcoming elections of each member with
@@ -1113,7 +1136,7 @@ def build(site, collected, hand_path, today, sponsors=BME.SPONSORS_DEFAULT, up=N
     terms = meta.get("terms") if isinstance(meta, dict) else None
     history = BME.load_history(sponsors)
     roster = Roster(sitting, former, terms if isinstance(terms, list) else [], history,
-                    BL.name_forms(), roll_calls(site))
+                    BL.name_forms(), roll_calls(site), frozen=frozen_rosters(site, terms))
     items = BE.elections_on_file(collected)
     by_member, report = defaultdict(list), []
     pages = BE.provisional(site)

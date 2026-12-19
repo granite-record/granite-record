@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.339
+# GRANITE_VERSION: 2026-09-05.340
 """
 Generate the faceted site from real General Court data.
 
@@ -2027,7 +2027,8 @@ def build_bills(out, bills, narratives, rollcalls, reports, sponsors,
                 chapters=None, seats=None, session_over="", former=None,
                 links=None, hearing_reports=None, ballots=None, term_rosters=None,
                 rc_cards=None, moments=None, numbers=None, record_chambers=None,
-                id_parties=None, tagging=None, voter_pools=None, people=None):
+                id_parties=None, tagging=None, voter_pools=None, people=None,
+                floor_seats=None):
     """One JSON per bill, and the index row for each.
 
     This is the loop ARCHITECTURE item 5 names. It ran inside a 955-line
@@ -2202,7 +2203,13 @@ def build_bills(out, bills, narratives, rollcalls, reports, sponsors,
                                     leg_by_name, sponsored, seats,
                                     left=_left if (term in term_rosters or term == current) else None,
                                     term_roster=term_rosters.get(term),
-                                    record_chambers=record_chambers, parties=_parties)
+                                    record_chambers=record_chambers, parties=_parties,
+                                    # the term's own seats (term_seats), for a term before
+                                    # the frozen one: bill_sponsor_list's last branch
+                                    term_seats=((floor_seats or {}).get(term)
+                                                if term != current and term not in term_rosters
+                                                and (not term_rosters or term < min(term_rosters))
+                                                else None))
         prime = next((s for s in sp_list if s.get("prime")), sp_list[0] if sp_list else None)
         years.add(year)
         ev = [e for e in (narr or {}).get("events", []) if not e.get("cancelled")]
@@ -3605,6 +3612,7 @@ def main():
                                hearing_reports=hearing_reports,
                                term_rosters=term_rosters,
                                people=sponsor_people,
+                               floor_seats=floor_seats,
                                numbers={str(_n): str(_q.get("person") or "")
                                         for _q in ((register or {}).get("people") or [])
                                         for _n in (_q.get("numbers") or [])},

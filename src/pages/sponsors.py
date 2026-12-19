@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-20.1
+# GRANITE_VERSION: 2026-11-20.2
 """
 The members a bill's record names: its sponsors, each with the seat and the
 party the term's Manual gives where the General Court's own record has none
@@ -681,7 +681,7 @@ def early_party_said(sponsored, people, record):
 def bill_sponsor_list(bid, b, year, term, current, sponsors, legs,
                       leg_by_sort, leg_by_name, sponsored, seats=None, left=None,
                       term_roster=None, record_chambers=None, labelled=None,
-                      parties=None):
+                      parties=None, term_seats=None):
     """Who put their name to this bill, and their own bill list, both.
 
     It mutates `sponsored`, which is the caller's accumulator of what
@@ -705,6 +705,10 @@ def bill_sponsor_list(bid, b, year, term, current, sponsors, legs,
     where given, is filled with the party letters this list's labels and
     chips draw for each page on a bill of 1999 on -- build_bills reads those
     first, for `parties`.
+
+    `term_seats` is {member number: label} of the term's own record (members.term_seats, the
+    floor record's), passed only for a term before the one whose roster is frozen; see the
+    last branch below.
 
     `prime` stays in the loop. It is one line and it reads better
     beside the payload that uses it than as an extra return value.
@@ -830,6 +834,27 @@ def bill_sponsor_list(bid, b, year, term, current, sponsors, legs,
                 district=_t.get("district") or _s.get("district"),
                 county=_t.get("county") or _s.get("county"),
                 county_abbr=_t.get("county_abbr"))
+            # BUT NOT TODAY'S SEAT ON AN EARLIER TERM'S BILL, WHERE THAT TERM'S OWN RECORD
+            # GIVES ONE (19 December 2026). This branch is a row with no seat of its own, so
+            # its seat is the roster's, and for a term before the frozen one that roster is
+            # the sitting House (labels-use-the-seat-held-at-the-time). The bills' own texts
+            # date nearly all of them (seat_into); the resolutions' are not read, and on the
+            # build of 2027-2028 2023 HCR 2 named Rep. Lucius Parshall at Ches 16, his seat
+            # of 2027, where he sat for Ches 8 -- 4 of 9,469 lines of 2019-2024's sitting
+            # members. So where the term's record gives the member a seat in this chamber,
+            # the line names that one; where it gives none, as before.
+            if term_seats and _t is _m and _m.get("id"):
+                _hon = "Sen." if (_lab.get("display_plain") or "").startswith("Sen.") else "Rep."
+                _ids = [str(_m["id"]), *(str(x) for x in _m.get("member_ids") or [])]
+                _was = next((term_seats[i] for i in dict.fromkeys(_ids)
+                             if term_seats.get(i, "").startswith(_hon + " ")), "")
+                _tag = re.search(r"\(\w+ - ([^()]+)\)$", _was)
+                if _tag and _lab.get("district_label") and _tag.group(1) != _lab["district_label"]:
+                    _p = (_lab["display"][len(_lab["display_plain"]):].strip(" ()")
+                          if _lab["display"] != _lab["display_plain"] else "")
+                    _lab = {**_lab, "district_label": _tag.group(1),
+                            "display_full": (f"{_lab['display_plain']} ({_p} - {_tag.group(1)})" if _p
+                                             else f"{_lab['display_plain']} ({_tag.group(1)})")}
         # The address of this member's own page, where the sponsor was
         # matched to the roster. Where they were not -- a former member,
         # or a name the join missed -- there is no page and no link, which

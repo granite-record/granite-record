@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.61
+# GRANITE_VERSION: 2026-11-16.62
 """
 preflight's checks of members-elect and election results.
 
@@ -3439,8 +3439,19 @@ def _member_elections_upcoming(BMEL, EP, LP):
                   "beside rows; a broken list refused; " + said)
 
 
-@check("data", "on today's roster and results, Alice Wade's tab reads 2026's general, 2024's general, 2024's "
-       "primary, and every uncontested race a member ran in is a card, counted by kind",
+def _wade_turned(site):
+    """Does the built site's sitting roster seat Alice Wade (11286) at Straf 21, the seat she won in
+    2026 -- the roster of 2027-2028, from the turn on?"""
+    p = Path(site) / "legislators.json"
+    if not p.is_file():
+        return False
+    me = next((m for m in json.loads(p.read_text(encoding="utf-8")) if str(m.get("id")) == "11286"), {})
+    return str(me.get("district") or "") == "21" and "straf" in str(me.get("county") or "").lower()
+
+
+@check("data", "on today's roster and results, Alice Wade's tab reads 2026's general (and its primary once the "
+       "term has turned), 2024's general, 2024's primary, and every uncontested race a member ran in is a card, "
+       "counted by kind",
        needs=("build_member_elections", "build_members_elect"))
 def _member_elections_order_on_file(BMEL, BME):
     """The owner's own case of 19 November 2026, on a built site's roster (site/legislators.json,
@@ -3454,8 +3465,16 @@ def _member_elections_order_on_file(BMEL, BME):
     import build_date
     by_member, _report, _e = BMEL.build(site, "collected", BME.HAND_DEFAULT, build_date.today().isoformat())
     wade = [(r["d"], r.get("st") or "general", r["k"]) for r in by_member.get("11286") or []]
-    assert wade == [("2026-11-03", "general", "H|Strafford|21"), ("2024-11-05", "general", "H|Strafford|15"),
-                    ("2024-09-10", "primary", "H|Strafford|15")], f"Wade's tab: {wade}"
+    # AND HER 2026 PRIMARY ONCE THE ROSTER SEATS HER AT STRAF 21 (19 December 2026). Primaries she
+    # ran in are on the tab, uncontested ones too (the owner, 19 November 2026); her 2026 one is
+    # matched by the seat, which the sitting roster gives her from the turn on. And the 2024 one
+    # stays: the term before's frozen roster holds her Straf 15 (BMEL.frozen_rosters).
+    turned = _wade_turned(site)
+    want = [("2026-11-03", "general", "H|Strafford|21"), ("2026-09-08", "primary", "H|Strafford|21"),
+            ("2024-11-05", "general", "H|Strafford|15"), ("2024-09-10", "primary", "H|Strafford|15")]
+    if not turned:
+        want = [w for w in want if w[:2] != ("2026-09-08", "primary")]
+    assert wade == want, f"Wade's tab{' (the term turned)' if turned else ''}: {wade}"
     # By kind, whatever kinds the tab draws: general and primary, and since the
     # specials (19 November 2026) "special" and "special-primary" too.
     un = {"general": 0, "primary": 0}
@@ -3465,7 +3484,7 @@ def _member_elections_order_on_file(BMEL, BME):
                 k = r.get("st") or "general"
                 un[k] = un.get(k, 0) + 1
     rows = sum(len(v) for v in by_member.values())
-    return "ok", (f"Wade's three cards in the owner's order; {rows} cards for {len(by_member)} members, of them "
+    return "ok", (f"Wade's {len(wade)} cards in the owner's order; {rows} cards for {len(by_member)} members, of them "
                   "Unopposed: " + ", ".join(f"{n} {k}" for k, n in un.items()))
 
 
@@ -3483,7 +3502,8 @@ def _member_primaries_on_file(BMEL, BME):
         return "skip", "not here: " + ", ".join(p.as_posix() for p in need if not p.is_file())
     meta = json.loads((site / "meta.json").read_text(encoding="utf-8"))
     roster = BMEL.Roster(json.loads(need[0].read_text(encoding="utf-8")),
-                         json.loads(need[1].read_text(encoding="utf-8")), meta.get("terms") or [])
+                         json.loads(need[1].read_text(encoding="utf-8")), meta.get("terms") or [],
+                         frozen=BMEL.frozen_rosters(site, meta.get("terms") or []))
     if "11286" not in roster.members:
         return "skip", "Alice Wade (11286) is not on this roster"
     got, n = [], 0
@@ -3493,13 +3513,18 @@ def _member_primaries_on_file(BMEL, BME):
         rows, _rep = BMEL.primary_rows(day, doc, roster)
         n += sum(len(v) for v in rows.values())
         got += rows.get("11286", [])
-    assert [(r["d"], r["pp"], r["k"], r["r"], r["v"]) for r in got] == [
-        ("2024-09-10", "D", "H|Strafford|15", "most", 405)], f"Wade's primaries: {[(r['d'], r['pp'], r['k']) for r in got]}"
-    card = got[0]["c"]
+    # Her 2026 Democratic one too once the roster seats her at Straf 21 (_member_elections_order_on_file).
+    turned = _wade_turned(site)
+    want = [("2024-09-10", "D", "H|Strafford|15", "most", 405)]
+    if turned:
+        want.append(("2026-09-08", "D", "H|Strafford|21", "most", 3636))
+    assert sorted((r["d"], r["pp"], r["k"], r["r"], r["v"]) for r in got) == want, (
+        f"Wade's primaries{' (the term turned)' if turned else ''}: {[(r['d'], r['pp'], r['k']) for r in got]}")
+    card = next(r for r in got if r["d"] == "2024-09-10")["c"]
     assert '<span class="chip er-mg">+42.1</span>' in card and "Lucas Veitch" in card and ">Nominated<" in card \
         and "Keith Mistretta" not in card and "1 candidate of another party, with 0 votes, is not shown." in card, (
             f"Wade's 2024 primary card: {card}")
-    return "ok", f"Wade's one primary of 2024 and 2026 as the owner described it; {n} primary rows in those two years"
+    return "ok", f"Wade's {len(got)} primar{'y' if len(got) == 1 else 'ies'} of 2024 and 2026 as the owner described them; {n} primary rows in those two years"
 
 
 @check("build", "a race card marks with an asterisk in the name's chip each candidate the roll calls record in the "
