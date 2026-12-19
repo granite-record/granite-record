@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-29.11
+# GRANITE_VERSION: 2026-11-29.12
 """
 Whom the record has in a chamber in a term, and the one member a name can mean.
 
@@ -165,7 +165,8 @@ def switch_rows(doc):
     election None, for {}."""
     return {**{k: {str(r["id"]): r for r in doc.get(k) or []}
                for k in ("leaving", "moved", "returning")},
-            "day": doc.get("day"), "term": doc.get("term"), "election": doc.get("election")}
+            "day": doc.get("day"), "term": doc.get("term"), "election": doc.get("election"),
+            "turned": bool(doc.get("turned"))}
 
 
 def _switch(site):
@@ -521,6 +522,10 @@ class Members:
         # member it seats in that term, and {page: label} at the seat won for
         # each it moved or sent back. "" and {} at any other time.
         self.switch_term, self.elected, self.won = "", {}, {}
+        # And whether the roster had already turned when the switch was made
+        # (build_members_elect.seat_switch's "turned", 19 December 2026): then
+        # the roster is the switch's own term's, and only adds to it.
+        self.switch_turned = False
         # The names left as words, (chamber, name) -> times, said at the end
         # of the run so a name that should have linked can be found.
         self.unmatched = collections.Counter()
@@ -638,6 +643,7 @@ class Members:
         sw = _switch(site) if record is None else switch_rows(record.get("switch") or {})
         if TM.is_key(sw.get("term")):
             self.switch_term = sw["term"]
+            self.switch_turned = bool(sw.get("turned"))
             gone = sw.get("leaving") or {}
             for slug, info in self.by_slug.items():
                 if info["sitting"] and info["id"] not in gone:
@@ -679,7 +685,11 @@ class Members:
     def roster_term(self):
         """The term the roster describes: the build's day's (current), but
         while the site switches by date, when the roster is still the House
-        the election ended, the term before the one it elected."""
+        the election ended, the term before the one it elected; and the term
+        it elected where the switch was made after the roster turned
+        (switch_turned), when it only adds the winners the roster lacks."""
+        if self.switch_term and self.switch_turned:
+            return self.switch_term
         return TM.previous_key(self.switch_term) if self.switch_term else self.current
 
     def voted(self):

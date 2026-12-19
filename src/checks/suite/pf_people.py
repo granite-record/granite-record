@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.22
+# GRANITE_VERSION: 2026-11-16.23
 """
 preflight's checks of sponsors, members and officials.
 
@@ -1235,6 +1235,48 @@ def _sponsor_rows(fetch_sponsors_by_member):
     return "ok", "one row, header skipped, LSR 1171 off the link"
 
 
+@check("data", "no seat is held by more members than it has: the lists of who sits now, "
+               "the Officials page's counts among them, never fill a seat twice")
+def _no_seat_filled_twice():
+    """who_sat.sitting_now's members, by the seat each sits for, against the
+    seats site/districts.json gives a House district and the one of a Senate
+    district. It exists because the seats the election left were first kept
+    past the roster's turn (19 December 2026): the roster gave Merrimack 11 to
+    member 11083 and the hand file gave its winner member 787, and the
+    Officials page read "House 401 of 400 seats filled". The General Court's
+    own roster can do the same -- its file of 16 December listed two senators
+    for District 11 -- so this warns (pf_runner.RECORD_CHECKS): the record's
+    slip or the rule's, said, never a site held back."""
+    site = Path("site")
+    if not (site / "legislators.json").is_file() or not (site / "districts.json").is_file():
+        return "skip", "no built site with a roster and a district table"
+    import who_sat as WS
+    seats = {}
+    for wards in json.loads((site / "districts.json").read_text(encoding="utf-8")).values():
+        for v in wards.values():
+            for h in v.get("house") or []:
+                seats[("H", str(h["county"]), int(h["district"]))] = int(h.get("seats") or 1)
+    now = WS.sitting_now(site)
+    by = {}
+    for m in now:
+        ch = str(m.get("chamber") or "")[:1].upper()
+        d = str(m.get("district") or "").strip()
+        if ch not in ("H", "S") or not d.isdigit():
+            continue
+        key = ("S", "", int(d)) if ch == "S" else ("H", str(m.get("county") or ""), int(d))
+        by.setdefault(key, []).append(f"{m.get('name')} ({m.get('id') or m.get('slug')})")
+    over = [(k, v) for k, v in sorted(by.items()) if len(v) > (1 if k[0] == "S" else seats.get(k, 0))
+            and (k[0] == "S" or k in seats)]
+    assert not over, (f"{len(over)} seat(s) held by more members than they have: "
+                      + "; ".join(f"{'SD ' + str(k[2]) if k[0] == 'S' else f'{k[1]} {k[2]}'} "
+                                  f"({1 if k[0] == 'S' else seats[k]}): {', '.join(v)}"
+                                  for k, v in over[:6]))
+    n_h = sum(len(v) for k, v in by.items() if k[0] == "H")
+    n_s = sum(len(v) for k, v in by.items() if k[0] == "S")
+    return "ok", (f"{len(now):,} sitting now, {n_h} in the House's {sum(seats.values())} seats and "
+                  f"{n_s} in the Senate's 24, no seat held past its count")
+
+
 @check("data", "a solved voter is one person, and nobody else's")
 def _solved_voters():
     """member_party.json pins 38 voters by constraint rather than by roster.
@@ -2252,7 +2294,7 @@ def _switch_fixture(root, turned=False):
 @check("code", "the day after Organization Day is the switch day, by the rule for Organization Day; "
                "who the election moved is decided by identity, a member not returning only where their "
                "race is decided, the same people the requests drop; and the switch lasts until the "
-               "roster itself turns",
+               "roster itself turns, then only adds the winners a short roster does not hold yet",
        needs=("build_members_elect", "build_lsrs", "proceedings"))
 def _seat_changes_rule(BME, L, P):
     """proceedings.switch_day is organization_day and a day (3 December 2026, 6 December 2028, 4
@@ -2262,9 +2304,11 @@ def _seat_changes_rule(BME, L, P):
     final, one held by hand, or no race at all -- and one among another race's winners moved
     there, the other chamber's included; re-elected to their own seat, nothing. The leaving are
     build_lsrs.not_returning's, on the same races (its own rule for the requests). And seat_switch
-    switches nothing before the day, once the roster has turned (roster_terms), or for a site
-    whose newest term is neither the one the election ended nor its own; and it holds through a
-    New term run that comes before the roster turns, so no night flips a member back."""
+    switches nothing before the day, once the turned roster (roster_terms) holds every seat won,
+    or for a site whose newest term is neither the one the election ended nor its own; it holds
+    through a New term run that comes before the roster turns, so no night flips a member back;
+    and past the turn while the roster is short of the winners it only adds, sending nobody on
+    the roster away (19 December 2026)."""
     import datetime as dt
     assert (P.switch_day(2026), P.switch_day(2028), P.switch_day(2030), P.switch_day(2027)) == (
         dt.date(2026, 12, 3), dt.date(2028, 12, 7), dt.date(2030, 12, 5), None), (
@@ -2314,31 +2358,53 @@ def _seat_changes_rule(BME, L, P):
         districts = {"Raymond": {"0": {"senate": 24, "house": [{"county": "Rockingham", "district": 13,
                                                                 "seats": 2}]}}}
         args = ([], [], districts)
-        none = {label: BME.seat_switch(*args, today=day, newest=newest, roster_terms=terms)
-                for label, day, newest, terms in (
-                    ("2 December", "2026-12-02", "2025-2026", ()),
-                    ("the roster turned", "2026-12-03", "2025-2026", ("2025-2026",)),
-                    ("the roster turned after a New term run", "2026-12-04", "2027-2028",
-                     ("2025-2026",)),
-                    ("a site two terms on", "2026-12-03", "2029-2030", ()))}
+        # A turned roster that holds every winner's seat: one row a seat won.
+        full = [row(f"t{i}", ch, county, d, f"t{i}") for i, (ch, county, d) in enumerate((
+            ("S", "", "24"), ("S", "", "23"), ("H", "Rockingham", "9"), ("H", "Rockingham", "13"),
+            ("H", "Rockingham", "13"), ("H", "Rockingham", "6"), ("H", "Rockingham", "7"),
+            ("H", "Rockingham", "8"), ("H", "Rockingham", "32")))]
+        # The races decided, as the person's hand file makes them (a recount deadline past), so
+        # that each has its winners for a turned roster to hold or be short of.
+        hand = root / "hand.json"
+        hand.write_text(json.dumps(_SW_HAND), encoding="utf-8")
+        none = {label: BME.seat_switch(*a_, today=day, newest=newest, roster_terms=terms,
+                                       hand_path=str(hand) if terms else None)
+                for label, a_, day, newest, terms in (
+                    ("2 December", args, "2026-12-02", "2025-2026", ()),
+                    ("the roster turned, every seat won on it", (full, [], districts),
+                     "2026-12-04", "2027-2028", ("2025-2026",)),
+                    ("a site two terms on", args, "2026-12-03", "2029-2030", ()))}
         # The New term run can come before the General Court's roster turns: the switch holds.
         on = {label: BME.seat_switch(*args, today="2026-12-03", newest=newest, roster_terms=())
               for label, newest in (("3 December", "2025-2026"),
                                     ("a New term run, the roster not turned", "2027-2028"))}
+        # AND PAST THE TURN WHILE THE ROSTER IS SHORT OF THE WINNERS (19 December 2026: the
+        # General Court's first roster of 2027-2028 held 213 of 400), only to add: one on the
+        # turned roster whom no race names stays, since the roster is the General Court's word.
+        stray = [row("s1", "H", "Rockingham", "13", "s1-rock-13")]
+        short = {label: BME.seat_switch(*a_, today=day, newest=newest, roster_terms=("2025-2026",),
+                                        hand_path=str(hand))
+                 for label, a_, day, newest in (
+                     ("the roster turned, short", args, "2026-12-03", "2025-2026"),
+                     ("the roster turned after a New term run, short", args, "2026-12-04",
+                      "2027-2028"),
+                     ("one on the turned roster no race names", (stray, [], districts),
+                      "2026-12-04", "2027-2028"))}
     finally:
         os.chdir(was)
         shutil.rmtree(root, ignore_errors=True)
     assert all(v is None for v in none.values()) and all(
         v and v["day"] == "2026-12-03" and v["term"] == "2027-2028" and v["leaving"] == {}
         and v["moved"] == {} and v["returning"] == {} and v["took"] == "2026-12-02"
-        for v in on.values()), (
-        f"seat_switch on the days and the turns: {none}, switched {on}")
+        for v in [*on.values(), *short.values()]), (
+        f"seat_switch on the days and the turns: {none}, switched {on}, short of the winners {short}")
     return "ok", ("switch_day is Organization Day and a day, every even year from 1990 to 2098; one "
                   "lost in a decided race leaving, two moved, one to the Senate, the not final, the "
                   "held and the raceless undecided, as the requests' own rule has them, and a former "
                   "member elected again returning; nothing "
-                  "switched on 2 December, once the roster turned or for a site two terms on, and "
-                  "the switch held through a New term run until the roster turns")
+                  "switched on 2 December, once the turned roster holds every seat won or for a site "
+                  "two terms on; the switch held through a New term run until the roster turns, and "
+                  "past it while the roster is short of the winners, sending nobody on it away")
 
 
 # WHO SITS NOW, ON A SITE MADE UP HERE (_who_sits_now): the roster of 2025-2026's four, a former

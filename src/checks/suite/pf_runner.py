@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.9
+# GRANITE_VERSION: 2026-11-16.10
 """
 The runner: what `python3 preflight.py` does with its checks.
 
@@ -177,7 +177,10 @@ RECORD_CHECKS = {
     "_sitting_term_on_record",
     # The request list's Sponsors column printing co-sponsors in a form not yet
     # seen (15 November 2026): the source's shape, said on the run's page.
-    "_lsr_sponsor_names_are_names"}
+    "_lsr_sponsor_names_are_names",
+    # A seat the lists of who sits fill past its count (19 December 2026): the
+    # General Court's roster against itself or against the hand file, said.
+    "_no_seat_filled_twice"}
 REMINDERS ={"_probate_after_the_vote", "_session_over_current", "_town_clerks_reread",
             "_officials_rechecked", "_town_sources_fresh"}
 

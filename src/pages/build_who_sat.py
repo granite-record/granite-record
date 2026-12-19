@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-30.1
+# GRANITE_VERSION: 2026-11-30.2
 """
 Whom the record has in each chamber in each term, for the bills' histories.
 
@@ -95,6 +95,7 @@ def record(data, districts):
     leaving = {str(i) for i in switched.get("leaving") or ()}
     back = {str(i) for i in switched.get("returning") or ()}
     switch = {"day": switched["day"], "term": switched["term"],
+              "turned": bool(switched.get("turned")),
               "leaving": [kept(r) for r in moved if r["id"] in leaving],
               "moved": [kept(r) for r in moved if r["id"] not in leaving | back],
               "returning": [kept(r) for r in moved if r["id"] in back]} if moved else {}

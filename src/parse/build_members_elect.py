@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-16.25
+# GRANITE_VERSION: 2026-10-16.26
 """
 Who November's election sent to the General Court, for the weeks before they sit.
 
@@ -1594,7 +1594,9 @@ def seat_switch(sitting, former, districts, collected="collected", hand_path=Non
     while the roster is still the House the election ended: the term the
     election ended is not among `roster_terms` (freeze_term.own_roster_terms:
     the roster installed has turned from its frozen one). From the roster's
-    turn the roster itself says who sits, and nothing here moves anybody.
+    turn the roster itself says who sits, and nothing here moves anybody:
+    while it is short of a race's winners the switch only adds the winners
+    it does not hold yet (below, 19 December 2026), and then there is none.
     `newest`, the site's newest term, is the one before the election's or the
     election's own: the New term run that turns it may come before the
     General Court's roster turns, and the switch holds until the roster does,
@@ -1615,18 +1617,54 @@ def seat_switch(sitting, former, districts, collected="collected", hand_path=Non
     term = str(results.get("term") or "")
     day = proceedings.switch_day(election.year)
     today = _day(today)
-    if day is None or today < day or not term or newest not in (term_before(term), term) \
-            or term_before(term) in set(roster_terms or ()):
+    if day is None or today < day or not term or newest not in (term_before(term), term):
         return None
+    turned = term_before(term) in set(roster_terms or ())
     hand, _note = read_hand(Path(hand_path or HAND_DEFAULT), results["election"])
     races, _report = members_elect(results, sitting, former, districts, hand, today.isoformat())
     got = seat_changes(races, sitting)
+    # AFTER THE ROSTER TURNS, UNTIL IT HOLDS EVERY SEAT (19 December 2026). The
+    # General Court's first roster of 2027-2028 held 213 of the House's 400:
+    # the members it had finished entering. The 174 new members it had not
+    # (their provisional pages, build_elect_pages) fell out of every count, and
+    # 13 members elected again who already had a number -- a former member
+    # back, or a sitting one at another seat -- were drawn as former members on
+    # their own pages. So the switch holds past the turn while some race's
+    # winners outnumber the roster's members of its seat, and only to add:
+    # nobody the roster holds is moved or sent away (it is the General Court's
+    # word on who sits), and a winner with a number it does not hold yet sits
+    # at the seat they won, as a former member elected again does before the
+    # turn. Once the roster holds every winner, there is no switch.
+    # And never past a seat's count: a winner goes only where the roster holds
+    # fewer of the seat than the race elected. Where the two name different
+    # people for one seat -- the 2026 winner "Al Turcotte" of Merrimack 11, whom
+    # the hand file takes for member 787, against the roster's 11083 -- the
+    # roster's is the one that sits, and the winner left out is said.
+    if turned:
+        held = Counter(seat_of(m) for m in sitting or [])
+        short = [k for k, r in races.items()
+                 if r and len(r.get("elected") or []) > held.get(k, 0)]
+        if not short:
+            return None
+        back, more = {}, Counter()
+        for mid, key in sorted(got["returning"].items()):
+            if held.get(key, 0) + more[key] < len((races.get(key) or {}).get("elected") or []):
+                back[mid] = key
+                more[key] += 1
+            else:
+                print(f"  the seats as the election left them: {mid}, elected to {key}, is not "
+                      "seated -- the roster already fills that seat, and the roster is the "
+                      "General Court's word on who sits")
+        got = {"leaving": {}, "moved": {}, "returning": back}
     on_file, _clash = races_on_file(districts)
     party = {str(e["id"]): str(e.get("p") or "") for r in races.values()
              for e in (r or {}).get("elected") or [] if e.get("k") == "former" and e.get("id")}
     took = proceedings.organization_day(election.year)
     return {"day": day.isoformat(), "election": results["election"], "term": term,
             "took": took.isoformat() if took else "",
+            # The roster is already the term's own (above): every reader of the switch that
+            # takes the roster for the term the election ended reads this first.
+            "turned": turned,
             "leaving": got["leaving"],
             "moved": {mid: {"key": key, "towns": sorted((on_file.get(key) or {}).get("towns") or [])}
                       for mid, key in got["moved"].items()},

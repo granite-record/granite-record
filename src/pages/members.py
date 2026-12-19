@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-20.10
+# GRANITE_VERSION: 2026-11-20.11
 """
 A member of the General Court as the site has them: how a member is named,
 the roll calls and the floor as a member's record reads them, and the
@@ -1956,16 +1956,21 @@ def build_legislators(out, legs, votes_by_member, towns, unnamed,
     # Its own file, never merged into the one above. See former_roster.
     (out / "former.json").write_text(json.dumps(fm), encoding="utf-8")
     # THE SEATS AS THE ELECTION LEFT THEM (seat_switched), from the day after
-    # Organization Day until the roster turns, and no file otherwise: site/ is
+    # Organization Day until the roster turns and then holds every winner
+    # (build_members_elect.seat_switch), and no file otherwise: site/ is
     # never emptied, and a file a night before left would draw a switch the
     # roster has since made itself.
     swp = out / SEAT_SWITCH
-    if (switched or {}).get("members"):
+    # A switch that names nobody but holds still goes in the file (19 December
+    # 2026): after the roster turns it holds for the new members the roster
+    # does not have yet, whom who_sat.new_members seats from their provisional
+    # pages, and whom no row here names.
+    if (switched or {}).get("members") or (switched or {}).get("term"):
         ids = set((switched.get("leaving") or {}))
         back = set((switched.get("returning") or {}))
         swp.write_text(json.dumps({
             "day": switched.get("day"), "election": switched.get("election"),
-            "term": switched.get("term"),
+            "term": switched.get("term"), "turned": bool(switched.get("turned")),
             "leaving": [r for r in sw if str(r.get("id")) in ids],
             "moved": [r for r in sw if str(r.get("id")) not in ids | back],
             "returning": [r for r in sw if str(r.get("id")) in back]}), encoding="utf-8")

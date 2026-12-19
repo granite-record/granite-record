@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.77
+# GRANITE_VERSION: 2026-09-04.78
 """
 Turn the General Court's bulk files into the data the site runs on.
 
@@ -2344,6 +2344,13 @@ def sponsors_from_files(d, sd, md, sess, freeze_term, bills, by_lsr, term_legs, 
     lo_rows = [r for r in rows(lo, 8)] if lo.exists() else []
     left_out["LsrsOnly.txt"] += sum(1 for r in lo_rows if r[3] in gone_years)
     lo_rows = [r for r in lo_rows if r[3] not in gone_years]
+    # A MEMBER LsrsOnly LISTS AND THE ROSTER DOES NOT HOLD (19 December 2026) is
+    # named below with the members who have left (name_departed_sponsors), and
+    # never as one: LsrsOnly lists the sitting members only, and the General
+    # Court's first roster of 2027-2028 held 237 of them, so the new members it
+    # had numbered on their requests but not yet entered read "Former member
+    # #11700" on twelve sponsorships of the new term.
+    lo_unrostered = []
     if lo_rows:
         seen = set()
         for r in lo_rows:
@@ -2356,12 +2363,15 @@ def sponsors_from_files(d, sd, md, sess, freeze_term, bills, by_lsr, term_legs, 
                 bills[bill]["title"] = r[7]
             sponsors[bill].append({
                 "member_id": mid,
-                "name": m["name"] if m else f"Former member #{mid}",
+                "name": m["name"] if m else "",
                 "party": m["party_code"] if m else "X",
                 "chamber": r[6],
-                "label": m["label"] if m else f"Former member #{mid}",
+                "label": m["label"] if m else "",
                 "sequence": 0 if role.lower() == "prime" else 1,
                 "prime": role.lower() == "prime", "role": role})
+            if not m:
+                sponsors[bill][-1]["_sitting"] = True
+                lo_unrostered.append((bill, sponsors[bill][-1]))
         for b in sponsors:
             sponsors[b].sort(key=lambda x: (x["sequence"], x["name"]))
         nprime = sum(1 for v in sponsors.values() for x in v if x["prime"])
@@ -2400,7 +2410,7 @@ def sponsors_from_files(d, sd, md, sess, freeze_term, bills, by_lsr, term_legs, 
     # in `departed`, and named below once `former` can (the roster cannot).
     lo_noprime = {b for b, v in sponsors.items()
                   if not any(x.get("prime") for x in v)}
-    departed = []   # (bill, row) of members the roster does not hold, named below
+    departed = list(lo_unrostered)   # (bill, row) of members the roster does not hold, named below
     flags, cross, missing_lsr = Counter(), Counter(), 0
     # BUT NOT A MEMBER WHO NEVER SAT IN THE TERM. LsrSponsors.txt keeps every
     # name on a request, and a request filed before the term began can carry a
@@ -2767,6 +2777,22 @@ def seat_sponsors(legs, sess_roster, former, _frozen_named, sponsors):
     return placed, seated
 
 
+def db_member(row, counties):
+    """A row of db/Legislators.psv (past_sponsors.read_legislators') in former_members.json's
+    shape -- {"name": "Last, First", "party", "county", "district"} -- with the county named
+    from the General Court's code table (`counties`, {code: {"name", "abbr"}}); None for no row,
+    or one with no last name."""
+    if not row or not (row.get("LastName") or "").strip():
+        return None
+    first = (row.get("FirstName") or "").strip()
+    last = row["LastName"].strip()
+    code = (row.get("countycode") or "").strip()
+    return {"name": f"{last}, {first}" if first else last,
+            "party": (row.get("party") or "").strip(),
+            "county": ((counties.get(code) or counties.get(code.zfill(2)) or {}).get("name") or ""),
+            "district": (row.get("District") or "").strip().lstrip("0")}
+
+
 def name_departed_sponsors(d, counties, former, sponsors, departed, lo_bills, placed, seated,
                            report):
     """The rows of sponsors the roster does not hold (`departed`) named from
@@ -2796,21 +2822,33 @@ def name_departed_sponsors(d, counties, former, sponsors, departed, lo_bills, pl
     # names.legislator's, as a sitting member's is. Where `former` cannot name
     # the member the row stays, under the id alone: naming nobody is a smaller
     # error than naming the wrong person, and it is visible rather than silent.
-    _body = {}
+    #
+    # AND A MEMBER `former` DOES NOT KNOW IS NAMED FROM THE DATABASE'S OWN TABLE
+    # (19 December 2026): db/Legislators.psv holds every number the General
+    # Court has given, sitting or not, with the name, party, county and district
+    # it has entered -- the table its own bill pages name sponsors from. A
+    # member the roster does not hold yet and LsrsOnly lists as sitting
+    # ("_sitting") is never called former: unnamed, they are "Member #11700", as
+    # _former_label below names an unknown voter.
+    _body, _db = {}, {}
     try:
         import past_sponsors
-        _body = {x["PersonID"]: x["LegislativeBody"] for x in past_sponsors.read_legislators(
-            d / "db" / "Legislators.psv", d / "db" / "_columns.json")}
+        for _r in past_sponsors.read_legislators(d / "db" / "Legislators.psv",
+                                                 d / "db" / "_columns.json"):
+            _body[_r["PersonID"]] = _r["LegislativeBody"]
+            _db[_r["PersonID"]] = _r
     except (OSError, KeyError, ValueError) as e:
         print(f"  sponsors who have left: no chamber from db/Legislators.psv ({e})")
     _abbr = {c["name"]: c["abbr"] for c in counties.values()}
-    _unnamed = 0
+    _unnamed, _from_db = 0, 0
     for _b, _x in departed:
+        _sitting = _x.pop("_sitting", False)
         if _x["name"]:
             continue    # a sitting member LsrsOnly did not list: named from the roster
         _mid = _x["member_id"]
-        _f = former.get(_mid) or {}
-        _x["name"] = _f.get("name") or f"Former member #{_mid}"
+        _f = former.get(_mid) or db_member(_db.get(_mid), counties) or {}
+        _from_db += bool(_f) and _mid not in former
+        _x["name"] = _f.get("name") or (f"Member #{_mid}" if _sitting else f"Former member #{_mid}")
         _x["party"] = (_f.get("party") or "")[:1].upper()
         _x["chamber"] = _body.get(_mid, "")
         _x["county"] = _f.get("county", "")
@@ -2827,7 +2865,7 @@ def name_departed_sponsors(d, counties, former, sponsors, departed, lo_bills, pl
               f"kept from LsrSponsors.txt on {len({b for b, _ in departed}):,} bill(s): "
               f"{sum(1 for _, x in departed if x.get('prime'))} prime, "
               f"{sum(1 for _, x in departed if not x['chamber'])} with no chamber, "
-              f"{_unnamed} unnamed")
+              f"{_from_db} named from db/Legislators.psv, {_unnamed} unnamed")
     if seated:
         print(f"sponsors given their seat from the term's roster: {seated:,}")
     if placed:
