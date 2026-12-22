@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.52
+# GRANITE_VERSION: 2026-09-04.53
 """
 An address for every sitting legislator, and the sitemap entries for them.
 
@@ -44,6 +44,8 @@ import re
 import unicodedata
 
 import build_date
+import house_seats as HS
+import seating
 import slugs
 import components as C
 import member_links as ML
@@ -651,6 +653,11 @@ def elect_body(p, doc, reqs, req_meta, places, today, path="", base=""):
     if pr:
         facts.append(["Earlier service", C.esc(pr.get("seat") or "") + ", "
                       + ", ".join(C.esc(term_words(t)) for t in pr.get("terms") or [])])
+    # Their seat in Representatives Hall, as a member's page names it, once the General Court's
+    # members page gives one (house_seats.py) and they have taken office.
+    seat = HS.seat_of({"chamber": ch, "slug": p.get("slug")}, HS.in_force()) if took else ""
+    if seat:
+        facts.append(["Seat", C.esc(seating.plate(seat))])
     cite = S.cite_block(path, f"{p['name']}" + (f" ({party})" if party else "")
                         + ("" if took else ", member-elect") + " | Granite Record", base, S.cited())
     assert cite.endswith("</div>"), "the citation block no longer ends its row"
@@ -662,8 +669,8 @@ def elect_body(p, doc, reqs, req_meta, places, today, path="", base=""):
     day = C.esc(C.date_words(doc["takes_office"], "full"))
     elected = (f'<p class="elline">Elected {C.esc(C.date_words(doc["election"], "full"))}. '
                + (f"Took office {day}." if took else f"Takes office {day}.") + "</p>"
-               + '<p class="src">Their seat, committees and record are added here as the General '
-               "Court publishes them.</p>")
+               + f'<p class="src">Their {"" if seat else "seat, "}committees and record are added '
+               "here as the General Court publishes them.</p>")
     panes = []
     if (req_meta or {}).get("term"):
         panes.append(("requests", (req_meta or {}).get("label") or "Bill Requests", len(reqs),

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.78
+# GRANITE_VERSION: 2026-09-04.79
 """
 Turn the General Court's bulk files into the data the site runs on.
 
@@ -39,6 +39,7 @@ import _paths  # noqa: E402,F401
 
 import argparse
 import gc_text
+import house_seats
 import json
 import names
 import proceedings as P
@@ -1917,7 +1918,10 @@ def read_roster(folder, counties, report=None):
             # Worth carrying because a New Hampshire representative's licence
             # plate is their seat number, so this is the field that answers
             # "who is that?" as well as "where do they sit?".
-            "seat": (r[5] or "").strip(),
+            #
+            # "0" IS NO SEAT: the new House's roster of 16 December 2026 gave
+            # it to a member not yet seated.
+            "seat": "" if not (r[5] or "").strip("0 ") else r[5].strip(),
             "party": PARTY.get(pcode, pcode or "Unknown"), "party_code": pcode,
             "email": r[14],
             "address": ", ".join(x for x in [r[10], r[11], r[12], r[13]] if x),
@@ -2830,6 +2834,11 @@ def name_departed_sponsors(d, counties, former, sponsors, departed, lo_bills, pl
     # member the roster does not hold yet and LsrsOnly lists as sitting
     # ("_sitting") is never called former: unnamed, they are "Member #11700", as
     # _former_label below names an unknown voter.
+    #
+    # AND FIRST FROM ITS OWN MEMBERS PAGE, while that is read for the seats (house_seats.py, 22
+    # December 2026): it names the sitting members the roster and the table do not hold yet --
+    # 11700 is Chris Conroy -- each at the seat the election's results give them.
+    _page = house_seats.in_force(root=d)
     _body, _db = {}, {}
     try:
         import past_sponsors
@@ -2840,17 +2849,19 @@ def name_departed_sponsors(d, counties, former, sponsors, departed, lo_bills, pl
     except (OSError, KeyError, ValueError) as e:
         print(f"  sponsors who have left: no chamber from db/Legislators.psv ({e})")
     _abbr = {c["name"]: c["abbr"] for c in counties.values()}
-    _unnamed, _from_db = 0, 0
+    _unnamed, _from_db, _from_page = 0, 0, 0
     for _b, _x in departed:
         _sitting = _x.pop("_sitting", False)
         if _x["name"]:
             continue    # a sitting member LsrsOnly did not list: named from the roster
         _mid = _x["member_id"]
-        _f = former.get(_mid) or db_member(_db.get(_mid), counties) or {}
-        _from_db += bool(_f) and _mid not in former
+        _on_page = house_seats.row_of({"id": _mid}, _page) if _sitting else {}
+        _f = _on_page or former.get(_mid) or db_member(_db.get(_mid), counties) or {}
+        _from_page += bool(_on_page)
+        _from_db += bool(_f) and not _on_page and _mid not in former
         _x["name"] = _f.get("name") or (f"Member #{_mid}" if _sitting else f"Former member #{_mid}")
         _x["party"] = (_f.get("party") or "")[:1].upper()
-        _x["chamber"] = _body.get(_mid, "")
+        _x["chamber"] = "H" if _on_page else _body.get(_mid, "")
         _x["county"] = _f.get("county", "")
         _x["district"] = (_f.get("district") or "").lstrip("0")
         _x["label"] = names.legislator({
@@ -2865,6 +2876,7 @@ def name_departed_sponsors(d, counties, former, sponsors, departed, lo_bills, pl
               f"kept from LsrSponsors.txt on {len({b for b, _ in departed}):,} bill(s): "
               f"{sum(1 for _, x in departed if x.get('prime'))} prime, "
               f"{sum(1 for _, x in departed if not x['chamber'])} with no chamber, "
+              f"{_from_page} named from {house_seats.FILE}, "
               f"{_from_db} named from db/Legislators.psv, {_unnamed} unnamed")
     if seated:
         print(f"sponsors given their seat from the term's roster: {seated:,}")
@@ -3421,6 +3433,14 @@ def main():
 
     # ------------------------------------------------------- legislators ---
     legs = read_roster(sd, counties, report)
+    # THE FLOOR SEATS OF THE GENERAL COURT'S MEMBERS PAGE, while its roster has last term's
+    # (house_seats.py); the roster's own on any other day.
+    _page = house_seats.in_force(root=sd)
+    for m in legs.values() if _page else ():
+        m["seat"] = house_seats.seat_of(m, _page)
+    if _page:
+        print(f"floor seats: {sum(1 for m in legs.values() if m['seat'])} of the roster's members "
+              f"seated by {house_seats.FILE}" + ("" if _page["all"] else ", where the roster gives none"))
 
     # THE TERM'S OWN MEMBERS, ONCE THE ROSTER IS NOT ITS OWN (the review of 5
     # October 2026). Organization Day seats the next House, and the General

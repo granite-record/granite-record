@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-20.11
+# GRANITE_VERSION: 2026-11-20.12
 """
 A member of the General Court as the site has them: how a member is named,
 the roll calls and the floor as a member's record reads them, and the
@@ -50,10 +50,12 @@ from pathlib import Path
 import bill_order as BO
 import build_date
 import entities as EN
+import house_seats as HS
 import member_figures as MF
 import member_links as ML
 import motions as MO
 import names as NM
+import prior_roster as PR
 import proceedings as P
 import state_settings as ST
 import vote_passage as VP
@@ -1294,7 +1296,8 @@ def seat_switched(switch, legs, former, votes_by_member, links, former_file, cur
                (`former`'s) as a member's at the seat they won -- the race's
                chamber, county, district and towns, the party the ballot
                printed (a cross-nomination or none keeps the record's), the
-               title of the chamber, no email, committee or floor seat -- with
+               title of the chamber, no email or committee, and a floor seat
+               only from the General Court's members page (house_seats) -- with
                "took", {"election", "day", "key"}: the day they took office,
                which their page says; and the address their page has now.
                Their record (its name, votes, bills and terms) is theirs as
@@ -1342,6 +1345,7 @@ def seat_switched(switch, legs, former, votes_by_member, links, former_file, cur
                                      district=new["district"], county=new.get("county"),
                                      county_abbr=new.get("county_abbr"))["display_full"]
         members[str(mid)] = new
+    page = HS.in_force()
     for mid, won in sorted((switch.get("returning") or {}).items()):
         m = (former or {}).get(str(mid))
         parts = str((won or {}).get("key") or "").split("|")
@@ -1365,6 +1369,7 @@ def seat_switched(switch, legs, former, votes_by_member, links, former_file, cur
                    email="", slug=m.get("slug") or member_slug(m, lab),
                    took={"election": switch.get("election") or "", "day": switch.get("took") or "",
                          "key": won.get("key") or ""})
+        new["seat"] = HS.seat_of(new, page)
         if ch == "H":
             new.update(county=parts[1], county_abbr=abbr.get(parts[1], m.get("county_abbr") or ""))
         new["label"] = member_labels(new.get("name"), chamber=ch, party=code,
@@ -1613,13 +1618,13 @@ def member_office(m, offices=None):
 SPEAKER = "Speaker of the House"
 
 
-def seat_said(m, today=None):
+def seat_said(m, waits=""):
     """The seat a member's own page names: theirs, except while the new term's House seats are
-    not announced (proceedings.assignments_pending), when it names none. The owner, 2 December
+    in the roster (`waits`, prior_roster.seats_pending), when it names none. The owner, 2 December
     2026: seat assignments "aren't official until the calendar released around late December" --
     so neither the term before's seat nor a new one the roster carries is drawn as theirs. The
     seating chart shows the term before's under a note (build_pages)."""
-    return "" if P.assignments_pending("seats", today) else str(m.get("seat") or "")
+    return "" if waits else str(m.get("seat") or "")
 
 
 def build_officers(out, votes_by_member, legs, today=None):
@@ -1740,6 +1745,7 @@ def build_legislators(out, legs, votes_by_member, towns, unnamed,
     and the record give them.
     """
     lg, fm, sw = [], [], []
+    seats_wait = PR.seats_pending()
     # Read off every ballot once, because what one member's attendance needs
     # to know about a roll call -- its day, its chair -- is not in their own.
     attending = attendance_context(votes_by_member)
@@ -1885,7 +1891,7 @@ def build_legislators(out, legs, votes_by_member, towns, unnamed,
         att = member_attendance(mv, attending)
         (out / "legislators" / f"{mid}.json").write_text(json.dumps({
             **m, **lab, "counts": dict(counts), **both,
-            "seat": seat_said(m),
+            "seat": seat_said(m, seats_wait),
             # The page's own address, as the roster row has it: the member's
             # page finds their next session's requests by it (build_lsrs'
             # sponsor_slug; Alice, 7 November 2026).

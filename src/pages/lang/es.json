@@ -26840,6 +26840,11 @@
    "es": "La silla del presidente de la Cámara (Speaker) está en el estrado y no en el piso del salón, así que {empty} de los lugares dibujados abajo están vacíos.",
    "state": "draft"
   },
+  "roster.rostrum_one": {
+   "en": "The Speaker&rsquo;s chair is on the rostrum rather than on the floor, so one of the places drawn below is empty.",
+   "es": "La silla del presidente de la Cámara (Speaker) está en el estrado y no en el piso del salón, así que uno de los lugares dibujados abajo está vacío.",
+   "state": "draft"
+  },
   "roster.seat_about": {
    "en": "Every representative has a numbered seat in Representatives\nHall, and it is the number on their license plate. Tap a seat to see who is in\nit; tapping does not leave the page, and the name it gives you is the link. This is a diagram of the\nfive divisions, not a drawing of the room: it is faithful to which division a\nseat is in and to the seat&rsquo;s number, and not to the true distances.",
    "es": "Cada representante tiene un escaño numerado en Representatives Hall (el salón de sesiones de la Cámara), y ese es el número de su placa de vehículo. Toque un escaño para ver quién lo ocupa; tocarlo no lo saca de la página, y el nombre que aparece es el enlace. Este es un diagrama de las cinco divisiones, no un dibujo del salón: refleja en qué división está cada escaño y su número, pero no las distancias reales.",
@@ -26853,6 +26858,11 @@
   "roster.seats_pending": {
    "en": "Seats for {term} are assigned in the House Calendar in late December. Until then, this chart shows the seats of {prior}.",
    "es": "Los escaños de {term} se asignan en el Calendario de la Cámara a fines de diciembre. Hasta entonces, este diagrama muestra los escaños de {prior}.",
+   "state": "draft"
+  },
+  "roster.seats_unlisted": {
+   "en": "This chart names who holds {seated} of the 400 seats. Sitting representatives whose seats the General Court&rsquo;s roster does not list yet: {n}.",
+   "es": "Este diagrama muestra quién ocupa {seated} de los 400 escaños. Representantes en funciones cuyos escaños aún no figuran en la lista de miembros de la Legislatura: {n}.",
    "state": "draft"
   },
   "roster.senate": {
@@ -26953,6 +26963,11 @@
   "seat.title": {
    "en": "New Hampshire House seating",
    "es": "Escaños de la Cámara de Representantes de New Hampshire",
+   "state": "draft"
+  },
+  "seat.unlisted": {
+   "en": "No name on file — seat {plate}",
+   "es": "Sin nombre registrado — escaño {plate}",
    "state": "draft"
   },
   "seat.vacant": {

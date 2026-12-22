@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-29.12
+# GRANITE_VERSION: 2026-11-29.13
 """
 Whom the record has in a chamber in a term, and the one member a name can mean.
 
@@ -57,6 +57,7 @@ import json
 import re
 
 import build_date
+import house_seats as HS
 import names as NM
 import proceedings
 import spellings
@@ -227,8 +228,9 @@ def page_row(p, election="", took=""):
     one party ("D" is "Democrat") and as printed where it is more ("I/D"), whose chip is then
     the neutral one (party_code "X", as the members-elect blocks draw a cross-nomination); and
     the labels the search gives them (build_indexes.elect_rows), the name as printed: "Rep. Bob
-    McLean (D - Belk 6)". No id, email, committee or floor seat: none is published until the
-    General Court numbers them. "took" is the election and the day they took office
+    McLean (D - Belk 6)". No id, email or committee: none is published until the General Court's
+    roster has them, nor a floor seat but by its members page (new_members, house_seats). "took"
+    is the election and the day they took office
     (`election`, `took`: the file's own), as a returning member's row has it."""
     ch = "S" if p.get("chamber") == "S" else "H"
     hon = "Sen." if ch == "S" else "Rep."
@@ -294,8 +296,10 @@ def new_members(site, switch):
                   f"switch by the {switch.get('election')} election's: the lists of who sits name no "
                   "new member")
             return []
-        return [page_row(x, doc.get("election") or "", doc.get("takes_office") or "")
+        page = HS.in_force()
+        rows = [page_row(x, doc.get("election") or "", doc.get("takes_office") or "")
                 for x in doc.get("pages") or [] if x.get("slug") and x.get("name")]
+        return [dict(r, seat=HS.seat_of(r, page)) for r in rows]
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
         raise SystemExit(f"{p.as_posix()} will not read ({type(e).__name__}: {e}): "
                          "build_elect_pages writes it whole, so this is a fault to look at")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-12-02.1
+# GRANITE_VERSION: 2026-12-02.2
 """
 The term before's members, as the site draws them, while the new term's committee
 assignments and House seats are not yet announced (proceedings.assignments_pending).
@@ -18,6 +18,7 @@ import json
 from pathlib import Path
 
 import build_data as BD
+import house_seats as HS
 import proceedings as P
 
 FIELDS = ("slug", "display_full", "display_plain", "county", "email")
@@ -35,6 +36,19 @@ def _site_rows(site):
             if isinstance(r, dict) and r.get("id") is not None:
                 out[str(r["id"])] = r
     return out
+
+
+def seats_pending(today=None, root=Path(".")):
+    """The term whose House seats the site still shows, or "": proceedings.assignments_pending's
+    answer by the day; and past the day it gives, the term before still, while the roster
+    installed in `root` gives last term's seats and the General Court's members page is not read
+    in its place (house_seats.old_seats, in_force).
+
+    THE DAY SAYS THEY ARE ASSIGNED, NOT THAT THE FILE HAS THEM (22 December 2026): drawn on the
+    day alone, 196 of the 197 representatives elected again would each have been given last
+    term's seat under the new term's name."""
+    return (P.assignments_pending("seats", today)
+            or ("" if HS.in_force(today, root) else HS.old_seats(today, root)))
 
 
 def rows(term, site=Path("site"), root=Path(".")):

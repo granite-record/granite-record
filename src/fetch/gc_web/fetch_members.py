@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.13
+# GRANITE_VERSION: 2026-09-04.14
 """
 Pull each member's own page on gencourt: photo, district, towns, contact,
 committees and the position they hold on each.
@@ -7,6 +7,7 @@ committees and the position they hold on each.
     python3 src/fetch/gc_web/fetch_members.py --probe 11286     # one page, print what it found
     python3 src/fetch/gc_web/fetch_members.py --limit 5         # try a handful
     python3 src/fetch/gc_web/fetch_members.py                   # the roster
+    python3 src/fetch/gc_web/fetch_members.py --house-page FILE # the House members page, once
 
 Writes member_details.json, keyed by the same member id as data/legislators.json.
 Pages are cached in member_pages/ and never refetched, so a parser change is
@@ -370,6 +371,32 @@ def show(rec, url):
         print(f"  NOT FOUND: {', '.join(missing)}")
 
 
+HOUSE_PAGE = "https://gc.nh.gov/house/members/"
+
+
+def house_page(to):
+    """The House members page as served, saved whole to `to`: one request and no second try.
+
+    Its "Select a Seat" and "Select a Member" lists name every member the page knows (the owner,
+    22 December 2026), which the bulk roster did not yet: build_house_seats.py reads the saved page."""
+    busy_note()
+    html, err, kind = get(HOUSE_PAGE, tries=1)
+    if html is None:
+        if kind in ("refused", "dropped"):
+            refusal.note("fetch_members", f"{err} on {HOUSE_PAGE}")
+            print(f"REFUSED: {err}. refusal.py now holds one for 24 hours; python3 netcheck.py "
+                  "says what kind it is without making it worse.")
+            return 2
+        print(f"could not fetch: {err}")
+        return 1
+    to = Path(to)
+    to.parent.mkdir(parents=True, exist_ok=True)
+    to.write_bytes(html.encode("utf-8"))
+    print(f"{HOUSE_PAGE} -> {to} ({len(html):,} characters, "
+          f"{html.lower().count('<option')} options in its lists)")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="data")
@@ -382,12 +409,16 @@ def main():
                          f"Host's floor, {GC.floor():g})")
     ap.add_argument("--reparse", action="store_true",
                     help="re-run the parser over cached pages, no network")
+    ap.add_argument("--house-page", metavar="FILE",
+                    help="save the House members page to FILE, one request, and stop")
     a = ap.parse_args()
     # --reparse asks nobody (--probe does), so neither a refusal nor GitHub's
     # night stops it, as fetch_legislation.py's --parse is not stopped.
-    if a.probe or not a.reparse:
+    if a.probe or a.house_page or not a.reparse:
         refusal.check("The members fetch")
-        GC.begin("https://gc.nh.gov/house/members/", "The members fetch")
+        GC.begin(HOUSE_PAGE, "The members fetch")
+    if a.house_page:
+        sys.exit(house_page(a.house_page))
 
     cache = Path(a.cache)
     cache.mkdir(parents=True, exist_ok=True)

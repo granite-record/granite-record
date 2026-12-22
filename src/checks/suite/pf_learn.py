@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.30
+# GRANITE_VERSION: 2026-11-16.31
 """
 preflight's checks of Learn, the guides, civics and the numbers pages.
 
@@ -4448,13 +4448,15 @@ def _polish_11nov(G, CV):
     bp = _source("src/pages/build_pages.py")
     mp = _source("src/pages/map.js")
     for key, src in (("comp.filled_vacant_one", bp), ("roster.filled_vacant_one", bp),
-                     ("map.n_vacant_one", mp), ("map.dot_vacant_one", mp)):
+                     ("roster.rostrum_one", bp), ("map.n_vacant_one", mp), ("map.dot_vacant_one", mp)):
         if f'"{key}"' not in src:
             bad.append(f"one vacancy is said with the plural's words: {key} is not asked for")
     es = json.loads(_source("src/pages/lang/es.json"))["strings"]
     for key in ("comp.filled_vacant_one", "roster.filled_vacant_one", "map.n_vacant_one", "map.dot_vacant_one"):
         if "vacantes" in (es.get(key) or {}).get("es", "vacantes"):
             bad.append(f"{key}'s Spanish is not the singular")
+    if "está vacío" not in (es.get("roster.rostrum_one") or {}).get("es", ""):
+        bad.append("roster.rostrum_one's Spanish is not the singular")
     if 'tr("lf.wards"' not in _source("src/pages/find.js"):
         bad.append("a city's search row is said in English on a Spanish page")
     for key, v in es.items():

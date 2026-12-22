@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.23
+# GRANITE_VERSION: 2026-11-16.24
 """
 preflight's checks of sponsors, members and officials.
 
@@ -5846,6 +5846,9 @@ def _seat_chart_note_by_day(BP, BD):
     tmp = Path(tempfile.mkdtemp(prefix="gr-seat-note-"))
     keep = os.environ.get(BD.ENV)
     got = {}
+    # The rows given here and not this machine's freeze: the weekly of 21 December 2026 ran this
+    # on the new House's files, and the second day's chart was the whole 2025-2026 House.
+    frozen, BP._prior.rows = BP._prior.rows, lambda *a, **k: None
     try:
         for day in ("2026-12-02", "2026-12-03"):
             out = tmp / day
@@ -5855,6 +5858,7 @@ def _seat_chart_note_by_day(BP, BD):
             BP.officials_pages(out, legs, {})
             got[day] = [(out / f).read_text(encoding="utf-8") for f in ("officials.html", "es/officials.html")]
     finally:
+        BP._prior.rows = frozen
         if keep is None:
             os.environ.pop(BD.ENV, None)
         else:
@@ -5873,9 +5877,158 @@ def _seat_chart_note_by_day(BP, BD):
     assert seats(en2) and seats(en2) == seats(en3), "the chart's seats moved with the note"
     # And a member's own page names no seat while they are pending, theirs before.
     import members as MB
-    assert MB.seat_said(legs[1], "2026-12-02") == "1033" and MB.seat_said(legs[1], "2026-12-03") == "", (
+    assert MB.seat_said(legs[1], "") == "1033" and MB.seat_said(legs[1], "2025-2026") == "", (
         "a member's own page names a seat that is not announced")
     import inspect
-    assert '"seat": seat_said(m),' in inspect.getsource(MB.build_legislators), (
+    src = inspect.getsource(MB.build_legislators)
+    assert '"seat": seat_said(m, seats_wait),' in src and "seats_wait = PR.seats_pending()" in src, (
         "build_legislators writes a member's own file without seat_said")
     return "ok", "the note over the chart, in both languages, from 3 December 2026; the same seats either day"
+
+
+@check("people", "the General Court's members page seats the House only while its roster does not: read by "
+                 "number and by a name that is one person's, and let go a member at a time",
+       needs=("build_house_seats", "house_seats", "proceedings"))
+def _seats_from_the_members_page(BH, HS, P):
+    """The owner, 22 December 2026: "update it temporarily through that and then once the calendar is
+    released it could update like normal". build_house_seats reads the page's two lists -- a seat
+    under a number its member list does not hold is passed over, as five were that day -- and joins
+    each member to the site's by number, else by a name only one could be, and says anyone it
+    cannot. house_seats.in_force then stands in for a roster with last term's seats, fills only the
+    gaps of one with the new term's, and is nothing before the day or in another term. And the file
+    on record holds each seat, number and page once, every seat one of the chamber's."""
+    import seating
+    lists = lambda reps, seats: "".join(
+        f'<select name="x" id="pageBody_{n}"><option selected="selected" value="">Select --></option>'
+        + "".join(f'<option value="{v}">{w}</option>' for v, w in rows) + "</select>"
+        for n, rows in (("ddlReps", reps), ("ddlSeats", seats)))
+    reps = [("5", "Adams, Ann"), ("6", "Lovett, Rory"), ("7", "Russell, Steven"), ("8", "Brown, Lisa"),
+            ("9", "Brown, Larry"), ("10", "Gone, Sheri"), ("11", "Mahon d&#39;Entremont, Paula")]
+    seats = [("5", "1001"), ("6", "1002"), ("7", "1003"), ("99", "1003"), ("8", "2001"), ("9", "2002"),
+             ("11", "6002")]
+    page = BH.read_page(lists(reps, seats))
+    assert page["7"] == ("Russell, Steven", "1003") and page["10"] == ("Gone, Sheri", "") and "99" not in page, page
+    for bad in ([("5", "1001"), ("6", "1001")], [("5", "1013")]):
+        try:
+            BH.read_page(lists(reps, bad))
+        except SystemExit:
+            continue
+        raise AssertionError(f"a seat held twice, or no seat of the chamber's, is read: {bad}")
+    row = lambda i, name, slug: {"id": i, "name": name, "slug": slug, "chamber": "H"}
+    site = [row("5", "Adams, Annabel", "a"), row("", "Sherman, Rory Lovett", "b"), row("", "Russell, Steve", "c"),
+            row("", "Brown, Lisa M.", "d"), row("376650", "Brown, Larry", "e"), row("", "d'Entremont, Paula Mahon", "f")]
+    got, said = BH.match(page, site)
+    assert {n: m["slug"] for n, m in got.items()} == {"5": "a", "6": "b", "7": "c", "8": "d", "9": "e", "11": "f"} \
+        and not said, (got, said)
+    _, said = BH.match(page, site[:2] + [row("", "Russell, Steve", "c"), row("", "Russell, Steven", "c2")] + site[3:])
+    assert said and any("c" in s for s in said), "a sitting member with no seat is not said"
+
+    tmp = Path(tempfile.mkdtemp(prefix="gr-page-seats-"))
+    was = {k: dict(v) for k, v in P.ANNOUNCED.items()}
+    line = "{i}|L|F||H|{s}|08|1|D|x|x|x|NH|03301|x@gc.nh.gov\n"
+    try:
+        P.ANNOUNCED["2027-2028"] = {"committees": "", "seats": "2026-12-22"}
+        day = tmp / "frozen" / "2025-2026" / "day"
+        day.mkdir(parents=True)
+        (day / "legislators.txt").write_text(line.format(i=5, s=3001) + line.format(i=6, s=3002), encoding="utf-8")
+        (tmp / "Docket.txt").write_text("2027|0001|1/6/2027 10:00:00 AM|HB1|H|Introduced|x\n", encoding="utf-8")
+        f = tmp / "seats.json"
+        f.write_text(json.dumps({"term": "2027-2028", "members": [
+            {"id": "5", "seat": "1001", "slug": "a"}, {"id": "7", "seat": "1003", "slug": "c"},
+            {"id": "8", "seat": "2001", "slug": "d"}]}), encoding="utf-8")
+
+        def said_of(on, *roster):
+            (tmp / "legislators.txt").write_text("".join(line.format(i=i, s=s) for i, s in roster), encoding="utf-8")
+            pg = HS.in_force(on, tmp, f)
+            ms = [{"id": "5", "slug": "a", "chamber": "H", "seat": dict(roster).get(5, "")},
+                  {"id": "6", "slug": "b", "chamber": "H", "seat": dict(roster).get(6, "")},
+                  {"id": "", "slug": "c", "chamber": "H", "seat": ""}, {"id": "", "slug": "d", "chamber": "H", "seat": ""},
+                  {"id": "7", "slug": "z", "chamber": "S", "seat": ""}]
+            return [str(HS.seat_of(m, pg)) for m in ms]
+        old, new = ((5, 3001), (6, 3002)), ((5, 1005), (6, 2001))
+        assert said_of("2026-12-21", *old) == ["3001", "3002", "", "", ""], "read before its day"
+        assert said_of("2026-12-22", *old) == ["1001", "", "1003", "2001", ""], (
+            "last term's roster is not stood in for, or a member the page does not seat keeps the old seat")
+        assert said_of("2026-12-23", *new) == ["1005", "2001", "1003", "", ""], (
+            "the new roster's own seats do not come first, or a seat it fills is given twice")
+        assert HS.in_force("2028-12-10", tmp, f) is None, "read in another term"
+    finally:
+        P.ANNOUNCED.clear()
+        P.ANNOUNCED.update(was)
+        shutil.rmtree(tmp, ignore_errors=True)
+    rows = json.loads(Path(HS.FILE).read_text(encoding="utf-8"))["members"] if Path(HS.FILE).is_file() else []
+    for k in ("id", "seat", "slug"):
+        assert len({r[k] for r in rows}) == len(rows) and all(r[k] for r in rows), f"{HS.FILE}: a {k} twice, or none"
+    floor = {str(s) for s in seating.all_seats()} | {str(seating.SPEAKER_SEAT)}
+    assert {r["seat"] for r in rows} <= floor, f"{HS.FILE}: a seat the chamber does not have"
+    return "ok", f"by number and by one name; the roster first once it has the seats; {len(rows)} seats on record"
+
+
+@check("people", "the new term's House seats are drawn once their day has come and the roster holds them: "
+                 "one with last term's seats waits, and one short of the sitting House calls no seat vacant",
+       needs=("prior_roster", "build_pages", "build_data", "proceedings"))
+def _new_seats_from_the_roster(PR, BP, BDA, P):
+    """The owner, 22 December 2026: the member pages have the new seats, put them on the site.
+    prior_roster.seats_pending over a freeze and an installed roster: the 2025-2026 seats before
+    the day; after it, still, while the installed files are 2025-2026's or give the members
+    elected again their old seats, as the file of 16 December did for 196 of 197; and none once
+    they have moved. Then the Officials page of a roster short of the sitting House: how many
+    have no seat listed, and "No name on file" on the empty places, in both languages, with
+    "vacant" of none; and of a whole one, the sentence of vacant seats as before. A seat of "0"
+    is no seat."""
+    tmp = Path(tempfile.mkdtemp(prefix="gr-new-seats-"))
+    was = {t: dict(v) for t, v in P.ANNOUNCED.items()}
+    asks = BP._prior.seats_pending
+    row = "{i}|Last{i}|First||H|{seat}|08|{i}|D|x|1 Main St|Concord|NH|03301|a{i}@gc.nh.gov\n"
+    roster = lambda move: "".join(row.format(i=i, seat=1000 + i + (50 if i <= move else 0)) for i in range(20, 40))
+    try:
+        day = tmp / "frozen" / "2025-2026" / "day"
+        day.mkdir(parents=True)
+        (day / "legislators.txt").write_text(roster(0), encoding="utf-8")
+        P.ANNOUNCED["2027-2028"] = {"committees": "", "seats": "2026-12-22"}
+
+        def pending(on, year, move):
+            (tmp / "Docket.txt").write_text(f"{year}|0001|1/6/{year} 10:00:00 AM|HB1|H|Introduced|x\n",
+                                            encoding="utf-8")
+            (tmp / "legislators.txt").write_text(roster(move), encoding="utf-8")
+            return PR.seats_pending(on, tmp)
+        got = [pending("2026-12-02", 2026, 0), pending("2026-12-21", 2027, 40), pending("2026-12-22", 2026, 0),
+               pending("2026-12-22", 2027, 0), pending("2026-12-22", 2027, 20), pending("2026-12-22", 2027, 40)]
+        assert got == ["", "2025-2026", "2025-2026", "2025-2026", "2025-2026", ""], got
+        (tmp / "Counties.txt").write_text("08|Rockingham|Rock.\n", encoding="utf-8")
+        (tmp / "legislators.txt").write_text(row.format(i=20, seat="0") + row.format(i=21, seat="3010"),
+                                             encoding="utf-8")
+        counties = {"08": {"name": "Rockingham", "abbr": "Rock"}}
+        read = {k: v["seat"] for k, v in BDA.read_roster(tmp, counties).items()}
+        assert read == {"20": "", "21": "3010"}, read
+
+        BP._prior.seats_pending = lambda *a, **k: ""
+        rep = lambda i, seat: {"id": str(i), "name": f"Last{i}, First", "chamber": "H", "seat": seat,
+                               "party": "Democrat", "party_code": "D", "district": str(i), "county": "Rockingham",
+                               "display_full": f"Rep. First Last{i} (D - Rock {i})", "slug": f"first-last{i}-rock-{i}"}
+        said = {}
+        for name, legs in (("short", [rep(1, "1033"), rep(2, "")]), ("whole", [rep(1, "1033"), rep(2, "4066")])):
+            out = tmp / name
+            out.mkdir()
+            (out / "legislators.json").write_text(json.dumps(legs), encoding="utf-8")
+            BP.officials_pages(out, legs, {})
+            said[name] = []
+            for f in ("officials.html", "es/officials.html"):
+                t = (out / f).read_text(encoding="utf-8")
+                said[name].append(t[t.find('id="pane-seat"'):])
+        en, es = said["short"]
+        assert ("This chart names who holds 1 of the 400 seats. Sitting representatives whose seats the "
+                "General Court&rsquo;s roster does not list yet: 1.") in en, "the short roster is not said"
+        assert "aún no figuran en la lista de miembros de la Legislatura: 1." in es, "nor in Spanish"
+        assert "No name on file \u2014 seat 3-010" in en and "Sin nombre registrado \u2014 escaño 3-010" in es
+        assert not re.search(r"(?i)are vacant|Vacant \u2014|are empty", en) and "Vacante \u2014" not in es, (
+            "a seat is called vacant while a sitting member's is not listed")
+        assert "2 of the 400 seats are filled and 398 are vacant." in said["whole"][0], "the whole roster's words"
+        assert "Vacant \u2014 seat 3-010" in said["whole"][0]
+    finally:
+        BP._prior.seats_pending = asks
+        P.ANNOUNCED.clear()
+        P.ANNOUNCED.update(was)
+        shutil.rmtree(tmp, ignore_errors=True)
+    return "ok", ("waits on the old House's files, and on the new one's with the old seats; a short roster "
+                  "says how many have none listed, in both languages")

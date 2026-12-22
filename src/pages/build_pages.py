@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.314
+# GRANITE_VERSION: 2026-09-04.315
 """
 Build the pages the navigation links to: legislators, town lookup, how it
 works, and about.
@@ -2825,10 +2825,13 @@ def officials_pages(out, legs, C, roster=None, members_file=""):
         # the roster's rows while the installed files are still its own (`roster`, the General
         # Court's, not the members sitting now), its freeze once they hold the new House
         # (prior_roster). The roster by name and by county is the members sitting now.
-        prior = _P.assignments_pending("seats")
+        prior = _prior.seats_pending()
         turned = _prior.rows(prior, out) if prior else None
-        HS = sorted((m for m in ((turned or {}).values() if turned else roster)
-                     if m.get("chamber") == "H"), key=lambda m: int(m.get("seat") or 0))
+        # Once they are not pending, the members sitting now, whom the roster may be short of and
+        # the General Court's members page seats (house_seats.py).
+        HS = sorted((m for m in ((turned or {}).values() if turned else roster if prior else legs)
+                     if m.get("chamber") == "H" and (prior or m.get("seat"))),
+                    key=lambda m: int(m.get("seat") or 0))
         seats_note = (say(lang, "roster.seats_pending", "Seats for {term} are assigned in the House "
                           "Calendar in late December. Until then, this chart shows the seats of {prior}.",
                           term=_components.term_words(_P.term_on(build_date.today().isoformat())),
@@ -2909,6 +2912,12 @@ def officials_pages(out, legs, C, roster=None, members_file=""):
         vacant = 400 - seated
         on_floor = seated - (1 if seating.SPEAKER_SEAT in by_seat else 0)
         empty_places = 400 - on_floor
+        # A SEAT THE ROSTER NAMES NOBODY IN IS NOT VACANT WHILE SITTING MEMBERS HAVE NO SEAT IN IT
+        # (22 December 2026). The new House's roster came short of its members -- 213 of the 400
+        # on 16 December -- and the chart of it would have called every other seat vacant. While
+        # any representative sitting now has no seat on it, the page says how many instead, and
+        # an empty place says no name is on file.
+        unlisted = 0 if prior else max(0, len(H) - seated)
 
         # SENATORS AND REPRESENTATIVES APART, "like the county page does" --
         # asked for on 18 September. One alphabet across both chambers put a
@@ -2940,12 +2949,21 @@ def officials_pages(out, legs, C, roster=None, members_file=""):
         senate_rows = "".join(li(m, say(lang, "off.district", "District {d}", d=m.get("district")))
                               for m in S)
 
-        seats_said = (say(lang, "roster.filled_vacant_one", "{seated} of the 400 seats are filled and "
+        seats_said = (say(lang, "roster.seats_unlisted", "This chart names who holds {seated} of the "
+                          "400 seats. Sitting representatives whose seats the General Court&rsquo;s "
+                          "roster does not list yet: {n}.", seated=seated, n=unlisted) if unlisted else
+                      say(lang, "roster.filled_vacant_one", "{seated} of the 400 seats are filled and "
                           "{vacant} is vacant.", seated=seated, vacant=vacant) if vacant == 1 else
                       say(lang, "roster.filled_vacant", "{seated} of the 400 seats are filled and "
                           "{vacant} are vacant.", seated=seated, vacant=vacant) if vacant else
                       say(lang, "roster.filled", "{seated} of the 400 seats are filled.",
                           seated=seated))
+        # With every seat filled, the Speaker's place on the floor is the one drawn empty.
+        rostrum_said = ("" if unlisted else
+                        say(lang, "roster.rostrum_one", "The Speaker&rsquo;s chair is on the rostrum rather "
+                            "than on the floor, so one of the places drawn below is empty.")
+                        if empty_places == 1 else
+                        say(lang, "roster.rostrum", "The Speaker&rsquo;s chair is on the rostrum rather than on the floor, so\n{empty} of the places drawn below are empty.", empty=empty_places))
         return f"""<section class="roster" id="roster">
 <div class="rtabs" role="tablist" aria-label="{say(lang, "roster.arrange", "How to arrange the roster")}" hidden>
   <button type="button" role="tab" id="tab-last" data-pane="pane-last"
@@ -2970,7 +2988,7 @@ def officials_pages(out, legs, C, roster=None, members_file=""):
 {f'<p class="src fill rnote">{seats_note}</p>' if seats_note else ""}
 <p class="src">{say(lang, "roster.seat_about", "Every representative has a numbered seat in Representatives\nHall, and it is the number on their license plate. Tap a seat to see who is in\nit; tapping does not leave the page, and the name it gives you is the link. This is a diagram of the\nfive divisions, not a drawing of the room: it is faithful to which division a\nseat is in and to the seat&rsquo;s number, and not to the true distances.")}
 {seats_said}
-{say(lang, "roster.rostrum", "The Speaker&rsquo;s chair is on the rostrum rather than on the floor, so\n{empty} of the places drawn below are empty.", empty=empty_places)}</p>
+{rostrum_said}</p>
 <div class="seatctl">
   <div class="seatfld"><label for="sgo">{say(lang, "roster.go", "Go to a seat")}</label>
   <select id="sgo"><option value="">{say(lang, "roster.seat_number", "Seat number&hellip;")}</option>{opts}</select></div>
@@ -2987,7 +3005,7 @@ def officials_pages(out, legs, C, roster=None, members_file=""):
   </div>
 </div>
 <div class="seatstage">
-  <div class="seatwrap">{seating.svg(by_seat, lang=lang)}</div>
+  <div class="seatwrap">{seating.svg(by_seat, lang=lang, unlisted=bool(unlisted))}</div>
   <p class="seatnote" id="seatnote" role="status" aria-live="polite"></p>
 </div>
 <div class="seatcols" id="seatlist">{by_seat_rows}</div>

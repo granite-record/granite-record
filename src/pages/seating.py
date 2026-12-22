@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-18.16
+# GRANITE_VERSION: 2026-09-18.17
 """
 Where every seat on the New Hampshire House floor goes, as a diagram.
 
@@ -641,13 +641,14 @@ def check():
     return 0
 
 
-def svg(by_seat=None, title=None, lang="en"):
+def svg(by_seat=None, title=None, lang="en", unlisted=False):
     """The chart. by_seat maps a seat number to a dict with name/party/slug.
 
     Every seat is drawn whether or not somebody holds it, because an empty
     chair is a fact about the House worth showing. A seat with a member
     carries the data attributes the page's script reads; a vacant one says so
-    and is not a link.
+    and is not a link -- or, while `unlisted` (sitting members whose seats the
+    roster does not give yet), says that no name is on file for it.
 
     A GROUP OF BUTTONS, AND ONE STOP FOR THE TAB KEY. The chart was
     role="img" holding 382 buttons, each its own Tab stop: an image has no
@@ -698,6 +699,8 @@ def svg(by_seat=None, title=None, lang="en"):
                                 if m.get(k)))
         label = (I.say(lang, "seat.who", "{name} — seat {plate}", name=m.get("name"),
                        plate=plate(seat)) if m
+                 else I.say(lang, "seat.unlisted", "No name on file — seat {plate}", plate=plate(seat))
+                 if unlisted
                  else I.say(lang, "seat.vacant", "Vacant — seat {plate}", plate=plate(seat)))
         out.append(
             f'<circle class="{cls} p-{party}" cx="{x:.1f}" cy="{y:.1f}" '

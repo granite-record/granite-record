@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.22
+# GRANITE_VERSION: 2026-09-05.23
 """
 Read proceedings.csv. Every tool that needs to know what happened on which
 recording imports this and nothing else.
@@ -270,7 +270,19 @@ def switch_day(year):
 # lists the term before's members under a note, and the seating chart shows the term before's
 # seats under one (assignments_pending). A person sets the day when the calendar is out. A term
 # the table does not name, after its first, waits the same way; a term before it never does.
-ANNOUNCED = {"2027-2028": {"committees": "", "seats": ""}}
+# The House seats of 2027-2028: the owner, 22 December 2026, "Member pages have their new seating
+# assignment and the committee assignments will be released later this week". The day alone does
+# not draw them: the pages ask prior_roster.seats_pending, which waits for a roster holding them.
+ANNOUNCED = {"2027-2028": {"committees": "", "seats": "2026-12-22"}}
+
+
+def assignments_begun(today):
+    """Whether `today` is on or after the switch day that begins its own term."""
+    import datetime as _dt
+    day = today if isinstance(today, _dt.date) else _dt.date.fromisoformat(str(today)[:10])
+    term = term_on(day.isoformat())
+    begun = switch_day(int(term[:4]) - 1) if term else None
+    return bool(begun and day >= begun)
 
 
 def assignments_pending(what, today=None):
@@ -287,14 +299,12 @@ def assignments_pending(what, today=None):
     term = term_on(day.isoformat())
     if not term or term < min(ANNOUNCED):
         return ""
-    first = int(term[:4])
-    begun = switch_day(first - 1)
-    if not begun or day < begun:
+    if not assignments_begun(day):
         return ""
     when = str((ANNOUNCED.get(term) or {}).get(what) or "")
     if when and day.isoformat() >= when:
         return ""
-    return term_of_year(first - 2)
+    return term_of_year(int(term[:4]) - 2)
 
 
 def vote_day(when):

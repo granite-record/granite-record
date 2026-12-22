@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.68
+# GRANITE_VERSION: 2026-11-16.69
 """
 preflight's checks of the bill pages, versions, requests and topics (build_site_v2.py).
 
@@ -2857,7 +2857,13 @@ def _requests_not_returning():
             "H|Rockingham|3": {"seats": 1, "not_final": 1, "held": 0, "elected": []},
             "S|4": {"seats": 1, "not_final": 0, "held": 0, "elected": [
                 {"n": "Di Other", "k": "new"}]}}}), encoding="utf-8")
-        gone, undecided = L.not_returning(site)
+        # Before the roster turns, whatever this machine's own files hold: the weekly of 21
+        # December 2026 ran this on the new House's, where the roster says who came back.
+        turned, L._turned_rosters = L._turned_rosters, lambda: set()
+        try:
+            gone, undecided = L.not_returning(site)
+        finally:
+            L._turned_rosters = turned
         assert sorted(gone) == ["ann-lost-rock-1", "di-gone-sd-4"], gone
         assert sorted(undecided) == ["cy-open-rock-3", "ed-norace-rock-9"], undecided
         lsrs = [{"lsr": "2027-0001", "session": 2027, "body": "HB", "title": "a.",
