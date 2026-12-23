@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-30.11
+# GRANITE_VERSION: 2026-10-30.12
 """
 What every file of the data API holds, field by field: /data/schema.json.
 
@@ -701,14 +701,15 @@ API_REQUEST = {
 }
 # A REQUEST'S TEXT, ONCE IT IS PUBLIC (the owner, 17 November 2026: the text
 # "shows as a PDF on the lsr search page"): in its own file alone, as a bill's
-# text is, the rows staying short. Read by machine off that PDF by the night
-# (fetch_lsrs.py --read-texts, build_lsrs.request_text): the PDF is the document.
+# text is, the rows staying short. Read by machine off the page or PDF the list
+# links by the night (fetch_lsrs.py --read-texts, build_lsrs.request_text). The
+# address keeps the name it was published under, "text_pdf".
 API_REQUEST_RECORD = {
     **API_REQUEST,
-    "text": ("string", "Its text as this site read it by machine from the PDF the General Court's "
-                       "request list links; null until this site has read it.", S),
-    "text_pdf": ("string", "The address of that PDF on the General Court's site; empty until the "
-                           "list links one.", S),
+    "text": ("string", "Its text as this site read it by machine from the page or PDF the General "
+                       "Court's request list links; null until this site has read it.", S),
+    "text_pdf": ("string", "The address of that page or PDF on the General Court's site; empty until "
+                           "the list links one.", S),
 }
 
 API_LAW_ROW = {

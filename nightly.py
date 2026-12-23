@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.120
+# GRANITE_VERSION: 2026-09-04.121
 """
 The nightly run. Fetch the day's bulk files, rebuild, check, compile what
 readers reported and what changed -- and publish only if told to.
@@ -4908,7 +4908,7 @@ def take_lsr_texts(dry_run=False):
     rc = run(["fetch_lsrs.py", "--texts", "--night", "--budget", str(most)],
              "next session's bill requests' texts, from the General Court")
     EXITS["fetch_lsrs.py --texts"] = rc
-    run(["fetch_lsrs.py", "--read-texts"], "the text of the bill requests' PDFs fetched tonight")
+    run(["fetch_lsrs.py", "--read-texts"], "the text of the bill requests fetched tonight")
     try:
         state, after = FL.load_state(), FL.texts_wanted()
     except Exception as e:                                      # noqa: BLE001

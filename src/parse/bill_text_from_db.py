@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-16.3
+# GRANITE_VERSION: 2026-10-16.4
 """
 The text of a bill the web fetch has not read yet, from the General Court's
 database: each bill's current printing, for the bills bill_text.json lacks.
@@ -38,6 +38,19 @@ bill_page.parse_text, gives:
                                        inside the HTML into a space
 
 --check says it again on whatever dump is on disk.
+
+AND FROM THE REQUEST'S OWN TEXT, WHERE NEITHER HAS THE BILL (23 December 2026)
+
+From the day the General Court links a bill request's text the bill is
+public, weeks before the session opens; and the database still held the term
+before's bills and nothing else on 20 December, with 122 of 2027's public. The
+night reads each text the request list links (fetch_lsrs.py, IT IS A WEB
+PAGE) to archive/lsr_text/<request>.txt, and fill_requests gives it to the
+bill that request became (data/bills.json's "lsr"), read by the same parser,
+as a record with "source": "request". It is the bill as introduced, so it
+stands last: the database's printing takes its place the night there is one,
+and the web's record is never touched. A text whose heading names another
+bill is skipped and said.
 
 WHICH PRINTING IS CURRENT
 
@@ -106,6 +119,9 @@ COLUMNS = Path("db/_columns.json")
 BILLS = Path("data/bills.json")
 OUT = Path("bill_text.json")
 SOURCE = "database"
+# A record read off the request's own text (fill_requests), and where those are.
+REQUEST = "request"
+REQUEST_TEXTS = Path("archive/lsr_text")
 
 # The printings a bill can be at, best first (current() says why this order).
 CHAPTERED = "CHAPTERED FINAL VERSION"
@@ -193,7 +209,12 @@ def printings(root="."):
 def heading_bill(html):
     """The bill a printing's own heading names, as the record files a bill
     ("HB 1442-FN - AS INTRODUCED" -> "HB1442"), or "" where it names none."""
-    m = bill_page.VERSION_RE.search(bill_page.strip_chrome(bill_page.text_of(html)))
+    return body_bill(bill_page.strip_chrome(bill_page.text_of(html)))
+
+
+def body_bill(body):
+    """heading_bill, of a printing's words already read off its page."""
+    m = bill_page.VERSION_RE.search(body)
     h = HEADING_BILL.match(m.group(0)) if m else None
     return f"{h.group(1)}{int(h.group(2))}" if h else ""
 
@@ -201,7 +222,11 @@ def heading_bill(html):
 def names_another(bill, row):
     """What the printing's heading names, where that is a bill other than
     `bill`, the one it is filed under; else ""."""
-    named = heading_bill(row.get("HTMLText", ""))
+    return not_its_own(bill, heading_bill(row.get("HTMLText", "")))
+
+
+def not_its_own(bill, named):
+    """`named`, where it is a bill and not `bill`; else ""."""
     m = BILL_NUMBER.fullmatch(bill)
     mine = f"{m.group(1)}{int(m.group(2))}" if m else bill
     return named if named and named != mine else ""
@@ -226,7 +251,8 @@ def check(root="."):
     have = json.loads((Path(root) / OUT).read_text(encoding="utf-8"))
     n, tally, later = 0, Counter(), Counter()
     for term, bills in sorted(found.items()):
-        web = {b: w for b, w in (have.get(term) or {}).items() if w.get("source") != SOURCE}
+        web = {b: w for b, w in (have.get(term) or {}).items()
+               if w.get("source") not in (SOURCE, REQUEST)}
         for bill, w in web.items():
             if bill not in bills:
                 tally["web records the database has no printing for"] += 1
@@ -277,7 +303,7 @@ def fill(root=".", out=OUT):
         now = dict(have.get(term) or {})
         for bill, (year, row) in sorted(got.items()):
             prior = now.get(bill)
-            if prior and prior.get("source") != SOURCE:
+            if prior and prior.get("source") not in (SOURCE, REQUEST):
                 web += 1
                 continue
             named = names_another(bill, row) if bill in known else ""
@@ -331,6 +357,60 @@ def fill(root=".", out=OUT):
     return added, refreshed, web, said
 
 
+def fill_requests(root=".", out=OUT):
+    """Give each bill that has no other text the text its request was filed
+    with, where the night has read it, and take back a record of this kind
+    whose text is gone; what it did, in a line, or "" where there are no such
+    texts and no such records."""
+    root = Path(root)
+    bills = json.loads((root / BILLS).read_text(encoding="utf-8"))
+    path = root / out
+    have = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    if have and not P.term_keyed(have):
+        raise SystemExit(f"STOP: {out} is not keyed on the term; nothing written.")
+    texts = {f.stem: f for f in sorted((root / REQUEST_TEXTS).glob("*.txt"))}
+    held = {(t, b): r for t, m in have.items() for b, r in m.items() if r.get("source") == REQUEST}
+    if not texts and not held:
+        return ""
+    now, other, thin, better, used = {}, [], [], 0, set()
+    for term, known in bills.items():
+        for bill, b in (known or {}).items():
+            num = str(b.get("lsr") or "")
+            if num not in texts:
+                continue
+            used.add(num)
+            prior = (have.get(term) or {}).get(bill)
+            if prior and prior.get("source") != REQUEST:
+                better += 1
+                continue
+            body = bill_page.strip_chrome(texts[num].read_text(encoding="utf-8", errors="replace"))
+            named = not_its_own(bill, body_bill(body))
+            if named:
+                other.append(f"{num}, filed under {bill}, names {named}")
+                continue
+            rec = bill_page.parse_body(body, bill, num[:4])
+            if bill_page.missing(rec):
+                thin.append(num)
+                continue
+            now[(term, bill)] = {**rec, "source": REQUEST}
+    if now != held:
+        for term, bill in held:
+            del have[term][bill]
+        for (term, bill), rec in now.items():
+            have.setdefault(term, {})[bill] = rec
+        have = {t: m for t, m in have.items() if m}
+        part = path.with_name(path.name + ".part")
+        part.write_text(json.dumps(have, indent=2), encoding="utf-8")
+        os.replace(part, path)
+    return (f"{len(now):,} bills have the text their request was filed with"
+            + (f"; {better:,} have a later record, kept" if better else "")
+            + (f"; {len(texts) - len(used):,} texts of requests that are no bill yet"
+               if len(texts) > len(used) else "")
+            + (f"; {len(other):,} whose heading names another bill, skipped ({'; '.join(other[:3])})"
+               if other else "")
+            + (f"; {len(thin):,} with no bill on them, left out ({', '.join(thin[:3])})" if thin else ""))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--check", action="store_true",
@@ -342,6 +422,9 @@ def main():
     before = Path(a.out).read_bytes() if Path(a.out).exists() else None
     added, refreshed, web, said = fill(out=a.out)
     print(said)
+    requests = fill_requests(out=a.out)
+    if requests:
+        print(requests)
     print(f"-> {a.out}" if Path(a.out).exists() and Path(a.out).read_bytes() != before
           else f"{a.out} unchanged")
     return 0

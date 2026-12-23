@@ -21,7 +21,7 @@
       "paths": ["lsrs.json"]
     },
     {
-      "what": "Those requests' texts, once the General Court's list links them (the owner, 17 November 2026): the text the night reads off each PDF (fetch_lsrs.py --texts and --read-texts, nightly.take_lsr_texts), not the PDF, and the record of what was asked for each and how it ended. build_lsrs.py reads the text onto the request's page, its card and its file in the data API. Optional: none exists before the list links a text.",
+      "what": "Those requests' texts, once the General Court's list links them (the owner, 17 November 2026): the text the night reads off each page or PDF (fetch_lsrs.py --texts and --read-texts, nightly.take_lsr_texts), not the document, and the record of what was asked for each and how it ended. build_lsrs.py reads the text onto the request's page, its card and its file in the data API, and bill_text_from_db.py onto the bill it became. Optional: none exists before the list links a text.",
       "owner": "night",
       "optional": true,
       "paths": ["archive/lsr_texts.json"],

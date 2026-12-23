@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.109
+# GRANITE_VERSION: 2026-09-05.110
 """
 Run the whole pipeline in the right order.
 
@@ -551,7 +551,9 @@ def plan(a):
              note="each bill's current printing, read with the parser "
                   "fetch_bill_text uses (bill_page), for the bills bill_text.json "
                   "has no web record of; marked \"source\": \"database\", and a "
-                  "web record is never touched"),
+                  "web record is never touched. And for a bill neither has yet, "
+                  "the text its request was filed with, where the night has read "
+                  "it (archive/lsr_text/)"),
 
         # AFTER build_data, because it reads data/bills.json, and before
         # build_site_v2, which merges its answers in. Regenerated every run

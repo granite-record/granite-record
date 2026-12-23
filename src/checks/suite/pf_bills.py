@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.75
+# GRANITE_VERSION: 2026-11-16.76
 """
 preflight's checks of the bill pages, versions, requests and topics (build_site_v2.py).
 
@@ -2170,7 +2170,7 @@ def _request_bill_text_tab(build_lsrs):
     said = {"2027-0001": "Not public yet. This request is still being drafted into a bill. Its text will be public "
                          "when it is filed as a numbered 2027 bill.",
             "2027-0002": "Withdrawn. This request was withdrawn before it was filed as a bill, so it has no text.",
-            "2027-0004": "Filed. Its text is public, and is added here once this site has read it. The PDF at the "
+            "2027-0004": "Filed. Its text is public, and is added here once this site has read it. The text at the "
                          "General Court."}
     plain = lambda h: re.sub(r"<[^>]+>", "", h).strip()
     for n, page in pages.items():
@@ -3917,6 +3917,107 @@ def _introduction_still_ahead(N, B, ST):
         f"{_STATUS_CATEGORY.get(ST.FILED)!r}, {MF.status_category(row)!r}")
     assert not bad, "an introduction still ahead is told as done, or one that came is not:\n    " + "\n    ".join(bad)
     return "ok", "HB 87 of 2027 is Filed and to be introduced until 6 January, and introduced and in committee from it"
+
+
+@check("build", "a filed text is read off the web page the request list links, only where the page "
+                "prints that request's number, a text left as \"not a PDF\" is asked for again, and the "
+                "bill it became has it until the database's printing",
+       needs=("fetch_lsrs", "bill_text_from_db", "bill_page"))
+def _filed_text_is_a_page(FL, BT, BP):
+    """The owner, 23 December 2026: "Why is the text of the filed bills not added yet?" The drain
+    kept a PDF and nothing else, and the list links a web page: 122 bills' texts were public and
+    none was here. Driven through drain_texts, read_texts and fill_requests on a page of the shape
+    the two saved that day have (2027-0089 and 2027-0283: the site's menus, then a whole document
+    of the General Court's word processor inside <main>), with every answer given here.
+
+    Held: the bill's own words are kept, a line each, without the menus or the style sheet; a page
+    of another request, or with no bill, is an attempt and is not kept; a text left "failed" as
+    "not a PDF" is asked for again; a PDF beside it still is one. The bill has the text as
+    introduced, marked as its request's; a heading that names another bill gives none; the web's
+    record and the database's stand over it, and one whose text is gone is taken back."""
+    import contextlib
+    import io
+    import types
+
+    def page(bill, num, body="Amend RSA 676:5 by inserting after paragraph III the following."):
+        line = lambda t: f'<p class="cs1"><span class="cs2">{t}</span></p>'
+        return ("\r\n<!DOCTYPE html>\r\n<html><head><title>Requests</title></head><body><nav><a href='/house/'>House "
+                'Home</a></nav><main class="container"><!-- code --><div>\n<!DOCTYPE html PUBLIC "-//W3C">\n<html>'
+                "<head><title>\n</title><style>.cs1{margin:0pt}</style></head><body>"
+                + "".join(map(line, (f"{bill} &nbsp;- AS INTRODUCED", "&nbsp;", "2027 SESSION", f"\t{num}",
+                                     "\t04/07", f"HOUSE BILL\t{bill.split()[1]}", "AN ACT\trelative to the planning "
+                                     "board&#39;s authority.", "SPONSORS:\tRep. Harrington, Straf. 18",
+                                     "COMMITTEE:\tMunicipal and County Government", "-" * 60, "ANALYSIS",
+                                     "\tThis bill clarifies an applicant&#39;s order of steps.", "Be it Enacted by the "
+                                     "Senate and House of Representatives in General Court convened:", body,
+                                     "2 Effective Date. This act shall take effect 60 days after its passage.")))
+                + "</body></html></div></main><footer>Contact</footer></body></html>").encode("utf-8")
+    here, saved = os.getcwd(), (FL._fetch, FL.time, FL.GC, FL.refusal.MARK)
+    tmp = Path(tempfile.mkdtemp(prefix="gr-filed-"))
+    try:
+        os.chdir(tmp)
+        Path("archive").mkdir()
+        Path("data").mkdir()
+        FL.refusal.MARK = tmp / "archive" / "refused.json"
+        FL.time = types.SimpleNamespace(sleep=lambda s: None, strftime=__import__("time").strftime)
+        FL.GC = types.SimpleNamespace(wait=lambda *a: 0, pause=lambda s: 0, closed=lambda u: "")
+        nums = ("2027-0089", "2027-0090", "2027-0091", "2027-0092")
+        Path("lsrs.json").write_text(json.dumps([
+            {"lsr": n, "text_pdf": f"https://example.invalid/t?id={n[-2:]}"} for n in nums]), encoding="utf-8")
+        FL.save_state({nums[0]: {"url": "https://example.invalid/t?id=89", "attempts": 3, "state": "failed",
+                                 "error": "not a PDF (45,975 bytes)"}})
+        assert [n for n, _u in FL.texts_wanted()] == list(nums), "a text left as not a PDF is not asked for again"
+        serve = {"89": page("HB 89", "27-0089"), "90": b"%PDF-1.4 a bill", "91": page("HB 91", "27-0191"),
+                 "92": b"<html><main><p>Search again</p></main></html>"}
+        FL._fetch = lambda url, timeout=60: serve[url[-2:]]
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = FL.drain_texts(types.SimpleNamespace(budget=4, delay=15, night=False),
+                                types.SimpleNamespace(still=lambda: True))
+        st = FL.load_state()
+        assert [st[n]["state"] for n in nums] == ["held", "held", "wanted", "wanted"] and rc == 1, (rc, st)
+        assert "number" in st[nums[2]]["error"] and "no bill" in st[nums[3]]["error"], st
+        assert sorted(f.name for f in FL.TEXTS.iterdir()) == ["2027-0089.html", "2027-0090.pdf"], \
+            sorted(f.name for f in FL.TEXTS.iterdir())
+        (FL.TEXTS / "2027-0090.pdf").unlink()
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert FL.read_texts() == 1, "the page's text was not read"
+        text = (FL.TEXTS / "2027-0089.txt").read_text(encoding="utf-8")
+        assert text.startswith("HB 89 - AS INTRODUCED\n2027 SESSION\n27-0089\n") and "House Home" not in text \
+            and "margin" not in text and "Contact" not in text and "board's authority" in text, text[:300]
+        # The bill it became.
+        def bills(**now):
+            Path("data/bills.json").write_text(json.dumps({"2027-2028": {b: {"lsr": n} for b, n in now.items()}}),
+                                               encoding="utf-8")
+
+        def held():
+            return json.loads(Path("bill_text.json").read_text(encoding="utf-8"))
+        web = {"2025-2026": {"HB1": {"bill": "HB1", "text": "the web's"}}}
+        Path("bill_text.json").write_text(json.dumps(web), encoding="utf-8")
+        bills(HB89="2027-0089", HB7="2027-0007")
+        BT.fill_requests()
+        r = held()["2027-2028"]
+        assert list(r) == ["HB89"] and (r["HB89"]["source"], r["HB89"]["version"], r["HB89"]["committee"]) == (
+            "request", "AS INTRODUCED", "Municipal and County Government") and r["HB89"]["text"].startswith("ANALYSIS"), r
+        assert held()["2025-2026"] == web["2025-2026"], "the web's record of another term was touched"
+        for source in ("database", None):
+            kept = {**web, "2027-2028": {"HB89": {"bill": "HB89", "text": "later", **({"source": source} if source else {})}}}
+            Path("bill_text.json").write_text(json.dumps(kept), encoding="utf-8")
+            BT.fill_requests()
+            assert held() == kept, f"a record from {source or 'the web'} was written over"
+        Path("bill_text.json").write_text(json.dumps(web), encoding="utf-8")
+        bills(HB90="2027-0089")
+        assert "names HB89" in BT.fill_requests() and held() == web, "a text filed under another bill was written"
+        bills(HB89="2027-0089")
+        BT.fill_requests()
+        (FL.TEXTS / "2027-0089.txt").unlink()
+        BT.fill_requests()
+        assert held() == web, "a record whose text is gone stands"
+    finally:
+        os.chdir(here)
+        FL._fetch, FL.time, FL.GC, FL.refusal.MARK = saved
+        shutil.rmtree(tmp, ignore_errors=True)
+    return "ok", ("a page's text kept without its menus, another request's and one with no bill not; one left as "
+                  "not a PDF asked again; the bill has it as introduced, under the web's and the database's")
 
 
 @check("build", "the request texts' drain asks for what the list links and this disk has not settled, "

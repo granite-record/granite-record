@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-08.28
+# GRANITE_VERSION: 2026-11-08.29
 """
 A page for each bill request of the session the site lists, so a request can
 be shared by its own address rather than by the search.
@@ -353,7 +353,7 @@ def text_note(r, year):
     # FILED, ITS TEXT NOT READ HERE YET (17 November 2026): the night reads it
     # a few a night, and until then the tab says where it is.
     if r.get("filed") or r.get("introduced"):
-        pdf = (f' <a href="{E(r["text_pdf"])}" target="_blank" rel="noopener">The PDF at the '
+        pdf = (f' <a href="{E(r["text_pdf"])}" target="_blank" rel="noopener">The text at the '
                "General Court</a>.") if r.get("text_pdf") else ""
         return ("<b>Filed.</b> Its text is public, and is added here once this site has read it."
                 + pdf)
@@ -377,19 +377,19 @@ def text_pane(r, year):
     the night has read the text, what text_note says of it. Once it has (the
     owner, 17 November 2026: "a link that says View the text that shows the
     granite record tab once we've imported the text"): what the night read
-    off the PDF the General Court's request list links
+    off the page or PDF the General Court's request list links
     (build_lsrs.request_text), in the bill page's block for a text (.vtext),
-    said to be read by machine, with the PDF itself linked. app.js's
+    said to be read by machine, with the document itself linked. app.js's
     lsrTextPane draws the card's in the same words."""
     if not r.get("text_on_file"):
         return f"<p>{text_note(r, year)}</p>"
     import build_lsrs
     num = str(r.get("address") or "").rsplit("/", 1)[-1]
     text = build_lsrs.request_text(num)
-    pdf = (f'<p class="src"><a href="{E(r["text_pdf"])}" target="_blank" rel="noopener">The PDF '
+    pdf = (f'<p class="src"><a href="{E(r["text_pdf"])}" target="_blank" rel="noopener">The text '
            "at the General Court</a></p>") if r.get("text_pdf") else ""
     return ('<p class="btwhat">The text as the General Court publishes it with this request, read '
-            "by machine from its PDF: the PDF is the document.</p>"
+            "by machine: the General Court&rsquo;s copy is the document.</p>"
             f'<pre class="vtext" translate="no">{E(text)}</pre>{pdf}')
 
 

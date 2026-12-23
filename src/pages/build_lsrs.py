@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-18.44
+# GRANITE_VERSION: 2026-09-18.45
 """
 Next session's bill requests, as a term the bill search can open.
 
@@ -873,10 +873,10 @@ REQUEST_TEXTS = Path("archive/lsr_text")
 
 
 def request_text(num, folder=None):
-    """The text the night read off request `num`'s PDF ("2027-0001"), as
-    pdftotext -layout set it, with the margin every line shares taken off,
+    """The text the night read off request `num`'s page or PDF ("2027-0001"),
+    a PDF's as pdftotext -layout set it, with the margin every line shares taken off,
     trailing spaces and page breaks gone and no two blank lines in a row; ""
-    where none is on file. Read by machine: the PDF is the document."""
+    where none is on file. Read by machine: the General Court's copy is the document."""
     try:
         raw = (Path(folder or REQUEST_TEXTS) / f"{num}.txt").read_text(encoding="utf-8",
                                                                         errors="replace")

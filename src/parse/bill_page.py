@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-16.1
+# GRANITE_VERSION: 2026-10-16.2
 """
 A printing of a bill, read off its HTML: the version it says it is, the
 amendments folded into it, the title, the sponsors, the committee, and the
@@ -159,7 +159,11 @@ ANALYSIS_RE = re.compile(r"^\s*(?:[A-Z]+\s+)?ANALYSIS\s*$", re.M | re.I)
 
 def parse_text(html, bill, year):
     """The heading, the amendments it carries, and the bill itself."""
-    body = strip_chrome(text_of(html))
+    return parse_body(strip_chrome(text_of(html)), bill, year)
+
+
+def parse_body(body, bill, year):
+    """parse_text's record, of a page's words already read off it, a line each."""
     m_year = SESSION_RE.search(body[:900])
     year = str(year or "") or (m_year.group(1) if m_year else "")
     rec = {"bill": bill, "year": year, "chars": len(body)}

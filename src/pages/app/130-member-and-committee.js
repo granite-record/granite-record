@@ -224,13 +224,13 @@ function lsrTabs(b){
 function lsrTextNote(b){
   if(b.withdrawn)return "<b>Withdrawn.</b> This request was withdrawn before it was filed as a bill, so it has no text.";
   if(b.filed||b.introduced)return "<b>Filed.</b> Its text is public, and is added here once this site has read it."
-    +(b.text_pdf?` <a href="${esc(b.text_pdf)}" target="_blank" rel="noopener">The PDF at the General Court</a>.`:"");
+    +(b.text_pdf?` <a href="${esc(b.text_pdf)}" target="_blank" rel="noopener">The text at the General Court</a>.`:"");
   return `<b>Not public yet.</b> This request is still being drafted into a bill. Its text will be public when it is filed as a numbered ${
     esc(String(b.year||reqYear()))} bill.`;
 }
 // A REQUEST'S TEXT ON ITS CARD (the owner, 17 November 2026: "View the text
 // that shows the granite record tab once we've imported the text"): what the
-// night read off the PDF the request list links. The row does not carry it --
+// night read off the page or PDF the request list links. The row does not carry it --
 // a text is long and the list is not -- so the card fetches it once, from the
 // request's own file in the data API (api_records: /api/requests/<year>/
 // <number>.json, its "text"), when it draws the tab, and fills the tab when it
@@ -241,8 +241,8 @@ const LSRTEXT=new Map();
 function lsrTextPane(b){
   if(!b.text_on_file)return `<p>${lsrTextNote(b)}</p>`;
   const num=String(b.address||"").split("/").pop(),got=LSRTEXT.get(num);
-  const pdf=b.text_pdf?`<p class="src"><a href="${esc(b.text_pdf)}" target="_blank" rel="noopener">The PDF at the General Court</a></p>`:"";
-  const head=`<p class="btwhat">The text as the General Court publishes it with this request, read by machine from its PDF: the PDF is the document.</p>`;
+  const pdf=b.text_pdf?`<p class="src"><a href="${esc(b.text_pdf)}" target="_blank" rel="noopener">The text at the General Court</a></p>`:"";
+  const head=`<p class="btwhat">The text as the General Court publishes it with this request, read by machine: the General Court&rsquo;s copy is the document.</p>`;
   if(typeof got==="string")return head+(got?`<pre class="vtext" translate="no">${esc(got)}</pre>`
     :`<p class="note">The text could not be loaded here.</p>`)+pdf;
   const m=/^(\d{4})-(\d+)$/.exec(num);
