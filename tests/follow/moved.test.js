@@ -91,6 +91,9 @@ test("a legislator who left is told so and that follow ends; one already followi
       const told = w.net.outbox.find(m => /Lee Other/.test(m.text));
       assert.ok(told, "the reader of the member who left was not told");
       assert.match(told.text, /Rep\. Lee Other \(D - Merrimack 98\) is no longer among the sitting legislators\. There will be no more updates on it/);
+      // Headed by their name, and with no page known, by no link to the front page.
+      assert.doesNotMatch(told.text, /Legislator no\. 990002/);
+      assert.doesNotMatch(told.text, /^https?:\/\/[^/\s]+\/$/m);
       assert.deepEqual(await followKeys(w.d1, w.env),
         [`${a.id} bill:2026/HB9901`, `${b.id} member:990101`]);
     } finally { w.close(); }

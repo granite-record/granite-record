@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.55
+# GRANITE_VERSION: 2026-09-04.56
 """
 Write RSS feeds so people can follow bills without a login.
 
@@ -785,7 +785,10 @@ def request_follows(site, followable, hints):
         followable[key] = {"label": FC.line(f"LSR {num}", 120),
                            "title": FC.line(r.get("title") or "", 300),
                            "now": FC.line(r.get("status") or "Filed as a request", 120),
-                           "url": f"/bills?term={reqs['term']}&q=LSR%20{num}"}
+                           # Its own page, as its card links (build_request_pages);
+                           # the list of requests searched for it where it has none.
+                           "url": f"/{r['address']}" if r.get("address") and not r.get("moved_to")
+                           else f"/bills?term={reqs['term']}&q=LSR%20{num}"}
         if not followable[key]["title"]:
             del followable[key]["title"]
         nreq += 1

@@ -66,6 +66,17 @@ export function fallbackLabel(kind, ref) {
   return ref.split("-").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 }
 
+// A record's own page when the changes file no longer lists it: a request
+// filed as a bill, a bill whose term is over. Its page is still there, at the
+// address its kind and number make; an email that knew no address sent the
+// reader to the front page (the owner's audit of 23 December 2026). "" for a
+// kind whose address its number does not give, and the name is then no link.
+export function fallbackPage(kind, ref) {
+  if (kind === "lsr") return `/request/${ref}`;
+  if (kind === "bill") return `/bill/${ref.toLowerCase()}`;
+  return "";
+}
+
 // The longest follow list one address may hold. A page of the site offers one
 // record at a time, so this is far beyond what a reader builds by hand.
 export const MAX_FOLLOWS = 200;

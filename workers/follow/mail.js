@@ -1165,10 +1165,11 @@ export function digestEmail({ origin, frequency, date, sections: given, manage, 
         s.study || s.ended || s.week)) continue;
     heading(name);
     for (const s of mine) {
-      const url = siteUrl(origin, s.url);
-      text.push(s.title ? `${s.label} — ${s.title}` : s.label, url);
+      // No page known: the name alone, not a link to the front page.
+      const url = s.url ? siteUrl(origin, s.url) : "";
+      text.push(s.title ? `${s.label} — ${s.title}` : s.label, ...(url ? [url] : []));
       html += `<h3 style="margin:18px 0 2px;font-size:17px;line-height:1.3;font-weight:600">` +
-        `${a(url, s.label)}</h3>`;
+        `${url ? a(url, s.label) : esc(s.label)}</h3>`;
       if (s.title) html += `<p style="margin:0 0 6px;color:${INK2};font-size:14px">${esc(s.title)}</p>`;
       if (s.now) {
         text.push(`  Now: ${chipWord(s.now)}`);
