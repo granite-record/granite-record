@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.30
+# GRANITE_VERSION: 2026-11-16.31
 """
 preflight's checks of sponsors, members and officials.
 
@@ -6149,6 +6149,31 @@ def _committee_named_officers(BC):
     card = BC.committee_card({"code": "S04", "name": "Judiciary", "chair": "Sharon Carson", "n_members": 5,
                               "n_bills": 0, "n_sessions": 0, "roster_of": "2025-2026"})
     assert "In 2025–2026, chaired by Sharon Carson &middot; 5 members" in card, card
+    # THE PAGE'S OPENING LINE SAYS THE TERM TOO, and offers no email to that term's members (the
+    # audit of 23 December 2026: "chaired by Ruth Ward", a senator who had left, stood on Education's
+    # page, over a button writing to the members of 2025-2026).
+    old = {"code": "S05", "name": "Education", "chamber": "S", "chair": "Ruth Ward", "roster_of": "2025-2026",
+           "officers": [{"role": "Chair", "name": "Ruth Ward", "slug": "", "label": "Sen. Ruth Ward"}],
+           "members": [{"name": "Ward, Ruth", "label": "Sen. Ruth Ward", "role": "Chair", "slug": "",
+                        "sitting": True, "email": "someone@example.org"}]}
+    now = {k: v for k, v in old.items() if k != "roster_of"}
+    assert "chaired by Ruth Ward in 2025–2026.</p>" in BC.static_record("S05", "Education", "Senate", old, [])
+    assert "chaired by Ruth Ward.</p>" in BC.static_record("S05", "Education", "Senate", now, [])
+    for c, said, mails in ((old, "Sen. Ruth Ward in 2025–2026.", False), (now, "Sen. Ruth Ward.", True)):
+        got = _app_js("[scope.renderCommitteeHead(" + json.dumps(c) + ").replace(/<[^>]+>/g,''),"
+                      "scope.emailCommittee(" + json.dumps(c) + ")]",
+                      names=("renderCommitteeHead", "emailCommittee"))
+        assert got is None or (said in got[0] and ("mailto:" in got[1]) == mails), got
+    # Once the Senate's are announced, no officer the web list names from the term before.
+    legs = {"1": {"name": "Gray, James", "chamber": "S"}, "2": {"name": "Roy, Carryl", "chamber": "S"}}
+    for chair, kept in (("Ruth Ward", ""), ("Carryl Roy", "James Gray")):
+        lead = {"S05": {"chair": chair, "vice_chair": ""}, "S07": {"chair": "James Gray"}, "H10": {"chair": "A B"}}
+        with contextlib.redirect_stdout(io.StringIO()):
+            BC.senate_officers_turned({"H": "", "S": ""}, lead, legs, today="2026-12-23")
+        assert lead["S07"]["chair"] == kept and lead["H10"]["chair"] == "A B", lead
+    waits = {"S05": {"chair": "Ruth Ward"}}
+    BC.senate_officers_turned({"H": "", "S": "2025-2026"}, waits, legs, today="2026-12-23")
+    assert waits["S05"]["chair"] == "Ruth Ward", waits
     card = BC.committee_card({"code": "H10", "name": "Judiciary", "chair": "Paul Berch", "n_members": 0,
                               "n_bills": 0, "n_sessions": 0})
     assert ">Chaired by Paul Berch</span>" in card, card

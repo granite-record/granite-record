@@ -35,7 +35,8 @@ function renderCommitteeHead(c){
       esc(dayHref(met))}">${esc(ahead?dateWords(met):dateWords(met,"long"))}</a>${ahead}.`:""}`;
   // "The House Special Committee on Housing", not "The House Committee on
   // Special Committee on Housing" (components.js's cmteTitle, 16 October 2026).
-  const line=`The ${esc(cmteTitle(c.name||"",ch))}${chair?`, chaired by ${chair}`:""}.`;
+  const line=`The ${esc(cmteTitle(c.name||"",ch))}${chair?`, chaired by ${chair}${
+    c.roster_of?` in ${esc(termWords(c.roster_of))}`:""}`:""}.`;
   // A FORMER COMMITTEE, SAID PLAINLY (the person, 16 October 2026). The note
   // this replaced explained what the records cannot say -- renamed, divided,
   // merged or ended -- and readers found it confusing. "No longer meets" is

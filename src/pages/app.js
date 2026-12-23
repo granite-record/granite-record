@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-09-07.393
+// GRANITE_VERSION: 2026-09-07.394
 // esc, dateWords and dateSpan, clock, cmteLink and pchip are components.js's,
 // which every page loads before this file (the component plan's C1 and C2),
 // and so is WORDBOOK, the words of src/pages/words/ that the build writes into
@@ -10789,6 +10789,9 @@ function renderMember(m){
 // largest committee, House Finance, makes a 720-character mailto with 26
 // addresses in it -- well inside what a mail client will take.
 function emailCommittee(c){
+  // Not to the term before's members, shown under a note until the new
+  // term's are announced: some have left, and none is known to sit on it now.
+  if(c.roster_of)return "";
   const seats=(c.members||[]).filter(m=>m.sitting!==false);
   const with_=seats.filter(m=>m.email);
   if(!with_.length)return "";
@@ -12220,7 +12223,8 @@ function renderCommitteeHead(c){
       esc(dayHref(met))}">${esc(ahead?dateWords(met):dateWords(met,"long"))}</a>${ahead}.`:""}`;
   // "The House Special Committee on Housing", not "The House Committee on
   // Special Committee on Housing" (components.js's cmteTitle, 16 October 2026).
-  const line=`The ${esc(cmteTitle(c.name||"",ch))}${chair?`, chaired by ${chair}`:""}.`;
+  const line=`The ${esc(cmteTitle(c.name||"",ch))}${chair?`, chaired by ${chair}${
+    c.roster_of?` in ${esc(termWords(c.roster_of))}`:""}`:""}.`;
   // A FORMER COMMITTEE, SAID PLAINLY (the person, 16 October 2026). The note
   // this replaced explained what the records cannot say -- renamed, divided,
   // merged or ended -- and readers found it confusing. "No longer meets" is

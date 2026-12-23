@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-07.79
+# GRANITE_VERSION: 2026-09-07.80
 """
 A page's worth of data for every committee.
 
@@ -794,6 +794,9 @@ def who_sits(site, data):
     # (house_committees): the table's "not active" is of the term before, so its row is dropped
     # and the seat is made from the roster's own.
     again = {(i, code_of(nm, "H")) for i, on in HC.places(cal).items() for nm in on}
+    # The Senate's the same, from its members' own rows, once its assignments are announced.
+    if P.assignments_begun(build_date.today()) and not prior["S"]:
+        again |= {(i, c) for i, on in assigned.items() if _ch(legs.get(i)) == "S" for c in on}
     if again:
         seats = {code: [s for s in rows or [] if s.get("seat_active") is not False
                         or (str(s.get("id")), code) not in again] for code, rows in seats.items()}
@@ -833,6 +836,7 @@ def who_sits(site, data):
     chairs = {str(v.get("name") or ""): str(v.get("chair") or "") for c, v in lead.items()
               if c[:1].upper() == "H"}
     officers = {} if not cal or HC.web_turned(cal, chairs) else calendar_officers(cal, legs, code_of)
+    senate_officers_turned(prior, lead, legs)
     return types.SimpleNamespace(web=web, seats=seats, codes=codes, retired=retired,
                                  legs=legs, by_name=by_name, bare=bare, code_of=code_of,
                                  lead=lead, on_it_today=on_it_today, prior=prior, named=named,
@@ -841,6 +845,24 @@ def who_sits(site, data):
 
 def _ch(m):
     return str((m or {}).get("chamber") or "")[:1].upper()
+
+
+def senate_officers_turned(prior, lead, legs, today=None):
+    """No officer of a Senate committee, once the new term's assignments are announced, until the
+    weekly web list names the new term's: every chair it gives sits in the Senate today. It named
+    2025-2026's until then, six of them senators who had left, and Members.txt names no chair."""
+    if prior.get("S") or not P.assignments_begun(today or build_date.today()):
+        return
+    here = {plain_name(m.get("name") or "") for m in legs.values() if _ch(m) == "S"}
+    mine = {c: v for c, v in lead.items() if c[:1].upper() == "S"}
+    chairs = [str(v.get("chair") or "").strip() for v in mine.values() if str(v.get("chair") or "").strip()]
+    if chairs and all(n in here for n in chairs):
+        return
+    for c, v in mine.items():
+        lead[c] = {**v, "chair": "", "vice_chair": "", "clerk": ""}
+    if chairs:
+        print(f"  committees: the Senate's chairs are left out: the web list still names "
+              f"{sum(n not in here for n in chairs)} who no longer sit in the Senate")
 
 
 def calendar_officers(cal, legs, code_of):
@@ -1005,7 +1027,11 @@ def static_record(code, name, chamber_word, rec, sessions):
     E = S.E
     out = ['<div class="static-rec" id="static-rec">', f"<h1>{E(name)}</h1>",
            f"<p>The {E(C.cmte_title(name, chamber_word))}"
-           + (f", chaired by {E(rec['chair'])}" if rec.get("chair") else "") + ".</p>"]
+           # A chair of the term before, under the note that says so, is told with
+           # the term: "chaired by Ruth Ward" named a senator who has left.
+           + (f", chaired by {E(rec['chair'])}"
+              + (f" in {E(C.term_words(rec['roster_of']))}" if rec.get("roster_of") else "")
+              if rec.get("chair") else "") + ".</p>"]
     if rec.get("purpose"):
         out.append(f"<p>{E(rec['purpose']['text'])}</p>")
     mem = rec.get("members") or []
