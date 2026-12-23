@@ -1,4 +1,4 @@
-/* GRANITE_VERSION: 2026-09-07.439 */
+/* GRANITE_VERSION: 2026-09-07.440 */
 /* ONE STYLESHEET FOR EVERY PAGE (23 October 2026). Every page of the site
    links this file, /app.css: the record pages shell.page() makes from
    bills.html, and the five build_pages.py writes -- the home page, Officials,
@@ -8651,6 +8651,12 @@ body:has(.rs-page) .searchrow,.shell:has(.rs-page) > .facets,.shell:has(.rs-page
 .lw-chd > summary:hover{color:var(--pine)}
 .lw-chn{font-weight:600}
 .lw-ch[data-rep="1"] .lw-chd > summary{color:var(--ink-2)}
+/* The chapter the box beside the list is on, where there is a box. */
+@media (min-width:60em){
+  .lw-ch.on > .lw-chd > summary{background:var(--pine-soft);box-shadow:inset 3px 0 0 var(--pine);
+    margin-left:-.5rem;padding-left:1.625rem}
+  .lw-ch.on > .lw-chd > summary::before{left:.625rem}
+}
 .lw-secs{list-style:none;margin:0 0 .25rem;padding:0 0 0 1.125rem;font:400 var(--t-sm)/1.4 var(--sans)}
 .lw-secs li a{display:block;padding:.25rem .5rem;color:var(--ink);text-decoration:none;border-radius:var(--r-in)}
 .lw-secs li a b{color:var(--pine);font-weight:600;margin-right:.25rem}
@@ -8673,6 +8679,25 @@ body:has(.rs-page) .searchrow,.shell:has(.rs-page) > .facets,.shell:has(.rs-page
 .lw-read .rs-h{font-size:var(--t-ui)}
 .lw-empty,.lw-wait{font:400 var(--t-sm)/1.5 var(--sans);color:var(--ink-2);margin:1rem 0}
 .lw-rcrumb{font:500 var(--t-sm)/1.4 var(--sans);color:var(--ink-2);margin:.875rem 0 0}
+/* WHAT IS OPEN IN THE LIST, IN THE BOX (the owner, 23 December 2026): a
+   title's chapters or a chapter's sections, in the list's own rows, under a
+   heading and the way back up. As tall as what it holds, up to the screen;
+   only a section's text takes the screen's whole height. */
+.lw-read[data-view="start"],.lw-read[data-view="title"],.lw-read[data-view="chapter"]{height:auto}
+.lw-bkind{font:600 var(--t-sm)/1.4 var(--sans);color:var(--ink-2);margin:.875rem 0 0}
+.lw-bh{font:600 var(--t-lead)/1.3 var(--serif);color:var(--ink);margin:0 0 .125rem}
+.lw-rcrumb + .lw-bh{margin-top:.375rem}
+.lw-bn{font:500 var(--t-sm)/1.4 var(--sans);color:var(--ink-2);margin:0;padding:0 0 .5rem;
+  border-bottom:1px solid var(--rule)}
+.lw-bn a{color:var(--pine)}
+/* Its rows' words stand on the heading's edge; the wash runs out past it. */
+.lw-blist{margin:.375rem -.5rem 0;padding:0}
+.lw-secs li a[data-chap]{padding-top:.375rem;padding-bottom:.375rem}
+.lw-up{display:block;font:inherit;text-align:left;color:var(--pine);background:none;border:0;padding:.25rem 0;cursor:pointer}
+.lw-up:hover{text-decoration:underline}
+.lw-hop{position:absolute;left:-999rem}
+.lw-hop:focus{left:auto;z-index:2;margin:0 0 0 1.25rem;padding:.25rem .625rem;font:500 var(--t-sm)/1.4 var(--sans);
+  color:var(--pine);background:var(--surface);border:1px solid var(--rule-2);border-radius:var(--r-in);cursor:pointer}
 .lw-read .lw-own{margin-left:0;padding-top:.75rem;border-top:1px solid var(--rule)}
 @media (max-width:75em){.lw{grid-template-columns:17rem minmax(0,1fr) minmax(0,.85fr)}}
 /* UNDER 60EM, AS THE BILL SEARCH IS: the box, then the Filter button, the
@@ -8684,7 +8709,7 @@ body:has(.rs-page) .searchrow,.shell:has(.rs-page) > .facets,.shell:has(.rs-page
   .shell .lw:not(.fopen) .facets{display:none}
   .lw.fopen .ftoggle .chev{transform:rotate(90deg)}
   .lw.fopen .ftoggle{margin-bottom:var(--sp-4)}
-  .lw-read{display:none}
+  .lw-read,.lw-hop{display:none}
 }
 @media (min-width:37.5em) and (max-width:59.9375em){
   .shell .lw.fopen .facets{display:grid;grid-template-columns:1fr 1fr;column-gap:var(--sp-8);align-items:start}
@@ -8742,6 +8767,35 @@ border:1px solid var(--edge);border-radius:var(--r-in)}
 .rs-sidebox li.cn-td{font:600 var(--t-label)/1.3 var(--sans);letter-spacing:.06em;text-transform:uppercase;
   color:var(--ink-2);padding:.5rem .75rem .125rem}
 .cn-art .rs-rbadge{margin-left:.25rem}
+/* THE HOUSE'S RULES AND THE SENATE'S (rules_tab.py; the owner, 23 December
+   2026), laid out as the Constitution is. Only what an article has no part
+   for: an item hanging from its mark, a step in for each level, and a table,
+   whose rows on a phone are a block each with the column's name before its
+   word. */
+.rs-text p.rl-i{padding-left:calc(2.25rem * var(--rl,1));text-indent:-2.25rem}
+.rs-text p.rl-2{--rl:2}
+.rs-text p.rl-3{--rl:3}
+.rl-m{display:inline-block;min-width:1.875rem;text-indent:0}
+.rl-t{border-collapse:collapse;width:100%;margin:.75rem 0 1.25rem;font:400 var(--t-sm)/1.5 var(--sans);color:var(--ink)}
+.rl-t caption{text-align:left;font:600 var(--t-ui)/1.4 var(--sans);padding:0 0 .375rem}
+.rl-t th,.rl-t td{text-align:left;vertical-align:top;padding:.4375rem .75rem .4375rem 0;border-bottom:1px solid var(--rule)}
+.rl-t th{font-weight:600}
+.rl-t thead th{color:var(--ink-2);border-bottom-color:var(--rule-2)}
+.rl-t2 thead th:first-child{width:13rem}
+.rl-t2 tbody th{font-weight:500}
+/* The motions' tables, one under another, on the same columns. */
+.rl-t4{table-layout:fixed}
+.rl-t4 thead th{overflow-wrap:normal}
+.rl-t4 thead th:first-child{width:10rem}
+.rl-t4 thead th:nth-child(2),.rl-t4 thead th:nth-child(3){width:5.625rem}
+@media (max-width:45em){
+  .rl-t,.rl-t caption,.rl-t tbody,.rl-t tr,.rl-t tbody th,.rl-t td{display:block;width:auto}
+  .rl-t thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .rl-t tr{padding:.5rem 0;border-bottom:1px solid var(--rule)}
+  .rl-t tbody th,.rl-t td{border:0;padding:0}
+  .rl-t4 td::before{content:attr(data-h) ": ";color:var(--ink-2)}
+  .rl-t td.rl-none{display:none}
+}
 /* ==== /THE STATUTES ====================================================== */
 
 /* THE PAGES build_pages.py WRITES ----------------------------------------

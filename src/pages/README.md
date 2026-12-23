@@ -392,6 +392,7 @@ The helpers the builders share:
 - `queue_links`: those PDFs' addresses, found in the drain's queue;
 - `rsa_links`: where a statute citation links;
 - `constitution_tab`: the Constitution as a tab of the Laws page;
+- `rules_tab`: the House's rules and the Senate's, a tab each beside it;
 - `constitution_history`: an article's History and citations fold there;
 - `seating`: the House floor's seats, as a diagram;
 - `prior_roster`: the term before's members, from its freeze, while the new

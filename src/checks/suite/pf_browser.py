@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.40
+# GRANITE_VERSION: 2026-11-16.41
 """
 preflight's checks of the browser's scripts (app.js, find.js, components.js, map.js).
 
@@ -5265,6 +5265,7 @@ def _record_not_translated():
                                     '<i translate="yes">'],
         "src/pages/build_rsa.py": ['<div class="rs-text" translate="no">'],
         "src/pages/constitution_tab.py": ['<div class="rs-text" translate="no">'],
+        "src/pages/rules_tab.py": ['<div class="rs-text" translate="no">'],
         "src/pages/build_bill_pages.py": ['<p class="sx-title" translate="no">',
                                           '<div class="sx-docket" translate="no">'],
         "src/pages/chrome.py": ['<a class="brand" href="{to("index.html")}"{brand_cur} translate="no">'],

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-23.22
+# GRANITE_VERSION: 2026-10-23.23
 """
 The frame every page shares, written once: the head's fonts, icons, share
 card, theme script and stylesheet; the header and its sections; the footer;
@@ -136,7 +136,10 @@ ROWS = {
                    ("requests", "bills.html?term={term}"),
                    ("terms", "directory.html")),
     "laws.html": (("statutes", "laws.html"),
-                  ("constitution", "laws.html#constitution")),
+                  ("constitution", "laws.html#constitution"),
+                  # The owner, 23 December 2026 (rules_tab.py).
+                  ("house-rules", "laws.html#house-rules"),
+                  ("senate-rules", "laws.html#senate-rules")),
     # The tabs Officials has today, in the order of the hub the owner asked
     # for on 7 November (Legislative, Executive, Judicial, Federal, County),
     # the Overview first, the page the section opens on, in My Town's place
@@ -209,6 +212,8 @@ def row_words(lang="en", year=""):
         ("bills.html", "terms"): say(lang, "nav.row.bills.terms", "Every term"),
         ("laws.html", "statutes"): say(lang, "nav.row.laws.statutes", "Statutes (RSA)"),
         ("laws.html", "constitution"): say(lang, "nav.row.laws.constitution", "Constitution"),
+        ("laws.html", "house-rules"): say(lang, "nav.row.laws.house-rules", "House Rules"),
+        ("laws.html", "senate-rules"): say(lang, "nav.row.laws.senate-rules", "Senate Rules"),
         ("officials.html", "overview"): say(lang, "nav.row.officials.overview", "Overview"),
         ("officials.html", "legislators"): say(lang, "nav.row.officials.legislators", "Legislators"),
         ("officials.html", "members-elect"): say(lang, "nav.row.officials.members-elect",
