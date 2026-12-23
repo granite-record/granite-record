@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-17.5
+# GRANITE_VERSION: 2026-10-17.6
 """
 The state Constitution as a tab on the Laws page, and the links to its articles
 from the rest of the site.
@@ -131,22 +131,29 @@ def panel(con, hist=None):
             f'<div class="rs-art">{"".join(body)}</div></div>')
 
 
-def tabbed(statutes, statutes_lead, con, hist=None):
-    """The strip and the two panels, Statutes (RSA) first, as the page was.
+def tabbed(statutes, statutes_lead, con, hist=None, more=()):
+    """The strip and the panels, Statutes (RSA) first, as the page was, then
+    the Constitution where `con` holds it, then each of `more`, [(panel id,
+    the tab's name, its HTML)]: the House's rules and the Senate's
+    (rules_tab.tabs, the owner's ask of 23 December 2026).
 
     THE TOWN PAGES' TABS (build_town_pages.tabbed): a role=tablist written
     hidden and shown by the script, buttons with a roving tabindex, panels
     labelled by their tab, and without JavaScript both panels in order, each
     under its own heading."""
-    panes = {"statutes": f'<p class="l-lead">{statutes_lead}</p>{statutes}', "constitution": panel(con, hist)}
+    panes = {"statutes": f'<p class="l-lead">{statutes_lead}</p>{statutes}'}
+    if con:
+        panes["constitution"] = panel(con, hist)
+    panes.update((pid, body) for pid, _name, body in more)
+    tabs = [t for t in TABS if t[0] in panes] + [(pid, name) for pid, name, _body in more]
     strip = ('<div class="twntabs lw-tabs" role="tablist" aria-label="New Hampshire Laws" hidden>'
              + "".join(
                  f'<button type="button" role="tab" id="tab-{pid}" data-pane="{pid}" aria-controls="{pid}" '
                  f'aria-selected="{"true" if k == 0 else "false"}" tabindex="{0 if k == 0 else -1}">'
-                 f"{E(name)}</button>" for k, (pid, name) in enumerate(TABS)) + "</div>")
+                 f"{E(name)}</button>" for k, (pid, name) in enumerate(tabs)) + "</div>")
     return strip + "".join(
         f'<div class="twnpane" id="{pid}" role="tabpanel" aria-labelledby="tab-{pid}">'
-        f'<h2 class="twnph">{E(name)}</h2>{panes[pid]}</div>' for pid, name in TABS) + TABS_JS
+        f'<h2 class="twnph">{E(name)}</h2>{panes[pid]}</div>' for pid, name in tabs) + TABS_JS
 
 
 # THE SWITCHING SCRIPT, the town pages' (build_town_pages.TABS_JS) with one

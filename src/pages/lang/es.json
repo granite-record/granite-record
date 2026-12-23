@@ -24243,6 +24243,16 @@
    "es": "Constitución",
    "state": "draft"
   },
+  "nav.row.laws.house-rules": {
+   "en": "House Rules",
+   "es": "Reglamento de la Cámara",
+   "state": "draft"
+  },
+  "nav.row.laws.senate-rules": {
+   "en": "Senate Rules",
+   "es": "Reglamento del Senado",
+   "state": "draft"
+  },
   "nav.row.laws.statutes": {
    "en": "Statutes (RSA)",
    "es": "Leyes (RSA)",

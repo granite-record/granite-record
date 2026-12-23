@@ -1,0 +1,3488 @@
+{
+ "_source": {
+  "saved": "2026-12-23"
+ },
+ "house": {
+  "chamber": "House",
+  "file": "house-rules-2025-2026.pdf",
+  "address": "https://gc.nh.gov/house/aboutthehouse/houseRules.pdf",
+  "saved": "2026-12-23",
+  "title": "2025 – 2026 House Rules",
+  "dated": "As of December 17, 2025",
+  "years": "2025-2026",
+  "as_of": "2025-12-17",
+  "contents": [
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16",
+   "17",
+   "18",
+   "19",
+   "20",
+   "21",
+   "22",
+   "23",
+   "24",
+   "25",
+   "26",
+   "27",
+   "28",
+   "29",
+   "30",
+   "31",
+   "32",
+   "33",
+   "34",
+   "35",
+   "36",
+   "37",
+   "38",
+   "39",
+   "40",
+   "41",
+   "42",
+   "43",
+   "44",
+   "45",
+   "46",
+   "47",
+   "48",
+   "49",
+   "50",
+   "51",
+   "52",
+   "53",
+   "54",
+   "55",
+   "56",
+   "57",
+   "58",
+   "59",
+   "60",
+   "61",
+   "62",
+   "63",
+   "64",
+   "65",
+   "66",
+   "100",
+   "101",
+   "102",
+   "103",
+   "104",
+   "105",
+   "106",
+   "107",
+   "108",
+   "109",
+   "110",
+   "111"
+  ],
+  "parts": [
+   {
+    "name": "Duties of the Speaker",
+    "printed": [
+     "DUTIES OF THE SPEAKER"
+    ],
+    "slug": "house-duties-of-the-speaker",
+    "divisions": [
+     {
+      "name": "",
+      "rules": [
+       {
+        "key": "1",
+        "anchor": "house-rule-1",
+        "title": "Calling the body to order",
+        "blocks": [
+         {
+          "text": "The Speaker shall take the chair at precisely the hour to which the House has adjourned and shall immediately call the members to order."
+         }
+        ]
+       },
+       {
+        "key": "2",
+        "anchor": "house-rule-2",
+        "title": "Decorum, order and appeal",
+        "blocks": [
+         {
+          "text": "The Speaker shall preserve decorum and order, may speak on points of order in preference to other members, and shall decide questions of order. The decision of the Speaker on a question of order shall be conclusive unless the decision is immediately appealed to the House. The House shall decide the appeal by a majority vote of those members present and voting."
+         }
+        ]
+       },
+       {
+        "key": "3",
+        "anchor": "house-rule-3",
+        "title": "Appointing committees",
+        "blocks": [
+         {
+          "text": "The Speaker shall appoint all committees unless otherwise directed by the House, subject to the provisions of Rule 29. The Speaker may substitute members of committees."
+         }
+        ]
+       },
+       {
+        "key": "4",
+        "anchor": "house-rule-4",
+        "title": "Referral of bills, etc., to committees",
+        "blocks": [
+         {
+          "text": "The Speaker shall refer all bills, resolutions, memorials, accounts and other matters coming before the House to the appropriate committees, unless otherwise ordered by the House. The Speaker may refer the same jointly to two committees or to a special committee."
+         }
+        ]
+       },
+       {
+        "key": "5",
+        "anchor": "house-rule-5",
+        "title": "Voting: conditions of",
+        "blocks": [
+         {
+          "text": "The Speaker shall not be called on to vote unless the vote would be decisive. If the vote is tied after the Speaker has voted, the question shall be lost as provided in Rule 23."
+         }
+        ]
+       },
+       {
+        "key": "6",
+        "anchor": "house-rule-6",
+        "title": "Signing of bills, warrants,, subpoenas, etc",
+        "blocks": [
+         {
+          "text": "The Speaker shall sign all bills, resolutions, and addresses after passage or enrollment. All warrants, subpoenas and other processes issued by order of the House shall be signed by the Speaker and attested to by the Clerk."
+         }
+        ]
+       },
+       {
+        "key": "7",
+        "anchor": "house-rule-7",
+        "title": "Authority to clear gallery",
+        "blocks": [
+         {
+          "text": "The Speaker or chairman of the committee of the whole House shall have the power to order the gallery cleared in cases of any disturbance or disorderly conduct."
+         }
+        ]
+       },
+       {
+        "key": "8",
+        "anchor": "house-rule-8",
+        "title": "Designating a substitute to preside",
+        "blocks": [
+         {
+          "text": "The Speaker shall have power to substitute any member to perform the duties of the Chair. If absent, the Speaker shall designate a member to perform the duties of the Chair unless otherwise ordered by the House."
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Decorum and Debate",
+    "printed": [
+     "DECORUM AND DEBATE"
+    ],
+    "slug": "house-decorum-and-debate",
+    "divisions": [
+     {
+      "name": "",
+      "rules": [
+       {
+        "key": "9",
+        "anchor": "house-rule-9",
+        "title": "Members to be seated and activate voting stations",
+        "blocks": [
+         {
+          "text": "When the House is called to order, members shall take their seats and shall activate their voting stations immediately. When they leave their seats for any reason they shall deactivate their stations."
+         }
+        ]
+       },
+       {
+        "key": "10",
+        "anchor": "house-rule-10",
+        "title": "Mason’s Manual of Legislative Procedure as parliamentary guide",
+        "blocks": [
+         {
+          "text": "In all cases not provided for by the Constitution, House Rules or Joint Rules, Mason's Manual of Legislative Procedure, 2020 Edition, shall be the parliamentary guide."
+         }
+        ]
+       },
+       {
+        "key": "11",
+        "anchor": "house-rule-11",
+        "title": "Members: shall rise to address Speaker",
+        "blocks": [
+         {
+          "text": "When any member is about to speak in debate, make a motion, or deliver any matter to the House, the member shall rise from his or her seat and respectfully address the Speaker, declaring the purpose for which the member rises to speak."
+         }
+        ]
+       },
+       {
+        "key": "12",
+        "anchor": "house-rule-12",
+        "title": "Members: first rising shall speak first",
+        "blocks": [
+         {
+          "text": "In all cases the member rising first shall speak first. When two or more members rise at the same time, the Speaker shall name the person to speak. When many members choose to speak, they may file their names with the Clerk, who shall supply the list to the Speaker. The Speaker shall name the order in which the members shall speak. No member will be denied the opportunity to speak unless the House has consented to moving the previous question, has voted to limit debate and the time allotted for debate has expired, or the last speaker defending the moving party’s recommendation has been recognized to speak."
+         }
+        ]
+       },
+       {
+        "key": "13",
+        "anchor": "house-rule-13",
+        "title": "Members: speaking more than twice",
+        "blocks": [
+         {
+          "text": "No member shall speak more than twice on the same question without permission from the House. No member shall speak more than once until every member choosing to speak has spoken."
+         }
+        ]
+       },
+       {
+        "key": "14",
+        "anchor": "house-rule-14",
+        "title": "Members: walking in front of podium prohibited",
+        "blocks": [
+         {
+          "text": "While the Speaker is putting a question or addressing the House, no one shall walk out of or across the House. While a member is speaking, no one shall pass between that member and the other members of the House, nor shall anyone engage in private conversation."
+         }
+        ]
+       },
+       {
+        "key": "15",
+        "anchor": "house-rule-15",
+        "title": "Members: questions of order",
+        "blocks": [
+         {
+          "text": "If any member transgresses the rules of the House, the Speaker shall, or any member may, call the member to order. The member called to order shall immediately sit down and the question of order shall be distinctly stated by the Speaker."
+         }
+        ]
+       },
+       {
+        "key": "16",
+        "anchor": "house-rule-16",
+        "title": "Ethics Guidelines",
+        "blocks": [
+         {
+          "text": "In all instances, every member shall act in conformance with the duly adopted New Hampshire General Court Ethics Guidelines and opinions of the Legislative Ethics Committee"
+         }
+        ]
+       },
+       {
+        "key": "17",
+        "anchor": "house-rule-17",
+        "title": "Persons permitted on floor/in anteroom during session",
+        "blocks": [
+         {
+          "mark": "(a)",
+          "level": 1,
+          "text": "The following persons shall be admitted within the door of the Representatives’ chamber or anteroom while the House is in session: House members and officers, the Governor, Council members, the Secretary of State, the Treasurer, the President of the Senate and the Senate Clerks."
+         },
+         {
+          "mark": "(b)",
+          "level": 1,
+          "text": "No other person shall be admitted within the door of the Representatives’ chamber or anteroom while the House is in session, except with the permission of the Speaker."
+         }
+        ]
+       },
+       {
+        "key": "18",
+        "anchor": "house-rule-18",
+        "title": "Petitions",
+        "blocks": [
+         {
+          "text": "Before any petition is received and read, the substance of the petition shall be in concise form, the name of the member(s) presenting it shall be recorded on the petition and a summary of the substance of the petition shall be printed in the House Calendar. The Clerk of the House shall state the substance of the petition in summary and a copy shall be placed on file with the House Clerk."
+         }
+        ]
+       },
+       {
+        "key": "19",
+        "anchor": "house-rule-19",
+        "title": "Motions: in possession of the House",
+        "blocks": [
+         {
+          "text": "After a motion is stated by the Speaker, it shall be in possession of the House, but may be withdrawn at any time before an amendment."
+         }
+        ]
+       },
+       {
+        "key": "20",
+        "anchor": "house-rule-20",
+        "title": "Motions: order of precedence; to table CACR; to Indefinitely Postpone; amendment as substitute motion",
+        "blocks": [
+         {
+          "mark": "(a)",
+          "level": 1,
+          "text": "When any question is under debate, precedence of motions shall be as follows:"
+         },
+         {
+          "mark": "(1)",
+          "level": 2,
+          "text": "to adjourn;"
+         },
+         {
+          "mark": "(2)",
+          "level": 2,
+          "text": "to lay on the table;"
+         },
+         {
+          "mark": "(3)",
+          "level": 2,
+          "text": "for the previous question;"
+         },
+         {
+          "mark": "(4)",
+          "level": 2,
+          "text": "to postpone to a certain day;"
+         },
+         {
+          "mark": "(5)",
+          "level": 2,
+          "text": "to commit;"
+         },
+         {
+          "mark": "(6)",
+          "level": 2,
+          "text": "to amend;"
+         },
+         {
+          "mark": "(7)",
+          "level": 2,
+          "text": "to postpone indefinitely."
+         },
+         {
+          "text": "Motions to adjourn, to lay on the table, for the previous question, and to take from the table shall be decided without debate. A motion to postpone to a certain day shall be debatable both as to time and subject matter."
+         },
+         {
+          "mark": "(b)",
+          "level": 1,
+          "text": "A motion to lay on the table a Constitutional Amendment Concurrent Resolution shall require a majority vote. No motion to indefinitely postpone a Constitutional Amendment Concurrent Resolution shall pass unless approved by an affirmative vote of three-fifths of the entire House membership."
+         },
+         {
+          "mark": "(c)",
+          "level": 1,
+          "text": "When a question is postponed indefinitely, that question shall not be acted on during the same session, unless two-thirds of those members present and voting vote in favor thereof."
+         },
+         {
+          "mark": "(d)",
+          "level": 1,
+          "text": "No new motion shall be admitted under color of amendment as a substitute for the motion under debate."
+         }
+        ]
+       },
+       {
+        "key": "21",
+        "anchor": "house-rule-21",
+        "title": "Previous question",
+        "blocks": [
+         {
+          "mark": "(a)",
+          "level": 1,
+          "text": "The Speaker shall put the previous question in the following form: \"Shall debate now be limited?\" and all debate on the main question shall be suspended until the previous question has been decided. After the adoption of the previous question, the sense of the House shall forthwith be taken on pending amendments, in their regular order, and then on the main question."
+         },
+         {
+          "mark": "(b)",
+          "level": 1,
+          "text": "All incidental questions of order arising after a motion of the previous question and related to the subjects affected by the order of the previous question shall be decided without debate."
+         },
+         {
+          "mark": "(c)",
+          "level": 1,
+          "text": "If the previous question is decided in the negative, it shall not again be in order for the particular question under consideration until after adjournment, but the main question shall be left before the House and disposed of as though the previous question had not been put."
+         }
+        ]
+       },
+       {
+        "key": "22",
+        "anchor": "house-rule-22",
+        "title": "Voting: by voice, division and roll call; must be present when question put; seconding roll call request; voting stations; members required to vote",
+        "blocks": [
+         {
+          "text": "There shall be three forms of deciding the question: voice vote, division vote, roll call vote. No member shall vote in any case if the member is not present when the question is put."
+         },
+         {
+          "mark": "(a)",
+          "level": 1,
+          "text": "The question put by voice vote shall be: \"All those in favor of the question say 'aye,'\" and after the affirmative vote is expressed, \"Those of a contrary opinion say 'no.'\""
+         },
+         {
+          "mark": "(b)",
+          "level": 1,
+          "text": "A division vote shall be taken if the Speaker doubts the voice vote or if a member calls for a division vote initially or before the Speaker announces the result of the vote. When a division of the House is taken, the Speaker may appoint a teller for each seating division of the House, who shall report to the Chair the state of the vote."
+         },
+         {
+          "mark": "(c)",
+          "level": 1,
+          "text": "A roll call shall be taken when a member moves for a roll call vote and that motion is seconded by 10 other members. The member requesting the roll call vote and the 10 members who second the motion shall notify the clerk in writing or shall rise from their seats or otherwise be recognized by the Speaker. Whenever a roll call vote is requested and properly seconded, members shall enter the chamber to take their seats and the question shall then be put to the House."
+         },
+         {
+          "mark": "(d)",
+          "level": 1,
+          "text": "When a division or a roll call is taken, the Speaker shall put the question and open the voting stations for not more than 30 seconds. Each member present at his or her voting station shall press either the YES (Green) or NO (Red) button unless excused by the House for a special reason. After closing the vote, the Speaker shall rise and state the decision of the House."
+         }
+        ]
+       },
+       {
+        "key": "23",
+        "anchor": "house-rule-23",
+        "title": "Tie vote, question lost",
+        "blocks": [
+         {
+          "text": "In case of a tie vote, the question shall be lost."
+         }
+        ]
+       },
+       {
+        "key": "24",
+        "anchor": "house-rule-24",
+        "title": "Leaving seats prohibited during voting",
+        "blocks": [
+         {
+          "text": "No member shall leave his or her seat while the voting machine is in use and until the Speaker announces the result of the vote."
+         }
+        ]
+       },
+       {
+        "key": "25",
+        "anchor": "house-rule-25",
+        "title": "Reconsideration",
+        "blocks": [
+         {
+          "text": "No vote shall be reconsidered unless the motion for reconsideration is made by a member who voted with the prevailing side while the bill or resolution is in the possession of the House. A motion for reconsideration is debatable only to the extent that it does not open the underlying question to debate."
+         },
+         {
+          "mark": "(a)",
+          "level": 1,
+          "text": "Notice of a motion for reconsideration shall be in order only until noon on the next business day after the date that the vote was taken."
+         },
+         {
+          "mark": "(b)",
+          "level": 1,
+          "text": "Any such notice of reconsideration shall be effective for two legislative days only and thereafter shall be null and void. The day when notice is served shall be counted as the first legislative day, even if notice occurs while the House is in recess or adjournment."
+         },
+         {
+          "mark": "(c)",
+          "level": 1,
+          "text": "When notice of reconsideration is received by the House, the Clerk of the House shall hold the bill or resolution relative to which such notice has been served until the expiration of the time within which such notice is effective."
+         },
+         {
+          "mark": "(d)",
+          "level": 1,
+          "text": "Reconsideration of any bills subject to a deadline to act or transfer date established by rule, or joint rules if joint rules have been adopted, must be acted upon on or before the rule, or joint rule deadline, or prior to the third reading if the bill was considered under a suspension of an expired deadline, and thereafter shall be null and void."
+         }
+        ]
+       },
+       {
+        "key": "26",
+        "anchor": "house-rule-26",
+        "title": "Objection to reading paper/document",
+        "blocks": [
+         {
+          "text": "When the reading of a paper or a document is objected to by a member, the question shall be determined by a vote of the House without debate."
+         }
+        ]
+       },
+       {
+        "key": "27",
+        "anchor": "house-rule-27",
+        "title": "Absences",
+        "blocks": [
+         {
+          "text": "All members shall attend to their duties in the House or committee, and no one shall be absent from the service of the House or committee unless the member has leave, or is sick and unable to attend."
+         }
+        ]
+       },
+       {
+        "key": "28",
+        "anchor": "house-rule-28",
+        "title": "Subpoena Power",
+        "blocks": [
+         {
+          "text": "No subpoena shall issue except by majority vote of the entire House membership and upon the signature of the Speaker. The Committee on Rules shall determine the form of subpoenas and subpoenas duces tecum and specify conditions, if any, with regard to the issuance and use of such subpoenas."
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Committees and Their Duties",
+    "printed": [
+     "COMMITTEES AND THEIR DUTIES"
+    ],
+    "slug": "house-committees-and-their-duties",
+    "divisions": [
+     {
+      "name": "",
+      "rules": [
+       {
+        "key": "29",
+        "anchor": "house-rule-29",
+        "title": "Composition; appointment",
+        "blocks": [
+         {
+          "text": "The membership on all standing committees and special committees of the House shall be divided between the two major political parties in the same proportion that the House membership of the majority party bears to the House membership of the minority party. No member shall serve on more than two standing committees; membership on the Rules Committee and special committees shall not be included for purposes of this calculation. The appointments to committees for the majority party shall be made by the Speaker and appointments to committees for the minority party shall be made by the Speaker with the advice of the duly appointed minority party leader. Membership on committees shall reflect a broad diversity of experience and interests. Notwithstanding the provisions of this rule, the Speaker and the minority party leader may agree on a different proportion for the membership of any particular committee."
+         }
+        ]
+       },
+       {
+        "key": "30",
+        "anchor": "house-rule-30",
+        "title": "Serving in accordance with Ethics Guidelines",
+        "blocks": [
+         {
+          "text": "Participation on a committee by any member shall be in accordance with the New Hampshire General Court Ethics Guidelines. If a member chooses not to participate in a committee under the New Hampshire General Court Ethics Guidelines, the Speaker may substitute another member."
+         }
+        ]
+       },
+       {
+        "key": "31",
+        "anchor": "house-rule-31",
+        "title": "Committee names and duties",
+        "blocks": [
+         {
+          "text": "Committee names and duties. The following standing policy committees shall be appointed at the commencement of any session and will consist of not more than 24 members, with the exception of the House Finance Committee, which will have no more than 26 members: Children and Family Law; Commerce and Consumer Affairs; Criminal Justice and Public Safety; Education Policy and Administration; Education Funding; Election Law; Environment and Agriculture; Executive Departments and Administration; Finance; Fish and Game and Marine Resources; Health, Human Services and Elderly Affairs; Housing; Judiciary; Labor, Industrial and Rehabilitative Services; Legislative Administration; Municipal and County Government; Public Works and Highways; Resources, Recreation and Development; Rules; Science, Technology and Energy; State-Federal Relations and Veterans Affairs; Transportation; and Ways and Means. The Speaker may designate divisions within committees."
+         },
+         {
+          "mark": "(a)",
+          "level": 1,
+          "text": "It shall be the duty of the Committee on Children and Family Law to consider matters relating to children and youth, their rights, obligations, and protection, including all matters covered by RSA 169-B, 169-C, and 169-D, divorce, custody and child support; the application of criminal laws and sentencing to children and such other matters as may be referred to it."
+         },
+         {
+          "mark": "(b)",
+          "level": 1,
+          "text": "It shall be the duty of the Committee on Commerce and Consumer Affairs to consider all matters pertaining to commerce, banks and banking institutions; insurance companies and contracts or insurance of any character; the licensing of businesses to sell liquor; the needs of the business community; all matters relating to consumer affairs and the economic conditions of commerce and industry; all matters relating to the economic development of the state, and such other matters as may be referred to it."
+         },
+         {
+          "mark": "(c)",
+          "level": 1,
+          "text": "It shall be the duty of the Committee on Criminal Justice and Public Safety to consider all matters relating to the criminal code; criminal justice, the Department of Corrections, sentencing, drug enforcement, bail, probation, parole, corrections facilities, DWI, domestic violence, firearms, fireworks, police and fire training, victims’ assistance and such other matters as may be referred to it."
+         },
+         {
+          "mark": "(d)",
+          "level": 1,
+          "text": "It shall be the duty of the Committee on Education Policy and Administration to consider subjects relating to the regulation, organization, and administration of local school districts and schools, including support services, learning opportunities, and pupils; and such other matters as may be referred to it."
+         },
+         {
+          "mark": "(e)",
+          "level": 1,
+          "text": "It shall be the duty of the Committee on Education Funding to consider subjects relating to the funding of schools and educational programs, including the administration of higher and career technical education; special education aid costing and adequacy formulas; and such other matters as may be referred to it."
+         },
+         {
+          "mark": "(f)",
+          "level": 1,
+          "text": "It shall be the duty of the Committee on Election Law to consider all matters relating to the election laws of the state, including campaign finance, the Ballot Law Commission, redistricting, and such other matters as may be referred to it."
+         },
+         {
+          "mark": "(g)",
+          "level": 1,
+          "text": "It shall be the duty of the Committee on Environment and Agriculture to consider all matters concerning agricultural and farm problems of the state, physical land use including current use, the various agricultural organizations, the protection of the state's environment from forms of pollution other than air or water pollution, waste management issues, and such other matters as may be referred to it."
+         },
+         {
+          "mark": "(h)",
+          "level": 1,
+          "text": "It shall be the duty of the Committee on Executive Departments and Administration to consider matters pertaining to the general administration of state laws and changes therein; matters of policy pertaining to the executive departments; matters relating to the New Hampshire Retirement System; matters pertaining to the administration of professional licensing; review of performance audits, and such other matters as may be referred to it."
+         },
+         {
+          "mark": "(i)",
+          "level": 1,
+          "text": "It shall be the duty of the Committee on Finance to examine and consider the state of the treasury and the budget; subjects concerning the financial interest of the state; all measures carrying appropriations of state money except claims against the state and such other matters as may be referred to it. Prior to the report of the Finance Committee to the House, the Speaker may refer the budget of certain self-sustaining state agencies to appropriate committees for study and recommendation."
+         },
+         {
+          "mark": "(j)",
+          "level": 1,
+          "text": "It shall be the duty of the Committee on Fish and Game and Marine Resources to consider all matters concerning conservation, improvement and preservation of fish, game and non-game species and marine resources within the state; and such other matters as may be referred to it."
+         },
+         {
+          "mark": "(k)",
+          "level": 1,
+          "text": "It shall be the duty of the Committee on Health, Human Services and Elderly Affairs to consider all matters concerning the health of the inhabitants of the state; vital statistics; medical and related professions; the administration of welfare activities by the state government; matters relating to the special needs of our elderly citizens and such other matters as may be referred to it."
+         },
+         {
+          "mark": "(l)",
+          "level": 1,
+          "text": "It shall be duty of the Committee on Housing to consider subjects relating to housing; condominiums; landlord/tenant rights; residential zoning and planning; and such other matters as may be referred to it."
+         },
+         {
+          "mark": "(m)",
+          "level": 1,
+          "text": "It shall be the duty of the Committee on Judiciary to consider all matters relating to the judicial system, right-to-know law, guardianships, life and death (such as abortion or assisted death), civil proceedings, tort law, forfeiture, immunity, and probate; and such other matters as may be referred to it."
+         },
+         {
+          "mark": "(n)",
+          "level": 1,
+          "text": "It shall be the duty of the Committee on Labor, Industrial and Rehabilitative Services to consider all matters relating to labor, wages, and workers' compensation including unemployment compensation and incentive programs, collective bargaining and binding arbitration; matters relating to job retraining and employee rehabilitative services and other matters relating to balancing the rights of employees to the needs of the industrial sector; and such other matters as may be referred to it."
+         },
+         {
+          "mark": "(o)",
+          "level": 1,
+          "text": "It shall be the duty of the Committee on Legislative Administration to consider all matters pertaining to the legislative process including mileage, elections, the journal, house resolutions and screening; enrolling bills; creation of statutory and chapter study committees and like entities which address the legislature and its procedures; and such other matters relating to legislative administration as may be referred to the committee. Any matter referred by the chairman to any subcommittee may be reported by that subcommittee directly to the House unless otherwise ordered by the chairman."
+         },
+         {
+          "mark": "(p)",
+          "level": 1,
+          "text": "It shall be the duty of the Committee on Municipal and County Government to consider all matters pertaining to town, city and county officers; changes in municipal and county government; the boundary lines of towns, cities and counties; the creation of new towns, cities and counties; local revenue, including fees, property taxes and exemptions; and such other matters as may be referred to it."
+         },
+         {
+          "mark": "(q)",
+          "level": 1,
+          "text": "It shall be the duty of the Committee on Public Works and Highways to consider all matters pertaining to the development and repair of public highways; the Highway Fund; the Turnpike Fund; buildings and capital construction; the capital budget; matters pertaining to state bonding authority; capital expenditures related to the improvement and preservation of the coastline; the care of state memorials and monuments; and such other matters as may be referred to it."
+         },
+         {
+          "mark": "(r)",
+          "level": 1,
+          "text": "It shall be the duty of the Committee on Resources, Recreation and Development to consider all matters relating to natural resources, water pollution and control; parks and recreational areas; recreational industries; matters concerning state controls on property development; and such other matters as may be referred to it."
+         },
+         {
+          "mark": "(s)",
+          "level": 1,
+          "text": "It shall be the duty of the Committee on Rules to consider all matters pertaining to House procedural rules and deadlines; and to recommend rules of proper debate."
+         },
+         {
+          "mark": "(t)",
+          "level": 1,
+          "text": "It shall be the duty of the Committee on Science, Technology and Energy to consider all matters pertaining to energy, telecommunications, air pollution, the jurisdiction of the Public Utilities Commission, the application of technological advances to the legislative process and the operation of state government, to coordinate the flow of information about technical and scientific matters to state and federal agencies and legislative committees, to monitor legislation referred to other committees in order to make suggestions for inclusion of technological improvements where warranted, and such other matters as may be referred to it."
+         },
+         {
+          "mark": "(u)",
+          "level": 1,
+          "text": "It shall be the duty of the Committee on State-Federal Relations and Veterans Affairs to consider all matters pertaining to the National Guard and other military or veterans’ organizations within the state, potential actions by the U.S. Congress which will have a major impact on the state and the New England region, and all proposed resolutions petitioning the Congress on any matter; to maintain communication with the congressional delegation; to serve as a liaison between the New Hampshire House and the United States Congress; emergency management; and such other matters as may be referred to it."
+         },
+         {
+          "mark": "(v)",
+          "level": 1,
+          "text": "It shall be the duty of the Committee on Transportation to consider all matters pertaining to development, operation and regulation of all means of air, land and water transportation, except for the capital improvement and repair of public highways; the motor vehicle code; and such other matters as may be referred to it."
+         },
+         {
+          "mark": "(w)",
+          "level": 1,
+          "text": "It shall be the duty of the Committee on Ways and Means to examine and consider the state of the treasury; to consider and report on all bills and resolutions relating to raising money by a state tax and the apportionment of same; matters relating to taxes and fees on tobacco; all dedicated funds except for the highway and turnpike funds; state fees, and all methods of raising revenue for the state; and such other matters as may be referred to it. The Committee on Ways and Means shall report to the House in the form of a resolution its estimates of state revenues on a periodic basis."
+         }
+        ]
+       },
+       {
+        "key": "32",
+        "anchor": "house-rule-32",
+        "title": "Reporting: meeting",
+        "blocks": [
+         {
+          "text": "The committees shall promptly consider and report on all matters referred to them. It shall also be the duty of each standing committee to review audits in the subject areas for which they are responsible and to consider suggestions for recommended legislation identified in such audits and monitor compliance with audit recommendations. In the case of performance audits, the standing committee shall coordinate its review with the Committee on Executive Departments and Administration. The standing committees, or any special committees, shall meet during the session in the respective committee rooms at such times as the committee may determine, unless the House shall otherwise order. No committee shall meet while the House is in session unless the Speaker shall consider it necessary. The Speaker may authorize any committee having a heavy workload to meet as needed on non-legislative days."
+         }
+        ]
+       },
+       {
+        "key": "33",
+        "anchor": "house-rule-33",
+        "title": "Designating the chairman",
+        "blocks": [
+         {
+          "text": "The first-named member of any committee appointed by the Speaker shall be chairman; and in case of the chairman’s absence or being excused by the House, the next-named member shall be chairman, and so on, as often as the case may happen, unless otherwise ordered by the Speaker."
+         }
+        ]
+       },
+       {
+        "key": "34",
+        "anchor": "house-rule-34",
+        "title": "Committee reports other than by bill",
+        "blocks": [
+         {
+          "text": "When any committee shall report in a manner other than by bill, it shall, if the subject permits, submit with its report resolutions calling for such action as the committee shall recommend."
+         }
+        ]
+       },
+       {
+        "key": "35",
+        "anchor": "house-rule-35",
+        "title": "Appointing an additional committee",
+        "blocks": [
+         {
+          "text": "Whenever it is not convenient for any standing committee to attend properly to all the business that has been referred to it, the Speaker may, on a vote of the House to that effect, appoint an additional committee on the same subject, to consist of the same number of members as the original committee. The new committee's duty shall be to take into consideration all matters in relation to the subject that has been referred to it by the House, and to report thereon."
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Bills",
+    "printed": [
+     "BILLS"
+    ],
+    "slug": "house-bills",
+    "divisions": [
+     {
+      "name": "",
+      "rules": [
+       {
+        "key": "36",
+        "anchor": "house-rule-36",
+        "title": "Filing drafting requests; adjudication of disagreements. 1st-year session: limitation and publication of killed bills; 2nd-year session: drafting/introduction prohibition of legislation similar to that indefinitely postponed, voted inexpedient to legislate or made the subject of a statutory study committee in 1st-year session or retained in committee for action",
+        "blocks": [
+         {
+          "mark": "(a)",
+          "level": 1,
+          "text": "Rule 66 shall set the first day to file requests for drafting of bills with the Office of Legislative Services, including all supplementary or necessary drafting information. The Office of Legislative Services shall identify legislative services requests (LSRs) in language that makes clear the intent of the bill. LSRs, with the name(s) of the sponsor(s), shall be published by the Office of Legislative Services. The Speaker of the House shall adjudicate any disagreement concerning the publication of LSRs that may arise between bill sponsors and the Office of Legislative Services."
+         },
+         {
+          "mark": "(b)",
+          "level": 1,
+          "text": "The Office of Legislative Services shall not accept a request to draft any bill that is the same, or essentially the same, as any other drafting request already accepted. If duplicate or similar legislation is requested, the Director of Legislative Services shall notify the sponsors of each filing request and mediate an agreement for the filing of a single bill. Filing requests resulting from legislative committee work shall take precedence over all other duplicate or similar filings. The name of the House member whose LSR request is denied due to duplication may be substituted on request for that of the original sponsor if the original sponsor withdraws the drafting request prior to the sign-off deadline."
+         },
+         {
+          "mark": "(c)",
+          "level": 1,
+          "text": "Notwithstanding (a) and (b), legislation may be drafted and introduced upon receiving approval of a majority vote of the House Rules Committee on the request of any member based on urgent or compelling need or events unforeseen prior to the filing deadline, or on the request of the majority of any policy committee, or by a two-thirds vote of those House members present and voting."
+         },
+         {
+          "mark": "(d)",
+          "level": 1,
+          "text": "First-year session:"
+         },
+         {
+          "text": "In the first-year session, there shall be no limitation on the subject matter of legislation introduced. As soon as possible after the end of the first-year session, the Clerk shall publish in the House Calendar those bills voted inexpedient to legislate or indefinitely postponed, those bills that created study committees and those bills retained in committee for action in the second year session. The listings shall be in numerical order by bill number/title, and in committee order by bill number/title."
+         },
+         {
+          "mark": "(e)",
+          "level": 1,
+          "text": "Second-year session:"
+         },
+         {
+          "text": "In the second-year session, no bill or resolution shall be introduced if it is substantially similar to any legislation that was indefinitely postponed or voted inexpedient to legislate by the House in the first-year session, unless it has been approved by a majority of the House Rules Committee or a two-thirds vote of those House members present and voting, whether as a bill, an amendment, a committee of conference report or in any other manner. A request shall not be accepted to draft any bill that is the same, or essentially the same, as any bill voted inexpedient to legislate, indefinitely postponed, made the subject of a statutory study committee in the first-year session, or retained in committee for action, unless approved for drafting and introduction by a majority vote of the House Rules Committee or a two-thirds vote of those House members present and voting."
+         }
+        ]
+       },
+       {
+        "key": "37",
+        "anchor": "house-rule-37",
+        "title": "Drafting by Office of Legislative Services: preparation; fiscal notes; bill numbering; state-agency bills; sponsors and limitation of; money bill definition; chapter study committee duration and membership",
+        "blocks": [
+         {
+          "mark": "(a)",
+          "level": 1,
+          "text": "All petitions, memorials, and other papers addressed to the House and all bills and resolutions to be introduced in the House, except those house resolutions not taking a policy position that are prepared by the Clerk of the House, shall be delivered or caused to be delivered to the Office of Legislative Services by the member presenting them. The Office of Legislative Services shall prepare those bills, resolutions, petitions, memorials and other papers in proper form and shall present them to the member(s) for signature. Legislative Services shall give precedence in drafting legislation to any measure that carries a fiscal note and all such legislation shall be prepared for signature by the sponsor by the date specified in Rule 66."
+         },
+         {
+          "mark": "(b)",
+          "level": 1,
+          "text": "All bills, resolutions, petitions, memorials and other papers addressed to the House, shall be endorsed with the name and the district of the legislator presenting them. All legislation shall be numbered serially according to type of legislation introduced. Each bill shall be marked on the first page “House Bill”; each joint resolution shall be marked “House Joint Resolution”; each concurrent resolution proposing a constitutional amendment shall be marked “Constitutional Amendment Concurrent Resolution”; other concurrent resolutions shall be marked “House Concurrent Resolution”; and each house resolution shall be marked “House Resolution.”"
+         },
+         {
+          "mark": "(c)",
+          "level": 1,
+          "text": "When a bill is requested by any state agency, the name of the agency requesting it shall appear in the bill analysis."
+         },
+         {
+          "mark": "(d)",
+          "level": 1,
+          "text": "No LSR number shall be assigned and no House bill shall be drafted unless the LSR or bill has a House sponsor. No more than ten House members shall be allowed to sponsor any bill or floor amendment. No more than 5 Senate members shall be allowed to co-sponsor legislation originating in the House. If more than ten House members wish to be sponsors, the person who first requested the drafting of the bill, house resolution, concurrent resolution, joint resolution, or constitutional amendment-concurrent resolution shall determine the names of the nine co-sponsors whose signatures are required for introduction. Other House members may be added as co-sponsors by notifying the Clerk prior to the date of the first public hearing on the proposal, and their names shall be recorded in the permanent journal of that session."
+         },
+         {
+          "mark": "(e)",
+          "level": 1,
+          "text": "If a drafting request for a bill or resolution, filed with the Office of Legislative Services, requires a fiscal note as provided in RSA 14:44-47, the substance or a draft of the proposal may be provided to the Legislative Budget Assistant for preparation of the required fiscal note without the specific consent of the sponsor of the proposal."
+         },
+         {
+          "mark": "(f)",
+          "level": 1,
+          "text": "For the purposes of these rules, money bills are those that either appropriate money or affect state revenues, whether new or existing."
+         },
+         {
+          "mark": "(g)",
+          "level": 1,
+          "text": "Any study committee, commission, task force or any other like entity created and/or authorized by chapter law shall file its report and dissolve by November 1st of the second-year session. Only legislators shall be members of any such entity."
+         }
+        ]
+       },
+       {
+        "key": "38",
+        "anchor": "house-rule-38",
+        "title": "Drafting: deadline reference",
+        "blocks": [
+         {
+          "text": "Every request by a member of the House for drafting a bill, house resolution taking a policy position, concurrent resolution, constitutional amendment-concurrent resolution, or joint resolution other than the general budget, the capital budget bill, or the ten-year transportation improvement plan, which complies with these Rules, shall be accepted by the Office of Legislative Services for processing no later than the date specified by Rule 66. Each request shall be accompanied by sufficient information necessary for drafting. This deadline shall not apply to house resolutions that do not propose policy positions."
+         }
+        ]
+       },
+       {
+        "key": "39",
+        "anchor": "house-rule-39",
+        "title": "Sign off: deadline reference; 10-day period; failure to sign off; withdrawal of LSR prior to introduction; withdrawal of bill following introduction",
+        "blocks": [
+         {
+          "mark": "(a)",
+          "level": 1,
+          "text": "The sign-off deadlines set by Rule 66 shall supersede the time limits set forth in this Rule."
+         },
+         {
+          "mark": "(b)",
+          "level": 1,
+          "text": "The sponsor of any legislation shall sign it for introduction within 10 calendar days after the draft legislation is mailed to the sponsor for approval, whether or not the fiscal note has been prepared. If the 10th day falls on a Saturday, Sunday, or holiday, the 10-day period shall expire on the subsequent working day. The Director of the Office of Legislative Services may withdraw any legislation when the sign-off deadline has not been met. The sponsor's name shall be published at least once on the \"signatures needed\" list in the House Calendar within the sign-off period. If the sponsor requests a redraft within the sign-off period, the sponsor shall sign the legislation for introduction within 10 calendar days after the redraft has been mailed to the sponsor. No more than one redraft per LSR may be requested during the last 10 days prior to the sign off-deadline. The sign-off deadline in section (a) shall supersede the time limits set forth in this section."
+         },
+         {
+          "mark": "(c)",
+          "level": 1,
+          "text": "If the primary sponsor signs the legislation in time for introduction, but one or more co-sponsors fails to sign, the legislation shall be introduced in the names of those sponsors who have signed. If the primary sponsor fails to sign the legislation in time for introduction, a co-sponsor may become the primary sponsor. If the primary sponsor fails to sign, and no co-sponsor wishes to become the primary sponsor, the legislation may not be introduced."
+         },
+         {
+          "mark": "(d)",
+          "level": 1,
+          "text": "An LSR may be withdrawn at any time prior to its introduction with the consent of all of its sponsors by filing a written request, signed by the sponsor and all co-sponsors, with the Clerk of the House. Any sponsor may request that his or her name be deleted as a sponsor of the bill prior to its introduction."
+         },
+         {
+          "mark": "(e)",
+          "level": 1,
+          "text": "Following its introduction, a House Bill, House Concurrent Resolution, House Joint Resolution House Resolution or House Constitutional Amendment Concurrent Resolution may be withdrawn only by a vote of the House. A request to withdraw shall be filed in writing with the Clerk of the House and shall be signed by the prime sponsor and all House co-sponsors. Such a request must be filed with the Clerk prior to any committee report being printed in the calendar. The committee in possession of the bill shall not be obligated to hold a public hearing or make a recommendation on a bill with a pending withdrawal request. Withdrawal requests shall be placed on the consent calendar."
+         }
+        ]
+       },
+       {
+        "key": "40",
+        "anchor": "house-rule-40",
+        "title": "Joint resolutions",
+        "blocks": [
+         {
+          "text": "All joint resolutions shall be treated in the same manner as bills."
+         }
+        ]
+       },
+       {
+        "key": "41",
+        "anchor": "house-rule-41",
+        "title": "Introduction of bills prior to and after deadline; exceptions; by Rules Committee; by House",
+        "blocks": [
+         {
+          "text": "House Bills, House Joint Resolutions, House Constitutional Amendment Concurrent Resolutions, House Concurrent Resolutions and House Resolutions proposing that the House take a policy position may be introduced at any time prior to any deadline established by the House for their introduction."
+         },
+         {
+          "text": "Exceptions:"
+         },
+         {
+          "mark": "(a)",
+          "level": 1,
+          "text": "Notwithstanding any other provisions of the Rules, a House Bill, House Joint Resolution, House Constitutional Amendment Concurrent Resolution, or House Concurrent Resolution may be introduced into the House at any time prior to the crossover date specified in Rule 66, if approved by either a majority of the Committee on Rules, or a two-thirds vote of those House members present and voting; and"
+         },
+         {
+          "mark": "(b)",
+          "level": 1,
+          "text": "House Resolutions proposing that the House take a policy position may be introduced into the House at any time after the deadline for introduction of bills and resolutions if approved by either a majority of the Committee on Rules, or a two-thirds vote of those House members present and voting."
+         }
+        ]
+       },
+       {
+        "key": "42",
+        "anchor": "house-rule-42",
+        "title": "Three readings",
+        "blocks": [
+         {
+          "text": "Every bill, resolution, joint resolution, and concurrent resolution proposing that the House take a policy position shall have three separate readings in the House prior to its passage. The first and second readings and referral to committee shall be by title only which may be accomplished by a single motion. No bill or resolution after it has been read a second time shall have a third reading until after adjournment from the early session. The time assigned for the third reading of bills, resolutions, and joint resolutions shall be in the late session unless otherwise ordered by the House. The orders of the day for the reading of bills shall hold for every succeeding day until disposed."
+         }
+        ]
+       },
+       {
+        "key": "43",
+        "anchor": "house-rule-43",
+        "title": "Clerk to provide bill copies for distribution",
+        "blocks": [
+         {
+          "text": "After each bill has been numbered and referred by the Speaker to the appropriate committee, the Clerk shall procure a sufficient number of copies for distribution."
+         }
+        ]
+       },
+       {
+        "key": "44",
+        "anchor": "house-rule-44",
+        "title": "Hearings and notices",
+        "blocks": [
+         {
+          "text": "A hearing shall be held on each bill referred to a committee. Notice of committee action shall be posted as follows:"
+         },
+         {
+          "mark": "(a)",
+          "level": 1,
+          "text": "Public hearings shall be advertised in the House Calendar no less than 3 days prior to a hearing."
+         },
+         {
+          "mark": "(b)",
+          "level": 1,
+          "text": "Executive sessions shall be advertised in the House Calendar no less than 2 days prior to committee action or announced on the floor of the House by the Chairman of the appropriate committee."
+         },
+         {
+          "mark": "(c)",
+          "level": 1,
+          "text": "All other committee or subcommittee meetings at which decisions are made or information is received shall be advertised in the House Calendar or, if scheduled after the calendar deadline, shall be posted in the Clerk's Office and outside the committee room at least 24 hours prior to the meeting."
+         },
+         {
+          "mark": "(d)",
+          "level": 1,
+          "text": "In the event of inclement weather on a day with a previously noticed meeting, such meeting may be canceled as long as the cancelation is posted on the General Court website in an expeditious manner, and the cancellation is not in contrast to the deadlines specified in Rule 66."
+         },
+         {
+          "mark": "(e)",
+          "level": 1,
+          "text": "When requested by the President of the Senate, the Speaker may authorize and direct the appropriate House committee or committees to sit with the appropriate Senate committee or committees at a public hearing of any Senate bill, and no further public hearing on such bill shall be required when such bill is received subsequently in the House from the Senate."
+         }
+        ]
+       },
+       {
+        "key": "45",
+        "anchor": "house-rule-45",
+        "title": "Reporting of bills; committee reports; retained bills; Interim Study as a 2nd-year report; printing of committee reports and amendments; Part I, Article 28-a Constitutional compliance",
+        "blocks": [
+         {
+          "mark": "(a)",
+          "level": 1,
+          "text": "All bills in the possession of committees shall be reported out by the date specified in Rule 66 with one of the following recommendations: Ought to Pass, Ought to Pass with Amendment, Inexpedient to Legislate, Refer for Interim Study, or Recommended but to be Laid Upon the Table Because of Funding. All bills retained by a vote of the committee for action in the second year session shall be included on a list provided to the House Clerk on or prior to the deadlines specified in Rule 66. Refer for Interim Study shall be a committee report only in the second-year session. The Committee, as its Interim Study final report, shall submit its findings and any recommendations."
+         },
+         {
+          "mark": "(b)",
+          "level": 1,
+          "text": "All committee reports on bills shall be printed in the House Calendar at least once prior to the date listed for floor action. If a bill is reported favorably with an amendment, the committee report shall describe the bill as amended. The amendment shall be printed in the House Calendar."
+         },
+         {
+          "mark": "(c)",
+          "level": 1,
+          "text": "All bills retained in committee for action shall be acted on during the second-year session."
+         },
+         {
+          "mark": "(d)",
+          "level": 1,
+          "text": "No committee shall report with a positive recommendation any bill or resolution which would, if enacted, be a violation of any article of the Constitution of New Hampshire or the Constitution of the United States of America or grant broad rulemaking authority to an agency or department. The vice chairman or another member of each committee shall review all pending legislation and shall advise the chairman and the members of all legislation before the committee which should be reviewed in terms of this Rule."
+         }
+        ]
+       },
+       {
+        "key": "46",
+        "anchor": "house-rule-46",
+        "title": "Amending bills; non-germane amendments; majority reports considered first",
+        "blocks": [
+         {
+          "mark": "(a)",
+          "level": 1,
+          "text": "No amendment shall be made until the second reading of a bill. All amendments to bills shall be prepared by the Office of Legislative Services, with the name of the member and the district represented by the member or the name of the policy committee proposing the amendment."
+         },
+         {
+          "mark": "(b)",
+          "level": 1,
+          "text": "No amendment shall be added to any bill, resolution, joint resolution or concurrent resolution which is not germane to the subject matter of the legislative document as referred to the Committee, unless the language of the amendment has already been passed by the House in the current session or the amendment has been the subject of a duly noticed public hearing advertised in the House Calendar. Copies of the amendment shall be available at the Sergeant-at-Arms office at least 24 hours prior to the scheduled hearing."
+         },
+         {
+          "mark": "(c)",
+          "level": 1,
+          "text": "When a bill comes before the House, the body shall first consider the printed majority report of the committee. The Speaker shall not permit a motion to substitute any permitted alternative report for the Committee Report until the House has properly disposed of the majority report. If a report comes to the House without recommendation, the House shall first consider the motion the Chair (or Vice Chair if the Chair is absent) of the committee makes on the floor."
+         },
+         {
+          "mark": "(d)",
+          "level": 1,
+          "text": "A floor amendment to any bill, not having been previously printed in the House Calendar, shall be turned in to the Clerk of the House by the close of business on the day preceding the House session where the bill is scheduled to be debated."
+         }
+        ]
+       },
+       {
+        "key": "47",
+        "anchor": "house-rule-47",
+        "title": "Bills appropriating state money; affecting state revenues, fees, licensure and/or certification, criminal penalties, state bonding authority; second-committee referrals to Finance, Ways & Means, Executive Departments & Administration, Criminal Justice & Public Safety, Public Works & Highways; chairman may decline bill referral",
+        "blocks": [
+         {
+          "mark": "(a)",
+          "level": 1,
+          "text": "All bills and joint resolutions appropriating state money shall, if approved by the House when reported by the appropriate policy committee, be referred to the Committee on Finance. All bills and joint resolutions affecting state revenues may, if approved by the House when reported by the appropriate policy committee, be referred to the Committee on Finance. If such bills have been referred to the Committee on Finance after report by another standing committee, the Committee on Finance may report separately and no further hearings shall be required by the Committee on Finance. Hearings on bills assigned to the Committee on Finance may, at the discretion of the chairman, be assigned to and held by the division of the committee to which the bill is assigned and no further hearing may be required."
+         },
+         {
+          "mark": "(b)",
+          "level": 1,
+          "text": "All bills and resolutions affecting state revenues and fees shall, if approved by the House when reported from the appropriate policy committee, be referred to the Committee on Ways and Means"
+         },
+         {
+          "mark": "(c)",
+          "level": 1,
+          "text": "All bills and resolutions addressing licensure and/or certification shall, if approved by the House when reported by the appropriate policy committee, be referred to the Committee on Executive Departments and Administration for a further report on the effect of the passage of such a bill or resolution. All those bills requiring agencies to adopt rules pursuant to RSA 541-A shall, if approved by the House when reported by the appropriate policy committee, be referred to the Committee on Executive Departments and Administration for a further report on the effect of the passage of such bill or resolution on rulemaking pursuant to RSA 541-A."
+         },
+         {
+          "mark": "(d)",
+          "level": 1,
+          "text": "All bills and resolutions affecting criminal penalties, if approved by the House when reported by the appropriate policy committee, shall be referred to the Committee on Criminal Justice and Public Safety."
+         },
+         {
+          "mark": "(e)",
+          "level": 1,
+          "text": "All bills affecting state bonding authority, if approved by the House when reported by the appropriate policy committee, shall be referred to the Committee on Public Works and Highways."
+         },
+         {
+          "mark": "(f)",
+          "level": 1,
+          "text": "The chairmen of committees receiving a bill or referral as outlined in this rule with the approval of the Speaker may decline the referral of any bill from another committee or, notwithstanding the provisions of Rule 44 (a), waive the public hearing on any bill referred from another committee."
+         },
+         {
+          "mark": "(g)",
+          "level": 1,
+          "text": "Nothing in this section shall require a bill be referred to more than one second committee."
+         }
+        ]
+       },
+       {
+        "key": "48",
+        "anchor": "house-rule-48",
+        "title": "Budget bill; Finance and Ways & Means working cooperatively",
+        "blocks": [
+         {
+          "text": "Any budget bill reported by the Committee on Finance shall contain a balanced spending plan. In the second-year session, the Committee on Finance shall hold hearings on proposed changes to the State spending plan for the current biennium and may submit a supplemental budget bill. The Committee on Finance shall work closely in cooperation with the Committee on Ways and Means at mutually agreed periodic times in determining the state income available for budgeted purposes."
+         }
+        ]
+       },
+       {
+        "key": "49",
+        "anchor": "house-rule-49",
+        "title": "Budget bill briefings",
+        "blocks": [
+         {
+          "mark": "(a)",
+          "level": 1,
+          "text": "There shall be a detailed briefing on the general budget bill presented to the House at least two days before final action is taken on such a bill."
+         },
+         {
+          "mark": "(b)",
+          "level": 1,
+          "text": "There shall be a detailed briefing on Senate changes to the House version of the general budget bill presented to the House membership by the second session day after the establishment of a Committee of Conference. The purpose of such a briefing will be to inform the House of the Senate position on the bill and to provide a sense of the House on that position as advisory guidance to the House conferees."
+         }
+        ]
+       },
+       {
+        "key": "50",
+        "anchor": "house-rule-50",
+        "title": "Committee of conference reports",
+        "blocks": [
+         {
+          "mark": "(a)",
+          "level": 1,
+          "text": "Whenever there is any disagreement between the House and the Senate on the content of any bill or resolution, and whenever both bodies, voting separately, have agreed to establish a committee of conference, the Speaker shall appoint four members to the House conference committee. Exceptions: (1) the House committee of conference on the operating budget shall consist of five members; and (2) the number of members of the committees of conference on any bill may increase or decrease if the presiding officers of both the House and the Senate agree."
+         },
+         {
+          "mark": "(b)",
+          "level": 1,
+          "text": "The first-named person from the body where the bill or resolution in disagreement originated shall have the authority to call the time and place for the first meeting of the committee of conference on said bill."
+         },
+         {
+          "mark": "(c)",
+          "level": 1,
+          "text": "All scheduling for conference committees shall be made in conjunction with the Clerk of the House and the initial meeting shall be posted with at least 24 hours’ notice in the Clerk’s office and on the General Court website. All other meetings of a conference committee shall be posted with not less than 12 hours’ notice and in the same manner."
+         },
+         {
+          "mark": "(d)",
+          "level": 1,
+          "text": "The first-named House member on a committee of conference shall be the chairman of the House conferees. The chairman of the committee of conference of the body where the bill or resolution in disagreement originated shall chair the joint meeting(s) of the committee of conference."
+         },
+         {
+          "mark": "(e)",
+          "level": 1,
+          "text": "A committee of conference report analysis for all bills and resolutions in conference shall be prepared by the first-named House member on each conference and shall be printed in the House Calendar."
+         },
+         {
+          "mark": "(f)",
+          "level": 1,
+          "text": "A committee of conference report may be placed on the Consent Calendar only by a unanimous vote of all House conferees."
+         },
+         {
+          "mark": "(g)",
+          "level": 1,
+          "text": "No action shall be taken on any committee of conference report earlier than some subsequent day after the report has been delivered to the members’ seats."
+         },
+         {
+          "mark": "(h)",
+          "level": 1,
+          "text": "A committee of conference may neither change the title of any bill submitted to it nor add amendments that are not germane to the subject matter of the bill as originally submitted to it. For the purpose of this rule, a non-germane amendment is any subject matter not contained in either the House or Senate version of the bill."
+         },
+         {
+          "mark": "(i)",
+          "level": 1,
+          "text": "The prime sponsor of any bill or resolution referred to committee of conference shall, upon request, be granted a hearing before said committee prior to action on the bill or resolution."
+         },
+         {
+          "mark": "(j)",
+          "level": 1,
+          "text": "A member of a committee of conference who has been removed for any reason and replaced with another member of the House shall have his or her name appear on the committee of conference report with a strike-through showing the individual is no longer a member of the committee of conference."
+         },
+         {
+          "mark": "(k)",
+          "level": 1,
+          "text": "The House shall not receive any committee of conference report that amends any bill with a tax or fee increased, or creates a new tax or fee, which tax or fee has not received a public hearing and an affirmative vote of the House."
+         },
+         {
+          "mark": "(l)",
+          "level": 1,
+          "text": "Pursuant to House Rule 37 (g), no Committee of Conference report shall be adopted which extends a deadline of a study committee beyond November 1 of the second-year session without a 2/3 affirmative vote of the House."
+         }
+        ]
+       },
+       {
+        "key": "51",
+        "anchor": "house-rule-51",
+        "title": "Committees must report bills; report of No Recommendation",
+        "blocks": [
+         {
+          "text": "All committees must report all bills referred to them seven days prior to any deadline for the House to take action unless otherwise provided in Rule 66. Any bill not reported shall be placed on the calendar by the Speaker with a report of No Recommendation and the reference to committee shall be revoked."
+         }
+        ]
+       },
+       {
+        "key": "52",
+        "anchor": "house-rule-52",
+        "title": "Consent calendar",
+        "blocks": [
+         {
+          "text": "No bill shall be on a Consent Calendar if it has a fiscal impact or appropriation. No other bill shall be on a Consent Calendar unless the committee to which the bill was referred approves its placement on the Consent Calendar by a unanimous vote in executive session. Ten members are required to remove a bill from the Consent Calendar. Any bill removed from the Consent Calendar shall be taken up at the conclusion of the Regular Calendar. All matters remaining on the Consent Calendar shall be acted upon without debate."
+         }
+        ]
+       },
+       {
+        "key": "53",
+        "anchor": "house-rule-53",
+        "title": "House rules suspension",
+        "blocks": [
+         {
+          "text": "No standing rule of the House shall be suspended unless two-thirds of the members present vote in favor thereof. A motion to suspend the rules is debatable."
+         }
+        ]
+       },
+       {
+        "key": "54",
+        "anchor": "house-rule-54",
+        "title": "Rescinding a House rule",
+        "blocks": [
+         {
+          "text": "No rule shall be rescinded unless two days’ notice of a motion has been given and two-thirds of House members present vote therefor."
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Committee of the Whole House",
+    "printed": [
+     "COMMITTEE OF THE WHOLE HOUSE"
+    ],
+    "slug": "house-committee-of-the-whole-house",
+    "divisions": [
+     {
+      "name": "",
+      "rules": [
+       {
+        "key": "55",
+        "anchor": "house-rule-55",
+        "title": "Formation; chairman",
+        "blocks": [
+         {
+          "text": "The House may resolve itself into a committee of the whole at any time on the motion of a member made for that purpose. In forming a committee of the whole House, the Speaker shall leave the chair, and a chairman to preside in committee shall be appointed by the Speaker."
+         }
+        ]
+       },
+       {
+        "key": "56",
+        "anchor": "house-rule-56",
+        "title": "Procedure",
+        "blocks": [
+         {
+          "text": "When a bill or a resolution is committed to a committee of the whole House, the entire bill or resolution shall first be read by the Clerk, and then again read and debated by clauses, leaving the preamble of the bill to be considered last. The body of the bill or resolution shall not be defaced or interlined, but all amendments, noting the page and line, shall be duly entered by the Clerk on a separate paper, as they are agreed to by the committee and so reported to the House. After reporting, the bill or resolution shall again be subject to debate and amendment by clauses before a question to pass it to a third reading is taken."
+         }
+        ]
+       },
+       {
+        "key": "57",
+        "anchor": "house-rule-57",
+        "title": "Rules of Procedure",
+        "blocks": [
+         {
+          "text": "The rules of proceeding in the House shall be observed in the committee of the whole House, as far as they may be applicable, except the rule limiting the time of speaking."
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Order of Business",
+    "printed": [
+     "ORDER OF BUSINESS"
+    ],
+    "slug": "house-order-of-business",
+    "divisions": [
+     {
+      "name": "",
+      "rules": [
+       {
+        "key": "58",
+        "anchor": "house-rule-58",
+        "title": "Early/late sessions; leaves of absence",
+        "blocks": [
+         {
+          "mark": "(a)",
+          "level": 1,
+          "text": "The order of business in the early session shall be as follows:"
+         },
+         {
+          "mark": "1.",
+          "level": 2,
+          "text": "Prayer by the Chaplain or a substitute designated by the Speaker, pledge of allegiance and leaves of absence if received before the start of the legislative day;"
+         },
+         {
+          "mark": "2.",
+          "level": 2,
+          "text": "Introduction of guests;"
+         },
+         {
+          "mark": "3.",
+          "level": 2,
+          "text": "Memorial remarks (for current or former deceased members);"
+         },
+         {
+          "mark": "4.",
+          "level": 2,
+          "text": "Petitions of members;"
+         },
+         {
+          "mark": "5.",
+          "level": 2,
+          "text": "Consideration of unfinished business;"
+         },
+         {
+          "mark": "6.",
+          "level": 2,
+          "text": "Introduction, first and second reading and referral of bills;"
+         },
+         {
+          "mark": "7.",
+          "level": 2,
+          "text": "Messages from the Senate, the Governor and the Secretary of State;"
+         },
+         {
+          "mark": "8.",
+          "level": 2,
+          "text": "Consideration of Consent Calendar items;"
+         },
+         {
+          "mark": "9.",
+          "level": 2,
+          "text": "Reports from standing and select committees;"
+         },
+         {
+          "mark": "10.",
+          "level": 2,
+          "text": "Resolutions, motions and notices;"
+         },
+         {
+          "mark": "11.",
+          "level": 2,
+          "text": "Adjournment from the early session."
+         },
+         {
+          "mark": "(b)",
+          "level": 1,
+          "text": "The order of business in the late session shall be as follows:"
+         },
+         {
+          "mark": "1.",
+          "level": 2,
+          "text": "Third reading of bills, resolutions and joint resolutions;"
+         },
+         {
+          "mark": "2.",
+          "level": 2,
+          "text": "Resolutions and motions;"
+         },
+         {
+          "mark": "3.",
+          "level": 2,
+          "text": "Personal privilege in accordance with Mason’s Manual of Legislative Procedure, Sec.220-226, 2020 edition."
+         },
+         {
+          "mark": "4.",
+          "level": 2,
+          "text": "Unanimous consent in accordance with Mason’s Manual of Legislative Procedure, Sec. 537, 2020 edition, except as follows: an objection may be renewed once after an initial vote to allow a member to continue speaker under consent of the House. If unanimous consent is withdrawn when a member is speaking, the member may continue to speak only with the consent of three-fifths of those members present and voting."
+         },
+         {
+          "mark": "5.",
+          "level": 2,
+          "text": "Adjournment to a date certain."
+         },
+         {
+          "mark": "(c)",
+          "level": 1,
+          "text": "The order of business listed in this rule shall be adhered to unless otherwise ordered by a majority of those members of the House present and voting."
+         },
+         {
+          "mark": "(d)",
+          "level": 1,
+          "text": "Leaves of absence may be granted by the House at any time."
+         },
+         {
+          "mark": "(e)",
+          "level": 1,
+          "text": "If unanimous consent has been withdrawn when a member is speaking, the member may only continue to speak with consent of the House following a three-fifths vote."
+         }
+        ]
+       },
+       {
+        "key": "59",
+        "anchor": "house-rule-59",
+        "title": "Unfinished business",
+        "blocks": [
+         {
+          "text": "The unfinished business in which the House was engaged at the last preceding adjournment, if called for by any member, shall have preference over all other business except the general order of the day; and no motion, or any other business except the general order of the day, shall be received without special leave of the House, until the former is disposed."
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Officers and Personnel",
+    "printed": [
+     "OFFICERS AND PERSONNEL"
+    ],
+    "slug": "house-officers-and-personnel",
+    "divisions": [
+     {
+      "name": "",
+      "rules": [
+       {
+        "key": "60",
+        "anchor": "house-rule-60",
+        "title": "Speaker shall define duties of officers and personnel",
+        "blocks": [
+         {
+          "text": "The elected and appointed non-member officers and personnel of the House shall be under the direction of the Speaker, who shall define their duties not fixed by statute or otherwise ordered by the House."
+         }
+        ]
+       },
+       {
+        "key": "61",
+        "anchor": "house-rule-61",
+        "title": "Expenditures approval",
+        "blocks": [
+         {
+          "text": "No officer or employee of the House during the session or any adjournment thereof shall purchase or contract to purchase, pay or promise to pay any sum of money on behalf of the House or issue any requisition or manifest without securing the approval in writing of the Speaker of the House or designee."
+         }
+        ]
+       },
+       {
+        "key": "62",
+        "anchor": "house-rule-62",
+        "title": "Security officer",
+        "blocks": [
+         {
+          "text": "The Speaker may appoint an individual trained and experienced in security matters or law enforcement work, who, under the supervision and direction of the Speaker, shall prevent the deliberations of the House from being disrupted or interfered with by any person or persons not members thereof."
+         }
+        ]
+       },
+       {
+        "key": "63",
+        "anchor": "house-rule-63",
+        "title": "Influencing legislation, prohibition of",
+        "blocks": [
+         {
+          "text": "No employee or attaché of the House Sergeant-at-Arms shall, directly or indirectly, be personally involved with or attempt to influence the passage or consideration of any measure whatsoever. If any such employee or attaché becomes involved with any such measure, it shall be grounds for summary dismissal."
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Deadly Weapons; Electronic Devices; Cameras",
+    "printed": [
+     "DEADLY WEAPONS; ELECTRONIC DEVICES; CAMERAS"
+    ],
+    "slug": "house-deadly-weapons-electronic-devices-cameras",
+    "divisions": [
+     {
+      "name": "",
+      "rules": [
+       {
+        "key": "64",
+        "anchor": "house-rule-64",
+        "title": "Deadly weapons; electronic devices; cameras",
+        "blocks": [
+         {
+          "text": "No person, including members of the House, except law enforcement officers while actively engaged in carrying out their duties as such, shall intentionally display any deadly weapon as defined in RSA 625:11, V while in the House Chamber, anterooms, cloakrooms, or House gallery. Any person in violation of this rule shall be subject to ejection from any such premises on the order of the Speaker and disciplinary action or arrest or both by action of the House. Nothing in this rule shall indicate that the security officer appointed by the House under Rule 62 has the right to stop and search a member of the House on the premises of the House or that any person is precluded a legally permitted exercise of self-defense or defense of others. With the exception of devices for the hearing impaired, no member shall operate audible electronic transmitting and/or receiving devices nor shall any member operate a video camera or a camera, utilizing a flash on the floor of the House, while the House is in session."
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Sources of Authority",
+    "printed": [
+     "SOURCES OF AUTHORITY"
+    ],
+    "slug": "house-sources-of-authority",
+    "divisions": [
+     {
+      "name": "",
+      "rules": [
+       {
+        "key": "65",
+        "anchor": "house-rule-65",
+        "title": "Sources of Authority",
+        "blocks": [
+         {
+          "text": "The procedures of the New Hampshire House shall be derived from the following sources in the order of precedence listed:"
+         },
+         {
+          "mark": "(a)",
+          "level": 1,
+          "text": "Constitutional provisions."
+         },
+         {
+          "mark": "(b)",
+          "level": 1,
+          "text": "Rules of the New Hampshire House."
+         },
+         {
+          "mark": "(c)",
+          "level": 1,
+          "text": "Custom, usage and precedent."
+         },
+         {
+          "mark": "(d)",
+          "level": 1,
+          "text": "Adopted parliamentary manual (Mason’s Manual of Legislative Procedure, 2020 edition)."
+         },
+         {
+          "mark": "(e)",
+          "level": 1,
+          "text": "Statutory provisions."
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "House Deadlines",
+    "printed": [
+     "HOUSE DEADLINES"
+    ],
+    "slug": "house-deadlines",
+    "divisions": [
+     {
+      "name": "",
+      "rules": [
+       {
+        "key": "66",
+        "anchor": "house-rule-66",
+        "title": "House Deadlines",
+        "blocks": [
+         {
+          "text": "Legislative action for the biennium shall be subject to the following deadlines:"
+         },
+         {
+          "caption": "First Year Session Deadlines",
+          "head": [
+           "Date",
+           "Deadline"
+          ],
+          "rows": [
+           [
+            "Friday, January 24, 2025",
+            [
+             "Last day to introduce House Bills",
+             "Last day to amend House Rules by majority vote"
+            ]
+           ],
+           [
+            "Thursday, March 6, 2025",
+            [
+             "Last day to report HBs going to a second committee"
+            ]
+           ],
+           [
+            "Thursday, March 13, 2025",
+            [
+             "Last day to act on HBs going to a second committee"
+            ]
+           ],
+           [
+            "Thursday, March 20, 2025",
+            [
+             "Last day to report all HBs not in a second committee, except budget bills"
+            ]
+           ],
+           [
+            "Thursday, March 27, 2025",
+            [
+             "Last day to act on HBs not in a second committee, except budget bills"
+            ]
+           ],
+           [
+            "Thursday, April 3, 2025",
+            [
+             "Last day to report all remaining HBs",
+             "Last day to report list of retained HBs"
+            ]
+           ],
+           [
+            "Thursday, April 10, 2025",
+            [
+             "CROSSOVER Last day to act on all bills"
+            ]
+           ],
+           [
+            "Thursday, May 8, 2025",
+            [
+             "Last day to report Senate Bills going to a second committee"
+            ]
+           ],
+           [
+            "Thursday, May 15, 2025",
+            [
+             "Last day to act on SBs going to a second committee"
+            ]
+           ],
+           [
+            "Thursday, May 29, 2025",
+            [
+             "Last day to report all remaining SBs",
+             "Last day to report list of retained SBs"
+            ]
+           ],
+           [
+            "Thursday, June 5, 2025",
+            [
+             "Last day to act on SBs"
+            ]
+           ],
+           [
+            "Thursday, June 12, 2025",
+            [
+             "Last day to form Committees of Conference"
+            ]
+           ],
+           [
+            "Thursday, June 19, 2025",
+            [
+             "Last day to sign Committee of Conference reports (4 p.m.)"
+            ]
+           ],
+           [
+            "Thursday, June 26, 2025",
+            [
+             "Last day to act on Committee of Conference reports"
+            ]
+           ],
+           [
+            "Monday, September 15, 2025",
+            [
+             "First Day to file LSRs for 2026 Session"
+            ]
+           ],
+           [
+            "Friday, September 19, 2025",
+            [
+             "Last Day to file LSRs for 2026 Session (4 p.m.)"
+            ]
+           ],
+           [
+            "Friday, November 21, 2025",
+            [
+             "Last Day to sign off LSRs for 2026 Session (4 p.m.)",
+             "Last Day to report all retained bills"
+            ]
+           ]
+          ]
+         },
+         {
+          "caption": "Second Year Session Deadlines",
+          "head": [
+           "Date",
+           "Deadline"
+          ],
+          "rows": [
+           [
+            "Thursday, January 8, 2026",
+            [
+             "Last day to introduce House Bills"
+            ]
+           ],
+           [
+            "Thursday, February 12, 2026",
+            [
+             "Last day to report House Bills going to a second committee"
+            ]
+           ],
+           [
+            "Thursday, February 19, 2026",
+            [
+             "Last day to act on House Bills going to a second committee"
+            ]
+           ],
+           [
+            "Thursday, March 5, 2026",
+            [
+             "Last day to report House Bills not in a second committee"
+            ]
+           ],
+           [
+            "Thursday, March 12, 2026",
+            [
+             "Last day to act on House Bills not in a second committee"
+            ]
+           ],
+           [
+            "Thursday, March 19, 2026",
+            [
+             "Last day to report all House Bills"
+            ]
+           ],
+           [
+            "Thursday, March 26, 2026",
+            [
+             "CROSSOVER – Last day to act on all House Bills"
+            ]
+           ],
+           [
+            "Thursday, April 16, 2026",
+            [
+             "Last day to report Senate Bills going to a second committee"
+            ]
+           ],
+           [
+            "Thursday, April 23, 2026",
+            [
+             "Last day to act on Senate Bills going to a second committee"
+            ]
+           ],
+           [
+            "Thursday, May 7, 2026",
+            [
+             "Last day to report all Senate Bills"
+            ]
+           ],
+           [
+            "Thursday, May 14, 2026",
+            [
+             "Last day to act on all Senate Bills"
+            ]
+           ],
+           [
+            "Thursday, May 21, 2026",
+            [
+             "Last day to form committee of conference"
+            ]
+           ],
+           [
+            "Thursday, May 28, 2026",
+            [
+             "Last day to sign committee of conference reports (4:00 p.m.)"
+            ]
+           ],
+           [
+            "Thursday, June 4, 2026",
+            [
+             "Last day to act on committee of conference reports"
+            ]
+           ],
+           [
+            "Tuesday, September 1, 2026",
+            [
+             "First day for incumbents running for re-election to file LSRs with complete information"
+            ]
+           ],
+           [
+            "Friday, September 11, 2026",
+            [
+             "Last day prior to the General Election for incumbents running for re-election to file LSRs with complete information"
+            ]
+           ],
+           [
+            "Friday, October 23, 2026",
+            [
+             "Last day to file 2026 Interim Study reports"
+            ]
+           ],
+           [
+            "Wednesday, November 4, 2026",
+            [
+             "First day for all Representatives to file LSRs with complete information"
+            ]
+           ],
+           [
+            "Wednesday, November 18, 2026",
+            [
+             "Last day to file LSRs with complete information (4:00 p.m.)",
+             "Ten-day signoff begins"
+            ]
+           ],
+           [
+            "Tuesday, January 5, 2027",
+            [
+             "Last day to sign-off on all LSRs (4:00 p.m.)"
+            ]
+           ],
+           [
+            "Friday, January 15, 2027",
+            [
+             "Last day to introduce House Bills",
+             "Last day to amend House Rules by a majority vote"
+            ]
+           ]
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Rules of Committee Procedure",
+    "printed": [
+     "RULES OF COMMITTEE PROCEDURE"
+    ],
+    "slug": "house-rules-of-committee-procedure",
+    "divisions": [
+     {
+      "name": "",
+      "rules": [
+       {
+        "key": "100",
+        "anchor": "house-rule-100",
+        "title": "Committee Chairman; Duties",
+        "blocks": [
+         {
+          "text": "The duties of each committee chairman, appointed pursuant to House Rule 32, shall be the following:"
+         },
+         {
+          "mark": "(a)",
+          "level": 1,
+          "text": "To preside at all meetings of the committee;"
+         },
+         {
+          "mark": "(b)",
+          "level": 1,
+          "text": "To call the meeting to order at the time and place designated by the meeting notice;"
+         },
+         {
+          "mark": "(c)",
+          "level": 1,
+          "text": "A quorum being present, to cause the committee to proceed with its business in the proper order according to the agenda and to announce the business before the committee as it proceeds with such business;"
+         },
+         {
+          "mark": "(d)",
+          "level": 1,
+          "text": "To preserve order and decorum and to speak on points of order, in which case the chairman shall have preference over other members;"
+         },
+         {
+          "mark": "(e)",
+          "level": 1,
+          "text": "To decide all points of order, subject to appeal to the committee;"
+         },
+         {
+          "mark": "(f)",
+          "level": 1,
+          "text": "To explain or clarify any rule of procedure upon request;"
+         },
+         {
+          "mark": "(g)",
+          "level": 1,
+          "text": "To state, or direct the clerk to state, each motion as it is made;"
+         },
+         {
+          "mark": "(h)",
+          "level": 1,
+          "text": "To recognize members;"
+         },
+         {
+          "mark": "(i)",
+          "level": 1,
+          "text": "To state and put to a vote all questions requiring a vote or upon which a vote is ordered and to announce the vote;"
+         },
+         {
+          "mark": "(j)",
+          "level": 1,
+          "text": "To appoint the chairman and all members of all subcommittees;"
+         },
+         {
+          "mark": "(k)",
+          "level": 1,
+          "text": "To assign duties and responsibilities to the vice-chairman of the committee;"
+         },
+         {
+          "mark": "(l)",
+          "level": 1,
+          "text": "To sign all documents which require the chairman’s signature;"
+         },
+         {
+          "mark": "(m)",
+          "level": 1,
+          "text": "To arrange for the posting and filing of committee notices;"
+         },
+         {
+          "mark": "(n)",
+          "level": 1,
+          "text": "To supervise and be responsible for the preparation of committee reports and supplements;"
+         },
+         {
+          "mark": "(o)",
+          "level": 1,
+          "text": "To submit requests to the Speaker for committee members’ attendance at and travel to off-site meetings;"
+         },
+         {
+          "mark": "(p)",
+          "level": 1,
+          "text": "To have custody of all legislative documents and reports referred or submitted to the committee during the legislative session;"
+         },
+         {
+          "mark": "(q)",
+          "level": 1,
+          "text": "To transmit to the Clerk each legislative document and report which the committee has: 1) reported, or 2) been discharged from considering, or 3) been ordered to report;"
+         },
+         {
+          "mark": "(r)",
+          "level": 1,
+          "text": "To carry out all other duties as may be required."
+         }
+        ]
+       },
+       {
+        "key": "101",
+        "anchor": "house-rule-101",
+        "title": "Members, Duty to Attend Meetings; Attendance Record",
+        "blocks": [
+         {
+          "text": "It shall be the duty of committee members to attend and participate in all committee meetings. A record of the members present and the members absent at each committee meeting shall be maintained. The chairman shall be responsible for assuring that this record is maintained and shall notify the Speaker of excessive unexcused absences."
+         }
+        ]
+       },
+       {
+        "key": "102",
+        "anchor": "house-rule-102",
+        "title": "Excessive Absences",
+        "blocks": [
+         {
+          "text": "Each committee chairman may request the Speaker to remove from committee membership any member of the committee whose absences from committee meetings are judged to be excessive in number."
+         }
+        ]
+       },
+       {
+        "key": "103",
+        "anchor": "house-rule-103",
+        "title": "Notice of Executive Sessions",
+        "blocks": [
+         {
+          "text": "Notice of all executive sessions at which a recorded vote will be taken shall be given by notification in the House Calendar at least two days prior to said executive session, or notification by the Chairman of the appropriate committee on the floor of the House."
+         }
+        ]
+       },
+       {
+        "key": "104",
+        "anchor": "house-rule-104",
+        "title": "Notice; Contents",
+        "blocks": [
+         {
+          "text": "Each meeting notice shall contain the following information:"
+         },
+         {
+          "mark": "(1)",
+          "level": 1,
+          "text": "time and place of the meeting;"
+         },
+         {
+          "mark": "(2)",
+          "level": 1,
+          "text": "matters proposed for consideration;"
+         },
+         {
+          "mark": "(3)",
+          "level": 1,
+          "text": "other information that the committee deems pertinent."
+         }
+        ]
+       },
+       {
+        "key": "105",
+        "anchor": "house-rule-105",
+        "title": "Quorum Required to Transact Business",
+        "blocks": [
+         {
+          "text": "The presence of a quorum, defined as a majority of each committee, shall be required for a committee to transact business and no official action shall be taken by a committee unless a quorum is present."
+         }
+        ]
+       },
+       {
+        "key": "106",
+        "anchor": "house-rule-106",
+        "title": "Vote Required for Committee Actions; Members Disqualified",
+        "blocks": [
+         {
+          "text": "The approval of a majority of the quorum present shall be required for a committee to decide a question or to take official action on any matter; provided however, that a member who has filed a Declaration of Intent pursuant to the Ethics Guidelines that the member will not participate, shall not be required to vote and shall not be counted for purposes of determining the number necessary or for establishing a quorum to act on that question. Members of a committee, regardless of co-sponsoring legislation, may either testify or participate in questioning during a hearing, but not both."
+         }
+        ]
+       },
+       {
+        "key": "107",
+        "anchor": "house-rule-107",
+        "title": "Roll Call, Recorded Votes Required",
+        "blocks": [
+         {
+          "text": "At each legislative committee meeting, final action on any bill or resolution shall be by roll call. All roll call votes shall appear in the records of the committee as otherwise provided in these rules. In all roll call votes the names of the members voting for the motion, the names of the members voting against the motion, and the names of members not participating because of a conflict of interest, or absent shall be recorded. If a member is present when the question is put, he or she must vote when called unless the member is not participating pursuant to the New Hampshire General Court Ethics Guidelines."
+         }
+        ]
+       },
+       {
+        "key": "108",
+        "anchor": "house-rule-108",
+        "title": "Minutes of Meetings Required; Contents",
+        "blocks": [
+         {
+          "text": "Minutes of each meeting shall be kept by the committee clerk or under the direction of the clerk and they shall constitute a written record of committee proceedings at such meeting. The minutes shall contain:"
+         },
+         {
+          "mark": "(a)",
+          "level": 1,
+          "text": "The time and place of the meeting of the committee;"
+         },
+         {
+          "mark": "(b)",
+          "level": 1,
+          "text": "The members present or absent;"
+         },
+         {
+          "mark": "(c)",
+          "level": 1,
+          "text": "The names and addresses of all persons appearing before the committee with the names and address, if any, of the person, firm, corporation or association in whose behalf the appearance is made;"
+         },
+         {
+          "mark": "(d)",
+          "level": 1,
+          "text": "The bills, resolutions or other matters considered;"
+         },
+         {
+          "mark": "(e)",
+          "level": 1,
+          "text": "Action of the committee, including final action of the committee with respect to each bill or resolution on which the committee makes a report to the House;"
+         },
+         {
+          "mark": "(f)",
+          "level": 1,
+          "text": "The vote of each member on each bill or resolution, matter or motion considered by the committee on which a roll call vote is taken;"
+         },
+         {
+          "mark": "(g)",
+          "level": 1,
+          "text": "The important points made by each witness at a public hearing and by each member of the committee, insofar as possible."
+         }
+        ]
+       },
+       {
+        "key": "109",
+        "anchor": "house-rule-109",
+        "title": "Permanent Committee Records; Disposition",
+        "blocks": [
+         {
+          "mark": "(a)",
+          "level": 1,
+          "text": "The permanent records of the committee shall include a file of the public record on each bill or resolution received by the committee. The public record on each bill or resolution shall include minutes of all committee and subcommittee meetings, a copy of the original document, a copy of committee amendments proposed by a member, whether adopted or not, and the disposition thereof; a copy of any fiscal note, actuarial note or notice attached to a bill or resolution at the time of committee consideration; all prepared statements which have been filed with the committee by members or interested parties. Only paper copies of letters, statements or other documents delivered by a member or other interested party to the committee chair, vice chair or committee clerk in hand or by US or commercial mail shall constitute a filing with the committee and made part of the public record."
+         },
+         {
+          "mark": "(b)",
+          "level": 1,
+          "text": "The permanent records of the committee shall be kept by the House Clerk in a place designated by the Speaker."
+         }
+        ]
+       },
+       {
+        "key": "110",
+        "anchor": "house-rule-110",
+        "title": "Open Meetings",
+        "blocks": [
+         {
+          "text": "All meetings of any committee of the House and Senate shall be open to the public subject to the provisions of N.H. RSA 91-A."
+         }
+        ]
+       },
+       {
+        "key": "111",
+        "anchor": "house-rule-111",
+        "title": "Back-Up Rules",
+        "blocks": [
+         {
+          "text": "In such cases where New Hampshire House Committee rules are silent, Mason's Manual of Legislative Procedures, 2020 Edition, shall be the parliamentary guide."
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Definitions",
+    "printed": [
+     "DEFINITIONS"
+    ],
+    "slug": "house-definitions",
+    "divisions": [
+     {
+      "name": "",
+      "rules": [
+       {
+        "key": "Definitions",
+        "anchor": "house-definitions-resolutions",
+        "title": "Resolutions",
+        "blocks": [
+         {
+          "text": "Resolutions are the formal expressions of the opinions and wishes of the legislature. There are four types: joint resolutions, concurrent resolutions, simple resolutions, and constitutional amendment-concurrent resolutions (CACRs). Joint resolutions, concurrent resolutions and CACRs must be approved by both branches of the legislature, while simple resolutions are considered only by the body of introduction. All resolutions take effect upon passage, so they often are used to meet emergency situations."
+         },
+         {
+          "mark": "(a)",
+          "level": 1,
+          "text": "JOINT RESOLUTION:"
+         },
+         {
+          "text": "A joint resolution is one that has the force and effect of law, and as such must pass both the house and senate and be signed by the governor. The constitution, Pt. II, Art. 45, provides that joint resolutions shall be treated as bills."
+         },
+         {
+          "text": "Joint resolutions are introduced and considered in the same manner as bills, except that they can only be used for temporary provisions. Joint resolutions cannot be used to amend the public or private laws of New Hampshire (the RSA or the session laws), but they can be used to appropriate money for limited purposes; to establish temporary study committees; and to make adjustments in the state retirement system for certain individuals. Because a joint resolution is effective upon passage, it is useful for supplemental or deficiency appropriations, but such appropriations may not extend beyond the second fiscal year of the biennium. As with other appropriations, if a resolution makes an appropriation from the general fund the governor must be authorized to draw [his] a warrant for the sums appropriated."
+         },
+         {
+          "mark": "(b)",
+          "level": 1,
+          "text": "CONCURRENT RESOLUTION:"
+         },
+         {
+          "text": "A concurrent resolution is acted on by the house or senate and sent to the other house for approval but is not sent to the governor for signature. Therefore, it does not have the effect of a law, and it is important to note that it cannot be used to appropriate money. Concurrent resolutions may be used to put the legislature on record as supporting or disavowing some aspect of national or state policy. Also, a concurrent resolution may be utilized to express appreciation to some individual or group."
+         },
+         {
+          "mark": "(c)",
+          "level": 1,
+          "text": "SIMPLE RESOLUTION:"
+         },
+         {
+          "text": "A simple resolution is one that is considered by the legislative body in which it is introduced and is of interest to only that body. Neither house nor senate resolutions have the effect of law. They are written to show appreciation to some individual or group, to ask the supreme court for an advisory opinion on a bill originating in that body, to express sympathy for an individual's death or illness, or, in a lighter vein, to commemorate an event affecting one of the members."
+         },
+         {
+          "mark": "(d)",
+          "level": 1,
+          "text": "CONSTITUTIONAL AMENDMENT-CONCURRENT RESOLUTION:"
+         },
+         {
+          "text": "An amendment to the constitution may be proposed by the legislature, as well as a constitutional convention. N. H. Const. Pt. 2, Art. 100. Each body must approve the CACR by a three-fifths vote of the entire membership: then the CACR must be submitted to the voters at the next biennial November election. The CACR must be approved by two-thirds of the qualified voters present and voting."
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "senate": {
+  "chamber": "Senate",
+  "file": "senate-rules-2027-2028.pdf",
+  "address": "https://gc.nh.gov/senate/about_senate/senate_rules.pdf",
+  "saved": "2026-12-23",
+  "title": "RULES OF THE SENATE",
+  "dated": "12/02/2026",
+  "years": "2027-2028",
+  "as_of": "2026-12-02",
+  "contents": [
+   "1-1",
+   "1-2",
+   "1-3",
+   "1-4",
+   "1-5",
+   "1-6",
+   "1-7",
+   "1-8",
+   "2-1",
+   "2-2",
+   "2-3",
+   "2-4",
+   "2-10",
+   "2-11",
+   "2-12",
+   "2-13",
+   "2-14",
+   "2-15",
+   "2-16",
+   "2-17",
+   "2-20",
+   "2-21",
+   "2-22",
+   "2-23",
+   "2-24",
+   "2-25",
+   "2-30",
+   "2-31",
+   "2-32",
+   "2-33",
+   "3-1",
+   "3-2",
+   "3-3",
+   "3-4",
+   "3-5",
+   "3-10",
+   "3-11",
+   "3-12",
+   "3-15",
+   "3-16",
+   "3-17",
+   "3-20",
+   "3-21",
+   "3-22",
+   "3-23",
+   "3-24",
+   "3-25",
+   "3-26",
+   "4-1",
+   "4-2",
+   "4-3",
+   "4-4",
+   "4-5",
+   "4-6",
+   "4-7",
+   "4-8",
+   "5-1",
+   "5-2",
+   "5-3",
+   "5-4",
+   "5-5",
+   "5-6",
+   "5-10",
+   "5-11",
+   "5-12",
+   "5-15",
+   "5-16",
+   "6-1",
+   "6-2",
+   "6-3",
+   "6-5",
+   "6-6",
+   "6-7",
+   "6-10",
+   "6-11",
+   "6-20",
+   "6-21",
+   "6-22",
+   "6-23",
+   "6-25",
+   "6-26",
+   "6-27",
+   "7-1"
+  ],
+  "parts": [
+   {
+    "name": "Part One: Duties of the Senate President",
+    "printed": [
+     "PART ONE",
+     "DUTIES OF THE SENATE PRESIDENT"
+    ],
+    "slug": "senate-part-1",
+    "divisions": [
+     {
+      "name": "",
+      "rules": [
+       {
+        "key": "1-1",
+        "anchor": "senate-rule-1-1",
+        "title": "Determination of Quorum; Correction of Journal",
+        "blocks": [
+         {
+          "text": "The President, having taken the chair, shall determine a quorum to be present. Any erroneous entry in the daily journal shall be corrected no later than the third succeeding legislative day, and the permanent journal corrected within one week after the permanent journal copy is placed in the hands of the Senate or a Clerk’s note written in the daily or the permanent journal."
+         }
+        ]
+       },
+       {
+        "key": "1-2",
+        "anchor": "senate-rule-1-2",
+        "title": "Members, Conduct When Speaking",
+        "blocks": [
+         {
+          "text": "Any member, wishing to speak, shall notify the President. When recognized to speak, the member shall rise and address the President, and when finished shall then sit down."
+         }
+        ]
+       },
+       {
+        "key": "1-3",
+        "anchor": "senate-rule-1-3",
+        "title": "Members Not to Speak More Than Twice",
+        "blocks": [
+         {
+          "text": "No member shall speak more than twice on the same question on the same day without leave of the Senate President."
+         }
+        ]
+       },
+       {
+        "key": "1-4",
+        "anchor": "senate-rule-1-4",
+        "title": "President Shall Recognize Whom",
+        "blocks": [
+         {
+          "text": "When more than one member wishes to speak at the same time, the President shall decide who shall speak first."
+         }
+        ]
+       },
+       {
+        "key": "1-5",
+        "anchor": "senate-rule-1-5",
+        "title": "Questions of Order, Appeal",
+        "blocks": [
+         {
+          "text": "The President shall preserve decorum and order. If any member transgresses the rules of the Senate, the President shall, or any member may, call said member to order in which case the member so called to order shall immediately cease and desist, and the Senate, if appealed to, shall decide the case. But if there is no appeal, the decision of the President shall be conclusive."
+         }
+        ]
+       },
+       {
+        "key": "1-6",
+        "anchor": "senate-rule-1-6",
+        "title": "Galleries, Clearing of",
+        "blocks": [
+         {
+          "text": "In case of any disturbance or disorderly conduct in the gallery, the President shall have the power to order the same to be cleared. The Chairman of the Committee of the Whole may restrict attendance to the duly elected Senators."
+         }
+        ]
+       },
+       {
+        "key": "1-7",
+        "anchor": "senate-rule-1-7",
+        "title": "President to Sign Bills, etc",
+        "blocks": [
+         {
+          "text": "All warrants, subpoenas and other processes issued by order of the Senate shall be under the hand and seal of the President attested by the Clerk."
+         }
+        ]
+       },
+       {
+        "key": "1-8",
+        "anchor": "senate-rule-1-8",
+        "title": "President May Name Member to Chair",
+        "blocks": [
+         {
+          "text": "The President when performing the duties of the Chair may, at any time, name any member to perform the duties of the Chair."
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Part Two: The Senate Session",
+    "printed": [
+     "PART TWO",
+     "THE SENATE SESSION"
+    ],
+    "slug": "senate-part-2",
+    "divisions": [
+     {
+      "name": "Decorum",
+      "slug": "senate-part-2-decorum",
+      "rules": [
+       {
+        "key": "2-1",
+        "anchor": "senate-rule-2-1",
+        "title": "Absence of Members from Session",
+        "blocks": [
+         {
+          "text": "No member shall absent himself or herself without permission from the Senate."
+         }
+        ]
+       },
+       {
+        "key": "2-2",
+        "anchor": "senate-rule-2-2",
+        "title": "Decorum While Another is Speaking",
+        "blocks": [
+         {
+          "text": "No member shall hold conversation with another while a member is speaking in debate."
+         }
+        ]
+       },
+       {
+        "key": "2-3",
+        "anchor": "senate-rule-2-3",
+        "title": "Use of Electronic Devices",
+        "blocks": [
+         {
+          "text": "The use of electronic devices by Senators, with the exception of approved Senate-issued devices is prohibited on the Senate floor during session, unless the Senate is in recess or unless otherwise approved by the Senate."
+         },
+         {
+          "caption": "Subsidiary Motions",
+          "head": [
+           "Motion",
+           "Debatable",
+           "Amendable",
+           "Notes"
+          ],
+          "rows": [
+           [
+            "Refer (or Recommit)",
+            "Yes",
+            "Yes",
+            "Debatable only as to the propriety of a referral. Amendments limited to the committee to which the matter will be referred and any instructions thereto."
+           ]
+          ]
+         }
+        ]
+       },
+       {
+        "key": "2-4",
+        "anchor": "senate-rule-2-4",
+        "title": "Recording and Broadcast Devices During Recess",
+        "blocks": [
+         {
+          "text": "All recording and broadcast devices used on the Senate floor shall be paused or otherwise prevented from recording or broadcasting audio or video of members or staff while the Senate is in recess."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "name": "Debate",
+      "slug": "senate-part-2-debate",
+      "rules": [
+       {
+        "key": "2-10",
+        "anchor": "senate-rule-2-10",
+        "title": "Motions",
+        "blocks": [
+         {
+          "text": "Motions during debate shall be considered according to the provisions of Table I, with said motions listed in order of decreasing precedence."
+         }
+        ]
+       },
+       {
+        "key": "2-11",
+        "anchor": "senate-rule-2-11",
+        "title": "Limitations on Renewal of Motions",
+        "blocks": [
+         {
+          "text": "No motion to postpone indefinitely, to postpone to a certain day or time, or to refer (or rerefer, if applicable), being decided, shall be in order at the same stage of the bill or resolution, until after adjournment."
+         }
+        ]
+       },
+       {
+        "key": "2-12",
+        "anchor": "senate-rule-2-12",
+        "title": "No Substitution under Color of Amendment",
+        "blocks": [
+         {
+          "text": "No new motion shall be admitted under color of amendment as a substitute for the motion under debate."
+         }
+        ]
+       },
+       {
+        "key": "2-13",
+        "anchor": "senate-rule-2-13",
+        "title": "Reconsideration Restrictions",
+        "blocks": [
+         {
+          "text": "No vote shall be reconsidered unless the motion for reconsideration is made by a member who voted with the prevailing side and, if the vote applied to a bill or resolution, the bill or resolution to which the vote applied is in the possession of the Senate. Any request for reconsideration of a bill or resolution subject to a deadline established by Senate rules not acted on by said deadline shall be null and void."
+         }
+        ]
+       },
+       {
+        "key": "2-14",
+        "anchor": "senate-rule-2-14",
+        "title": "Reconsideration Process",
+        "blocks": [
+         {
+          "text": "Reconsideration shall only be made in one of the following manners:"
+         },
+         {
+          "mark": "(a)",
+          "level": 1,
+          "text": "A motion to reconsider shall be made in open session prior to adjournment from the early session on the same day on which the vote to be reconsidered was taken, in which case, unless otherwise ordered by the Senate, the reconsideration vote shall be taken up immediately, or"
+         },
+         {
+          "mark": "(b)",
+          "level": 1,
+          "text": "A signed notice of reconsideration, by a member who voted with the prevailing side, shall be provided to the Clerk, on a form prescribed by the Clerk, within two business days of the taking of the vote to be reconsidered, in which case, unless otherwise ordered by the Senate, any reconsiderations shall be the first order of business on the next legislative day."
+         }
+        ]
+       },
+       {
+        "key": "2-15",
+        "anchor": "senate-rule-2-15",
+        "title": "Division of the Question",
+        "blocks": [
+         {
+          "text": "Any member may call for the division of the question and when the sense will admit it, as determined by the President, the question shall be divided."
+         }
+        ]
+       },
+       {
+        "key": "Table I",
+        "anchor": "senate-table-1",
+        "title": "Motions",
+        "blocks": [
+         {
+          "caption": "Privileged Motions",
+          "head": [
+           "Motion",
+           "Debatable",
+           "Amendable",
+           "Notes"
+          ],
+          "rows": [
+           [
+            "Adjourn",
+            "No",
+            "Yes",
+            "Amendments limited to the time to which to adjourn."
+           ],
+           [
+            "Recess",
+            "No",
+            "Yes",
+            "Amendments limited to length of the recess."
+           ]
+          ]
+         },
+         {
+          "caption": "Incidental Motions (all become main motions if made when no question is pending or when not related to the business at hand)",
+          "head": [
+           "Motion",
+           "Debatable",
+           "Amendable",
+           "Notes"
+          ],
+          "rows": [
+           [
+            "Appeal",
+            "Yes",
+            "No",
+            "Debate limited to the specific decision of presiding officer from which appeal is made. Presiding officer is allowed to speak. The question to be put is, “Shall the decision of the president stand?” A tie vote also sustains the chair’s ruling."
+           ],
+           [
+            "Point of Order",
+            "No",
+            "No",
+            "Calls attention to a violation of rules or order. May be raised when another member is speaking. Not technically a motion, but the presiding officer could submit the question to the Senate, at which point it becomes a motion open for debate, but not amendment."
+           ],
+           [
+            "Parliamentary Inquiry",
+            "No",
+            "No",
+            "Requests information from the presiding officer about parliamentary procedure or Senate rules. May be raised when another member is speaking only if it requires immediate attention. Not technically a motion."
+           ],
+           [
+            "Object to Reading of Papers",
+            "No",
+            "No",
+            "Reading from documents as part of a speech is generally allowed as a courtesy, provided the papers are relevant, short and not used as a delaying tactic. Any member may object during the reading, however, and the body decides whether permission to read is granted."
+           ],
+           [
+            "Suspend the Rules",
+            "No",
+            "No",
+            "Requires a 2/3 vote. See Rule 6-6"
+           ]
+          ]
+         },
+         {
+          "caption": "Subsidiary Motions",
+          "head": [
+           "Motion",
+           "Debatable",
+           "Amendable",
+           "Notes"
+          ],
+          "rows": [
+           [
+            "Lay Upon the Table",
+            "No",
+            "No",
+            "May be applied to a main motion with other pending motions, in which case the main motion, along with all pending motions, is laid on the table."
+           ],
+           [
+            "Previous Question",
+            "No",
+            "No",
+            "If not otherwise specified, ends debate and calls for a vote on the immediately pending question. May be used to end debate and call for votes on all pending questions."
+           ],
+           [
+            "Postpone to a Certain Day or Time",
+            "Yes",
+            "Yes",
+            "Merits of the main question must not be referred to any more than is necessary to enable the Senate to determine the propriety of postponement."
+           ],
+           [
+            "Refer (or Rerefer)",
+            "Yes",
+            "Yes",
+            "Debatable only as to the propriety of a referral. Amendments limited to the committee to which the matter will be referred and any instructions thereto."
+           ],
+           [
+            "Amend",
+            "Yes",
+            "Yes",
+            ""
+           ],
+           [
+            "Postpone Indefinitely",
+            "Yes",
+            "No",
+            "Opens the main question for debate, since it involves the final disposition of the question. No part of a bill or resolution postponed indefinitely shall be acted on in any way (bill, amendment, resolution, conference report, etc.) for the rest of the biennium."
+           ]
+          ]
+         },
+         {
+          "caption": "Main Motions (can only have one main motion before the Senate at a time)",
+          "head": [
+           "Motion",
+           "Debatable",
+           "Amendable",
+           "Notes"
+          ],
+          "rows": [
+           [
+            "Committee Reports",
+            "Yes",
+            "Yes",
+            "See Rule 4-2"
+           ],
+           [
+            "Bills Amended by the House",
+            "Yes",
+            "No",
+            "See Rule 3-22"
+           ],
+           [
+            "Take From Table",
+            "No",
+            "No",
+            ""
+           ],
+           [
+            "Special Order",
+            "No",
+            "No",
+            "Moves consideration of a future scheduled or currently scheduled item to another time by a simple majority vote."
+           ],
+           [
+            "Reconsider",
+            "Yes",
+            "No",
+            "Debatable to the extent the question being reconsidered is debatable. If so, it opens up the original question for debate."
+           ],
+           [
+            "Vacate",
+            "Yes",
+            "No",
+            "Brings an item back from committee and puts it before the entire Senate."
+           ]
+          ]
+         }
+        ]
+       },
+       {
+        "key": "2-16",
+        "anchor": "senate-rule-2-16",
+        "title": "Personal privilege",
+        "blocks": [
+         {
+          "text": "A Senator may, as a matter of personal privilege, defend his/her position on a bill or resolution, his/her integrity, his/her record, or his/her conduct, against unfair or unwarranted criticism, or may speak of an issue which relates to his/her rights, privileges or conveniences as a Senator; provided, however, the matters raised under personal privilege shall not be subject to questioning, answer, or debate, by another Senator. Personal Privilege remarks may be included in the Daily Journal if requested by the Senator, and in the Permanent Journal by vote of the Senate."
+         }
+        ]
+       },
+       {
+        "key": "2-17",
+        "anchor": "senate-rule-2-17",
+        "title": "Other Remarks (Unanimous Consent)",
+        "blocks": [
+         {
+          "text": "A Senator may, when granted leave by the Senate, speak on other matters of his/her choosing and in such cases may be subject to questioning and/or answer according to the Rules of the Senate. These remarks may be included in the Daily Journal if requested by the Senator, and in the Permanent Journal by vote of the Senate."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "name": "Voting",
+      "slug": "senate-part-2-voting",
+      "rules": [
+       {
+        "key": "2-20",
+        "anchor": "senate-rule-2-20",
+        "title": "General Rules on Voting",
+        "blocks": [
+         {
+          "text": "All questions shall be put by the President, and no member who was absent when the question was put shall be required to vote."
+         }
+        ]
+       },
+       {
+        "key": "2-21",
+        "anchor": "senate-rule-2-21",
+        "title": "Abstaining from a Vote",
+        "blocks": [
+         {
+          "text": "No member who was present when the question was put shall abstain from voting unless by reason of a conflict pursuant to Rule 6-25 or unless excused by the Senate for a special reason."
+         }
+        ]
+       },
+       {
+        "key": "2-22",
+        "anchor": "senate-rule-2-22",
+        "title": "Voice Vote",
+        "blocks": [
+         {
+          "text": "When the question has been put, each member present shall signify assent or dissent by voting yea or nay."
+         }
+        ]
+       },
+       {
+        "key": "2-23",
+        "anchor": "senate-rule-2-23",
+        "title": "Division Vote",
+        "blocks": [
+         {
+          "text": "If the President doubts or a division is called for, the Senate shall divide. Those in the affirmative on the question shall first rise from their seats and stand until they be counted. They shall then be seated and those in the negative on the question shall rise from their seats and stand until they be counted. The President shall rise and state the decision of the Senate."
+         }
+        ]
+       },
+       {
+        "key": "2-24",
+        "anchor": "senate-rule-2-24",
+        "title": "Recorded Voice or Division Vote",
+        "blocks": [
+         {
+          "text": "Any member may, following a voice or division vote, have his or her vote recorded in the Journal by providing a signed notice of said vote to the Clerk, on a form prescribed by the Clerk, within two business days of the taking of said vote."
+         }
+        ]
+       },
+       {
+        "key": "2-25",
+        "anchor": "senate-rule-2-25",
+        "title": "Roll Call Vote",
+        "blocks": [
+         {
+          "text": "When the yeas and nays have been moved by a member and duly seconded by another member, each member present shall declare assent or dissent to the question. The names of the persons so making the motion and the second shall be recorded in the Journal. The President shall determine the order of the roll call."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "name": "Miscellaneous",
+      "slug": "senate-part-2-miscellaneous",
+      "rules": [
+       {
+        "key": "2-30",
+        "anchor": "senate-rule-2-30",
+        "title": "Visitors to the Senate",
+        "blocks": [
+         {
+          "text": "No person except members of the Senate and its officers, the Governor, Council members, the Secretary of State, the Treasurer, the Speaker of the House of Representatives and its officers and clerks, shall be admitted to the floor of the Senate while the Senate is in session, except by the invitation of the President, or some member with the President’s consent."
+         }
+        ]
+       },
+       {
+        "key": "2-31",
+        "anchor": "senate-rule-2-31",
+        "title": "Hours of meeting",
+        "blocks": [
+         {
+          "text": "The Senate shall adjourn to meet on the subsequent legislative day for the early session at the time mentioned in the adjournment motion. The late session shall immediately follow the early session unless the Senate shall otherwise order."
+         }
+        ]
+       },
+       {
+        "key": "2-32",
+        "anchor": "senate-rule-2-32",
+        "title": "Introduction of Petitions",
+        "blocks": [
+         {
+          "text": "Before any petition shall be received and read, a brief statement of the contents thereof shall be made by the member introducing the same."
+         }
+        ]
+       },
+       {
+        "key": "2-33",
+        "anchor": "senate-rule-2-33",
+        "title": "Remote Participation in Senate Session",
+        "blocks": [
+         {
+          "text": "Upon the vote of two-thirds of members present and voting, a member may participate in a Senate session from a remote location by electronic or other means that ensures that the member participating remotely is able to simultaneously see and hear each of the other members of the Senate speak during the session. The member participating remotely shall identify his or her location and identify all persons present in the location from which the member is participating. The member’s participation shall be audible and visible to the public watching the Senate’s livestream. No roll call shall be required unless moved and seconded pursuant to Rule 2-25. A quorum of the Senate shall be present in the chamber at all times."
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Part Three: Bills and Resolutions",
+    "printed": [
+     "PART THREE",
+     "BILLS AND RESOLUTIONS"
+    ],
+    "slug": "senate-part-3",
+    "divisions": [
+     {
+      "name": "Drafting",
+      "slug": "senate-part-3-drafting",
+      "rules": [
+       {
+        "key": "3-1",
+        "anchor": "senate-rule-3-1",
+        "title": "Office of Legislative Services to Prepare Items",
+        "blocks": [
+         {
+          "text": "All petitions, memorials and other papers addressed to the Senate and all bills and resolutions to be introduced in the Senate except those procedural and rules resolutions prepared by the Clerk, shall be delivered or caused to be delivered to the Office of Legislative Services, who shall prepare the items in proper form and present them to the sponsor(s) for signature and then to the Clerk."
+         }
+        ]
+       },
+       {
+        "key": "3-2",
+        "anchor": "senate-rule-3-2",
+        "title": "Marking and Numbering Bills and Resolutions",
+        "blocks": [
+         {
+          "text": "Every bill and resolution, except those procedural and rules resolutions prepared by the Clerk, shall be numbered serially according to the type of bill or resolution. Each bill shall be marked on the first page “Senate Bill”; each joint resolution shall be marked “Senate Joint Resolution”; each concurrent resolution proposing a constitutional amendment shall be marked “Concurrent Resolution Proposing a Constitutional Amendment”; each concurrent resolution shall be marked “Senate Concurrent Resolution”;, and each senate resolution shall be marked “Senate Resolution”."
+         }
+        ]
+       },
+       {
+        "key": "3-3",
+        "anchor": "senate-rule-3-3",
+        "title": "Confidential Filing Requests",
+        "blocks": [
+         {
+          "text": "If requested by the sponsor, a proposed bill, resolution or petition shall not be made public, except by the sponsor, until introduced into the Senate."
+         }
+        ]
+       },
+       {
+        "key": "3-4",
+        "anchor": "senate-rule-3-4",
+        "title": "Draft Provided to Legislative Budget Assistant",
+        "blocks": [
+         {
+          "text": "If a drafting request for a bill or resolution has been filed with the Office of Legislative Services requiring a fiscal note as provided in RSA 14:44-47, the substance or a draft of the proposal may be provided to the Legislative Budget Assistant for preparation of the required fiscal note without the specific consent of the sponsor of the proposal, provided that the identity of the sponsor shall not be disclosed."
+         }
+        ]
+       },
+       {
+        "key": "3-5",
+        "anchor": "senate-rule-3-5",
+        "title": "Drafting Requests After Deadline",
+        "blocks": [
+         {
+          "text": "Notwithstanding the drafting deadline established in Rule 7-1, a Senate bill, Senate joint resolution, or Senate concurrent resolution may be accepted by the Office of Legislative Services for drafting and introduced into the Senate at any time prior to the crossover deadline established by Senate rules if the drafting request is approved by a majority of the Rules and Enrolled Bills Committee. Requests made under this paragraph shall contain detailed information on the scope and purpose of the intended legislation and shall not be confidential."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "name": "Post-Drafting Process",
+      "slug": "senate-part-3-post-drafting-process",
+      "rules": [
+       {
+        "key": "3-10",
+        "anchor": "senate-rule-3-10",
+        "title": "Reading of Bills and Resolutions",
+        "blocks": [
+         {
+          "text": "Every bill or resolution, except senate resolutions and those procedural and rules resolutions prepared by the Clerk, shall have three readings in the Senate previous to its passage. The first and second readings shall be by title only which may be accomplished by a conglomerate resolution, after which the bill or resolution shall be referred by the President to the appropriate committee and shall be printed as provided in Rule 3-11, unless otherwise ordered by the Senate. No bill or resolution after it has been read a second time shall have a third reading until after adjournment from the early session. The time assigned for the third reading of bills and resolutions shall be in the late session unless otherwise ordered by the Senate. The orders of the day for the reading of bills or resolutions shall hold for every succeeding day until disposed of."
+         }
+        ]
+       },
+       {
+        "key": "3-11",
+        "anchor": "senate-rule-3-11",
+        "title": "Printing and Distribution",
+        "blocks": [
+         {
+          "text": "After every bill or resolution shall have been read a second time, and referred by the President to the appropriate committee, the Clerk shall procure a sufficient number of copies, printed on paper of uniform size, for the use of the legislature, and cause the same to be distributed to the members, and when printed the bill or resolution shall be immediately delivered to the committee to which it shall have been referred. Bills and resolutions received from the House shall be printed at the same stage of their procedure unless they have been printed in the House and copies distributed in the Senate, in which case any amendment made by the House shall be duplicated and distributed in the Senate."
+         }
+        ]
+       },
+       {
+        "key": "3-12",
+        "anchor": "senate-rule-3-12",
+        "title": "Administrative Tasks During Adjournment",
+        "blocks": [
+         {
+          "text": "During any recess or adjournment the President may receive bills and resolutions for printing and for reference to committee, provided that no bill or resolution shall have a public hearing until it is formally introduced into the Senate, printed and available for distribution."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "name": "Amendments",
+      "slug": "senate-part-3-amendments",
+      "rules": [
+       {
+        "key": "3-15",
+        "anchor": "senate-rule-3-15",
+        "title": "Amendments Only on Second Reading",
+        "blocks": [
+         {
+          "text": "No amendment shall be made but upon the second reading of a bill or resolution; and all such amendments shall be in writing, with the name of the Senator and the district he or she represents, or in the case of a committee amendment the name of the committee that recommended it, thereon."
+         }
+        ]
+       },
+       {
+        "key": "3-16",
+        "anchor": "senate-rule-3-16",
+        "title": "Review of Amendments by Office of Legislative Services",
+        "blocks": [
+         {
+          "text": "Amendments shall have been reviewed by the Office of Legislative Services for form, construction, statutory and chapter reference."
+         }
+        ]
+       },
+       {
+        "key": "3-17",
+        "anchor": "senate-rule-3-17",
+        "title": "Non-Germane Amendments Prohibited",
+        "blocks": [
+         {
+          "text": "No amendment to any bill or resolution shall be allowed except it be germane. For the purposes of this rule, an amendment to a bill or resolution is germane if:"
+         },
+         {
+          "mark": "(a)",
+          "level": 1,
+          "text": "The subject matter of the amendment is the same as that of some portion of the bill or resolution, or"
+         },
+         {
+          "mark": "(b)",
+          "level": 1,
+          "text": "A public hearing has been held after proper notice in the Senate calendar, or"
+         },
+         {
+          "mark": "(c)",
+          "level": 1,
+          "text": "If the subject of the amendment was previously found ought-to-pass by the Senate, or"
+         },
+         {
+          "mark": "(d)",
+          "level": 1,
+          "text": "It is an amendment to a house bill, proposed by the Committee on Finance, establishing a general appropriations (budget) bill or trailer bill because the House did not pass one or more of the budget bills."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "name": "General Rules on Bills",
+      "slug": "senate-part-3-general-rules-on-bills",
+      "rules": [
+       {
+        "key": "3-20",
+        "anchor": "senate-rule-3-20",
+        "title": "Resolutions Treated as Bills",
+        "blocks": [
+         {
+          "text": "All resolutions which may require the signature of the Governor shall be treated in the same manner as bills."
+         }
+        ]
+       },
+       {
+        "key": "3-21",
+        "anchor": "senate-rule-3-21",
+        "title": "Prohibition in Second-Year Session",
+        "blocks": [
+         {
+          "text": "No bill or resolution the subject matter of which has been indefinitely postponed or made inexpedient to legislate in the Senate in the first-year session shall be admitted into the second-year session whether as a bill, an amendment, a committee of conference report or in any other manner."
+         }
+        ]
+       },
+       {
+        "key": "3-22",
+        "anchor": "senate-rule-3-22",
+        "title": "Bills Amended by the House",
+        "blocks": [
+         {
+          "text": "Any bill or resolution returned from the House with an amendment shall not be referred to committee but shall have one of the following recommendations considered by the full Senate: Concur, Nonconcur, Nonconcur and Request a Committee of Conference. Adoption of a motion to Nonconcur kills the bill or resolution."
+         }
+        ]
+       },
+       {
+        "key": "3-23",
+        "anchor": "senate-rule-3-23",
+        "title": "Bills or Resolutions Laid on the Table",
+        "blocks": [
+         {
+          "text": "All bills or resolutions remaining on the table as of October 31 of the first year and at the end of session shall be made Inexpedient to Legislate at that time."
+         }
+        ]
+       },
+       {
+        "key": "3-24",
+        "anchor": "senate-rule-3-24",
+        "title": "Reports on Budget Bills",
+        "blocks": [
+         {
+          "text": "Senate action on a report of the Committee on Finance on either the general appropriations (budget) bill or the capital budget bill shall not be taken by the Senate until said report has been available from the Senate Clerk twenty-four hours in advance, in written form. Footnotes to such bills (except footnotes in explanation of the principal text of such bills or designating the use or restriction of any funds or portions thereof) shall not be allowed."
+         }
+        ]
+       },
+       {
+        "key": "3-25",
+        "anchor": "senate-rule-3-25",
+        "title": "Chapter Study Committees",
+        "blocks": [
+         {
+          "text": "Any bill or resolution creating a chapter study committee shall have membership limited to members of the General Court."
+         }
+        ]
+       },
+       {
+        "key": "3-26",
+        "anchor": "senate-rule-3-26",
+        "title": "Types of Resolutions Allowed",
+        "blocks": [
+         {
+          "text": "The only resolutions that may be introduced into the Senate are: resolutions seeking an advisory opinion of the supreme court under the New Hampshire Constitution; joint resolutions sponsored by the Joint Legislative Committee on Administrative Rules; resolutions ratifying amendments to the U.S. Constitution; resolutions proposing amendment of the New Hampshire Constitution; procedural and rules resolutions prepared by the Clerk; concurrent resolutions for the purpose of joint rules; joint resolutions for the purpose of continuing resolutions; and concurrent resolutions to declare the office of Governor vacant by Pt. II, Art. 49-a. All other resolutions shall require a vote of two-thirds of members present and voting to be introduced for consideration by the body pursuant to Senate Rule 6-6. The vote on the question of whether to introduce the resolution for consideration by the body is non-debatable."
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Part Four: Committees and Their Duties",
+    "printed": [
+     "PART FOUR",
+     "COMMITTEES AND THEIR DUTIES"
+    ],
+    "slug": "senate-part-4",
+    "divisions": [
+     {
+      "name": "",
+      "rules": [
+       {
+        "key": "4-1",
+        "anchor": "senate-rule-4-1",
+        "title": "Public Hearings",
+        "blocks": [
+         {
+          "text": "A hearing shall be held upon each bill or resolution referred to a committee, and notice of such hearing shall be advertised at least 4 days before such hearing in the Senate Calendar. The Senate Calendar shall be available on the Internet for viewing as soon as it has been released for printing."
+         }
+        ]
+       },
+       {
+        "key": "4-2",
+        "anchor": "senate-rule-4-2",
+        "title": "Committee Reports",
+        "blocks": [
+         {
+          "text": "All bills and resolutions in the possession of committees shall be reported out with one of the following recommendations: ought to pass, ought to pass with amendment, rerefer to committee, inexpedient to legislate, or refer for interim study. Rerefer to committee shall be a committee report only in the first year session and all such rereferred bills or resolutions shall be acted on by the fourth legislative day of the second year session. Refer for interim study shall be a committee report only in the second year session."
+         }
+        ]
+       },
+       {
+        "key": "4-3",
+        "anchor": "senate-rule-4-3",
+        "title": "Tie Vote in Committee",
+        "blocks": [
+         {
+          "text": "In the event a committee is unable to reach a majority vote in favor of any recommendation, the bill or resolution shall be reported out of committee with no recommendation."
+         }
+        ]
+       },
+       {
+        "key": "4-4",
+        "anchor": "senate-rule-4-4",
+        "title": "Amendments by Committee",
+        "blocks": [
+         {
+          "text": "When a bill or resolution is reported favorably with an amendment, the report of the committee shall state the amendment, and then recite the section of the bill or resolution in full as amended. The amendment shall be printed in the senate calendar on the date that the report is listed for action. If no action is taken on that day, then the amendment shall be printed on the day to which the bill or resolution has been referred. All bills and resolutions reported shall be retained by the Clerk and shall not be finally acted upon until the following legislative day, and a list of such bills and resolutions with the report of the committee thereon shall be published in the senate calendar for the day on which action shall be taken."
+         }
+        ]
+       },
+       {
+        "key": "4-5",
+        "anchor": "senate-rule-4-5",
+        "title": "Referral to Finance Committee",
+        "blocks": [
+         {
+          "text": "Every bill and joint resolution appropriating money, and every other bill which is accompanied by a fiscal note pursuant to RSA 14:44, which has been referred to another committee and found ought-to-pass by the Senate, shall be referred to the Finance Committee for review, unless otherwise ordered by the Senate upon recommendation of the chair of the Finance Committee. Notwithstanding Senate Rule 4-1, a public hearing for any such bill or resolution shall not be required if a public hearing for the bill or resolution was previously held by another committee."
+         }
+        ]
+       },
+       {
+        "key": "4-6",
+        "anchor": "senate-rule-4-6",
+        "title": "Committee Appointments",
+        "blocks": [
+         {
+          "text": "On all committees of the Senate, including Senate conference committees, both parties shall be represented. The President shall appoint the members of all committees after consultation with the minority leader."
+         }
+        ]
+       },
+       {
+        "key": "4-7",
+        "anchor": "senate-rule-4-7",
+        "title": "Standing Committees",
+        "blocks": [
+         {
+          "text": "The standing committees of the Senate shall be as follows: the Committee on Capital Budget, the Committee on Commerce, the Committee on Education, the Committee on Education Finance, the Committee on Election Law and Municipal Affairs, the Committee on Energy and Natural Resources, the Committee on Executive Departments and Administration, the Committee on Finance, the Committee on Health and Human Services, the Committee on Housing and Childcare, the Committee on Judiciary, the Committee on Rules and Enrolled Bills, the Committee on Transportation, the Committee on Ways and Means, and such subcommittees as the Senate President determines."
+         }
+        ]
+       },
+       {
+        "key": "4-8",
+        "anchor": "senate-rule-4-8",
+        "title": "Committee Reports and Meetings",
+        "blocks": [
+         {
+          "text": "The committees shall promptly consider and report on all matters referred to them. The President may authorize such committees having a heavy load of investigation, re-drafting, research or amendments to meet as needed on non legislative days during the legislative session."
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Part Five: Committees of Conference",
+    "printed": [
+     "PART FIVE",
+     "COMMITTEES OF CONFERENCE"
+    ],
+    "slug": "senate-part-5",
+    "divisions": [
+     {
+      "name": "General Rules on Committees of Conference",
+      "slug": "senate-part-5-general-rules-on-committees-of-conference",
+      "rules": [
+       {
+        "key": "5-1",
+        "anchor": "senate-rule-5-1",
+        "title": "Formation of Committees of Conference",
+        "blocks": [
+         {
+          "text": "Whenever there is any disagreement between the Senate and the House on the content of any bill or resolution, and whenever both bodies, voting separately, have agreed to establish a committee of conference, the President of the Senate shall appoint three members to the Senate committee of conference on the bill or resolution and the Speaker of the House shall appoint four members to the House committee of conference. Formation of Committees of Conference shall be a vote of the Senate."
+         }
+        ]
+       },
+       {
+        "key": "5-2",
+        "anchor": "senate-rule-5-2",
+        "title": "Exceptions to Number of Members",
+        "blocks": [
+         {
+          "text": "Notwithstanding Rule 5-1, the House committee of conference on the operating budget shall consist of five members and the number of members of any committee of conference may increase or decrease if the President and the Speaker both agree."
+         }
+        ]
+       },
+       {
+        "key": "5-3",
+        "anchor": "senate-rule-5-3",
+        "title": "Replacement of Members",
+        "blocks": [
+         {
+          "text": "Notwithstanding Rule 4-6, the President may replace any member of a Senate committee of conference who asks to be replaced or who is unwilling or unable to support a proposed conference committee report."
+         }
+        ]
+       },
+       {
+        "key": "5-4",
+        "anchor": "senate-rule-5-4",
+        "title": "Operation of Committees of Conference",
+        "blocks": [
+         {
+          "text": "The two committees of conference on a bill or resolution shall meet jointly but vote separately while in conference. A unanimous vote by both committees of conference shall be necessary for an agreed report to the Senate and the House by the committees of conference."
+         }
+        ]
+       },
+       {
+        "key": "5-5",
+        "anchor": "senate-rule-5-5",
+        "title": "Chairperson of Committees of Conference",
+        "blocks": [
+         {
+          "text": "The first-named person on a Senate committee of conference shall chair the committee. The chair of the committee of conference of the body where the bill or resolution originated shall chair the joint meeting of the committees of conference and shall have the authority to call the time and place for their first meeting."
+         }
+        ]
+       },
+       {
+        "key": "5-6",
+        "anchor": "senate-rule-5-6",
+        "title": "Bill Sponsor Granted a Hearing",
+        "blocks": [
+         {
+          "text": "The prime sponsor of any bill or resolution referred to committees of conference shall, upon his or her request, be granted a hearing before said committees prior to action thereon."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "name": "Prohibitions",
+      "slug": "senate-part-5-prohibitions",
+      "rules": [
+       {
+        "key": "5-10",
+        "anchor": "senate-rule-5-10",
+        "title": "Title Change Prohibited",
+        "blocks": [
+         {
+          "text": "A committee of conference shall not change the title of the bill or resolution submitted to it."
+         }
+        ]
+       },
+       {
+        "key": "5-11",
+        "anchor": "senate-rule-5-11",
+        "title": "Non-Germane Amendments Prohibited",
+        "blocks": [
+         {
+          "text": "A committee of conference shall not add to the bill or resolution submitted to it any amendment that is non-germane to either the House- or Senate-passed version of the bill or resolution. For the purposes of this rule, the criteria for determining germaneness, as described in Rule 3-17 shall apply."
+         }
+        ]
+       },
+       {
+        "key": "5-12",
+        "anchor": "senate-rule-5-12",
+        "title": "Indefinitely Postponed Items Prohibited",
+        "blocks": [
+         {
+          "text": "A committee of conference shall not add to the bill or resolution submitted to it any measure that was indefinitely postponed in either body."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "name": "Actions",
+      "slug": "senate-part-5-actions",
+      "rules": [
+       {
+        "key": "5-15",
+        "anchor": "senate-rule-5-15",
+        "title": "Action on Committee of Conference Reports",
+        "blocks": [
+         {
+          "text": "No action shall be taken by the Senate on any committee of conference report earlier than some subsequent day to the filing of the report, and after the report has been placed on a member's desk."
+         }
+        ]
+       },
+       {
+        "key": "5-16",
+        "anchor": "senate-rule-5-16",
+        "title": "Committees of Conference on Budget Bills",
+        "blocks": [
+         {
+          "text": "The report of the committee of conference on either the general appropriation bill or the capital improvements bill shall be printed in the journal or a supplement thereto, and shall be available for at least 24 hours in written form, before action on said report is taken on the floor. Footnotes to such bills (except footnotes in explanation of the principal text of such bills or designating the use or restriction of any funds or portions thereof) shall not be allowed."
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Part Six: Other Rules",
+    "printed": [
+     "PART SIX",
+     "OTHER RULES"
+    ],
+    "slug": "senate-part-6",
+    "divisions": [
+     {
+      "name": "Senate Staff",
+      "slug": "senate-part-6-senate-staff",
+      "rules": [
+       {
+        "key": "6-1",
+        "anchor": "senate-rule-6-1",
+        "title": "Composition and Duties",
+        "blocks": [
+         {
+          "text": "The staff of the Senate shall be comprised of:"
+         },
+         {
+          "mark": "(1)",
+          "level": 1,
+          "text": "A Clerk, who shall be elected by the Senate;"
+         },
+         {
+          "mark": "(2)",
+          "level": 1,
+          "text": "Clerk's office staff, who shall be nominated by the Clerk and appointed by the President; and"
+         },
+         {
+          "mark": "(3)",
+          "level": 1,
+          "text": "Such other personnel as the President shall appoint."
+         },
+         {
+          "text": "The President shall define the duties of all members of the Senate staff which are not fixed by statute or otherwise ordered by the Senate."
+         }
+        ]
+       },
+       {
+        "key": "6-2",
+        "anchor": "senate-rule-6-2",
+        "title": "Days of Employment",
+        "blocks": [
+         {
+          "text": "Each member of the staff of the Senate shall be available on call to carry out the work of the Senate."
+         }
+        ]
+       },
+       {
+        "key": "6-3",
+        "anchor": "senate-rule-6-3",
+        "title": "Requisition Approval Required",
+        "blocks": [
+         {
+          "text": "No officer or employee of the Senate during the session or any adjournment thereof shall purchase or contract for the purchase, pay, or promise to pay any sum of money on behalf of the Senate or issue any requisition or manifest without the approval of the Senate President."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "name": "Senate Rules",
+      "slug": "senate-part-6-senate-rules",
+      "rules": [
+       {
+        "key": "6-5",
+        "anchor": "senate-rule-6-5",
+        "title": "Amending Rules",
+        "blocks": [
+         {
+          "text": "Any rule of the Senate may be amended by majority vote during the first five legislative days of the first-year session, after which a two-thirds majority shall be required."
+         }
+        ]
+       },
+       {
+        "key": "6-6",
+        "anchor": "senate-rule-6-6",
+        "title": "Suspending Rules",
+        "blocks": [
+         {
+          "text": "No standing rule of the Senate shall be suspended unless two-thirds of the members present and voting vote in favor thereof."
+         }
+        ]
+       },
+       {
+        "key": "6-7",
+        "anchor": "senate-rule-6-7",
+        "title": "Rescinding Rules",
+        "blocks": [
+         {
+          "text": "No rule shall be rescinded unless two days notice of the motion has been given and two-thirds of those present and voting vote therefore."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "name": "Messages",
+      "slug": "senate-part-6-messages",
+      "rules": [
+       {
+        "key": "6-10",
+        "anchor": "senate-rule-6-10",
+        "title": "Messages Sent to House",
+        "blocks": [
+         {
+          "text": "Messages shall be sent to the House of Representatives by the Clerk of the Senate."
+         }
+        ]
+       },
+       {
+        "key": "6-11",
+        "anchor": "senate-rule-6-11",
+        "title": "Messages, When Received",
+        "blocks": [
+         {
+          "text": "Messages from the Governor or House of Representatives may be received at all times, except when the Senate is engaged in putting the question, in calling the yeas and nays, or in counting the ballots."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "name": "Consent Calendar",
+      "slug": "senate-part-6-consent-calendar",
+      "rules": [
+       {
+        "key": "6-20",
+        "anchor": "senate-rule-6-20",
+        "title": "Consent Calendar",
+        "blocks": [
+         {
+          "text": "The Senate Calendar may have a Consent Calendar section containing reports on bills and resolutions believed to be non-controversial."
+         }
+        ]
+       },
+       {
+        "key": "6-21",
+        "anchor": "senate-rule-6-21",
+        "title": "Conditions for Inclusion",
+        "blocks": [
+         {
+          "text": "No bill or resolution shall appear on the Consent Calendar unless all of the following conditions are met:"
+         },
+         {
+          "mark": "(a)",
+          "level": 1,
+          "text": "All members of the committee that are present and voting to which the bill or resolution was referred, vote in favor of placing it on the Consent Calendar."
+         },
+         {
+          "mark": "(b)",
+          "level": 1,
+          "text": "A short explanation of the committee’s recommendation, approved by the member of the committee who is reporting the bill, appears with the bill or resolution in the Consent Calendar."
+         }
+        ]
+       },
+       {
+        "key": "6-22",
+        "anchor": "senate-rule-6-22",
+        "title": "Prohibitions",
+        "blocks": [
+         {
+          "text": "Constitutional amendment concurrent resolutions shall not appear on the Consent Calendar."
+         }
+        ]
+       },
+       {
+        "key": "6-23",
+        "anchor": "senate-rule-6-23",
+        "title": "Removal",
+        "blocks": [
+         {
+          "text": "Any two members may request removal of any bill or resolution listed on the Consent Calendar. Any item removed from the Consent Calendar shall be taken up at the conclusion of the Regular Calendar. All items remaining on the Consent Calendar shall be acted upon without debate."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "name": "Miscellaneous",
+      "slug": "senate-part-6-miscellaneous",
+      "rules": [
+       {
+        "key": "6-25",
+        "anchor": "senate-rule-6-25",
+        "title": "Conflict of Interest",
+        "blocks": [
+         {
+          "text": "In all instances every member shall act in conformance with the duly adopted Ethical Guidelines and Opinions of the New Hampshire General Court."
+         }
+        ]
+       },
+       {
+        "key": "6-26",
+        "anchor": "senate-rule-6-26",
+        "title": "Requests to the Legislative Budget Assistant",
+        "blocks": [
+         {
+          "text": "Any Senate member may make a request of the Office of the Legislative Budget Assistant Budget Division, for technical staff assistance in the areas of finance, accounting and budgeting. The Budget Division may respond to that request when doing so will not interfere with the Budget Division’s principal responsibilities as outlined in RSA 14:31-b, as determined by the Legislative Budget Assistant."
+         }
+        ]
+       },
+       {
+        "key": "6-27",
+        "anchor": "senate-rule-6-27",
+        "title": "Committee of the Whole",
+        "blocks": [
+         {
+          "text": "The Senate may resolve itself into a Committee of the Whole at any time on motion made for that purpose; and in forming a Committee of the Whole; the President shall leave the chair, and appoint a chairperson to preside in committee."
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Part Seven: Deadlines",
+    "printed": [
+     "PART SEVEN",
+     "DEADLINES"
+    ],
+    "slug": "senate-part-7",
+    "divisions": [
+     {
+      "name": "",
+      "rules": [
+       {
+        "key": "7-1",
+        "anchor": "senate-rule-7-1",
+        "title": "Deadlines",
+        "blocks": [
+         {
+          "text": "After conferring with the Minority Leader, the deadlines may be reasonably amended at the discretion of the Senate President, to be timely noticed on the General Court website."
+         },
+         {
+          "mark": "(a)",
+          "level": 1,
+          "text": "Friday, December 18, 2026, at 4:00 p.m.– Deadline for prime sponsors to sign off on legislation."
+         },
+         {
+          "mark": "(b)",
+          "level": 1,
+          "text": "Monday, February 22, 2027 – Friday, February 26, 2027: SENATE BREAK."
+         },
+         {
+          "mark": "(c)",
+          "level": 1,
+          "text": "Thursday March 04, 2027– Deadline for Policy Committees to ACT on all Senate bills with a fiscal impact, except bills exempted pursuant to Senate Rule 4-5."
+         },
+         {
+          "mark": "(d)",
+          "level": 1,
+          "text": "Thursday, March 25, 2027 – CROSSOVER – Deadline to ACT on all Senate bills."
+         },
+         {
+          "mark": "(e)",
+          "level": 1,
+          "text": "Thursday, May 13, 2027 – Deadline for Policy Committees to ACT on all House bills with a fiscal impact, except bills exempted pursuant to Senate Rule 4-5."
+         },
+         {
+          "mark": "(f)",
+          "level": 1,
+          "text": "Thursday, June 03, 2027– Deadline to ACT on all House bills."
+         },
+         {
+          "mark": "(g)",
+          "level": 1,
+          "text": "Thursday, June 10, 2027 – Deadline to FORM Committees of Conference."
+         },
+         {
+          "mark": "(h)",
+          "level": 1,
+          "text": "Thursday, June 17, 2027, at 4:00 p.m. – Deadline to SIGN Committee of Conference Reports."
+         },
+         {
+          "mark": "(i)",
+          "level": 1,
+          "text": "Thursday, June 24, 2027 – Deadline to ACT on Committee of Conference Reports."
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

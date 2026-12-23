@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.10
+# GRANITE_VERSION: 2026-11-16.11
 """
 The definitions preflight's checks share across areas, and those no check reaches
 by name (the _DOCKET_* rows _journey_clauses_kept reads by their prefix among them).
@@ -1958,6 +1958,9 @@ class N {
   constructor(doc){ this.ownerDocument=doc; this.parentNode=null; this.childNodes=[]; this._on={}; }
   get children(){ return this.childNodes.filter(n=>n.nodeType===1); }
   appendChild(n){ if(n.parentNode) n.remove(); n.parentNode=this; this.childNodes.push(n); return n; }
+  insertBefore(n,at){ if(n.parentNode) n.remove(); const i=at?this.childNodes.indexOf(at):-1; n.parentNode=this;
+    this.childNodes.splice(i<0?this.childNodes.length:i,0,n); return n; }
+  get nextSibling(){ const p=this.parentNode; return p?p.childNodes[p.childNodes.indexOf(this)+1]||null:null; }
   remove(){ const p=this.parentNode; if(p){ p.childNodes.splice(p.childNodes.indexOf(this),1); this.parentNode=null; } }
   contains(n){ for(;n;n=n.parentNode) if(n===this) return true; return false; }
   get textContent(){ return this.nodeType===3?this.data:this.childNodes.map(c=>c.textContent).join(""); }
@@ -2046,15 +2049,18 @@ function parseInto(root,html,doc){
     else if(m[6]!==undefined) top.appendChild(new T(doc,dec(m[6])));
   }
 }
-// Compound selectors joined by descendant spaces: tag, #id, .class, [a], [a="v"].
-function parseCompound(s){ const r={tag:null,id:null,cls:[],attr:[]}; const re=/^([a-zA-Z*][a-zA-Z0-9-]*)|#([\w-]+)|\.([\w-]+)|\[([\w-]+)(?:="([^"]*)")?\]/g; let m, used=0;
-  while((m=re.exec(s))&&m[0]){ used+=m[0].length; if(m[1]) r.tag=m[1].toUpperCase(); else if(m[2]) r.id=m[2]; else if(m[3]) r.cls.push(m[3]); else r.attr.push([m[4],m[5]]); re.lastIndex=used; }
+// Compound selectors joined by descendant spaces or ">": tag, #id, .class,
+// [a], [a="v"], [a=v], :not() of one of those.
+function parseCompound(s){ const r={tag:null,id:null,cls:[],attr:[],not:[]}; const re=/^([a-zA-Z*][a-zA-Z0-9-]*)|#([\w-]+)|\.([\w-]+)|\[([\w-]+)(?:="([^"]*)"|=([\w-]+))?\]|:not\(([^()]+)\)/g; let m, used=0;
+  while((m=re.exec(s))&&m[0]){ used+=m[0].length; if(m[1]) r.tag=m[1].toUpperCase(); else if(m[2]) r.id=m[2]; else if(m[3]) r.cls.push(m[3]); else if(m[7]) r.not.push(parseCompound(m[7])); else r.attr.push([m[4],m[5]!==undefined?m[5]:m[6]]); re.lastIndex=used; }
   if(used!==s.length) throw new Error("minidom: selector not understood: "+s); return r; }
 function matchOne(el,c){ if(c.tag&&c.tag!=="*"&&el.tagName!==c.tag) return false; if(c.id&&el.id!==c.id) return false;
-  const cl=el.className.split(/\s+/); if(c.cls.some(x=>!cl.includes(x))) return false;
+  const cl=el.className.split(/\s+/); if(c.cls.some(x=>!cl.includes(x))||c.not.some(x=>matchOne(el,x))) return false;
   return c.attr.every(([k,v])=>el.hasAttribute(k)&&(v===undefined||el.getAttribute(k)===v)); }
-function matchComplex(el,sel){ const parts=sel.split(/\s+/).map(parseCompound); if(!matchOne(el,parts[parts.length-1])) return false;
-  let n=el.parentNode; for(let i=parts.length-2;i>=0;i--){ while(n&&n.nodeType===1&&!matchOne(n,parts[i])) n=n.parentNode; if(!n||n.nodeType!==1) return false; n=n.parentNode; } return true; }
+function matchComplex(el,sel){ const parts=sel.replace(/\s*>\s*/g," >").trim().split(/\s+/), up=parts.map(p=>p[0]===">");
+  const c=parts.map(p=>parseCompound(p.replace(/^>/,""))); if(!matchOne(el,c[c.length-1])) return false;
+  let n=el.parentNode; for(let i=c.length-2;i>=0;i--){ if(!up[i+1]) while(n&&n.nodeType===1&&!matchOne(n,c[i])) n=n.parentNode;
+    if(!n||n.nodeType!==1||!matchOne(n,c[i])) return false; n=n.parentNode; } return true; }
 
 function makeWorld(o){
   const doc=new N(null); doc.nodeType=9; doc.ownerDocument=doc;
