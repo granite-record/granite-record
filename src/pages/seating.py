@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-18.19
+# GRANITE_VERSION: 2026-09-18.20
 """
 Where every seat on the New Hampshire House floor goes, as a diagram.
 
@@ -195,9 +195,10 @@ AISLE_SEATS = 2.4            # aisle width at the front row, in seat widths
 NUMBER_MAX = 60.0            # the largest type a division's number is set in
 NUMBER_IN = 48.0             # the ring its middle is on, inside the front row
 MARK = (72.0, 16.0)          # an aisle's mark, from and to, inside the front row
-LABEL_MAX = 38.0             # the largest type "Speaker" is set in
+LABEL_MAX = 43.0             # the largest type "Speaker" is set in
 LABEL_WIDE = 4.2             # it is this many times its type's size across
 LABEL_RISE = 0.72            # capitals and figures are this much of it tall
+READER = 1.5                 # and all of it larger again where a reader's own text is 24px, not 16
 MARGIN = 10.0                # clear paper round everything drawn
 SPEAKER_UP = 24.0            # the baseline of "Speaker", above the Speaker's seat
 
@@ -460,7 +461,7 @@ def _corners():
     inside the floor, which check() holds."""
     pts = [(x + ex, y + ey) for x, y in _unshifted().values()
            for ex, ey in ((-SEAT_R, 0), (SEAT_R, 0), (0, -SEAT_R), (0, SEAT_R))]
-    pts += [(CX + side * LABEL_MAX * LABEL_WIDE / 2, CY - SPEAKER_UP - LABEL_MAX * LABEL_RISE) for side in (-1, 1)]
+    pts += [(CX + side * LABEL_MAX * LABEL_WIDE / 2, CY - SPEAKER_UP - LABEL_MAX * READER * LABEL_RISE + MARGIN - 1) for side in (-1, 1)]
     return pts
 
 
@@ -572,12 +573,12 @@ def check():
         f"two divisions come within {min(aisles):.1f} at the front, which reads "
         "as the blocks touching")
 
-    # NO NUMBER OR MARK TOUCHES A SEAT, OR ANOTHER, at the largest it is set,
+    # NO NUMBER OR MARK TOUCHES A SEAT, OR ANOTHER, at the largest a reader's own text size makes it,
     # and "Speaker" is inside the drawing and clear of its chair.
     sx, sy = pos[SPEAKER_SEAT]
     dx, dy = _shift()
     flat = _unshifted()
-    half = NUMBER_MAX * LABEL_RISE / 2
+    half = NUMBER_MAX * READER * LABEL_RISE / 2
     nums = division_numbers()
     assert sorted(nums) == [1, 2, 3, 4, 5], f"numbers for divisions {sorted(nums)}"
     room = min(math.hypot(x - a, y - b) for x, y in nums.values() for a, b in flat.values()) - half - SEAT_R
@@ -588,7 +589,7 @@ def check():
     apart = min(math.hypot(x - a, y - b) for x, y in along for a, b in nums.values()) - half
     assert len(marks) == 4 and clear >= 6 and apart >= 6, (
         f"{len(marks)} aisle marks, {clear:.1f} from a seat and {apart:.1f} from a number")
-    assert sy - SPEAKER_UP - LABEL_MAX * LABEL_RISE >= 0, "the word \"Speaker\" is cut off at the top"
+    assert sy - SPEAKER_UP - LABEL_MAX * READER * LABEL_RISE >= 0, "the word \"Speaker\" is cut off at the top"
     assert SPEAKER_UP - SEAT_R >= 12, "the word \"Speaker\" is close on its chair"
     print(f"  division numbers and aisle marks              : {room:.0f} and {clear:.0f} clear of the seats")
 

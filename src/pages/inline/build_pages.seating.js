@@ -215,24 +215,30 @@
   }
   /* THE NUMBERS COME IN WITH THE ZOOM (the owner, 23 December 2026: "when
      you zoom in close enough, it could list the seat number in the circles").
-     Close enough is a circle 24px across on the screen, which holds three
-     figures ten pixels tall (app.css, .seatnum). They are the circles' own
+     Close enough is when a figure is 13px on the screen, the least this site
+     sets one in, and larger where the reader's own text is: FIGURE is its size
+     in the drawing's units, which keeps three of them inside a circle 17 of
+     those across, so it is the zoom and not the figure that grows with the
+     reader's text. They are the circles' own
      data-n, the number after the division's, written the first time they are
      wanted -- the fitted chart a page opens with has no room for one -- each
      right after its circle, so the stylesheet can colour it with the seat.
      A screen reader hears the number in the seat's own name, so these are
      hidden from it. The Speaker's chair has its word instead. */
-  var numbered=false;
+  var numbered=false, FIGURE=7.5;
   function numbers(){
     if(svg.style.setProperty)svg.style.setProperty("--seatz",zoom.toFixed(3));
     var box=String(svg.getAttribute("viewBox")||"").split(" "), across=parseFloat(box[2]);
     if(!across||!svg.classList||!document.createElementNS)return;
-    var near=zoom>1&&17*svg.getBoundingClientRect().width/across>=24;
+    var root=typeof getComputedStyle==="function"&&getComputedStyle(document.documentElement);
+    var rem=parseFloat(root&&root.fontSize)||16;
+    var near=zoom>1&&FIGURE*svg.getBoundingClientRect().width/across>=.8125*rem;
     if(near&&!numbered){
       numbered=true;
       [].forEach.call(svg.querySelectorAll("circle[data-n]"),function(c){
         var t=document.createElementNS("http://www.w3.org/2000/svg","text");
         t.setAttribute("class","seatnum");
+        t.setAttribute("font-size",FIGURE);
         t.setAttribute("x",c.getAttribute("cx"));
         t.setAttribute("y",c.getAttribute("cy"));
         // Down by half a figure's height, so its middle is the circle's:
@@ -253,7 +259,7 @@
   // first and put back under the pointer afterwards.
   function zoomAt(next, cx, cy){
     if(!wrap||!svg)return;
-    next=Math.max(1,Math.min(6,next));
+    next=Math.max(1,Math.min(8,next));
     if(next===zoom)return;
     var r=wrap.getBoundingClientRect(), was=svg.getBoundingClientRect();
     if(cx===undefined)cx=r.left+r.width/2;

@@ -1,4 +1,4 @@
-/* GRANITE_VERSION: 2026-09-07.440 */
+/* GRANITE_VERSION: 2026-09-07.441 */
 /* ONE STYLESHEET FOR EVERY PAGE (23 October 2026). Every page of the site
    links this file, /app.css: the record pages shell.page() makes from
    bills.html, and the five build_pages.py writes -- the home page, Officials,
@@ -9727,11 +9727,11 @@ background:var(--surface)}
    owner, 29 October 2026), and + or a pinch brings a seat up to a thumb's
    size. */
 /* AND FITTED IS THE WHOLE FLOOR, DOWN TO DIVISION 3'S LAST ROW (23 December
-   2026): no wider than what is as tall as the box, 867 by 613 as it is, and
+   2026): no wider than what is as tall as the box, 867 by 623 as it is, and
    in the middle where that leaves room beside it. A screen too short for
    that to be of use -- a phone held sideways -- keeps 45rem of it, or its
    own width, and its foot a scroll away. */
-:where(body.pg) .seatmap{--seatfit:min(100%,max(45rem,78vh * 1.41));width:var(--seatfit);
+:where(body.pg) .seatmap{--seatfit:min(100%,max(45rem,78vh * 1.39));width:var(--seatfit);
 height:auto;display:block;margin-inline:auto}
 :where(body.pg) .seatmap .seat{fill:var(--rule-2);stroke:var(--edge);stroke-width:1;
 cursor:pointer;transition:fill .12s}
@@ -9753,33 +9753,36 @@ stroke-width:3;r:11}
    and others aren't"). One weight, no capitals. A size
    here is in the drawing's units, and the drawing is 867 of them across: on a
    phone it is drawn at under half size, where 14 of them were five pixels.
-   So the size steps up as the box narrows, to about 14 pixels on the screen
-   in each step, up to the 38 the drawing keeps room for (seating.LABEL_MAX).
+   So the size steps up as the box narrows, to 14 pixels or more on the screen
+   in each step, up to the 43 the drawing keeps room for (seating.LABEL_MAX).
+   A rem is 16 of the drawing's units, and more where the reader's own text
+   is larger, so the words follow it as every other word does
+   (pf_css._chart_type_on_screen works both out).
    --seatz is the zoom, which the script writes: past half as large again the
    words keep their size on the screen while the floor grows under them. */
 :where(body.pg) .seatwrap{container:seatwrap / inline-size}
-:where(body.pg) .seatmap .seatlabel{--seatlab:16px;fill:var(--ink);
-font:600 16px var(--sans);font-size:calc(var(--seatlab) / max(1, var(--seatz,1) / 1.5))}
-@container seatwrap (max-width:50em){:where(body.pg) .seatmap .seatlabel{--seatlab:21px}}
-@container seatwrap (max-width:38em){:where(body.pg) .seatmap .seatlabel{--seatlab:29px}}
-@container seatwrap (max-width:27em){:where(body.pg) .seatmap .seatlabel{--seatlab:38px}}
+:where(body.pg) .seatmap .seatlabel{--seatlab:1.0625rem;fill:var(--ink);
+font:600 1.0625rem var(--sans);font-size:calc(var(--seatlab) / max(1, var(--seatz,1) / 1.5))}
+@container seatwrap (max-width:50em){:where(body.pg) .seatmap .seatlabel{--seatlab:1.3125rem}}
+@container seatwrap (max-width:38em){:where(body.pg) .seatmap .seatlabel{--seatlab:1.8125rem}}
+@container seatwrap (max-width:27em){:where(body.pg) .seatmap .seatlabel{--seatlab:2.6875rem}}
 /* THE DIVISIONS' NUMBERS, in front of their blocks, and a line in each aisle
    between them (seating.py): about 25 to 30 pixels on every screen, stepped
    and zoomed as "Speaker" is. */
-:where(body.pg) .seatmap .seatdiv{--seatdiv:26px;fill:var(--ink);pointer-events:none;
-font:600 26px var(--sans);font-size:calc(var(--seatdiv) / max(1, var(--seatz,1) / 1.5))}
-@container seatwrap (max-width:50em){:where(body.pg) .seatmap .seatdiv{--seatdiv:34px}}
-@container seatwrap (max-width:38em){:where(body.pg) .seatmap .seatdiv{--seatdiv:46px}}
-@container seatwrap (max-width:27em){:where(body.pg) .seatmap .seatdiv{--seatdiv:60px}}
+:where(body.pg) .seatmap .seatdiv{--seatdiv:1.625rem;fill:var(--ink);pointer-events:none;
+font:600 1.625rem var(--sans);font-size:calc(var(--seatdiv) / max(1, var(--seatz,1) / 1.5))}
+@container seatwrap (max-width:50em){:where(body.pg) .seatmap .seatdiv{--seatdiv:2.125rem}}
+@container seatwrap (max-width:38em){:where(body.pg) .seatmap .seatdiv{--seatdiv:2.875rem}}
+@container seatwrap (max-width:27em){:where(body.pg) .seatmap .seatdiv{--seatdiv:3.75rem}}
 :where(body.pg) .seatmap .seataisle{stroke:var(--ink-2);stroke-width:1.5;
 vector-effect:non-scaling-stroke;pointer-events:none}
 /* A SEAT'S NUMBER, INSIDE ITS CIRCLE (the same day: "when you zoom in close
    enough, it could list the seat number in the circles ... centered in each
-   and not extending outside the circle"). The script writes them once a
-   circle is wide enough on the screen for three figures of ten pixels
-   (.near); 7 is what keeps three figures inside a circle 17 across. */
+   and not extending outside the circle"). The script writes them, at the
+   size that keeps three figures inside a circle, and shows them (.near) once
+   that is 13 pixels on the screen, the least any figure here is set in. */
 :where(body.pg) .seatmap .seatnum{display:none;pointer-events:none;fill:var(--ink);
-font:600 7px var(--sans);font-variant-numeric:tabular-nums}
+font-family:var(--sans);font-weight:600;font-variant-numeric:tabular-nums}
 :where(body.pg) .seatmap.near .seatnum{display:block}
 :where(body.pg) .seatmap .seat.vacant + .seatnum{fill:var(--ink-2)}
 :where(body.pg) .seatmap .seat:is(.on,:hover,:focus-visible):not(.vacant) + .seatnum{fill:var(--on-pine)}

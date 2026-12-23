@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.8
+# GRANITE_VERSION: 2026-11-16.9
 """
 preflight's checks of the stylesheet (app.css).
 
@@ -505,6 +505,14 @@ _FLOOR_PX = 13          # nothing smaller, and this size only in capitals
 # days, at a large text setting, its names keep that size on a bill's own page
 # too. The floor stands: these rules are allowed 13px in mixed case, under
 # exactly these queries and by exactly this token, and nothing else is.
+# THE SEATING CHART'S WORDS ARE SIZED IN ITS DRAWING'S UNITS (23 December 2026),
+# which are smaller than a pixel on a phone and larger on a wide screen, so
+# neither a rule's number nor the floor read against it says what a reader
+# sees. _chart_type_on_screen works that out, for every width and three text
+# sizes, and holds it to the floor; the two rules here are read there and not
+# by _type_floor.
+_DRAWN = {":where(body.pg) .seatmap .seatlabel": "--seatlab", ":where(body.pg) .seatmap .seatdiv": "--seatdiv"}
+
 _MIXED_13_TOKEN = "--t-rail"
 _MIXED_13 = {
     (("@media (max-width:37.5em)",), ".card:not(.focus) .rail.dated :is(.stop i,small)"),
@@ -619,7 +627,7 @@ def _type_floor():
     low = {k: px for k, (px, _) in ((k, _css_px(v, tokens)) for k, v in tokens.items()
                                      if k.startswith("--t-")) if px is not None and px < _FLOOR_PX}
     bad, uses, read, relative = [], Counter(), 0, 0
-    allowed = set()
+    allowed, drawn = set(), set()
     for ctx, sel, body, ln in _css_rules(text):
         ds = _css_decls(body)
         caps = any(k == "text-transform" and "uppercase" in v for k, v in ds)
@@ -632,6 +640,9 @@ def _type_floor():
             if size is None:
                 continue
             read += 1
+            if sel in _DRAWN:
+                drawn.add(sel)
+                continue
             px, how = _css_px(size, tokens)
             if px is None:
                 if how.startswith("undefined"):
@@ -653,6 +664,7 @@ def _type_floor():
                 bad.append(f"app.css:{ln} {sel[:48]} is {px:g}px in mixed case, and 13px is "
                            "for capitals only")
     bad[:0] = [f"{k} is {px:g}px and sizes {uses[k]} rules" for k, px in sorted(low.items())]
+    bad += [f"_DRAWN names {s}, which sets no size in app.css: take it out" for s in sorted(set(_DRAWN) - drawn)]
     # An allowance nothing uses is a door left open: say so, so it is closed.
     bad += [f"_MIXED_13 allows {' '.join(c)} {s} 13px in mixed case, and app.css has no "
             f"such rule at {_MIXED_13_TOKEN}: take it out of the allowance"
@@ -682,6 +694,11 @@ def _type_floor():
             if float(m.group(1)) < _FLOOR_PX:
                 bad.append(f"{name}:{_line_of(src, m.start())} sets an SVG's text at "
                            f"{float(m.group(1)):g} by its font-size attribute")
+        # And one a script sets, which is the seating chart's alone.
+        for m in re.finditer(r"setAttribute\(\s*[\"']font-size[\"']\s*,\s*([^)]+)\)", src):
+            svg += 1
+            if not (name.endswith("build_pages.seating.js") and m.group(1).strip() == "FIGURE"):
+                bad.append(f"{name}:{_line_of(src, m.start())} sets an SVG's text at {m.group(1).strip()} from a script")
     assert not bad, (f"{len(bad)} sizes under the {_FLOOR_PX}px floor or unread: "
                      + "; ".join(bad[:16]) + (f" (+{len(bad) - 16} more)" if len(bad) > 16 else ""))
     return "ok", (f"{read} sizes in app.css ({relative} relative to their parent, which the "
@@ -689,6 +706,63 @@ def _type_floor():
                   f"in the builders and scripts: none under {_FLOOR_PX}px, and {_FLOOR_PX}px "
                   f"only in capitals but for the phone card's rail ({len(allowed)} rules, "
                   f"{_MIXED_13_TOKEN})")
+
+
+@check("frontend", "the seating chart's words are 14px or more on the screen at every width, its "
+                   "seat numbers 13 before they are shown, and both larger where the reader's own text is")
+def _chart_type_on_screen():
+    """The chart is drawn to its box, so a word's size on the screen is its size in the drawing
+    times the box over the drawing's width (23 December 2026: 14 units were five pixels on a
+    phone). Worked out for every box from the narrowest phone's to the page's full width, the
+    drawing no narrower than --seatfit lets a short screen make it, with the browser's text at
+    16, 20 and 24px: "Speaker" and the divisions' numbers never under 14px, or as much more as
+    the reader's text is. And a seat's number, whose size is the script's (FIGURE), shown only
+    from 13px on, again as much more; three figures of it inside a circle at any zoom."""
+    text = _source(Path("src/pages/app.css"))
+    js = _source(Path("src/pages/inline/build_pages.seating.js"))
+    import seating
+    across = seating.extent()[0]
+    fit = re.search(r"--seatfit:min\(100%,max\(([\d.]+)rem,", text)
+    steps = {}
+    for sel, var in _DRAWN.items():
+        at = [(math.inf, float(m.group(1))) for m in re.finditer(
+            re.escape(sel) + r"\{" + var + r":([\d.]+)rem;", text)]
+        at += [(float(m.group(1)), float(m.group(2))) for m in re.finditer(
+            r"@container seatwrap \(max-width:([\d.]+)em\)\{" + re.escape(sel) + r"\{" + var + r":([\d.]+)rem\}\}", text)]
+        assert len(at) == 4 and at == sorted(at, reverse=True) and f"calc(var({var}) / max(1, var(--seatz,1) / 1.5))" in text, (
+            f"the sizes of {sel} are not read as four steps, widest box first: {at}")
+        steps[sel] = at
+    assert fit, "--seatfit no longer says how narrow a short screen may draw the chart"
+    bad, least = [], {}
+    for root in (16, 20, 24):
+        for box in range(288, 1181, 4):          # 320px of phone less the page's sides
+            drawn = min(box, float(fit.group(1)) * root)
+            for sel, at in steps.items():
+                size = [v for w, v in at if box <= w * root][-1] * root * drawn / across
+                least[sel] = min(least.get(sel, 99), size * 16 / root)
+                if size < 14 * root / 16:
+                    bad.append(f"{sel.split()[-1]} is {size:.1f}px in a box {box} wide with text at {root}px")
+        for sel, room in ((".seatlabel", seating.LABEL_MAX), (".seatdiv", seating.NUMBER_MAX)):
+            most = max(v for s, at in steps.items() if s.endswith(sel) for _w, v in at) * root
+            if most > room * seating.READER + .01:
+                bad.append(f"{sel} is set at {most:g} with text at {root}px, more than the drawing keeps room for")
+    figure = re.search(r"\bFIGURE=([\d.]+);", js)
+    shown = re.search(r"var near=zoom>1&&FIGURE\*svg\.getBoundingClientRect\(\)\.width/across>=([\d.]+)\*rem;", js)
+    most = re.search(r"next=Math\.max\(1,Math\.min\((\d+),next\)\);", js)
+    assert figure and shown and most, "the script no longer says a seat number's size, when it is shown or how far the chart zooms"
+    f = float(figure.group(1))
+    # Three figures of Public Sans at 600 are 1.8 of its size across and .74 tall.
+    if math.hypot(1.8 * f, .74 * f) / 2 > seating.SEAT_R - .5:
+        bad.append(f"three figures at {f:g} reach past a circle {seating.SEAT_R * 2:g} across")
+    if float(shown.group(1)) * 16 < _FLOOR_PX:
+        bad.append(f"a seat's number is shown from {float(shown.group(1)) * 16:g}px, under the {_FLOOR_PX}px floor")
+    need = float(shown.group(1)) * 24 * across / f / 343
+    if need > float(most.group(1)):
+        bad.append(f"a phone with its text at 24px would need {need:.1f} times to show the numbers, and the chart stops at {most.group(1)}")
+    assert not bad, f"{len(bad)}: " + "; ".join(bad[:8])
+    return "ok", (", ".join(f"{s.split()[-1]} {v:.1f}px" for s, v in least.items()) + " at the least, in boxes "
+                  f"288 to 1,180 wide with text at 16, 20 and 24px; a seat's number from {float(shown.group(1)) * 16:g}px, "
+                  f"inside its circle, within {need:.1f} times on a phone")
 
 
 # The colours CSS knows by name, which are as much a colour written out as a hex.
