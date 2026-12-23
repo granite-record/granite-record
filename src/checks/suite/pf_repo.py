@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.47
+# GRANITE_VERSION: 2026-11-16.48
 """
 preflight's checks of the repository's guards: stamps, addresses, secrets, the scripts as scripts, the suite itself.
 
@@ -147,6 +147,50 @@ def _history_addresses():
           "refs/original, expire the reflog and gc --prune=now.")
     return "ok", (f"{len(seen):,} author and committer fields in the history being "
                   f"built (HEAD), every one {CORRECT}")
+
+
+def _undefined_names(src, name="x.py"):
+    """[(name, the function that uses it, that function's line)] for each name `src` reads that
+    nothing in it defines: no import, assignment or def at its top, no `global` a function fills,
+    no builtin. A name a function binds itself is its own."""
+    import builtins
+    import symtable
+    top = symtable.symtable(src, name, "exec")
+    have = set(dir(builtins)) | {"__file__", "__name__", "__doc__", "__spec__"}
+    tables, todo = [], [top]
+    while todo:
+        tables.append(todo.pop())
+        todo += tables[-1].get_children()
+    for t in tables:
+        have |= {s.get_name() for s in t.get_symbols() if (s.is_assigned() or s.is_imported() or s.is_namespace())
+                 and (t is top or s.is_declared_global())}
+    # Not is_global alone: symtable takes any function called "top" for the module (3.14).
+    return sorted({(s.get_name(), t.get_name(), t.get_lineno()) for t in tables for s in t.get_symbols()
+                   if s.is_global() and s.is_referenced() and not s.is_parameter() and not s.is_assigned()
+                   and s.get_name() not in have})
+
+
+@check("files", "no script or check uses a name that nothing defines")
+def _names_are_defined():
+    """23 December 2026: the committees' check of a built site named build_date and did not import
+    it. No code check runs a check of a built site, so the first to find out was GitHub's dry run,
+    35 minutes in, and the release waited on a second one. Python compiles such a file without a
+    word and stops where the name is used. Read here, off every script git holds."""
+    assert _undefined_names("import os\ndef f(a):\n    return build_date.today(a, os)\n") == [("build_date", "f", 2)]
+    assert not _undefined_names("X = 1\ndef top(q):\n    q = X\n    return [q for y in q if y]\n"
+                                "def g():\n    global Z\n    Z = 2\ndef h():\n    return Z, __file__\n")
+    names, text = _tracked()
+    if names is None:
+        return "skip", text
+    bad, n = [], 0
+    for f, body in sorted(text.items()):
+        if not f.endswith(".py") or "import *" in body:
+            continue
+        n += 1
+        bad += [f"{f}: {name}, in {fn} (line {line})" for name, fn, line in _undefined_names(body, f)]
+    assert n > 100, f"only {n} scripts were read"
+    assert not bad, f"{len(bad)} name(s) used and never defined: " + "; ".join(bad[:6])
+    return "ok", f"{n} scripts, and every name they use is imported, assigned or built in"
 
 
 @check("files", "no tracked file carries a credential")
