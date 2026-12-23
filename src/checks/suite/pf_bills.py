@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.72
+# GRANITE_VERSION: 2026-11-16.73
 """
 preflight's checks of the bill pages, versions, requests and topics (build_site_v2.py).
 
@@ -24,7 +24,7 @@ import _paths
 from pf_core import (_in_suite, _parsed, _run, _sealed_run, _source, check, imp)
 from pf_fixture import (CHAIN_NEEDS, _fixture_site_shared, _fixture_site_v2, _site_fixture)
 from pf_harness import (_app_js, _node_app, _with_components)
-from pf_shared import (LSR_LISTLIKE, _BALLOTPEDIA, _CHIP_FINISHED, _CHIP_LIVE,
+from pf_shared import (_narrated, LSR_LISTLIKE, _BALLOTPEDIA, _CHIP_FINISHED, _CHIP_LIVE,
                        _DOCKET_OVERTAKEN, _MANUAL_1993, _MANUAL_1999, _RAIL_FACE, _SOS_2024,
                        _STATUSCAT_HARNESS, _STATUS_CATEGORY, _STATUS_CATS, _STATUS_REAL_PAIRS,
                        _ev, _hearing_fixture, _json3_cues, _mk, _nar, _narratives, _site_bills,
@@ -3796,6 +3796,118 @@ def _member_cosponsored_requests(build_lsrs):
         "a member's page still says a request names only its prime sponsor")
     return "ok", ("a co-sponsor's Co-sponsored tab lists the request, 1 co-sponsored for 2027; the prime sponsor's "
                   "tab lists it as before; each member's other tab says none; the old sentence gone")
+
+
+@check("frontend", "a member's page in the requests' own term lists the requests still standing under its bills, "
+                   "each until its bill is on their list, and says how many are waiting",
+       needs=("build_lsrs",))
+def _member_pending_requests(build_lsrs):
+    """app.js pendingRequests (the owner, 22 December 2026: "LSRs should still display on member pages
+    ... at least until the filed version is available and it can be transferred over to the
+    corresponding bill number"; "my page shows blank for 2027 filed bills even though I have 10
+    pending LSRs"). From the night a member's first 2027 bill was filed the page opened on 2027-2028
+    and said "No bills prime sponsored", the requests under another choice of the Term control.
+
+    In node, on a member of 2027-2028 with HB 87 co-sponsored on their list, as the member's file has
+    it ("bill", not "id"), and six requests:
+      - two of their own standing: both on Prime sponsored, under "No bills ... yet"; one of their own
+        withdrawn: not there;
+      - one co-sponsored and standing: on Co-sponsored, under HB 87; the one HB 87 was filed from:
+        not there, for the bill is;
+      - one filed as HB 99, a bill their list does not have yet: still there, so it is on one list;
+      - the tabs count bills and requests, the figures say the requests apart, and a term that is not
+        the requests' own says none of it."""
+    L = build_lsrs
+    me = "ann-lee-hills-1"
+    who = {"annlee": ("Rep. Ann Lee (D)", me, "H"), "bobray": ("Rep. Bob Ray (R)", "bob-ray-hills-2", "H")}
+    def ask(n, title, sponsor, co=(), gone=False):
+        return {"lsr": n, "session": 2027, "body": "HB", "title": title, "sponsor": sponsor,
+                "cosponsors": list(co), "withdrawn": gone}
+    rows, _ = L.rows_from([ask("2027-0001", "relative to one.", "Ann Lee"),
+                           ask("2027-0002", "relative to two.", "Ann Lee"),
+                           ask("2027-0003", "relative to three.", "Ann Lee", gone=True),
+                           ask("2027-0004", "relative to four.", "Bob Ray", ["Ann Lee"]),
+                           ask("2027-0005", "relative to five.", "Bob Ray", ["Ann Lee"]),
+                           ask("2027-0006", "relative to six.", "Bob Ray", ["Ann Lee"])], who, year=2027,
+                          became={"2027-0005": "HB 87", "2027-0006": "HB 99"})
+    req = {"term": "2027-requests", "label": "2027 Bill Requests", "year": 2027, "abbr": L.ABBR,
+           "by_slug": {me: 3}, "co_by_slug": {me: 3}}
+    m = {"slug": me, "name": "Ann Lee", "sponsored": [{"bill": "HB87", "n": "HB 87", "title": "relative to five.",
+         "year": 2027, "term": "2027-2028", "prime": False}], "votes": [],
+         "term_figures": {"2027-2028": {"bills_filed": 1, "prime": 0, "cosponsored": 1, "bills_passed": 0,
+                                        "became_law": 0}}}
+    js = ("(() => { scope.setMeta({terms: ['2027-2028', '2025-2026'], requests: " + json.dumps(req) + "}); "
+          "scope.IDX.length = 0; " + "".join(f"scope.IDX.push({json.dumps(r)}); " for r in rows)
+          + "const m = " + json.dumps(m) + ", at = t => scope.setPage({kind: 'member', data: m, terms: "
+          "['2027-2028', '2025-2026'], term: t, status: ''}); at('2027-2028'); const out = {early: "
+          "scope.renderMemberBills(m, true)}; scope.LOADED.add('2027-requests'); scope.LOADED.add('2027-2028'); "
+          "out.own = scope.renderMemberBills(m, true); out.co = scope.renderMemberBills(m, false); "
+          "out.n = [scope.pendingRequests(m, true).length, scope.pendingRequests(m, false).length]; "
+          "out.figs = scope.termGlance(m, '2027-2028'); at('2025-2026'); "
+          "out.old = scope.renderMemberBills(m, true) + scope.termGlance(m, '2025-2026'); return out; })()")
+    got = _app_js(js, names=("renderMemberBills", "pendingRequests", "termGlance", "IDX", "LOADED",
+                             "setMeta: x => (META = x)", "setPage: x => (PAGE = x)"))
+    if got is None:
+        return "skip", "node, app.js or the stub is not here"
+    plain = lambda h: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", h)).strip()
+    ids = lambda h: re.findall(r'data-id="([A-Z]+\d+)"', h)
+    assert "Loading the bill requests" in got["early"], (
+        f"before the requests' list has come the page does not say it is coming: {plain(got['early'])[:200]!r}")
+    assert ids(got["own"]) == ["LSR20270001", "LSR20270002"] and "2027–2028 term yet." in \
+        plain(got["own"]).replace("&ndash;", "–") and "2 bill requests not yet bills" in plain(got["own"]), (
+        f"their own standing requests are not under the term they are for: {ids(got['own'])}, {plain(got['own'])[:220]!r}")
+    assert [x for x in ids(got["co"]) if x.startswith("LSR")] == ["LSR20270004", "LSR20270006"] and "HB 87" in plain(got["co"]), (
+        "the co-sponsored tab lists a request beside its own bill, or drops one whose bill is not on the list: "
+        f"{ids(got['co'])}")
+    assert got["n"] == [2, 2] and "4 requests not yet bills" in plain(got["figs"]) \
+        and "2 as prime sponsor, 2 co-sponsored" in plain(got["figs"]), (got["n"], plain(got["figs"])[:300])
+    assert "not yet" not in plain(got["old"]) and "LSR" not in got["old"], (
+        f"an earlier term's page lists the 2027 requests: {plain(got['old'])[:200]!r}")
+    return "ok", ("two of their own and two co-sponsored listed under the term, a withdrawn one and one whose bill is "
+                  "on the list not; an earlier term says nothing of them")
+
+
+@check("build", "a bill whose introduction is still ahead is Filed: not introduced, not in committee, no stop of its "
+                "rail reached, no last action; and from its day on it is as it was",
+       needs=("narrative", "build_site_v2", "status"))
+def _introduction_still_ahead(N, B, ST):
+    """On 22 December 2026 the site said of 122 bills of 2027 "It was introduced on January 6, 2027",
+    ticked Introduced on their rail and put them "In committee": the House and the Senate enter the
+    next session's bills weeks ahead ("To Be  Introduced 01/06/2027 and referred to Legislative
+    Administration", HB 87, entered 17 December, with its two spaces), and nothing asked whether the
+    day had come.
+
+    HB 87's own row, told as of 22 December 2026 and as of 6 January 2027; the same with a hearing
+    set for 12 January; and a row that says "Introduced" of a day still ahead, which is a plan too."""
+    import datetime
+    row = "2027|0103|12/17/2026 9:58:04 AM|HB87|H| To Be  Introduced 01/06/2027 and referred to Legislative Administration|x"
+    hears = "2027|0103|12/18/2026 9:58:04 AM|HB87|H|Public Hearing: 01/12/2027 10:00 am GP 159|x"
+    saved, bad = N.TODAY, []
+    def told(day, *rows):
+        N.TODAY = day
+        n = _narrated(N, "2027-2028", "HB87", list(rows))
+        d = ST.classify(n, [], "HB", "HB87", "2027-2028")
+        way = B.before_introduction(n, "Hh---")
+        return n, d, way, B.action_dates(n["events"]), B._j_introduced(n["events"], "HB87", "2027-2028")
+    try:
+        for name, rows in (("its row", [row]), ("a hearing set too", [row, hears]),
+                           ("a row that says Introduced", [row.replace("To Be  Introduced", "Introduced")])):
+            n, d, way, dates, intro = told(datetime.date(2026, 12, 22), *rows)
+            if not n["narrative"].startswith("It is to be introduced on January 6, 2027 and referred to the House "
+                                             "Legislative Administration committee."):
+                bad.append(f"{name}, in December: {n['narrative'][:120]!r}")
+            if d != ("active", ST.FILED) or way != "H----" or intro or "2027-01-06" in dates:
+                bad.append(f"{name}, in December: {d}, rail {way}, introduced {intro!r}, acted on {dates}")
+            if ST.next_step(n, {}) != "To be introduced on January 6, 2027":
+                bad.append(f"{name}, in December, next: {ST.next_step(n, {})!r}")
+            n, d, way, dates, intro = told(datetime.date(2027, 1, 6), *rows)
+            if not n["narrative"].startswith("It was introduced on January 6, 2027") or d != ("active", "In committee") \
+                    or way != "Hh---" or intro != "2027-01-06" or "2027-01-06" not in dates:
+                bad.append(f"{name}, on the day: {n['narrative'][:80]!r}, {d}, rail {way}, {intro!r}, {dates}")
+    finally:
+        N.TODAY = saved
+    assert not bad, "an introduction still ahead is told as done, or one that came is not:\n    " + "\n    ".join(bad)
+    return "ok", "HB 87 of 2027 is Filed and to be introduced until 6 January, and introduced and in committee from it"
 
 
 @check("build", "the request texts' drain asks for what the list links and this disk has not settled, "

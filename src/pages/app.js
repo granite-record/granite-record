@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-09-07.389
+// GRANITE_VERSION: 2026-09-07.390
 // esc, dateWords and dateSpan, clock, cmteLink and pchip are components.js's,
 // which every page loads before this file (the component plan's C1 and C2),
 // and so is WORDBOOK, the words of src/pages/words/ that the build writes into
@@ -145,7 +145,7 @@ const CAT_OF_CHIP=Object.assign(Object.create(null),{
 // (build_site_v2's BEFORE_CONFERENCE and the re-referral): named here as well
 // as caught by their kind below, so that an address naming one finds the
 // bills still moving out of session too, when no chip says it.
-["In committee","In progress","Retained in committee","Re-referred to committee",
+["Filed","In committee","In progress","Retained in committee","Re-referred to committee",
  "Committee report filed","Passed one chamber","In a committee of conference",
  "Conference committee report adopted","One chamber did not concur",
  "One chamber did not concur; a committee of conference was asked for"]
@@ -9754,19 +9754,55 @@ function renderMemberRequests(m,prime){
     <div class="cards" id="pbills">${rows.map(b=>lsrCardHtml(b,"")).join("")}</div>`;
 }
 
+// AND IN THE TERM THEY ARE FOR (the owner, 22 December 2026: "LSRs should
+// still display on member pages ... at least until the filed version is
+// available and it can be transferred over to the corresponding bill number";
+// "my page shows blank for 2027 filed bills even though I have 10 pending
+// LSRs"). From the night a member's first 2027 bill was filed their page
+// opened on 2027-2028, which listed bills alone: "No bills prime sponsored",
+// with ten requests waiting under another choice of the Term control. That
+// term's tabs now list the requests still standing under its bills. A request
+// gives way to its bill when the bill is on this member's own list, and not
+// before, so none is listed twice and none is on neither; a withdrawn one is
+// on the requests' own term alone.
+const reqHome=t=>!!(META.requests&&META.requests.year&&t&&t===termOfYear(META.requests.year));
+const hasRequests=m=>{const R=META.requests||{};
+  return !!(m&&m.slug&&((R.by_slug||{})[m.slug]||(R.co_by_slug||{})[m.slug]));};
+function pendingRequests(m,prime){
+  if(!reqHome(pageTerm()))return [];
+  const have=new Set((m.sponsored||[]).filter(b=>b.term===pageTerm()).map(b=>String(b.id||b.bill||"").replace(/\s+/g,"")));
+  return memberRequests(m,prime).filter(b=>!b.withdrawn
+    &&!(b.introduced&&have.has(String(b.introduced).replace(/\s+/g,""))));
+}
+// The requests' own list is a file of its own, asked for only where the
+// member has any and the term is theirs.
+const ensurePageTerm=()=>Promise.all([ensureTerm(PAGE.term),
+  PAGE.kind==="member"&&reqHome(PAGE.term)&&hasRequests(PAGE.data)?ensureTerm(META.requests.term):null]);
+function pendingBlock(m,prime){
+  if(!reqHome(pageTerm())||!hasRequests(m))return "";
+  if(!LOADED.has(META.requests.term))return `<p class="src">Loading the bill requests&hellip;</p>`;
+  const rows=pendingRequests(m,prime);
+  if(!rows.length)return "";
+  const n=rows.length.toLocaleString();
+  return `<h3 class="lsrhead">${n} bill request${rows.length===1?"":"s"} ${prime?"":"co-sponsored, "}not yet ${rows.length===1?"a bill":"bills"}</h3>
+    <p class="src lsrnote">Each is listed here until it has a bill number, and then as that bill.</p>
+    <div class="cards">${rows.map(b=>lsrCardHtml(b,"")).join("")}</div>`;
+}
+
 function renderMemberBills(m, prime){
   if(isReqTerm(pageTerm()))return renderMemberRequests(m,prime);
+  const waiting=pendingBlock(m,prime);
   // A member's own bills name no prime sponsor on their cards: it is the
   // member whose page this is, as the approved prototype draws them (10
   // October 2026). A co-sponsored bill's card names its prime sponsor.
   const rows=memberBills(m,prime).map(b=>prime?Object.assign({},b,{_self:true}):b);
   const t=pageTerm();
   if(!rows.length)return `<p class="src">No bills ${prime?"prime sponsored"
-    :"co-sponsored"} in the ${esc(termDash(t))} term.</p>`;
+    :"co-sponsored"} in the ${esc(termDash(t))} term${waiting?" yet":""}.</p>${waiting}`;
   return billPane(rows,(n,of)=>`${billsOf(n,of)}${
     prime?" prime sponsored":" co-sponsored"} in ${esc(termDash(t))}. Sponsoring a bill is
     putting a name to it, which is not the same as voting for it and is not
-    counted as one here.`);
+    counted as one here.`)+waiting;
 }
 
 // THE TERM A VOTE BELONGS TO IS THE ONE IT WAS CAST IN. This read the
@@ -10352,6 +10388,10 @@ function termGlance(m,t){
       `${num(f.prime)} as prime sponsor, ${num(f.cosponsored)} co-sponsored`)
     +fig(num(f.bills_passed),"passed",f.bills_filed?`of the ${num(f.bills_filed)} filed${
       f.became_law?` &middot; ${num(f.became_law)} became law`:""}`:""):"";
+  // The requests still standing, beside the bills filed (pendingRequests).
+  const wp=pendingRequests(m,true).length, wc=pendingRequests(m,false).length;
+  const waiting=wp+wc?fig(num(wp+wc),`request${wp+wc===1?"":"s"} not yet ${wp+wc===1?"a bill":"bills"}`,
+    `${num(wp)} as prime sponsor, ${num(wc)} co-sponsored`):"";
   // The fold: every term's attendance together, and how each figure is counted.
   const note=`<p class="pattnote">Bills filed counts every bill the member put their
       name to in the term, as prime sponsor or co-sponsor, each once; passed counts those
@@ -10359,7 +10399,7 @@ function termGlance(m,t){
   const how=attendanceBlock(m.attendance,"",note)||`<div class="patt">${note}</div>`;
   return `<section class="mfig" aria-labelledby="mfh"><h2 class="mfh" id="mfh">In the ${esc(termDash(t))} Term</h2>
     <div class="mfgrid"><div class="mfgrp"><h3>Attendance</h3><div class="mfrow">${att}</div></div>${
-      bills?`<div class="mfgrp"><h3>Bills</h3><div class="mfrow">${bills}</div></div>`:""}</div>
+      bills?`<div class="mfgrp"><h3>Bills</h3><div class="mfrow">${bills}${waiting}</div></div>`:""}</div>
     <details class="mfhow"><summary>How this is counted</summary>${how}</details>
   </section>`;
 }
@@ -10707,8 +10747,8 @@ function renderMember(m){
   const election=memberElectionTab(m);
   // An address for a tab this member has none of lands on their first.
   if(PAGE_TAB===MEMBER_TABS.elections&&!election){PAGE_TAB=0;tabAddress("");}
-  const tabs=[["Prime sponsored",memberBills(m,true).length],
-              ["Co-sponsored",memberBills(m,false).length],
+  const tabs=[["Prime sponsored",memberBills(m,true).length+pendingRequests(m,true).length],
+              ["Co-sponsored",memberBills(m,false).length+pendingRequests(m,false).length],
               ["Votes",memberVotes(m).length]];
   if(election)tabs.push(election);
   const body=[()=>renderMemberBills(m,true),()=>renderMemberBills(m,false),
@@ -12391,7 +12431,7 @@ document.addEventListener("change",e=>{
   // on the sponsored tabs as well as this one. Nothing asked for that term's
   // index because nothing on a record page ever had.
   if(f==="term"){PAGE.status="";term=PAGE.term;
-    ensureTerm(PAGE.term).then(renderPage);
+    ensurePageTerm().then(renderPage);
     // A recording the address named is the old term's: the new term's
     // Videos tab opens on its newest, and the address stops naming it. A
     // committee's only: a member's page, its tabs not a committee's, had
@@ -12612,7 +12652,7 @@ let dayLanded = "", dayTried = "", dayPaged = "";
 function pageToTerm(t){
   if(!t||!PAGE||t===pageTerm()||!(PAGE.terms||[]).includes(t))return false;
   PAGE.term=t;term=t;PAGE.status="";PAGE.bshow=0;PAGE.mshow=0;PAGE.vshow=0;
-  ensureTerm(PAGE.term).then(renderPage);
+  ensurePageTerm().then(renderPage);
   return true;
 }
 function showDay(){
@@ -12798,7 +12838,7 @@ function openPage(kind,ref){
     renderPage();
     // And on the way in: a member whose newest term is not the site's opens
     // on their own, whose index nothing has asked for either.
-    if(PAGE.term)ensureTerm(PAGE.term).then(renderPage);
+    if(PAGE.term)ensurePageTerm().then(renderPage);
     // What is scheduled, for the committee page's own calendar. 13 KB, asked
     // once, and asked AFTER the record it belongs to -- the page is useful
     // without it and must not wait on it. A failure leaves UPCOMING null,

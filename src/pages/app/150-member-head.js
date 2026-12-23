@@ -199,6 +199,10 @@ function termGlance(m,t){
       `${num(f.prime)} as prime sponsor, ${num(f.cosponsored)} co-sponsored`)
     +fig(num(f.bills_passed),"passed",f.bills_filed?`of the ${num(f.bills_filed)} filed${
       f.became_law?` &middot; ${num(f.became_law)} became law`:""}`:""):"";
+  // The requests still standing, beside the bills filed (pendingRequests).
+  const wp=pendingRequests(m,true).length, wc=pendingRequests(m,false).length;
+  const waiting=wp+wc?fig(num(wp+wc),`request${wp+wc===1?"":"s"} not yet ${wp+wc===1?"a bill":"bills"}`,
+    `${num(wp)} as prime sponsor, ${num(wc)} co-sponsored`):"";
   // The fold: every term's attendance together, and how each figure is counted.
   const note=`<p class="pattnote">Bills filed counts every bill the member put their
       name to in the term, as prime sponsor or co-sponsor, each once; passed counts those
@@ -206,7 +210,7 @@ function termGlance(m,t){
   const how=attendanceBlock(m.attendance,"",note)||`<div class="patt">${note}</div>`;
   return `<section class="mfig" aria-labelledby="mfh"><h2 class="mfh" id="mfh">In the ${esc(termDash(t))} Term</h2>
     <div class="mfgrid"><div class="mfgrp"><h3>Attendance</h3><div class="mfrow">${att}</div></div>${
-      bills?`<div class="mfgrp"><h3>Bills</h3><div class="mfrow">${bills}</div></div>`:""}</div>
+      bills?`<div class="mfgrp"><h3>Bills</h3><div class="mfrow">${bills}${waiting}</div></div>`:""}</div>
     <details class="mfhow"><summary>How this is counted</summary>${how}</details>
   </section>`;
 }
