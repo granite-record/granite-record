@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-17.3
+# GRANITE_VERSION: 2026-10-17.4
 """
 build_members_elect's matching rule, scored on an election already decided.
 
@@ -163,13 +163,23 @@ class Record:
                              else "", str(int(r["district"])) if str(r.get("district") or "")
                              .isdigit() else ""))
 
+    def who(self, mid):
+        """The record that names an id: the roster files', else the frozen
+        rosters', the latest first (22 December 2026). A House member elected
+        to the Senate is numbered again there, and from the turn the old
+        number is on no roster installed and in no list of those who left:
+        Laura Telerski's and Jim Creighton's 2024 seats read as nobody's."""
+        r = self.rows.get(mid) or self.old.get(mid)
+        if r:
+            return r
+        return next((ros[mid] for _t, ros in sorted(self.frozen, key=lambda x: x[0], reverse=True)
+                     if mid in ros), {})
+
     def name(self, mid):
-        r = self.rows.get(mid) or self.old.get(mid) or {}
-        return r.get("name") or f"Member #{mid}"
+        return self.who(mid).get("name") or f"Member #{mid}"
 
     def party(self, mid):
-        r = self.rows.get(mid) or self.old.get(mid) or {}
-        return str(r.get("party") or "").strip()[:1].upper()
+        return str(self.who(mid).get("party") or "").strip()[:1].upper()
 
     def held(self, mid, term=None):
         """(the roster record that names an id for `term`, the frozen term it

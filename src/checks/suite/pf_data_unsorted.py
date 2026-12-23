@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.11
+# GRANITE_VERSION: 2026-11-16.12
 """
 preflight's checks of data checks with no module under test, for a person to sort.
 
@@ -1520,6 +1520,15 @@ def _sponsors_on_record():
         sitting = {ln.split("|")[0].strip().lstrip("﻿")
                    for ln in lt.read_text(encoding="utf-8-sig", errors="replace").splitlines()
                    if ln.strip()}
+    # AND THE MEMBERS THE HOUSE'S OWN PAGE LISTS FOR THE TERM (22 December 2026).
+    # For weeks after Organization Day legislators.txt is short of the new
+    # members (237 rows on 19 December), and twelve sponsorships of 2027-2028
+    # by members who sit read as by people who never did.
+    seated = Path("records/house_seats.json")
+    if seated.exists():
+        page = json.loads(seated.read_text(encoding="utf-8"))
+        if page.get("term") == newest:
+            sitting |= {str(m.get("id") or "").strip() for m in page.get("members") or []} - {""}
     sat = set()
     for f in [Path("RollCallHistory.txt"),
               *(Path("records/rollcalls") / f"RollCallHistory_{y}.txt" for y in sorted(years))]:

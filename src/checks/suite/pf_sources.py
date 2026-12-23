@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.14
+# GRANITE_VERSION: 2026-11-16.15
 """
 preflight's checks of the General Court's database and day files, and the fetchers' parsers.
 
@@ -7982,6 +7982,27 @@ def _past_flags_data(BD, J):
     said = {(int(r["SessionYear"]), int(r["LSR"])): (
         yes(r["AppropriationCode"]), yes(r["FiscalImpactCode"]), yes(r["LocalCode"]))
         for r in past if r["SessionYear"].isdigit() and r["LSR"].isdigit()}
+    # A TERM FINISHED SINCE THE PAST TABLE WAS TAKEN (22 December 2026). Its
+    # flags are LSRs.txt's, written while it was current, and the database's
+    # word on them is the copy frozen at its end (db/term/<term>/), which has
+    # the same three columns under the same names. All 2,234 of 2025-2026 read
+    # as "not the database's" from the night the files turned to 2027.
+    # And its records carry the three flags where none is set, as a current
+    # term's do, so a bare number there is an answer and not a missing suffix.
+    ended = set()
+    for term in bills:
+        view = Path("db/term") / term / "Legislation.psv"
+        named = view.with_name("_columns.json")
+        if term == current or not (view.exists() and named.exists()):
+            continue
+        ended.add(term)
+        cols = json.loads(named.read_text(encoding="utf-8")).get("Legislation") or []
+        for line in view.read_text(encoding="utf-8", errors="replace").splitlines():
+            r = dict(zip(cols, (x.strip() for x in line.split("|"))))
+            if len(line.split("|")) == len(cols) and r["sessionyear"].isdigit() \
+                    and r["lsr"].isdigit():
+                said.setdefault((int(r["sessionyear"]), int(r["lsr"])), (
+                    yes(r["AppropriationCode"]), yes(r["FiscalImpactCode"]), yes(r["LocalCode"])))
     flagged, bad = 0, []
     for term, bb in bills.items():
         if term == current:
@@ -7995,7 +8016,7 @@ def _past_flags_data(BD, J):
                                              ("-LOCAL", fl["local"])) if on)
             key = (int(r["lsr_year"]), int(r["lsr_num"]))
             if suffix != r.get("suffix") or not r.get("designation", "").endswith(suffix) \
-                    or not suffix or said.get(key) != (fl["a"], fl["fn"], fl["local"]):
+                    or not (suffix or term in ended) or said.get(key) != (fl["a"], fl["fn"], fl["local"]):
                 bad.append(f"{bid} of {term}: {r.get('designation')!r} {fl}")
     assert not bad, f"{len(bad)} archived designations are not the database's, e.g. {bad[:5]}"
     assert flagged, ("the past table is here and no archived designation carries a flag: "

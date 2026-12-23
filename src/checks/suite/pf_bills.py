@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.71
+# GRANITE_VERSION: 2026-11-16.72
 """
 preflight's checks of the bill pages, versions, requests and topics (build_site_v2.py).
 
@@ -749,6 +749,28 @@ def _between_chambers(build_site_v2):
                   "a retention moved past, the voters' answer, each from the docket")
 
 
+def _views_not_turned(term):
+    """Whether db/Legislation.psv is here and holds no measure of `term`, while
+    Docket.txt schedules no hearing of it."""
+    view, docket = Path("db/Legislation.psv"), Path("Docket.txt")
+    if not (view.exists() and docket.exists()):
+        return False
+    try:
+        at = json.loads(Path("db/_columns.json").read_text(encoding="utf-8"))["Legislation"].index(
+            "sessionyear")
+    except (OSError, ValueError, KeyError):
+        return False
+    years = set(term.split("-"))
+    with view.open(encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            f = line.split("|")
+            if len(f) > at and f[at].strip() in years:
+                return False
+    with docket.open(encoding="utf-8-sig", errors="replace") as fh:
+        return not any(ln.split("|", 1)[0].strip() in years
+                       and re.search(r"Hearing:|Executive Session:|Work Session:", ln) for ln in fh)
+
+
 @check("data", "a database dump on this disk holds each of the two newest terms that has a "
                "status page stating nothing")
 def _a_dump_holds_the_terms_it_fills():
@@ -784,7 +806,15 @@ def _a_dump_holds_the_terms_it_fills():
                             for f in fields)]
         held = B.db_statuses(term)
         said.append(f"{term}: {len(blank):,} with nothing stated, {len(held):,} in a dump")
-        if blank and not held:
+        if blank and not held and term == current and _views_not_turned(term):
+            # NOT YET A FAULT (22 December 2026). The General Court turns its
+            # database's views to a new term some weeks after its files, and
+            # the night asks for them every night (nightly.TERM_VIEWS). Until
+            # a hearing of the term is on the docket no bill has a status for
+            # them to give; from then on this is a warning again.
+            said.append(f"{term}: the database's own view still holds the term before, and no "
+                        "hearing of the term is scheduled yet")
+        elif blank and not held:
             problems.append(
                 f"no database dump holds {term}, and {len(blank):,} of its measures have a "
                 f"status page that states nothing (e.g. {', '.join(sorted(blank)[:4])}): each "

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.7
+# GRANITE_VERSION: 2026-11-16.8
 """
 The definitions preflight's checks share across areas, and those no check reaches
 by name (the _DOCKET_* rows _journey_clauses_kept reads by their prefix among them).
@@ -1754,6 +1754,40 @@ _DOCS_HC35 = ("https://gc.nh.gov/house/calendars_journals/viewer.aspx"
 # September, from the same page: the listing must write the same one.
 _DOCS_SC29 = ("https://gc.nh.gov/senate/calendars_journals/viewer.aspx"
               "?fileName=Calendars%5C2026%5CSC%2029.pdf")
+
+
+
+# A DOCKET LONG ENOUGH TO JUDGE A PARSER BY (22 December 2026). Once the
+# session's files turned to 2027-2028, Docket.txt was 136 lines of requests and
+# introductions with no report, no hearing and half its lines citing nothing,
+# and three checks of the docket's parsers failed on it every night until
+# hearings would begin in January: a warning that says nothing is wrong with a
+# parser, and that keeps a dry run from ever being CLEAN. So they read
+# Docket.txt once it has DOCKET_ROWS rows, and until then the newest term's
+# docket kept whole beside it (Docket_<term>.txt, which freeze_term writes).
+DOCKET_ROWS = 2000
+
+
+def _docket_to_judge(folder="."):
+    """(the docket's path, its words) a parser check reads: Docket.txt, or the
+    newest whole term's while Docket.txt is a term just begun; (None, why)
+    where neither is here."""
+    def rows(p):
+        with p.open(encoding="utf-8-sig", errors="replace") as fh:
+            return sum(1 for ln in fh if ln.strip())
+    root = Path(folder)
+    now = root / "Docket.txt"
+    if not now.exists():
+        return None, "Docket.txt not here"
+    n = rows(now)
+    if n >= DOCKET_ROWS:
+        return now, "Docket.txt"
+    kept = sorted((p for p in root.glob("Docket_*.txt")
+                   if re.fullmatch(r"Docket_\d{4}-\d{4}\.txt", p.name)), reverse=True)
+    for p in kept:
+        if rows(p) >= DOCKET_ROWS:
+            return p, f"{p.name}, Docket.txt being a term just begun ({n:,} rows)"
+    return None, f"Docket.txt is a term just begun ({n:,} rows) and no whole term's docket is here"
 
 
 def _hearing_fixture(S):

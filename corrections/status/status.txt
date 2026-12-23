@@ -20,8 +20,8 @@ phase: out of session
 # concurred in without a session day. The General Court records "Died on Table,
 # Session ended" itself, but not until it closes the term -- 10 October last
 # time -- and until then the site would say 107 bills were still moving.
-# Delete the line in December, when the next term brings its own session days.
-session_over: 2026-08-19
+# Delete the line in December, when the next term brings its own session days
+# (2025-2026's, session_over 2026-08-19, was deleted on 22 December 2026).
 
 note: The 2027–2028 General Court was sworn in on Organization Day, December 2.
 # The Spanish pages' twin of the note (draft, not yet proofread). A page in Spanish shows it
