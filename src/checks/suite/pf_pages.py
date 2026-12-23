@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.59
+# GRANITE_VERSION: 2026-11-16.60
 """
 preflight's checks of the pages the builders write, the shell, exports, feeds and the built site read back.
 
@@ -10271,6 +10271,286 @@ def _drawn_pages():
     return "ok", (f"{len(drawn)} pages and tabs drawn without an error: {len(records)} records "
                   f"at their own address and each tab's, and {len(DP.LISTS)} pages that draw "
                   "part of themselves")
+
+
+# THE PAST RECORDINGS ON /live (23 December 2026; live_past.py, live-past.js).
+# The page's own start(), given a document of its elements and no more. A raw
+# string.
+_PAST_HARNESS = r"""
+require("./stub.js");
+const fs = require("fs"), at = process.argv[2];
+// In one text, as a page's scripts share their names. The stub has an element
+// for every id, so the script would start on it.
+(0, eval)(fs.readFileSync("./page.js", "utf8") + ";document.getElementById = () => null;\n"
+  + fs.readFileSync(process.argv[3], "utf8"));
+const P = GRPAST, asked = [], out = {};
+const page = JSON.parse(fs.readFileSync(at + "/page.json", "utf8"));
+P.words.get = f => { asked.push(f.slice(10, 19));
+  return fs.existsSync(at + "/site/" + f) ? Promise.resolve(JSON.parse(fs.readFileSync(at + "/site/" + f, "utf8")))
+    : Promise.reject(new Error(f)); };
+const node = (o) => Object.assign({value: "", hidden: false, textContent: "", on: {}, kids: [], attrs: {},
+  addEventListener(t, f) { (this.on[t] = this.on[t] || []).push(f); },
+  fire(t, e) { (this.on[t] || []).forEach(f => f(Object.assign({target: this, preventDefault() {}}, e))); },
+  getAttribute(k) { return this.attrs[k] ?? null; }, querySelectorAll() { return []; },
+  querySelector() { return null; }, focus() { doc.activeElement = this; }, scrollIntoView() { this.seen = true; }}, o);
+const doc = {activeElement: null, getElementById: id => els[id] || null};
+let html = "";
+const list = Object.defineProperties(node({}), {innerHTML: {get: () => html, set: v => { html = v; }},
+  children: {get: () => html.split("<li ").slice(1).map((_h, i) => ({
+    querySelector: () => ({focus() { doc.activeElement = "row " + i; }})}))}});
+const pick = node({options: page.options.map(([value, ch]) => node({value, attrs: {"data-ch": ch}}))});
+const els = {"lvp-form": node({hidden: true}), "lvp-list": list, "lvp-index": node({textContent: page.index}),
+  "lvp-committee": pick, "live-now-past": node({})};
+for (const k of ["q", "body", "from", "to", "count", "more", "back", "clear"]) els["lvp-" + k] = node({});
+const stack = [{state: null, search: page.search}]; let cur = 0;
+const win = {on: {}, scrollY: 0, setTimeout: f => { f(); return 0; }, clearTimeout() {},
+  addEventListener(t, f) { this.on[t] = f; },
+  location: {pathname: "/live", get search() { return stack[cur].search; }, get href() { return "/live" + stack[cur].search; }},
+  history: {get state() { return stack[cur].state; },
+    pushState(s, _t, u) { stack.length = ++cur; stack.push({state: s, search: u.slice(5)}); },
+    replaceState(s, _t, u) { stack[cur] = {state: s, search: u.slice(5)}; }}};
+const settle = async () => { for (let i = 0; i < 6; i++) await new Promise(r => setImmediate(r)); };
+const ids = () => [...html.matchAll(/(?:#v-|watch\?v=)([\w-]+)"/g)].map(m => m[1]);
+const now = () => ({rows: ids(), count: els["lvp-count"].textContent, more: els["lvp-more"].innerHTML.replace(/<[^>]*>/g, ""),
+  back: els["lvp-back"].hidden ? "" : els["lvp-back"].textContent, clear: !els["lvp-clear"].hidden,
+  search: stack[cur].search, entries: stack.length, read: asked.slice()});
+const type = async v => { els["lvp-q"].value = v; els["lvp-q"].fire("input"); await settle(); return now(); };
+const set = async (k, v) => { els["lvp-" + k].value = v; els["lvp-" + k].fire("change"); await settle(); return now(); };
+const press = async (id) => { els[id].fire("click", {target: {closest: () => true}}); await settle(); return now(); };
+const go = async d => { cur += d; win.on.popstate(); await settle(); return now(); };
+(async () => {
+  P.start(doc, win); await settle();
+  out.start = now(); out.formShown = !els["lvp-form"].hidden; out.html = html;
+  out.typed = [await type("fin"), await type("finance")];
+  out.senate = await set("body", "S");
+  out.off = pick.options.filter(o => o.disabled).map(o => o.value);
+  out.committee = (await set("body", ""), await set("committee", "S07"));
+  out.dropped = await set("body", "H");
+  out.back = await go(-1); out.held = pick.value;
+  out.cleared = await press("lvp-clear"); out.focus = doc.activeElement === els["lvp-q"];
+  out.more = await press("lvp-more"); out.moved = doc.activeElement;
+  out.dates = (await set("from", "2023-02-01"), await set("to", "2023-02-03"));
+  await press("lvp-clear");
+  for (const q of ["hb 1", "HB1", "ways hb2", "1/3/2025", "house session", "fish", "ponds", "zzz", "f<b>"]) out[q] = await type(q);
+  await press("lvp-clear"); out.none = await set("to", "2001-01-01");
+  await press("lvp-clear"); await type("finance"); out.further = await press("lvp-back");
+  out.addresses = ["?q=a&body=X&committee=nope&from=2023&to=2023-02-03", "?committee=S07&body=H", "?utm=1"]
+    .map(s => P.write(P.read(s, {S07: "S", H34: "H"})));
+  process.stdout.write("\n@@" + JSON.stringify(out));
+})();
+"""
+
+
+def _past_site(root):
+    """A site of the few files live_past reads, in root/site, with the table's
+    rows and the channels' index beside it: ([rows], {recording: facts})."""
+    site = root / "site"
+    put = lambda rel, d: (_mk(site / rel).write_text(d if isinstance(d, str) else json.dumps(d), encoding="utf-8"))
+    old = [f"2023-02-{d:02d}" for d in range(1, 29)]
+    put("committees.json", [{"code": "H34", "terms": ["2023-2024", "2025-2026"]}, {"code": "S07", "terms": ["2025-2026"]},
+                            {"code": "H08", "terms": ["2007-2008"]}])
+    put("committee/H34.json", {
+        "code": "H34", "chamber": "H", "name": "Finance",
+        "recordings": [{"id": "hf1", "date": "2025-02-04", "term": "2025-2026", "began": "10:01", "seconds": 3660,
+                        "label": "Division II"}]
+        + [{"id": f"old{d[-2:]}", "date": d, "term": "2023-2024"} for d in old],
+        "sessions": [{"date": "2025-02-04", "items": [{"bill": b, "kind": "public hearing", "video_id": "hf1"}
+                                                       for b in ("HB1", "HB2", "HB3", "HB4", "HB10")]},
+                     {"date": "2027-01-05", "ahead": True, "items": []}]})
+    put("committee/S07.json", {"code": "S07", "chamber": "S", "name": "Finance", "sessions": [], "recordings": [
+        {"id": "sf1", "date": "2025-02-05", "term": "2025-2026"}]})
+    put("committee/H08.json", {"code": "H08", "chamber": "H", "name": "Fish and Game", "archived": True,
+                               "sessions": [], "recordings": []})
+    put("committee/ss57.html", '<h1>Committee to Study Ponds</h1><section id="day-2025-10-01"></section>'
+        '<script type="application/json" id="gr-videos">{"rows":[{"id":"po1","date":"2025-10-01"}]}</script>')
+    put("session/H/2025-2026.json", {"days": [{"date": "2025-01-08", "recordings": [{"id": "fl1"}]}]})
+    put("idx/2025-2026.json", [{"id": "HB1", "year": 2025}])
+    fact = lambda title, date="", ch="H", **k: dict({"title": title, "date": date, "chamber": ch, "began": "",
+                                                    "seconds": 0, "streamed": True}, **k)
+    facts = {"hf1": fact("House Finance - Division II (2/4/25)", "2025-02-04"),
+             "sf1": fact("Senate Finance 2/5/25", "2025-02-05", "S"),
+             "fl1": fact("House Session 1/8/25", "2025-01-08"), "po1": fact("Pond Study 10/1/25", "2025-10-01"),
+             "po2": fact("Pond Study (3/1/25)", "2025-03-01"),
+             "un1": fact("Senate Finance Committee Budget Briefing (1/3/25)", "2025-01-03", "S"),
+             "cc1": fact("Committee of Conference on HB 1", "2025-06-10"),
+             "fg1": fact("Fish and Game Orientation 1/5/25", "2025-01-05"),
+             "wm1": fact("<b>House Ways</b> & Means HB 2 1/6/25", "2025-01-06"),
+             "soon": fact("House Finance 1/5/27", "2027-01-05", streamed=False), "tour": fact("State House Tour")}
+    facts.update({f"old{d[-2:]}": fact("House Finance", d) for d in old})
+    row = lambda v, b, kind: {"video_id": v, "bill": b, "kind": kind, "term": "2025-2026"}
+    return [row("cc1", "HB1", "committee of conference"), row("wm1", "HB2", "work session"),
+            row("fl1", "HB4", "floor"), row("", "HB9", "floor")], facts
+
+
+@check("frontend", "the Videos page's search finds a past recording by committee, chamber, bill, "
+                   "day and words, reads an older term only when it is needed, and keeps its address")
+def _past_recordings_search():
+    """/live's past recordings (23 December 2026), whole: live_past.py writes a
+    small site's list and live-past.js, in node, searches it.
+
+    What each half can get wrong and no reader could see: a recording no page
+    lists put under a committee its title does not name, or left out with no
+    word; an older term's file read by everyone (the newest is 53 kB, all five
+    145 kB) or, worse, never, so that a search says nothing was found of what
+    is there; a count of what has been read said as if it were all; a choice
+    that Back does not undo; and a title off YouTube written into the page as
+    HTML. The script runs as written and as published (strip_js)."""
+    import contextlib
+    import io
+    import live_past as LP
+    import strip_js
+    node = shutil.which("node") or shutil.which("node.exe")
+    if not node:
+        assert not os.environ.get("GITHUB_ACTIONS"), "node is not on PATH on the nightly, which installs it"
+        return "skip", "node is not on PATH"
+    root = Path(tempfile.mkdtemp())
+    try:
+        rows, facts = _past_site(root)
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            section = LP.write(root / "site", rows, facts)
+        assert "1 still to come and 1 with no day" in said.getvalue(), f"the run says: {said.getvalue()!r}"
+        options = re.findall(r'<option value="([^"]+)" data-ch="(\w)"', section)
+        assert dict(options) == {"session-H": "H", "H34": "H", "S07": "S", "ss57": "J", "conference": "J"}, options
+        assert re.search(r'<form[^>]* id="lvp-form"[^>]* hidden>', section), "the form shows with no script to run it"
+        plain = section[section.index("<noscript>"):section.index("</noscript>")]
+        assert all(f'href="{h}"' in plain for h in ("/committee/H34/videos", "/committee/S07/videos",
+                                                    "/committee/ss57/videos", "/session/house/videos")), plain
+        index = re.search(r'id="lvp-index">(.*?)</script>', section).group(1)
+        assert json.loads(index)["terms"] == [["2025-2026", 9, "2025-01-03", "2025-10-01"],
+                                              ["2023-2024", 28, "2023-02-01", "2023-02-28"]], index
+        (root / "page.json").write_text(json.dumps({"options": options, "index": index, "search": "?utm_source=x"}),
+                                        encoding="utf-8")
+        js = _source("src/pages/live-past.js")
+        got, published = (_node_app(_PAST_HARNESS, args=(str(root), f), files={
+            "past.js": js, "past_out.js": strip_js.strip(js)}) for f in ("./past.js", "./past_out.js"))
+        if got is None:
+            return "skip", "app.js or dom_stub.js is not here"
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    assert got == published, "live-past.js does not do as published what it does as written"
+    new = ["po1", "cc1", "po2", "sf1", "hf1", "fl1", "wm1", "fg1", "un1"]
+    old = [f"old{d:02d}" for d in range(28, 0, -1)]
+    def is_(what, *want):
+        g = got[what]
+        for k, v in zip(("rows", "count", "more", "back"), want):
+            assert g[k] == v, f"{what}: {k} is {g[k]!r}, not {v!r}"
+        return g
+
+    # Come upon with no search: the newest first, and the count of all of them.
+    s = is_("start", (new + old)[:25], "37 recordings, newest first", "Show 12 more", "")
+    assert got["formShown"] and not s["clear"] and s["entries"] == 1, s
+    html = got["html"]
+    for want in ('href="/committee/H34/videos#v-hf1"', 'href="/committee/H34/sessions#day-2025-02-04"', "Division II",
+                 "HB 1, HB 2, HB 3 and 2 more", 'href="/session/house/videos?term=2025-2026#v-fl1"',
+                 'href="/session/H/2025-01-08"', 'href="/committee/ss57#day-2025-10-01"', "10:01", "Public Hearing",
+                 'href="https://www.youtube.com/watch?v=un1" class="out" target="_blank" rel="noopener"',
+                 "Senate Finance Committee Budget Briefing<", '<a href="/bill/2025/hb1">HB 1</a>',
+                 "&lt;b&gt;House Ways&lt;/b&gt; &amp; Means HB 2"):
+        assert want in html, f"the list lacks {want}"
+    assert "<b>House Ways" not in html, "a title is written into the page as HTML"
+    # Typing: one entry however many letters, and the older term read only
+    # because the newest does not fill the list.
+    a, b = got["typed"]
+    assert (a["entries"], b["entries"], b["search"]) == (2, 2, "?q=finance"), (a, b)
+    is_("senate", ["sf1", "un1"], "2 recordings found", "", "")
+    assert sorted(got["off"]) == ["H34", "conference", "session-H", "ss57"], got["off"]
+    is_("committee", ["sf1", "un1"], "2 recordings found")
+    assert got["dropped"]["search"] == "?q=finance&body=H", "a chamber chosen keeps another's committee"
+    assert got["back"]["search"] == "?q=finance&committee=S07" and got["held"] == "S07", got["back"]
+    is_("cleared", (new + old)[:25], "37 recordings, newest first")
+    assert got["focus"] and got["cleared"]["search"] == "", "Clear leaves the address or the keyboard behind"
+    is_("more", new + old, "37 recordings, newest first", "")
+    assert got["moved"] == "row 25", f"Show more left the keyboard on {got['moved']}"
+    is_("dates", ["old03", "old02", "old01"], "3 recordings found")
+    is_("hb 1", ["cc1", "hf1"], "2 recordings found")
+    assert got["HB1"]["rows"] == ["cc1", "hf1"], "HB1 finds what HB 1 does not, or HB 10"
+    is_("ways hb2", ["wm1"], "1 recording found")
+    is_("1/3/2025", ["un1"], "1 recording found")
+    is_("house session", ["fl1"], "1 recording found")
+    is_("fish", ["fg1"], "1 recording found")
+    is_("ponds", ["po1", "po2"], "2 recordings found")
+    is_("zzz", [], "No recording matches.", "", "")
+    is_("none", [], "No recording matches. The recordings begin on Feb 1, 2023.", "", "")
+    assert got["addresses"] == ["q=a&to=2023-02-03", "committee=S07", ""], got["addresses"]
+    # Which files were read: the newest alone where it answers.
+    P = r"""
+require("./stub.js");
+const fs = require("fs");
+(0, eval)(fs.readFileSync("./page.js", "utf8") + ";document.getElementById = () => null;\n" + fs.readFileSync("./past.js", "utf8"));
+const T = [["2025-2026", 90, "2025-01-03", "2026-10-01"], ["2023-2024", 28, "2023-02-01", "2024-02-28"]];
+const row = i => ({who: {name: "House Finance", key: "H34", how: "c"}, ch: "H", date: "2025-02-04", bills: [], kinds: [], words: "", id: "r" + i});
+const F = {"2025-2026": Array.from({length: 90}, (_, i) => row(i))};
+const say = (st, want, deep) => { st = Object.assign(GRPAST.blank(), st); const f = GRPAST.find(T, F, st, want, deep);
+  return [f.next, f.needed, GRPAST.count(f, st, T), GRPAST.more(f, want), GRPAST.back(f)]; };
+process.stdout.write("\n@@" + JSON.stringify([say({}, 25), say({q: "finance"}, 25), say({q: "finance"}, 25, 2),
+  say({q: "finance"}, 100), say({q: "finance", from: "2025-01-01"}, 100), say({to: "2024-12-31"}, 25)]));
+"""
+    said = _node_app(P, files={"past.js": js})
+    look, since = "Look further back, in 2023–2024", "90 recordings found since Jan 3, 2025"
+    assert said == [["2023-2024", False, "118 recordings, newest first", "Show 25 more", look],
+                    ["2023-2024", False, since, "Show 25 more", look],
+                    ["2023-2024", True, since, "Show 25 more", look],
+                    ["2023-2024", True, since, look, look],
+                    ["", False, "90 recordings found", "", ""],
+                    ["2023-2024", True, "0 recordings found since ", look, look]], said
+    return "ok", (f"{len(new) + len(old)} recordings of a small site searched in node by typing, chamber, committee, "
+                  "days and bill, with Back, Clear and Show more; the script as written and as published")
+
+
+@check("data", "every recording on record is in the Videos page's list, once, on its own day, and "
+               "each the list calls a committee's is one that committee's page plays")
+def _past_recordings_complete():
+    """site/live/past/<term>.json against proceedings.csv, the index of the two
+    channels and the committees' own pages (23 December 2026).
+
+    The list is made of three kinds of page and the index, so one that a page
+    stopped listing, or a term whose file was not written, would be missing
+    with nothing said: a search that finds nothing reads as nothing held. What
+    may be left out is a stream that has not run and a video with no day on
+    record that no row names, and the count of the second is said."""
+    import proceedings as PR
+    page, folder = Path("site/live.html"), Path("site/live/past")
+    if not page.exists() or 'id="live-now-past"' not in page.read_text(encoding="utf-8"):
+        return "skip", "site/ has no Videos page with a search built here"
+    rows, facts = PR.load(), PR.video_facts()
+    if not rows or not facts:
+        return "skip", "proceedings.csv or the index of recordings is not here"
+    here, twice, told = {}, [], []
+    for f in sorted(folder.glob("*.json")):
+        d = json.loads(f.read_text(encoding="utf-8"))
+        told.append([d["term"], len(d["recordings"])])
+        for r in d["recordings"]:
+            if r[0] in here:
+                twice.append(r[0])
+            r = r + [0] * (10 - len(r))
+            here[r[0]] = {"date": r[1], "term": f.stem, "listed": bool(r[7] & 1),
+                          "who": d["who"][r[4]][0] if len(r) > 4 and isinstance(r[4], int) and r[4] >= 0 else ""}
+    assert not twice, f"{len(twice)} recordings are in the list twice: {twice[:4]}"
+    index = json.loads(re.search(r'id="lvp-index">(.*?)</script>', page.read_text(encoding="utf-8")).group(1))["terms"]
+    assert sorted(t[:2] for t in index) == told, f"the page tells of {sorted(t[:2] for t in index)}, the files hold {told}"
+    named = {r["video_id"] for r in rows if r["video_id"]}
+    streamed = {v for v, f in facts.items() if f.get("streamed")}
+    lost = sorted((named & streamed | {v for v in streamed if facts[v]["date"]}) - set(here))
+    assert not lost, f"{len(lost)} recordings on record are not in the list: {lost[:5]}"
+    ahead = sorted(set(here) - streamed)
+    assert not ahead, f"{len(ahead)} in the list are not a recording that has run: {ahead[:5]}"
+    off = [v for v, r in here.items() if r["date"] and facts[v]["date"] and r["date"] != facts[v]["date"] and not r["listed"]]
+    assert not off, f"{len(off)} recordings are on another day than the index's: {off[:5]}"
+    # A committee's page and the list say the same recordings of it.
+    pages = {}
+    for f in Path("site/committee").glob("*.json"):
+        d = json.loads(f.read_text(encoding="utf-8"))
+        for r in (d.get("recordings") or []) if isinstance(d, dict) else []:
+            pages[r["id"]] = (str(d.get("code") or f.stem), r["date"])
+    odd = [v for v, (code, day) in pages.items()
+           if v not in here or (here[v]["who"], here[v]["date"], here[v]["listed"]) != (code, day, True)]
+    assert not odd, f"{len(odd)} recordings a committee's page plays are said otherwise in the list: {odd[:5]}"
+    size = max((f.stat().st_size, f.name) for f in folder.glob("*.json"))
+    assert size[0] < 300_000, f"{size[1]} is {size[0]:,} bytes: the newest is read by everyone who comes to the list"
+    return "ok", (f"{len(here):,} of {len(streamed):,} recordings that have run, in {len(told)} files; "
+                  f"{len(streamed - set(here))} with no day on record that no row names; {len(pages):,} as their "
+                  f"committee's page has them; the largest file {size[0] // 1000} kB")
 
 
 @check("frontend", "a committee page carrying Live Now's hook is drawn to its end on a Saturday "

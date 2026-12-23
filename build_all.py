@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.110
+# GRANITE_VERSION: 2026-09-05.111
 """
 Run the whole pipeline in the right order.
 
@@ -1338,9 +1338,9 @@ def plan(a):
         Step("Live Now: /live and its schedule, from the Calendar's own cards",
              ["build_live.py", "--site", "site", "--base", a.base],
              needs=["site/calendar.html", "proceedings.csv"],
-             produces=["site/live.html", "site/live/schedule.json", "site/live.js", "site/live.css"],
+             produces=["site/live.html", "site/live/schedule.json", "site/live.js", "site/live.css", "site/live-past.js"],
              note="today's meetings and the next four weekdays', each with the Calendar's card; "
-                  "live.js adds what is streaming"),
+                  "live.js adds what is streaming; under them, the past recordings and their search"),
 
         # THE FEEDS ARE WRITTEN BEFORE THE PAGE THAT DOCUMENTS THEM.
         # This pair used to run the other way round, and the consequence was

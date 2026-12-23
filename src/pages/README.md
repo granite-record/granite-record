@@ -325,6 +325,8 @@ The downloads, the feeds and the data API:
 The live layer, and the Workers' generated files:
 
 - `build_live`: Live Now, `/live`, and its schedule;
+- `live_past`: the past recordings under it, a file a term, and the form that
+  searches them;
 - `build_live_session`: the session days' side of the live layer;
 - `live_hook`: the live-stream slot at the top of a committee's page;
 - `live_gen`: writes `workers/live/live.gen.js` from where each value is
@@ -416,6 +418,7 @@ The browser's files, copied into `site/` (scripts without their comments):
 - `print.js` and `print.css`: a bill's print sheet;
 - `map.js` and `map.css`: the district map;
 - `live.js` and `live.css`: Live Now;
+- `live-past.js`: the search of past recordings on `/live`;
 - `motions.js`: which motion a vote was on, for the live session page.
 
 `app.js`'s parts (20 November 2026):
