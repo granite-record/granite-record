@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-18.15
+# GRANITE_VERSION: 2026-09-18.16
 """
 Next session's bill requests, before any of them is a bill.
 
@@ -89,7 +89,7 @@ links serve, whole, for a person's eye; the two of 23 December (2027-0089, HB
 processor writes it, inside the site's own menus: the same heading, sponsors,
 analysis and clauses as a bill's page at bill_status, which bill_page reads.
 A page is kept only where it is the text of the request it was asked for
-(page_text): it carries a bill, and prints the request's own number (27-0089).
+(filed_text): it carries a bill, and prints the request's own number (27-0089).
 A text left because it was not a PDF is asked for again.
 
 AND THE CO-SPONSORS (split_sponsors). The Sponsors column is read as a list
@@ -677,7 +677,7 @@ def save_state(state):
 OLD_NOT_PDF = "not a PDF"
 
 
-def page_text(blob, num):
+def filed_text(blob, num):
     """(text, what is wrong) of a web page served as request `num`'s text: the
     bill's own words, a line each, from the page's <main> and none of its
     menus, or "" and why the page is not that text -- it carries no bill, or
@@ -766,7 +766,7 @@ def drain_texts(a, held):
                 kind = refusal.classify(body=blob[:4000].decode("utf-8", "replace"))
                 why = "the firewall's block page, served as 200" if kind else ""
                 if not kind and not blob.startswith(b"%PDF"):
-                    page, why = True, page_text(blob, num)[1]
+                    page, why = True, filed_text(blob, num)[1]
                     kind = "failed" if why else ""
             except Exception as e:                          # noqa: BLE001
                 kind, why = refusal.classify(e) or "failed", f"{type(e).__name__}: {e}"
@@ -865,7 +865,7 @@ def sample_texts(nums, folder, delay=TEXT_PAUSE):
 
 
 def read_texts():
-    """The text of each document fetched, beside it: a page's by page_text, a
+    """The text of each document fetched, beside it: a page's by filed_text, a
     PDF's by pdftotext -layout (extract_calendar_text.extract, the calendars'
     own reading). Asks nobody. One that gives no text is recorded so ("text":
     "none"), and is not fetched again for it. Returns how many were read."""
@@ -878,7 +878,7 @@ def read_texts():
         if s.get("state") != "held" or not doc.is_file() or (txt.is_file() and txt.stat().st_size):
             continue
         if doc == page:
-            text, why = page_text(page.read_bytes(), num)
+            text, why = filed_text(page.read_bytes(), num)
             how = why or "the page"
         else:
             text, how = ET.extract(doc, layout_only=True)
