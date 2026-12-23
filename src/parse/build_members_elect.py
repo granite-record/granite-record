@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-16.26
+# GRANITE_VERSION: 2026-10-16.27
 """
 Who November's election sent to the General Court, for the weeks before they sit.
 
@@ -1637,9 +1637,9 @@ def seat_switch(sitting, former, districts, collected="collected", hand_path=Non
     # turn. Once the roster holds every winner, there is no switch.
     # And never past a seat's count: a winner goes only where the roster holds
     # fewer of the seat than the race elected. Where the two name different
-    # people for one seat -- the 2026 winner "Al Turcotte" of Merrimack 11, whom
-    # the hand file takes for member 787, against the roster's 11083 -- the
-    # roster's is the one that sits, and the winner left out is said.
+    # numbers for one seat -- as they did for Merrimack 11 in December 2026,
+    # where one member had two numbers and the hand file named the earlier --
+    # the roster's is the one that sits, and the winner left out is said.
     if turned:
         held = Counter(seat_of(m) for m in sitting or [])
         short = [k for k, r in races.items()
