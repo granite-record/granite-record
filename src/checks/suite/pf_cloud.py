@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.5
+# GRANITE_VERSION: 2026-11-16.6
 """
 preflight's checks of the bucket and the refusals (cloud.py, refusal.py).
 
@@ -3356,6 +3356,11 @@ def _cloud_pull(CL, R):
             finally:
                 CL.open_bucket = saved[0]
 
+        def went(answer):
+            # A step that must work, with what it said when it does not: a bare
+            # assertion failed once in a full run (23 December 2026) and said nothing.
+            assert answer[0] == 0, f"exit {answer[0]}: {str(answer[1])[-600:]}"
+
         def text(root, rel):
             p = root.joinpath(*rel.split("/"))
             return p.read_text(encoding="utf-8") if p.exists() else None
@@ -3373,8 +3378,9 @@ def _cloud_pull(CL, R):
         assert code == 1 and "neither" in out and not (fresh / CL.PULL_RECORD).exists(), (
             f"a pull of an empty bucket counted as reading the refusal record: {out[-300:]}")
 
-        assert call(laptop, "seed-kit")[0] == 0
-        assert call(night, "state-down")[0] == 0 and call(night, "kit-down")[0] == 0
+        went(call(laptop, "seed-kit"))
+        went(call(night, "state-down"))
+        went(call(night, "kit-down"))
         # The night: its own files, one of the laptop's, the site, the logs.
         (night / "Docket.txt").write_text("docket 2\n", encoding="utf-8")
         (night / "legislation/2026/HB1.html").write_text("<p>ONE</p>", encoding="utf-8")
@@ -3407,7 +3413,7 @@ def _cloud_pull(CL, R):
             encoding="utf-8")
         code, out = call(night, "kit-up")
         assert code == 0, out[-300:]
-        assert call(night, "state-up")[0] == 0
+        went(call(night, "state-up"))
 
         # A dry pull writes nothing, here or there, and makes no folder --
         # archive/cloud/ included, which the machine lock would have made.
@@ -3479,7 +3485,7 @@ def _cloud_pull(CL, R):
         (night / "narratives.json").write_text('{"night": 2}', encoding="utf-8")
         (night / log).write_text(f"{'=' * 74}\nGranite Record nightly  {today} 02:18\nagain\n",
                                  encoding="utf-8")
-        assert call(night, "kit-up")[0] == 0
+        went(call(night, "kit-up"))
         code, out = pull(laptop, "--changes-only")
         assert code == 0 and "the last full pull was 0 hours ago" in out and \
             "2 of the night's 4 files changed since" in out, out[-500:]
@@ -3497,7 +3503,7 @@ def _cloud_pull(CL, R):
         # A file written on the laptop while the pull was bringing it down is a
         # clash, not overwritten.
         (night / "Docket.txt").write_text("docket 4\n", encoding="utf-8")
-        assert call(night, "kit-up")[0] == 0
+        went(call(night, "kit-up"))
 
         class Busy(ReadOnly):
             def get_file(self, key, dst, size=None):
@@ -3545,17 +3551,17 @@ def _cloud_pull(CL, R):
         # The night's refusal reaches the laptop, saying what it stops; of
         # two, the newer stands.
         (night / "archive/refused.json").write_text(refusal(200, "night"), encoding="utf-8")
-        assert call(night, "state-up")[0] == 0
+        went(call(night, "state-up"))
         code, out = pull(laptop, "--changes-only")
         assert code == 0 and "THE BUCKET HOLDS A REFUSAL" in out, out[-400:]
         assert "older than 24 hours" in out and "hand fetches here are not stopped" in out \
             and "clear-refusal" in out, f"pull did not say what an old refusal stops: {out[-500:]}"
         assert '"night"' in text(laptop, "archive/refused.json"), "the night's refusal did not come down"
         (laptop / "archive/refused.json").write_text(refusal(300, "laptop"), encoding="utf-8")
-        assert pull(laptop, "--changes-only")[0] == 0
+        went(pull(laptop, "--changes-only"))
         assert '"laptop"' in text(laptop, "archive/refused.json"), "a newer refusal here was replaced"
         (laptop / "archive/refused.json").write_text(refusal(100, "older"), encoding="utf-8")
-        assert pull(laptop, "--changes-only")[0] == 0
+        went(pull(laptop, "--changes-only"))
         assert '"night"' in text(laptop, "archive/refused.json"), "the bucket's newer refusal did not stand"
         assert '"older"' in text(laptop, f"{CL.SET_ASIDE}/{today}/archive/refused.json"), \
             "the older refusal was dropped rather than set aside"
@@ -3666,7 +3672,7 @@ def _cloud_pull(CL, R):
         assert "STALE" in out, f"a verdict from 2000 was not called stale: {out[-400:]}"
         code, out = call(away, "send-refusal", bucket=mine)
         assert code == 0 and sent.exists() and not (away / CL.UNSENT).exists(), out[-300:]
-        assert pull(away, "--changes-only", bucket=mine)[0] == 0
+        went(pull(away, "--changes-only", bucket=mine))
 
         # A newer laptop refusal behind an older one in the bucket is not lost.
         older = refusal(__import__("time").time() - 3600, "older in the bucket")
@@ -3732,7 +3738,7 @@ def _cloud_pull(CL, R):
         try:
             code, out = pull(away, "--changes-only", bucket=mine)
             assert code == 1 and "--allow-local-bucket" in out, out[-300:]
-            assert pull(away, "--changes-only", "--allow-local-bucket", bucket=mine)[0] == 0
+            went(pull(away, "--changes-only", "--allow-local-bucket", bucket=mine))
         finally:
             CL.home = saved[5]
 
