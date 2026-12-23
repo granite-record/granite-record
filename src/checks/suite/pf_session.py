@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.11
+# GRANITE_VERSION: 2026-11-16.12
 """
 preflight's checks of session days and their pages, and the journals.
 
@@ -7740,10 +7740,9 @@ def _seat_chart_turned():
     to the right of the one before, 1 to 5 -- on average, because the blocks
     overlap sideways; the seats written in the order of their numbers, which
     is the order the arrow keys walk, so Right goes on toward Division 5; and
-    every caption laid on an arc centred on the Speaker, run left to right
-    and swept under it, so its word stands the right way up rather than being
-    turned with the chart -- and "Speaker" above its seat, inside the
-    drawing."""
+    every number and word standing upright rather than being turned with the
+    chart -- the divisions' numbers inside their front rows with a mark in
+    each aisle, and "Speaker" above its seat, inside the drawing."""
     import seating
     pos = seating.layout()
     sy = pos[seating.SPEAKER_SEAT][1]
@@ -7763,27 +7762,30 @@ def _seat_chart_turned():
         bad = []
         cx, cy = [float(v) for v in re.search(
             r'<circle class="seat rostrum[^"]*" cx="([\d.]+)" cy="([\d.]+)"', svg).groups()]
-        arcs = re.findall(r'<path id="divarc(\d)" d="([^"]+)"', svg)
-        if sorted(d for d, _p in arcs) != ["2", "3", "4"]:
-            bad.append(f"the captions on arcs are Divisions {[d for d, _p in arcs]}")
-        for d, path in arcs:
-            x1, y1, r, _r, _rot, _big, sweep, x2, y2 = [
-                float(v) for v in re.findall(r"-?[\d.]+", path)]
-            # An arc about the Speaker, run left to right and swept below
-            # the rostrum: a letter stands on its path's left, which is up.
-            if not (x1 < x2 and sweep == 0 and abs(math.hypot(x1 - cx, y1 - cy) - r) < 1.5
-                    and min(y1, y2) > cy):
-                bad.append(f"Division {d}'s caption runs {path}")
-        # "Speaker", and the names of the two blocks beside the rostrum, stand
-        # on one line over their seats, in the one style every caption has
-        # (the owner, 23 December 2026: "quite small and inconsistent").
-        tops = re.findall(r'<text class="seatlabel" x="([\d.]+)" y="([\d.]+)" text-anchor="middle">([^<]+)<', svg)
-        if [w for _x, _y, w in sorted(tops, key=lambda t: float(t[0]))] != ["Division 1", "Speaker", "Division 5"] \
-                or len({y for _x, y, _w in tops}) != 1 or not 0 < float(tops[0][1]) < cy:
-            bad.append(f"Division 1, Speaker and Division 5 are not named on one line over their seats: {tops}")
-        named = re.findall(r'<text class="([^"]*)"', svg)
-        if named != ["seatlabel"] * 6:
-            bad.append(f"the chart's captions are not six of one style: {named}")
+        # THE DIVISIONS BY NUMBER, ON THE INSIDE (the owner's sketch, 23 December 2026: "replaced
+        # with just the numbers of the divisions on the inside", with a mark at each boundary).
+        # Each upright, on one ring about the Speaker, inside its own block and named to a screen
+        # reader; a mark between each two of them; "Speaker" over the chair, the one other word.
+        nums = [(float(x), float(y), said, d) for x, y, said, d in re.findall(
+            r'<text class="seatdiv" x="([\d.]+)" y="([\d.]+)" [^>]*aria-label="([^"]*)">(\d)</text>', svg)]
+        if [(said, d) for _x, _y, said, d in nums] != [(f"Division {d}", str(d)) for d in range(1, 6)]:
+            bad.append(f"the divisions are numbered {[(said, d) for _x, _y, said, d in nums]}")
+        ring = [math.hypot(x - cx, y - cy) for x, y, _s, _d in nums]
+        front = min(math.hypot(x - cx, y - cy) for x, y in floor.values()) if floor else 0
+        if not ring or max(ring) - min(ring) > 1 or not cy < min(y for _x, y, _s, _d in nums) \
+                or not max(ring) < front - 30 or [x for x, *_ in nums] != sorted(x for x, *_ in nums):
+            bad.append(f"the numbers are not on one ring inside the front rows, 1 to 5: {nums}, {ring}, {front}")
+        turn = lambda x, y: math.atan2(y - cy, cx - x)
+        marks = [turn((float(a) + float(c)) / 2, (float(b) + float(d)) / 2) for a, b, c, d in re.findall(
+            r'<line class="seataisle" x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="([\d.]+)"/>', svg)]
+        at = [turn(x, y) for x, y, _s, _d in nums]
+        if len(marks) != 4 or not all(a < m < b for a, m, b in zip(at, marks, at[1:])):
+            bad.append(f"the aisles' marks are not one between each two numbers: {marks} among {at}")
+        words = re.findall(r'<text class="seatlabel" x="[\d.]+" y="([\d.]+)" text-anchor="middle">([^<]+)<', svg)
+        if [w for _y, w in words] != ["Speaker"] or not 0 < float(words[0][0]) < cy - 12:
+            bad.append(f"\"Speaker\" is not over the chair, clear of it: {words}")
+        if re.search(r"<text[^>]* (?:transform|rotate)=|<textPath", svg):
+            bad.append("a word of the chart is turned")
         return bad
     bad = upright(drawn)
     assert not bad, "; ".join(bad)
@@ -7799,7 +7801,7 @@ def _seat_chart_turned():
     assert not bad, "on the built page: " + "; ".join(bad)
     # THE READOUT IS UNDER THE FLOOR, NOT ON IT (the review of 7 October
     # 2026). Turned, the foot of the box is Division 3's back rows and its
-    # caption, and the strip that names a member was laid over it: wherever
+    # last row, and the strip that names a member was laid over it: wherever
     # the box is shorter than the drawing -- 1366 by 900 -- it covered
     # "Division 3". The note is the stage's last row, after the scrolling
     # floor and in the flow, and it keeps its line when empty, so naming a
@@ -7819,8 +7821,8 @@ def _seat_chart_turned():
         "the readout's row is not one line high whether or not it names anyone")
     return "ok", ("the rostrum at the top, Division 1 to 5 from left to right at mean x "
                   + ", ".join(f"{mean[d]:.0f}" for d in order)
-                  + ", the seats in number order for the arrow keys, five captions and "
-                    "\"Speaker\" upright, on the chart and on the built page, and the readout "
+                  + ", the seats in number order for the arrow keys, the five numbers inside with a mark "
+                    "in each aisle and \"Speaker\" over the chair, upright, on the chart and on the built page, and the readout "
                     "a row under the floor")
 
 

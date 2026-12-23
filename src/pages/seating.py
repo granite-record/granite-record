@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-18.18
+# GRANITE_VERSION: 2026-09-18.19
 """
 Where every seat on the New Hampshire House floor goes, as a diagram.
 
@@ -182,25 +182,24 @@ STEP = SPACING * 1.3         # row to row, measured outward from the Speaker
 # front is the place it goes wrong.
 AISLE_SEATS = 2.4            # aisle width at the front row, in seat widths
 
-# THE CAPTIONS, IN ONE SIZE AND ONE STYLE (the owner, 23 December 2026: "The
-# size of the font for the division and speaker labels is quite small and
-# inconsistent since some are fully capitalized and others aren't"). The
-# stylesheet sets them larger in the drawing's units the narrower the screen
-# (app.css, --seatlab), so that they are read on a phone, where the whole
-# floor is drawn at under half size: LABEL_MAX is the largest it asks for,
-# and the drawing keeps room for a caption of that size.
-LABEL_MAX = 38.0             # the largest type a caption is set in
-LABEL_WIDE = 5.2             # "Division 1" is this many times its type's size across
-LABEL_RISE = 0.72            # and its capitals this much of it tall
+# THE DIVISIONS ARE NUMBERED ON THE INSIDE, WITH A MARK IN EACH AISLE (the
+# owner's sketch, 23 December 2026: "replaced with just the numbers of the
+# divisions on the inside, with or without the extra boundary indicators").
+# Their names stood outside the blocks, where the two beside the rostrum
+# could only run up the edge of the drawing or stand level when the other
+# three curved, and each took from every seat the width it stood in. A number
+# stands upright in front of its block's middle, on one ring about the
+# Speaker, and a short line runs into each aisle between two of them. The
+# stylesheet sets the type larger in the drawing's units the narrower the
+# screen (app.css, --seatlab and --seatdiv): these are the largest it asks for.
+NUMBER_MAX = 60.0            # the largest type a division's number is set in
+NUMBER_IN = 48.0             # the ring its middle is on, inside the front row
+MARK = (72.0, 16.0)          # an aisle's mark, from and to, inside the front row
+LABEL_MAX = 38.0             # the largest type "Speaker" is set in
+LABEL_WIDE = 4.2             # it is this many times its type's size across
+LABEL_RISE = 0.72            # capitals and figures are this much of it tall
 MARGIN = 10.0                # clear paper round everything drawn
-LABEL_OUT = 20.0             # how far beyond the last row a caption begins
-LABEL_UP = LABEL_MAX * LABEL_RISE   # the room the caption takes beyond that
-SPEAKER_UP = 18.0            # the baseline of "Speaker", above the Speaker's seat
-# DIVISIONS 1 AND 5 ARE NAMED OVER THEIR BLOCKS, on the line "Speaker" is on
-# (the same day). They lie nearly flat on either side of the rostrum, so a
-# caption past their last row read up one edge of the drawing and down the
-# other, and took from every seat the width it stood in.
-OVER = (1, 5)
+SPEAKER_UP = 24.0            # the baseline of "Speaker", above the Speaker's seat
 
 
 def _point(r, bearing):
@@ -212,8 +211,7 @@ def _point(r, bearing):
     above it -- and every place the chart draws comes through here, which
     turns it about the Speaker: the rostrum to the top, the floor below it,
     Division 1 on the left and Division 5 on the right. Every place and no
-    word: the captions are laid along arcs, and label_paths runs those left
-    to right so the letters stand the right way up.
+    word: a number is set upright where its place comes out.
     """
     return (CX - r * math.cos(bearing), CY + r * math.sin(bearing))
 
@@ -433,68 +431,36 @@ def _unshifted():
     return pos
 
 
-def label_tops():
-    """{division: x} of the captions set over their blocks (OVER), each in
-    the middle of its block's width, from the Speaker's place at 0."""
-    pos = _unshifted()
-    out = {}
-    for d in OVER:
-        xs = [x for s, (x, _) in pos.items() if s // 1000 == d]
-        out[d] = (min(xs) + max(xs)) / 2
-    return out
-
-
-def label_arcs():
-    """{division: (radius, high bearing, low bearing)} for the path of each
-    caption that follows its block: every division's but those in OVER.
-
-    A CAPTION FOLLOWS ITS BLOCK. They were flat text on a point, which had two
-    faults. The small one is that a straight word over a curved block looks
-    stuck on. The large one is that divisions 1 and 5 lie at bearings of 4 and
-    176 degrees -- very nearly flat -- so their captions sat further out
-    sideways than any seat, and "Division 5" was centred at x=16 in a box
-    starting at 0: cut in half, at both ends of the hall, in every render
-    since the captions were added.
-
-    On an arc just beyond the last row they hug the block instead. The two at
-    the flat ends then ran vertically, as the Clerk's plan prints them, and are
-    set over their blocks since 23 December 2026 (OVER).
-
-    The radius is where the caption begins, LABEL_OUT beyond the last row; it
-    takes up to LABEL_UP beyond that.
-    """
-    r0 = _fit()
-    mids = _wedges(r0)
-    out = {}
+def division_numbers():
+    """{division: (x, y)} of the middle of each division's number: in front of
+    the middle of its front row, from the Speaker's place at (0, 0)."""
+    r0, pos, out = _fit(), _unshifted(), {}
     for d in PLAN_LEFT_TO_RIGHT:
-        if d in OVER:
-            continue
-        mid, w = mids[d]
-        out[d] = (_radii(d, r0)[-1] + LABEL_OUT, mid + w / 2, mid - w / 2)
+        out[d] = _point(r0 - NUMBER_IN, sum(_front(d, pos)) / 2)
     return out
 
 
-def _label_spread(r):
-    """Half the angle the widest caption takes on its arc at radius r."""
-    return LABEL_MAX * LABEL_WIDE / 2 / r
+def _front(d, pos):
+    """The bearings of the two ends of a division's front row, low then high."""
+    row = rows_of(d)[0]
+    return sorted(math.atan2(pos[d * 1000 + n][1] - CY, CX - pos[d * 1000 + n][0]) for n in (row[0], row[-1]))
+
+
+def aisle_marks():
+    """[((x, y), (x, y)), ...]: a line pointing from the Speaker into each of
+    the four aisles, halfway between the front rows either side of it."""
+    r0, pos = _fit(), _unshifted()
+    ends = [_front(d, pos) for d in LEFT_TO_RIGHT]
+    return [tuple(_point(r0 - off, (a[1] + b[0]) / 2) for off in MARK) for a, b in zip(ends, ends[1:])]
 
 
 def _corners():
     """Every point the drawing has to enclose: the seats, each to its edge,
-    and the captions at the largest they are set.
-
-    A caption on an arc is sampled across the letters it has, rather than
-    reasoned about: the outermost point of an arc is not always an end of it.
-    """
+    and "Speaker" at the largest it is set. The numbers and the marks are
+    inside the floor, which check() holds."""
     pts = [(x + ex, y + ey) for x, y in _unshifted().values()
            for ex, ey in ((-SEAT_R, 0), (SEAT_R, 0), (0, -SEAT_R), (0, SEAT_R))]
-    for r, hi, lo in label_arcs().values():
-        mid, half = (hi + lo) / 2, _label_spread(r)
-        for k in range(9):
-            pts.append(_point(r + LABEL_UP, mid - half + half * k / 4))
-    for x in label_tops().values():
-        for side in (-1, 1):
-            pts.append((x + side * LABEL_MAX * LABEL_WIDE / 2, CY - SPEAKER_UP - LABEL_UP))
+    pts += [(CX + side * LABEL_MAX * LABEL_WIDE / 2, CY - SPEAKER_UP - LABEL_MAX * LABEL_RISE) for side in (-1, 1)]
     return pts
 
 
@@ -516,29 +482,6 @@ def extent():
     pts = _corners()
     return (max(x for x, _ in pts) + dx + MARGIN,
             max(y for _, y in pts) + dy + MARGIN)
-
-
-def label_paths():
-    """{division: "M x y A r r 0 0 0 x2 y2"} -- the shifted arc each caption runs on.
-
-    LEFT TO RIGHT ACROSS THE CHART, SO THE LETTERS STAND UP. A letter on a
-    path stands on the path's left-hand side as it runs, so a path run left
-    to right carries its word the right way up. On the plan that was high
-    bearing to low, over the top of a curve bowing upward, with the letters on
-    the outside of it. Turned, it is low bearing to high, along the bottom of
-    a curve bowing downward -- swept the other way, the last flag 0 where it
-    was 1. The path is where the caption begins, and svg() drops the letters
-    LABEL_RISE of their own size below it, so the gap between the last row and
-    the tops of the letters is the same at every size they are set in.
-    """
-    dx, dy = _shift()
-    out = {}
-    for d, (r, hi, lo) in label_arcs().items():
-        x1, y1 = _point(r, lo)
-        x2, y2 = _point(r, hi)
-        out[d] = (f"M {x1 + dx:.1f} {y1 + dy:.1f} A {r:.1f} {r:.1f} 0 0 0 "
-                  f"{x2 + dx:.1f} {y2 + dy:.1f}")
-    return out
 
 
 def _closest(pos):
@@ -629,39 +572,28 @@ def check():
         f"two divisions come within {min(aisles):.1f} at the front, which reads "
         "as the blocks touching")
 
-    # NOTHING IS DRAWN OUTSIDE THE BOX. The division captions were sized out
-    # of the picture for several days: the viewBox was measured from the seats
-    # alone, and the two captions at the flat ends of the hall sit further out
-    # sideways than any seat does, so "Division 5" was centred at x=16 in a
-    # box starting at 0. It looked like a rendering quirk and was arithmetic.
-    dx, dy = _shift()
+    # NO NUMBER OR MARK TOUCHES A SEAT, OR ANOTHER, at the largest it is set,
+    # and "Speaker" is inside the drawing and clear of its chair.
     sx, sy = pos[SPEAKER_SEAT]
-    ends = {}
-    for d, (r, hi, lo) in label_arcs().items():
-        mid, half = (hi + lo) / 2, _label_spread(r)
-        assert half * 2 <= hi - lo, f"division {d}'s caption is longer than its block is wide"
-        ends[d] = [_point(r + up, mid + side * half) for up in (0, LABEL_UP) for side in (-1, 0, 1)]
-    for d, x in label_tops().items():
-        ends[d] = [(x + side * LABEL_MAX * LABEL_WIDE / 2, CY - SPEAKER_UP - LABEL_UP) for side in (-1, 1)]
-    for d, pts in ends.items():
-        for x, y in pts:
-            assert 0 <= x + dx <= w and 0 <= y + dy <= h, (
-                f"division {d}'s caption leaves the drawing at ({x + dx:.0f}, {y + dy:.0f}) "
-                f"in a {w:.0f} by {h:.0f} box")
-    assert sorted(ends) == [1, 2, 3, 4, 5], f"captions for divisions {sorted(ends)}"
-    assert sy - SPEAKER_UP - LABEL_UP >= 0, "the word \"Speaker\" is cut off at the top"
-    # On the top line the three words stay apart at their largest; "Speaker"
-    # is shorter than "Division 1", whose width is taken for it.
-    gap = min(abs(x) for x in label_tops().values()) - LABEL_MAX * LABEL_WIDE
-    assert gap > SEAT_R, f"\"Speaker\" and a division's name are {gap:.0f} apart on the top line"
-    # And no seat of a block named over its rows comes up into its name.
-    top = min(y for s, (_x, y) in pos.items() if s // 1000 in OVER) - SEAT_R
-    assert top - (sy - SPEAKER_UP) >= 4, "a division's name touches the seats under it"
-    print(f"  captions inside the drawing                   : {len(ends)} + Speaker")
+    dx, dy = _shift()
+    flat = _unshifted()
+    half = NUMBER_MAX * LABEL_RISE / 2
+    nums = division_numbers()
+    assert sorted(nums) == [1, 2, 3, 4, 5], f"numbers for divisions {sorted(nums)}"
+    room = min(math.hypot(x - a, y - b) for x, y in nums.values() for a, b in flat.values()) - half - SEAT_R
+    assert room >= 6, f"a division's number comes within {room:.1f} of a seat"
+    marks = aisle_marks()
+    along = [(p[0] + (q[0] - p[0]) * k / 8, p[1] + (q[1] - p[1]) * k / 8) for p, q in marks for k in range(9)]
+    clear = min(math.hypot(x - a, y - b) for x, y in along for a, b in flat.values()) - SEAT_R
+    apart = min(math.hypot(x - a, y - b) for x, y in along for a, b in nums.values()) - half
+    assert len(marks) == 4 and clear >= 6 and apart >= 6, (
+        f"{len(marks)} aisle marks, {clear:.1f} from a seat and {apart:.1f} from a number")
+    assert sy - SPEAKER_UP - LABEL_MAX * LABEL_RISE >= 0, "the word \"Speaker\" is cut off at the top"
+    assert SPEAKER_UP - SEAT_R >= 12, "the word \"Speaker\" is close on its chair"
+    print(f"  division numbers and aisle marks              : {room:.0f} and {clear:.0f} clear of the seats")
 
     # DRAWN TURNED: the rostrum at the top and the divisions 1 to 5 from left
-    # to right (the person, 7 October 2026), each caption's arc run left to
-    # right so its word stands the right way up. Blocks overlap sideways --
+    # to right (the person, 7 October 2026). Blocks overlap sideways --
     # Division 2 reaches further left than Division 1's front rows -- so the
     # order is of where each block's seats are on average.
     assert all(sy < y for s, (x, y) in pos.items() if s != SPEAKER_SEAT), (
@@ -670,12 +602,7 @@ def check():
               for d in LEFT_TO_RIGHT]
     assert LEFT_TO_RIGHT == [1, 2, 3, 4, 5] and across == sorted(across), (
         f"the divisions do not run 1 to 5 from left to right: {across}")
-    for d, path in label_paths().items():
-        n = [float(v) for v in path.replace("M", " ").replace("A", " ").split()]
-        assert n[0] < n[-2] and n[6] == 0, (
-            f"division {d}'s caption runs right to left or over the top of its "
-            f"arc, so its word is upside down: {path}")
-    print("  the rostrum at the top, divisions 1 to 5      : left to right, captions upright")
+    print("  the rostrum at the top, divisions 1 to 5      : left to right")
 
     # Every seated member openable from the chart, the Speaker included -- the
     # rostrum was once drawn as furniture and skipped over.
@@ -715,31 +642,21 @@ def svg(by_seat=None, title=None, lang="en", unlisted=False):
         title = I.say(lang, "seat.title", "New Hampshire House seating")
     by_seat = by_seat or {}
     pos = layout()
-    paths = label_paths()
     w, h = extent()
     out = [f'<svg viewBox="0 0 {w:.0f} {h:.0f}" class="seatmap" role="group" '
            f'aria-label="{I.say(lang, "seat.label", "{title}: 400 seats in five divisions", title=title)}">',
            f"<title>{title}</title>"]
 
-    # The captions of the middle divisions ride an arc just outside each block,
-    # so they curve with it; the two at the flat ends of the hall are named
-    # over their blocks, on the line "Speaker" is on (OVER).
-    out.append("<defs>")
-    for d in paths:
-        out.append(f'<path id="divarc{d}" d="{paths[d]}" fill="none"/>')
-    out.append("</defs>")
-    dx, _dy = _shift()
-    tops = label_tops()
-    line = pos[SPEAKER_SEAT][1] - SPEAKER_UP
+    # Each division's number, read to a screen reader as "Division 1", and
+    # the marks in the aisles, which say nothing it does not.
+    dx, dy = _shift()
+    for (x1, y1), (x2, y2) in aisle_marks():
+        out.append(f'<line class="seataisle" x1="{x1 + dx:.1f}" y1="{y1 + dy:.1f}" x2="{x2 + dx:.1f}" y2="{y2 + dy:.1f}"/>')
+    nums = division_numbers()
     for d in LEFT_TO_RIGHT:
-        words = I.say(lang, "seat.division", "Division {d}", d=d)
-        if d in tops:
-            out.append(f'<text class="seatlabel" x="{tops[d] + dx:.0f}" y="{line:.0f}" '
-                       f'text-anchor="middle">{words}</text>')
-        else:
-            out.append(f'<text class="seatlabel"><textPath href="#divarc{d}" '
-                       f'startOffset="50%" text-anchor="middle"><tspan dy="{LABEL_RISE}em">'
-                       f'{words}</tspan></textPath></text>')
+        x, y = nums[d]
+        out.append(f'<text class="seatdiv" x="{x + dx:.1f}" y="{y + dy:.1f}" dy="{LABEL_RISE / 2}em" text-anchor="middle" '
+                   f'role="img" aria-label="{I.say(lang, "seat.division", "Division {d}", d=d)}">{d}</text>')
 
     for seat in all_seats():
         x, y = pos[seat]
@@ -784,7 +701,7 @@ def svg(by_seat=None, title=None, lang="en", unlisted=False):
         f'<g class="rostrumgrp"{at}>'
         f'<circle class="seat rostrum p-{(sp or {}).get("party_code", "")}'
         f'{"" if sp else " vacant"}" cx="{sx:.1f}" cy="{sy:.1f}" r="{SEAT_R}"></circle>'
-        f'<text class="seatlabel" x="{sx:.0f}" y="{line:.0f}" '
+        f'<text class="seatlabel" x="{sx:.0f}" y="{sy - SPEAKER_UP:.0f}" '
         f'text-anchor="middle">{I.say(lang, "seat.speaker", "Speaker")}</text>'
         f'<title>{inner}</title></g>')
     out.append("</svg>")
@@ -805,7 +722,7 @@ def main():
             '.seatmap{width:100%;height:auto}'
             '.seat{fill:#2b4a3f;stroke:#8fb3a6;stroke-width:1}'
             '.seat.vacant{fill:none;stroke:#555;stroke-dasharray:2 2}'
-            '.seatlabel{fill:#ccc;font:15px sans-serif}'
+            '.seatlabel,.seatdiv{fill:#ccc;font:15px sans-serif}.seataisle{stroke:#777}'
             '</style>' + svg(), encoding="utf-8")
         print(f"wrote {a.svg}")
         return 0

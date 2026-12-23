@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.318
+# GRANITE_VERSION: 2026-09-04.319
 """
 Build the pages the navigation links to: legislators, town lookup, how it
 works, and about.
@@ -3036,7 +3036,7 @@ def officials_pages(out, legs, C, roster=None, members_file=""):
     placeholder="{say(lang, "roster.find_ph", "Name, county or seat")}"></div>
 </div>
 <div class="seatbar">
-  <p class="seathint">{say(lang, "roster.hint", "Scroll or pinch to zoom, drag to move about the floor.")}</p>
+  <p class="seathint">{say(lang, "roster.hint", "1 to 5 are the House’s divisions. Scroll or pinch to zoom, drag to move about the floor.")}</p>
   <div class="seatzoom">
     <button type="button" id="szout" aria-label="{say(lang, "roster.zoom_out", "Show more of the floor")}">&minus;</button>
     <button type="button" id="szin" aria-label="{say(lang, "roster.zoom_in", "Show the seats larger")}">+</button>

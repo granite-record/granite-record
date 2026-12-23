@@ -26846,8 +26846,8 @@
    "state": "draft"
   },
   "roster.hint": {
-   "en": "Scroll or pinch to zoom, drag to move about the floor.",
-   "es": "Desplace o pellizque para acercar; arrastre para moverse por el salón.",
+   "en": "1 to 5 are the House’s divisions. Scroll or pinch to zoom, drag to move about the floor.",
+   "es": "Del 1 al 5 son las divisiones de la Cámara. Desplace o pellizque para acercar; arrastre para moverse por el salón.",
    "state": "draft"
   },
   "roster.rostrum": {

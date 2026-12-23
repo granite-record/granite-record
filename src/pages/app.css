@@ -1,4 +1,4 @@
-/* GRANITE_VERSION: 2026-09-07.438 */
+/* GRANITE_VERSION: 2026-09-07.439 */
 /* ONE STYLESHEET FOR EVERY PAGE (23 October 2026). Every page of the site
    links this file, /app.css: the record pages shell.page() makes from
    bills.html, and the five build_pages.py writes -- the home page, Officials,
@@ -9672,8 +9672,8 @@ background:var(--surface)}
    zoom's to set now: the chart opens at the box's width, zoomed to fit (the
    owner, 29 October 2026), and + or a pinch brings a seat up to a thumb's
    size. */
-/* AND FITTED IS THE WHOLE FLOOR, DOWN TO DIVISION 3'S NAME (23 December
-   2026): no wider than what is as tall as the box, 914 by 646 as it is, and
+/* AND FITTED IS THE WHOLE FLOOR, DOWN TO DIVISION 3'S LAST ROW (23 December
+   2026): no wider than what is as tall as the box, 867 by 613 as it is, and
    in the middle where that leaves room beside it. A screen too short for
    that to be of use -- a phone held sideways -- keeps 45rem of it, or its
    own width, and its foot a scroll away. */
@@ -9694,10 +9694,10 @@ fill:var(--pine);stroke:var(--pine)}
 stroke-dasharray:2 2;cursor:default}
 :where(body.pg) .seatmap .seat.on{fill:var(--pine);stroke:var(--ink);
 stroke-width:3;r:11}
-/* THE FIVE DIVISIONS AND THE SPEAKER, NAMED ALIKE (the owner, 23 December
-   2026: the labels were "quite small and inconsistent since some are fully
-   capitalized and others aren't"). One size, one weight, no capitals. A size
-   here is in the drawing's units, and the drawing is 914 of them across: on a
+/* "SPEAKER", AND THE DIVISIONS' NUMBERS (the owner, 23 December 2026: the
+   labels were "quite small and inconsistent since some are fully capitalized
+   and others aren't"). One weight, no capitals. A size
+   here is in the drawing's units, and the drawing is 867 of them across: on a
    phone it is drawn at under half size, where 14 of them were five pixels.
    So the size steps up as the box narrows, to about 14 pixels on the screen
    in each step, up to the 38 the drawing keeps room for (seating.LABEL_MAX).
@@ -9709,6 +9709,16 @@ font:600 16px var(--sans);font-size:calc(var(--seatlab) / max(1, var(--seatz,1) 
 @container seatwrap (max-width:50em){:where(body.pg) .seatmap .seatlabel{--seatlab:21px}}
 @container seatwrap (max-width:38em){:where(body.pg) .seatmap .seatlabel{--seatlab:29px}}
 @container seatwrap (max-width:27em){:where(body.pg) .seatmap .seatlabel{--seatlab:38px}}
+/* THE DIVISIONS' NUMBERS, in front of their blocks, and a line in each aisle
+   between them (seating.py): about 25 to 30 pixels on every screen, stepped
+   and zoomed as "Speaker" is. */
+:where(body.pg) .seatmap .seatdiv{--seatdiv:26px;fill:var(--ink);pointer-events:none;
+font:600 26px var(--sans);font-size:calc(var(--seatdiv) / max(1, var(--seatz,1) / 1.5))}
+@container seatwrap (max-width:50em){:where(body.pg) .seatmap .seatdiv{--seatdiv:34px}}
+@container seatwrap (max-width:38em){:where(body.pg) .seatmap .seatdiv{--seatdiv:46px}}
+@container seatwrap (max-width:27em){:where(body.pg) .seatmap .seatdiv{--seatdiv:60px}}
+:where(body.pg) .seatmap .seataisle{stroke:var(--ink-2);stroke-width:1.5;
+vector-effect:non-scaling-stroke;pointer-events:none}
 /* A SEAT'S NUMBER, INSIDE ITS CIRCLE (the same day: "when you zoom in close
    enough, it could list the seat number in the circles ... centered in each
    and not extending outside the circle"). The script writes them once a
@@ -9835,7 +9845,7 @@ border-radius:var(--r-in)}
    width of the page, and its box neither scrolls nor clips. */
 @media print{
   :where(body.pg) .seatmap{width:100% !important}
-  :where(body.pg) .seatmap .seatlabel{--seatz:1}
+  :where(body.pg) .seatmap :is(.seatlabel,.seatdiv){--seatz:1}
   :where(body.pg) .seatmap.near .seatnum{display:none}
   :where(body.pg) .seatwrap{overflow:visible;max-height:none}
 }
