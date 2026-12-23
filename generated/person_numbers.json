@@ -4966,10 +4966,10 @@
   },
   {
    "person": "9294",
-   "numbers": [
-    "409179"
-   ],
-   "issued": "2026-10-30"
+   "replaced_by": "377035",
+   "issued": "2026-10-30",
+   "replaced": "2026-12-23",
+   "why": "one person with 377035: the owner confirmed the pair on 2026-12-23 (corrections/member_corrections.json, same_person)"
   },
   {
    "person": "9296",
@@ -14799,7 +14799,8 @@
   {
    "person": "377035",
    "numbers": [
-    "377035"
+    "377035",
+    "409179"
    ],
    "issued": "2026-10-30"
   },
