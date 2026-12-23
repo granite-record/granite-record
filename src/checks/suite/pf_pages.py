@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.58
+# GRANITE_VERSION: 2026-11-16.59
 """
 preflight's checks of the pages the builders write, the shell, exports, feeds and the built site read back.
 
@@ -11341,8 +11341,9 @@ async function send(words, quote) {
     querySelector: s => (s === ".trstate" ? st : btn) };
   T += 9000;
   mine("submit").forEach(f => f({ target: form, preventDefault() {} }));
-  // Until the send is done: the button is given back when it is.
-  for (let i = 0; i < 2000 && btn.disabled; i++) await tick();
+  // Until the send is done: the button is given back when it is. By the clock, not by a count
+  // of turns, which a busy machine ran out of with the send still going (23 December 2026).
+  for (const t0 = performance.now(); btn.disabled && performance.now() - t0 < 20000;) await tick();
   await tick();
   return { st, left: form.elements.note.value };
 }
