@@ -37,10 +37,22 @@ function headers(token) {
            "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "graniterecord-night-timer" };
 }
 
-// A run of tonight's night already on main today (UTC): a scheduled one GitHub
-// started on time, or this timer's own, started by an earlier try.
-export function startedToday(runs, day) {
-  return (runs || []).find(r => String(r.created_at || "").slice(0, 10) >= day
+// WHEN TONIGHT BEGINS: 08:00 UTC, a little before the cron line's 08:17 (22
+// December 2026). It was midnight UTC, and from 11 to 13 December GitHub's own
+// run of the night BEFORE, sixteen hours late, began between 00:10 and 01:35:
+// this took it for tonight's and started none, so nothing ran at 08:17 and
+// Healthchecks said "down" each day. nightly.yml's job "started" counts from
+// the same hour, so that late run now stands down for the night it is late for.
+export const NIGHT_FROM = "08:00:00Z";
+export function nightFrom(now) {
+  const at = new Date(`${now.toISOString().slice(0, 10)}T${NIGHT_FROM}`);
+  return (now < at ? new Date(at - 86400000) : at).toISOString().slice(0, 19) + "Z";
+}
+
+// A run of tonight's night already on main since tonight began: a scheduled one
+// GitHub started on time, or this timer's own, started by an earlier try.
+export function startedToday(runs, from) {
+  return (runs || []).find(r => String(r.created_at || "") >= from
     && r.head_branch === "main"
     && (r.event === "schedule" || /\(scheduled, by the timer\)/.test(String(r.display_title || ""))));
 }
@@ -48,13 +60,13 @@ export function startedToday(runs, day) {
 export async function startNight(env, { now = new Date(), fetchImpl = fetch,
                                         wait = ms => new Promise(f => setTimeout(f, ms)) } = {}) {
   if (!env.GITHUB_TOKEN) throw new Error("night-timer: no GITHUB_TOKEN secret, so no night was started");
-  const day = now.toISOString().slice(0, 10);
+  const from = nightFrom(now);
   const runs = `${API}/repos/${REPO}/actions/workflows/${WORKFLOW}/runs?branch=main&per_page=30`
-    + `&created=${encodeURIComponent(">=" + day)}`;
+    + `&created=${encodeURIComponent(">=" + from)}`;
   try {
     const r = await fetchImpl(runs, { headers: headers(env.GITHUB_TOKEN) });
     if (r.ok) {
-      const seen = startedToday((await r.json()).workflow_runs, day);
+      const seen = startedToday((await r.json()).workflow_runs, from);
       if (seen) return `already started today: run ${seen.id} (${seen.event}), so none started`;
     }
     // A list that cannot be read is no reason to miss a night: the scheduled

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.118
+# GRANITE_VERSION: 2026-09-04.119
 """
 The nightly run. Fetch the day's bulk files, rebuild, check, compile what
 readers reported and what changed -- and publish only if told to.
@@ -8831,6 +8831,48 @@ def cold_build(dest, record=COLD_RECORD, build=None, now=None):
     return done("same" if not differ else "differs", **kv)
 
 
+# WHICH FAILED CHECK STOPS THE WEEKLY (22 December 2026; the owner asked that
+# the parts of the site stop going down over each other). The weekly ran
+# `preflight.py --code` first and took nothing if any one of its 1,470 checks
+# failed. Three of the four weeks to 21 December took nothing for a check that
+# has nothing to do with a fetch -- a sentence of a how-to guide twice, a
+# seating chart's note and the bill requests' members once -- and the rosters,
+# the chairs, the members who had left and the statutes stood 22 days old
+# through the turn of the term. The night's own rule since 1 November is that
+# the code checks run beside it and stop nothing they do not bear on.
+#
+# So the weekly stops only for a failed check that names something its fetches
+# rest on: the refusal record and its lock, the fetchers and the takers it
+# runs, the kit and state it brings down, the weekly itself. Any other failure
+# goes on its page and in its verdict, by name, and the lists are taken. The
+# code is read without its comments (pf_runner._bare_source). A
+# preflight that leaves no list of what failed stops it, as before: silence is
+# not a pass.
+WEEKLY_CHECKS = Path("logs/weekly-code-checks.json")
+WEEKLY_RESTS_ON = re.compile(
+    r"\brefusal\b|gc_quiet|probe_db|netcheck|fetch_committee_members_db|fetch_members_db"
+    r"|fetch_archive_db|fetch_committees|take_json|take_views|--weekly|last-weekly|weekly\.yml"
+    r"|\bWEEKLY_|\.weekly\(|kit_up|kit_down|kit-up|kit-down|state_up|state_down|state-up"
+    r"|state-down")
+
+
+def weekly_checks(rc, path=None):
+    """(whether the weekly may take anything, what its code checks came to) of
+    `preflight.py --code --results`: its exit and the list it left."""
+    if rc == 0:
+        return True, "passed"
+    got = load_json(path or WEEKLY_CHECKS)
+    failed = got.get("failed") if isinstance(got, dict) else None
+    if not isinstance(failed, list) or not failed:
+        return False, "failed, and left no list of which check"
+    stops = [f for f in failed if not f.get("source") or WEEKLY_RESTS_ON.search(str(f["source"]))]
+    if stops:
+        return False, "failed on what the fetches rest on: " + "; ".join(
+            str(f.get("name") or f.get("fn")) for f in stops)
+    return True, (f"{len(failed)} failed, none that the fetches rest on: "
+                  + "; ".join(str(f.get("name") or f.get("fn")) for f in failed))
+
+
 def weekly(a):
     """--runner --weekly: the Sunday fetches, whole or not at all, and what they changed.
 
@@ -8905,11 +8947,15 @@ def weekly(a):
             v["new_term"] = {"refused": refused}
             v["not_clean"] = [f"{NEW_TERM_BOX} was {refused}: nothing was taken"]
             return 1
-        if run(["preflight.py", "--code"], "preflight") != 0:
-            say("\nSTOPPED: preflight failed. Nothing fetched.")
-            v["preflight"] = "failed"
+        WEEKLY_CHECKS.unlink(missing_ok=True)
+        may, v["preflight"] = weekly_checks(
+            run(["preflight.py", "--code", "--results", WEEKLY_CHECKS.as_posix()], "preflight"))
+        if not may:
+            say(f"\nSTOPPED: the code checks {v['preflight']}. Nothing fetched.")
+            v["not_clean"] = [f"the code checks {v['preflight']}"]
             return 1
-        v["preflight"] = "passed"
+        if v["preflight"] != "passed":
+            say(f"\nTHE CODE CHECKS: {v['preflight']}. The lists are taken all the same.")
         if a.no_fetch:
             say("\n--- fetch ---\n  skipped: --no-fetch")
             code = 0
@@ -8969,6 +9015,8 @@ def weekly(a):
         gh_summary([f"### Weekly {day}: {'clean' if v.get('clean') else 'not clean'}"]
                    + ([f"- {WEEKLY_DRY_APART}"] if a.dry_run else [])
                    + ([f"- {off_main_line(v['off_main'])}"] if v.get("off_main") else [])
+                   + ([f"- the code checks: {v['preflight']}"]
+                      if v.get("preflight") not in (None, "passed") else [])
                    + ([f"- {NEW_TERM_BOX}: "
                        + WEEKLY_NEW_TERM_REFUSED.get(refused, WEEKLY_NEW_TERM_NO_FETCH)]
                       if refused else

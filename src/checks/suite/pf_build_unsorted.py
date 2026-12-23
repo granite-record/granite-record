@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.13
+# GRANITE_VERSION: 2026-11-16.14
 """
 preflight's checks of build checks with no module under test, for a person to sort.
 
@@ -3585,8 +3585,9 @@ def _follow_test_send():
                   f"no token in the file; run() names nothing of the test path; {len(cases)} cases pass")
 
 
-@check("build", "the preview email sender raises no tonight problem and never pings Healthchecks, "
-       "even with the secret set; the README gives HEALTHCHECK_URL to production alone")
+@check("build", "the preview email sender never pings Healthchecks, even with the secret set, and "
+       "neither sender alarms for a missed night; the README gives HEALTHCHECK_URL to production "
+       "alone")
 def _follow_preview_tells_nobody():
     """The person, 7 November 2026: Healthchecks emails only when something
     needs them. The preview sender (`--env preview`) reads the dry-run site,
@@ -3599,14 +3600,15 @@ def _follow_preview_tells_nobody():
     Held from three sides. THE RULE: sender.js's isPreviewSender is
     TEST_SEND = "on", which wrangler.toml's [env.preview.vars] sets and its
     production [vars] do not (_follow_test_send holds that too); run()
-    pushes `tonight` only behind it, and ping() asks it before it reads the
-    secret's address or fetches. THE WORDS: the README's secrets table gives
+    raises no `tonight` at all (22 December 2026: the night's own check says a
+    missed night, and this one said it again at noon), and ping() asks
+    isPreviewSender before it reads the secret's address or fetches. THE WORDS: the README's secrets table gives
     HEALTHCHECK_URL to production alone, and no command in the folder puts
     it on the preview; wrangler.toml sets no HEALTHCHECK_URL, a secret. THE
     BEHAVIOUR: tests/follow/sender.test.js's two cases, on wrangler.toml's
-    own vars -- the preview at noon with no night and the secret set raises
-    nothing and pings nothing, and production still raises `tonight` and
-    pings /fail."""
+    own vars -- the preview at noon with no night and the secret set pings
+    nothing, and production pings plainly then and /fail for a problem of its
+    own."""
     folder = Path("workers/follow")
     toml_path, js_path, readme = folder / "wrangler.toml", folder / "sender.js", folder / "README.md"
     if not (toml_path.is_file() and js_path.is_file() and readme.is_file()):
@@ -3626,14 +3628,11 @@ def _follow_preview_tells_nobody():
     assert re.search(r'return env\?\.TEST_SEND === "on";', rule), \
         "sender.js's isPreviewSender is no longer TEST_SEND = \"on\""
     run_src = _js_block(js, "export async function run(", "\n}\n")
-    pushes = re.findall(r"^.*out\.problems\.push\(\"tonight\"\).*$", js, re.M)
-    assert len(pushes) == 1 and "if (!isPreviewSender(env)) out.problems.push(\"tonight\")" in pushes[0] \
-        and pushes[0].strip() in run_src, (
-        f"sender.js raises `tonight` other than once, in run(), behind isPreviewSender: {pushes}")
-    # The one read of TEST_SEND run() may make (_follow_test_send): nothing
-    # else in a real run may differ on the preview.
-    assert run_src.count("isPreviewSender(") == 1, \
-        "sender.js's run() asks isPreviewSender other than once, for `tonight`"
+    assert "sender.tonight-missing-sending-anyway" in run_src and \
+        not re.search(r"problems\.push\(\"tonight\"\)", js), \
+        "sender.js alarms for a missed night again: the night's own Healthchecks check says it"
+    # Nothing in a real run may differ on the preview (_follow_test_send).
+    assert "isPreviewSender(" not in run_src, "sender.js's run() asks isPreviewSender"
     ping_src = _js_block(js, "export async function ping(env, out) {", "\n}\n")
     asks, fetches = ping_src.find("if (isPreviewSender(env)) {"), ping_src.find("fetch(")
     assert 0 <= asks < fetches and ping_src.find("return false;", asks) < fetches, \
@@ -3654,8 +3653,9 @@ def _follow_preview_tells_nobody():
     node = shutil.which("node") or shutil.which("node.exe")
     if not (node and Path("tests/follow/index.js").is_file()):
         return "skip", "node or tests/follow/ is not here; sender.js, the README and wrangler.toml hold"
-    cases = ("the preview sender raises no tonight problem and pings nobody, even with the secret set",
-             "the production sender still raises tonight at noon and pings its /fail")
+    cases = ("the preview sender pings nobody, even with the secret set",
+             "a night's file missing at noon is no alarm of the production sender's, and a problem "
+             "of its own is")
     r = _run([node, "--disable-warning=ExperimentalWarning", "--test", "--test-reporter=tap",
               "--test-name-pattern=" + "|".join(cases), "tests/follow/index.js"],
              capture_output=True, text=True, timeout=300)
@@ -3665,8 +3665,8 @@ def _follow_preview_tells_nobody():
     assert r.returncode == 0 and len(passed) == len(cases), (
         "tests/follow/ no longer passes the preview sender's cases "
         + ", ".join(repr(c) for c in cases if c not in passed) + ": " + out.strip()[-400:])
-    return "ok", ("the preview sender (TEST_SEND on) raises no tonight and pings nobody; production "
-                  "still does; the README gives HEALTHCHECK_URL to production alone; "
+    return "ok", ("the preview sender (TEST_SEND on) pings nobody; production pings /fail for its own "
+                  "problems and not for a missed night; the README gives HEALTHCHECK_URL to it alone; "
                   f"{len(cases)} cases pass")
 
 

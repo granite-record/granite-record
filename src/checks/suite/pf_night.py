@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.33
+# GRANITE_VERSION: 2026-11-16.34
 """
 preflight's checks of the night, the week and what runs them (nightly.py, build_all.py, handoff, the gate).
 
@@ -8500,6 +8500,34 @@ def _nightly_weekly(NI):
             "the weekly report does not say what changed"
         assert not Path(".night").exists(), "the scratch folder was left behind"
 
+        # A CODE CHECK THAT FAILED STOPS THE WEEK ONLY WHERE THE FETCHES REST
+        # ON IT (nightly.WEEKLY_RESTS_ON): a guide's sentence goes on the page
+        # and the lists are taken; the refusal record's check, and a preflight
+        # that says nothing of what failed, take nothing.
+        def failing(*rows):
+            def go(args, label, cwd=None):
+                if args[0] != "preflight.py":
+                    return fake(args, label, cwd)
+                if rows:
+                    out = Path(args[args.index("--results") + 1])
+                    out.parent.mkdir(exist_ok=True)
+                    out.write_text(json.dumps({"failed": list(rows)}), encoding="utf-8")
+                return 1
+            return go
+        guide = {"fn": "_guide_times", "name": "a guide's hours are its source's",
+                 "source": "def _guide_times(G):\n    assert G.hours()\n"}
+        lock = {"fn": "_r", "name": "every fetcher honours a refusal",
+                "source": "def _r(refusal):\n    refusal.check()\n"}
+        for rows, takes, says in (((guide,), True, "none that the fetches rest on"),
+                                  ((guide, lock), False, "every fetcher honours a refusal"),
+                                  ((), False, "left no list")):
+            installed()
+            NI.run = failing(*rows)
+            code, v = week()
+            assert (code == 0) is takes and bool(v["results"]) is takes and says in v["preflight"], (
+                rows, code, v)
+        NI.run = fake
+
         # A committee page that came back with one chamber: not swapped in.
         installed()
         how["committees"] = 14
@@ -8532,7 +8560,8 @@ def _nightly_weekly(NI):
             else:
                 os.environ[k] = val
         shutil.rmtree(tmp, ignore_errors=True)
-    return "ok", ("rosters, members who have left, study committees and committee pages each "
+    return "ok", ("a failed code check stops it only where its fetches rest on it; "
+                  "rosters, members who have left, study committees and committee pages each "
                   "whole or not at all; a shrunken list and a short view kept out; a refusal "
                   "recorded and honoured; the report names what changed")
 
