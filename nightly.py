@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.119
+# GRANITE_VERSION: 2026-09-04.120
 """
 The nightly run. Fetch the day's bulk files, rebuild, check, compile what
 readers reported and what changed -- and publish only if told to.
@@ -7228,6 +7228,7 @@ FUNCTION_PROBES = (
     ("/api/follow/count", "FOLLOW_DB", "count"),
     ("/api/live/streams", "LIVE", "live"),
     ("/api/live/votes/{day}", "LIVE", "live"),
+    ("/api/live/picture/{id}", "LIVE", "live"),
     ("/bench", "BENCH_DB", "page"),
     ("/api/bench/next", "BENCH_DB", "post"),
     ("/api/bench/judge", "BENCH_DB", "post"),
@@ -7321,7 +7322,8 @@ def functions_probe(base, env_name, day=None, ask=None, wait=None):
     for i, (path, needs, kind) in enumerate(FUNCTION_PROBES):
         if i:
             wait(FUNCTIONS_GAP)
-        p = path.format(day=day)
+        # An id of the right shape on no list: its answer is a 404 of its own.
+        p = path.format(day=day, id="-" * 11)
         status, ctype, allow, body, error = ask(base.rstrip("/") + p)
         ok, said = judge_function(kind, bound is None or not needs or needs in bound,
                                   status, ctype, allow, body, error)

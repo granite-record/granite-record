@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-12-22.1
+# GRANITE_VERSION: 2026-12-22.2
 """
 Live Now as it looks on a real day, with every stream of that day live at once.
 
@@ -22,22 +22,25 @@ each still that the live site would serve from its own address
 (functions/api/live/picture/).
 """
 import argparse
-import csv
-import datetime
-import http.server
-import json
-import mimetypes
-import re
+# The bootstrap: _paths.py, found above this file, puts every code folder on the import path.
 import sys
-import urllib.parse
 from pathlib import Path
+sys.path += [str(p) for p in Path(__file__).resolve().parents if (p / "_paths.py").is_file()][:1]
+import _paths  # noqa: E402,F401
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
-import _paths                                                   # noqa: E402,F401
+import csv                                                      # noqa: E402
+import datetime                                                 # noqa: E402
+import http.server                                              # noqa: E402
+import json                                                     # noqa: E402
+import mimetypes                                                # noqa: E402
+import re                                                       # noqa: E402
+import urllib.parse                                             # noqa: E402
+
+ROOT = _paths.ROOT
 
 import build_live as BL                                         # noqa: E402
 import live_gen as LG                                           # noqa: E402
+import proceedings                                              # noqa: E402
 import state_settings as ST                                     # noqa: E402
 
 
@@ -56,7 +59,7 @@ def iso(when):
 def streams(day, now, folder, one=False):
     """The Worker's streams file (workers/live/README.md) for `day` at `now`."""
     out, seen = [], set()
-    for f in sorted(Path(folder).glob("videos_*.csv")):
+    for f in proceedings.video_indexes(folder):
         chamber = "H" if "_house_" in f.name else "S"
         with f.open(encoding="utf-8-sig", newline="") as fh:
             for r in csv.DictReader(fh):
@@ -153,7 +156,7 @@ def handler(site, page, day, now, streams_file, votes_file, pictures=False):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0].strip())
     ap.add_argument("--site", default="site")
-    ap.add_argument("--videos", default="collected/videos")
+    ap.add_argument("--videos", default=".", help="the folder whose video indexes are read (proceedings.video_indexes)")
     ap.add_argument("--day", default="2026-02-10")
     ap.add_argument("--at", default="10:20", help="New Hampshire's clock, HH:MM")
     ap.add_argument("--one", action="store_true", help="one live stream alone")

@@ -1222,7 +1222,7 @@ document.addEventListener("click",e=>{
     // player builds it through this same click and keeps its own focus.
     const had=document.activeElement===stub;
     stub.outerHTML=`<iframe id="yt_${pid}" allow="autoplay" allowfullscreen
-      src="https://www.youtube-nocookie.com/embed/${vid}?start=${from}&autoplay=1&enablejsapi=1"
+      src="https://www.youtube-nocookie.com/embed/${vid}?start=${from}&autoplay=1&enablejsapi=1${stub.dataset.cc?"&cc_load_policy=1":""}"
       title="${esc(stub.dataset.title||"Hearing recording")}"></iframe>`;
     const frame=had&&document.getElementById("yt_"+pid);
     if(frame&&frame.focus)frame.focus({preventScroll:true});

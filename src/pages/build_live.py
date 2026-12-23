@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-30.16
+# GRANITE_VERSION: 2026-10-30.17
 """
 Live Now's page and its schedule (the live layer's design, sections 1.2 and
 1.4), written by the night beside the Calendar and from the Calendar's own
@@ -135,7 +135,7 @@ def match_of(key, rows, kind, history):
 # standing committee first, as nothing on its card says so, then each kind on
 # the day's card. A stream of a mixed day carries them all: which of them is
 # under way is on the calendar beside it, by its time.
-CHIP = re.compile(r'<span class="chip calkind (k-[a-z]+)">([^<]+)</span>')
+CHIP = re.compile(r'<span class="[^"]*\bcalkind (k-[a-z]+)">([^<]+)</span>')
 SLOT = re.compile(r'(<p class="calslot">(?:(?!</p>).)*?</p>)(<ul class="calbills">.*?</ul>)', re.S)
 SLOT_TIME = re.compile(r'<span class="caltime">([^<]+)</span>')
 
@@ -277,8 +277,7 @@ def past_html(site):
     if not lists:
         return ""
     def day(iso):
-        d = datetime.date.fromisoformat(iso)
-        return f"{d:%B} {d.day}, {d.year}"
+        return S.date_words(iso, "full")
     def row(name, href, n, newest):
         return (f'<li><a href="{href}">{S.E(name)}</a> <span class="lv-pastn">{n:,} '
                 f'recording{"s" if n != 1 else ""}{", newest " + day(newest) if newest else ""}</span></li>')

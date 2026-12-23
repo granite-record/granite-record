@@ -23677,14 +23677,54 @@
    "es": "programada para las {time}",
    "state": "draft"
   },
+  "live.badge": {
+   "en": "Live",
+   "es": "En vivo",
+   "state": "draft"
+  },
   "live.cal_h": {
    "en": "On today's calendar",
    "es": "En el calendario de hoy",
    "state": "draft"
   },
+  "live.calendar": {
+   "en": "Today's calendar",
+   "es": "El calendario de hoy",
+   "state": "draft"
+  },
+  "live.cc": {
+   "en": "Captions come from YouTube, where a stream has them: CC on the player turns them on and off.",
+   "es": "Los subtítulos provienen de YouTube, cuando la transmisión los tiene: el botón CC del reproductor los activa y los desactiva.",
+   "state": "draft"
+  },
   "live.checked": {
    "en": "Checked {time}",
    "es": "Comprobado a las {time}",
+   "state": "draft"
+  },
+  "live.focus": {
+   "en": "Focus",
+   "es": "Ampliar",
+   "state": "draft"
+  },
+  "live.frame": {
+   "en": "Live stream of {name}",
+   "es": "Transmisión en vivo de {name}",
+   "state": "draft"
+  },
+  "live.full": {
+   "en": "Full screen",
+   "es": "Pantalla completa",
+   "state": "draft"
+  },
+  "live.latest": {
+   "en": "Latest roll call",
+   "es": "Última votación nominal",
+   "state": "draft"
+  },
+  "live.no": {
+   "en": "No",
+   "es": "No",
    "state": "draft"
   },
   "live.none_found": {
@@ -23697,6 +23737,11 @@
    "es": "En el calendario de hoy, sin transmisión encontrada (comprobado a las {time})",
    "state": "draft"
   },
+  "live.not_on_calendar": {
+   "en": "Not on today's calendar",
+   "es": "No está en el calendario de hoy",
+   "state": "draft"
+  },
   "live.off": {
    "en": "Live status is turned off",
    "es": "La comprobación en vivo está desactivada",
@@ -23707,6 +23752,11 @@
    "es": "En YouTube",
    "state": "draft"
   },
+  "live.only_youtube": {
+   "en": "Watch on YouTube",
+   "es": "Ver en YouTube",
+   "state": "draft"
+  },
   "live.play": {
    "en": "Play the live stream",
    "es": "Reproducir la transmisión en vivo",
@@ -23715,6 +23765,11 @@
   "live.since": {
    "en": "Live since {time}",
    "es": "En vivo desde las {time}",
+   "state": "draft"
+  },
+  "live.sound": {
+   "en": "Sound",
+   "es": "Sonido",
    "state": "draft"
   },
   "live.stale": {
@@ -23730,6 +23785,21 @@
   "live.unavailable": {
    "en": "Live status is not available",
    "es": "El estado en vivo no está disponible",
+   "state": "draft"
+  },
+  "live.unfocus": {
+   "en": "Side by side",
+   "es": "Una al lado de la otra",
+   "state": "draft"
+  },
+  "live.watch": {
+   "en": "Watch",
+   "es": "Ver",
+   "state": "draft"
+  },
+  "live.yes": {
+   "en": "Yes",
+   "es": "Sí",
    "state": "draft"
   },
   "map.all_vacant": {
@@ -25323,6 +25393,11 @@
    "es": "1 cargo de condado cambia de titular el {day}.",
    "state": "draft"
   },
+  "of.ov.elect.ag": {
+   "en": "Next Attorney General",
+   "es": "Próximo/a Fiscal General",
+   "state": "draft"
+  },
   "of.ov.elect.council": {
    "en": "Executive Councilor-elect",
    "es": "Consejero/a Ejecutivo/a electo/a",
@@ -25331,11 +25406,6 @@
   "of.ov.elect.governor": {
    "en": "Governor-elect",
    "es": "Gobernador/a electo/a",
-   "state": "draft"
-  },
-  "of.ov.elect.ag": {
-   "en": "Next Attorney General",
-   "es": "Próximo/a Fiscal General",
    "state": "draft"
   },
   "of.ov.elect.sos": {

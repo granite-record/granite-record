@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-10-30.22
+// GRANITE_VERSION: 2026-10-30.23
 /* LIVE NOW, IN THE BROWSER (the live layer's design, sections 1.4, 2.6 and
    4.1). Loaded by /live after components.js, whose clock(), esc() and tr()
    it draws with, so a time reads "10:02 AM" as every page's does and every
@@ -31,8 +31,9 @@
 var L = {};
 // components.js's own helpers, by their global names (esc is a top-level
 // const there, shared between the page's scripts but not on window).
-/* global clock, esc, tr, billMention */
+/* global chip, clock, esc, tr, billMention */
 var C = { clock: function (t, l) { return clock(t, l); }, esc: function (v) { return esc(v); },
+          chip: function (w, c) { return chip(w, c); },
           tr: function (k, en, vals) { return tr(k, en, vals); } };
 var LANG = (root && root.GR_LANG) || "en";
 var MINUTE = 60000;
@@ -461,7 +462,7 @@ L.LABEL_NONE = function () { return C.tr("live.not_on_calendar", "Not on today's
 L.labels = function (row) {
   var ls = row ? row.labels || [] : [[L.LABEL_NONE(), "k-other"]];
   return ls.length ? '<p class="lv-kinds">' + ls.map(function (x) {
-    return '<span class="chip calkind ' + C.esc(x[1]) + '">' + C.esc(x[0]) + "</span>";
+    return C.chip(x[0], "calkind " + x[1]);
   }).join("") + "</p>" : "";
 };
 function command(f, func) {
@@ -504,7 +505,7 @@ function plate(c) {
 L.wallFoot = function (c) {
   return c.parts.foot.replace(/^<a class="lv-yt"[^>]*>[^<]*<\/a>/, "")
     .replace(/<span class="calcmte">[^<]*<\/span>/, '<span class="calcmte">' + C.esc(C.tr("live.calendar", "Today's calendar")) + "</span>")
-    .replace(/<span class="chip calkind[^>]*>[^<]*<\/span>(?=[^]*?<\/summary>)/g, "");
+    .replace(/<span class="[^"]*\bcalkind\b[^>]*>[^<]*<\/span>(?=[^]*?<\/summary>)/g, "");
 };
 function tools(c) {
   return '<p class="lv-tools"><button type="button" class="lv-focus" aria-pressed="false">' + C.esc(C.tr("live.focus", "Focus")) + "</button>"
