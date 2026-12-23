@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-07.30
+# GRANITE_VERSION: 2026-11-07.31
 """
 The official results of each general election on file, one page each, under
 Officials (docs/design/elections/DESIGN.md and BUILD_PLAN.md; the owner's
@@ -172,9 +172,10 @@ def decided(results, sitting, former, districts, hand_path, today, settled=False
 
 
 def provisional(site):
-    """{election day: {(race key, name): slug}}: the new members-elect's
-    provisional pages, site/elect_pages.json's, under the election they are
-    of; {} where there is no list or it will not read."""
+    """{election day: {(race key, name): slug, or {"id", "slug"}}}: the new
+    members-elect's provisional pages, site/elect_pages.json's, under the
+    election they are of, and those the General Court has since numbered, by
+    their number; {} where there is no list or it will not read."""
     f = Path(site) / "elect_pages.json"
     try:
         doc = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
@@ -182,19 +183,30 @@ def provisional(site):
         return {}
     if not isinstance(doc, dict) or not doc.get("election"):
         return {}
-    return {doc["election"]: {(p.get("race"), p.get("name")): p["slug"]
-                              for p in doc.get("pages") or [] if p.get("slug")}}
+    return {doc["election"]: {**{(p.get("race"), p.get("name")): p["slug"]
+                                 for p in doc.get("pages") or [] if p.get("slug")},
+                              **{(p.get("race"), p.get("name")): {"id": p["id"], "slug": p["slug"]}
+                                 for p in doc.get("numbered") or [] if p.get("id") and p.get("slug")}}}
 
 
 def with_pages(races_me, pages):
     """Give each new winner of `races_me` that `pages` ({(race key, name):
     slug}, provisional's for this election) names their page's "e", as
     build_members_elect gives the members-elect file's: the chip on the
-    race's card and the map then links it (chip_slug)."""
+    race's card and the map then links it (chip_slug).
+
+    One the roster has numbered is given that member's id and page instead, as
+    a winner members_elect links (23 December 2026: on the first roster of all
+    424, 181 sitting members had no 2026 election on their page and no link on
+    this one, because the owner's null match, "none of the members on file",
+    was still the last word on who they are)."""
     for key, me in (races_me or {}).items():
         for e in me.get("elected") or []:
-            if e.get("k") == "new" and (pages or {}).get((key, e.get("n"))):
-                e["e"] = pages[(key, e["n"])]
+            to = (pages or {}).get((key, e.get("n"))) if e.get("k") == "new" else None
+            if isinstance(to, dict):
+                e["id"], e["s"] = to["id"], to["slug"]
+            elif to:
+                e["e"] = to
     return races_me
 
 

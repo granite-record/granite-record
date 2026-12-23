@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.11
+# GRANITE_VERSION: 2026-11-16.12
 """
 The runner: what `python3 preflight.py` does with its checks.
 
@@ -162,6 +162,9 @@ RECORD_CHECKS = {
     # A row the record of who sat and the site's own rows read apart (30 November 2026): a
     # mover's name in a history to look at, never a site to hold back.
     "_who_sat_on_the_site",
+    # A sitting member with a former one's whole name (23 December 2026): one person or two is
+    # the owner's to say, never last night's.
+    "_returning_members_one_page",
     # Members.txt in a shape the build does not read, or another roster's than the day's
     # (1 December 2026): members' committees missing, said, never a site to hold back.
     "_members_file_read",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.23
+# GRANITE_VERSION: 2026-09-05.24
 """
 Read proceedings.csv. Every tool that needs to know what happened on which
 recording imports this and nothing else.
@@ -273,7 +273,10 @@ def switch_day(year):
 # The House seats of 2027-2028: the owner, 22 December 2026, "Member pages have their new seating
 # assignment and the committee assignments will be released later this week". The day alone does
 # not draw them: the pages ask prior_roster.seats_pending, which waits for a roster holding them.
-ANNOUNCED = {"2027-2028": {"committees": "", "seats": "2026-12-22"}}
+# The House's committees of 2027-2028: the owner, 23 December 2026, "House calendar 5 has released
+# the committee roster as well" (records/house_committees.json, house_committees.py). "committees" is
+# the House's; the Senate's are announced apart and have a day of their own.
+ANNOUNCED = {"2027-2028": {"committees": "2026-12-23", "senate committees": "", "seats": "2026-12-22"}}
 
 
 def assignments_begun(today):
@@ -286,7 +289,8 @@ def assignments_begun(today):
 
 
 def assignments_pending(what, today=None):
-    """The term whose `what` -- "committees" or "seats" -- the site still shows because the term
+    """The term whose `what` -- "committees" (the House's), "senate committees" or "seats" -- the
+    site still shows because the term
     the day falls in has not had its own announced: the term before, from the switch day until
     ANNOUNCED's day for the day's term; "" otherwise. `today` is a date or "YYYY-MM-DD", the
     build's day by default."""
@@ -305,6 +309,11 @@ def assignments_pending(what, today=None):
     if when and day.isoformat() >= when:
         return ""
     return term_of_year(int(term[:4]) - 2)
+
+
+def committees_pending(today=None):
+    """{"H": ..., "S": ...}: assignments_pending of each chamber's committees."""
+    return {"H": assignments_pending("committees", today), "S": assignments_pending("senate committees", today)}
 
 
 def vote_day(when):

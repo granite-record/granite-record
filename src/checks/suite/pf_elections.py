@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.67
+# GRANITE_VERSION: 2026-11-16.68
 """
 preflight's checks of members-elect and election results.
 
@@ -264,6 +264,8 @@ def _elect_numbered_by_seat_rule():
       the new term's (on 2 December with the old roster the page stays); with no term given, the
       day alone decides, as before;
     - numbered at another address, the provisional one answers with a 301 to the regular page;
+    - a winner whose name the rule leaves is the one member left of a seat whose others are known
+      (last_of_the_seat), where the names agree in part;
     - a winner the owner matches by hand to their new number keeps that 301 too, once numbered,
       where the two addresses differ and the old one is nobody else's."""
     import build_elect_pages as EP
@@ -285,6 +287,24 @@ def _elect_numbered_by_seat_rule():
                        (("Carryl L. Roy", "S", "", "13"), None)):
         got = (EP.numbered_as(*args, sitting) or {}).get("id")
         assert got == want, f"numbered_as{args} is {got}, not {want}"
+    # THE LAST OF THE SEAT (23 December 2026): two elected and two sitting for Cheshire 18, one
+    # of them known by name, so the other is the other -- never where the seat is short or over,
+    # a second winner is unknown too, or the names share nothing.
+    ches = [{"id": i, "name": n, "chamber": "H", "county": "Cheshire", "district": "18", "slug": s}
+            for i, n, s in (("1", "Davis, Allen", "allen-davis-ches-18"),
+                            ("2", "Lovett, Rory", "rory-lovett-ches-18"))]
+    other = dict(ches[1], id="3", name="Stone, Rory", slug="rory-stone-ches-18")
+    won = [{"n": "Allen Davis", "k": "new"}, {"n": "Rory Lovett Sherman", "k": "new"}]
+    key = "H|Cheshire|18"
+    for who, elected, roster, want in (
+            ("Rory Lovett Sherman", won, ches, "2"),
+            ("Rory Lovett Sherman", won, ches[1:], None),
+            ("Rory Lovett Sherman", won, [*ches, other], None),
+            ("Rory Lovett Sherman", won, [ches[0], other], None),
+            ("Rory Lovett Sherman", [{"n": "Al Dav"}, won[1]], ches, None)):
+        got = (EP.last_of_the_seat(who, key, elected, roster, {}) or {}).get("id")
+        assert got == want, (f"the last of the seat among {[m['name'] for m in roster]} for "
+                             f"{[w['n'] for w in elected]} is {got}, not {want}")
     results = {"election": "2026-11-03", "term": "2027-2028", "races": {}}
     districts = {"Nashua Ward 1": {"0": {"house": [], "senate": 12}}}
     new = {"S|12": {"seats": 1, "not_final": 0, "held": 0,

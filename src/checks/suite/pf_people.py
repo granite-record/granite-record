@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.28
+# GRANITE_VERSION: 2026-11-16.30
 """
 preflight's checks of sponsors, members and officials.
 
@@ -1281,6 +1281,87 @@ def _no_seat_filled_twice():
     n_s = sum(len(v) for k, v in by.items() if k[0] == "S")
     return "ok", (f"{len(now):,} sitting now, {n_h} in the House's {sum(seats.values())} seats and "
                   f"{n_s} in the Senate's 24, no seat held past its count")
+
+
+@check("data", "a member who comes back under a new number has one page: no sitting member "
+               "shares a whole name, a chamber and a party with a former one's page")
+def _returning_members_one_page():
+    """23 December 2026, the first roster of all 424: five members who had sat
+    years before came back under new numbers (Andrew Dorsett, 376453 in
+    2003-2006 and 7792 now), so each stood as a sitting member of no record
+    beside a "Former" page holding all of it, and two more had stood so for
+    weeks. No rule here joins two numbers of one chamber: only the owner's word
+    does (member_corrections.json, same_person), and an answer of "two people"
+    there is an answer. So this names the pairs nobody has been asked about, a
+    question for the owner and never a site held back (RECORD_CHECKS)."""
+    site = Path("site")
+    if not (site / "legislators.json").is_file() or not (site / "former.json").is_file():
+        return "skip", "no built site with a roster and its former members"
+    asked = [{str(e.get(k)) for k in ("house", "house_later", "senate") if e.get(k)}
+             for e in json.loads(Path("corrections/member_corrections.json").read_text(
+                 encoding="utf-8")).get("same_person") or [] if isinstance(e, dict)]
+    import build_members_elect as BME
+    def key(m):
+        rd, _sfx = BME.readings(str(m.get("name") or ""))
+        return [(s, f, str(m.get("chamber") or "")[:1], str(m.get("party") or "")[:1].upper())
+                for s, first in rd for f in BME.first_names(first)]
+    gone = {}
+    for m in json.loads((site / "former.json").read_text(encoding="utf-8")):
+        for k in key(m):
+            gone.setdefault(k, {})[str(m["id"])] = m
+    pairs = {}
+    for m in json.loads((site / "legislators.json").read_text(encoding="utf-8")):
+        for k in key(m):
+            for i, f in gone.get(k, {}).items():
+                if not any({str(m["id"]), i} <= a for a in asked):
+                    pairs[(str(m["id"]), i)] = (m, f)
+    assert not pairs, (f"{len(pairs)} sitting member(s) have a former member's page beside their own, "
+                       "one person or two for the owner to say: " + "; ".join(
+                           f"{m.get('display_full')} [{a}] and {f.get('district_label')} "
+                           f"{', '.join((f.get('served') or {}).get('terms') or [])} [{b}]"
+                           for (a, b), (m, f) in sorted(pairs.items())))
+    return "ok", "no sitting member shares a whole name, chamber and party with a former one's page"
+
+
+@check("data", "each sitting member's Elections tab holds the election that seated them, once the "
+               "roster is the results' own term, and nobody seated keeps a member-elect's page too")
+def _seated_members_have_their_election():
+    """23 December 2026: with all 424 on the roster, 181 sitting members had no
+    2026 election on their page and no link on the election's, because the
+    owner's "none of the members on file" was still the last word on the new
+    winners the General Court had numbered since (build_elections.with_pages);
+    and three new members kept a second page, as members-elect, under the
+    ballot's form of their name (build_elect_pages.last_of_the_seat). A few may
+    lack it for good -- seated by a special the files do not hold, printed under
+    a name no rule takes -- so it holds the site only past one in twenty."""
+    site = Path("site")
+    f = site / "elect_pages.json"
+    if not f.is_file() or not (site / "legislators.json").is_file():
+        return "skip", "no built site with a roster and the members-elect's list"
+    doc = json.loads(f.read_text(encoding="utf-8"))
+    day = str(doc.get("election") or "")
+    term = f"{int(day[:4]) + 1}-{int(day[:4]) + 2}"
+    if (json.loads((site / "meta.json").read_text(encoding="utf-8")).get("terms") or [""])[0] != term:
+        return "skip", f"the roster is not yet {term}'s"
+    roster = json.loads((site / "legislators.json").read_text(encoding="utf-8"))
+    bare = [m for m in roster if (site / "legislators" / f"{m['id']}.json").is_file()
+            and not any(str(e.get("d") or "") >= day for e in json.loads(
+                (site / "legislators" / f"{m['id']}.json").read_text(encoding="utf-8")).get("elections") or [])]
+    assert len(bare) <= len(roster) / 20, (
+        f"{len(bare)} of {len(roster)} sitting members have no election of {day} on their page: "
+        + ", ".join(f"{m.get('display_full')} [{m['id']}]" for m in bare[:8]))
+    import build_members_elect as BME
+    from collections import Counter
+    here = Counter(BME.seat_of(m) for m in roster)
+    seats = {k: r.get("seats") or 1 for k, r in BME.races_on_file(json.loads(
+        (site / "districts.json").read_text(encoding="utf-8")))[0].items()}
+    second = [p for p in doc.get("pages") or [] if here[p.get("race")] >= seats.get(p.get("race"), 1)]
+    assert not second, ("a member-elect's page stands for a seat the roster has in full: " + ", ".join(
+        f"{p.get('name')} /legislator/{p.get('slug')} ({p.get('race')})" for p in second[:8]))
+    return "ok", (f"{len(roster) - len(bare)} of {len(roster)} sitting members' pages hold the election "
+                  f"of {day}, {len(doc.get('pages') or [])} new members not yet on the roster"
+                  + (f"; without it: {', '.join(m.get('display_full') or m['id'] for m in bare[:8])}"
+                     if bare else ""))
 
 
 @check("data", "a solved voter is one person, and nobody else's")
@@ -6280,6 +6361,64 @@ def _seats_from_the_members_page(BH, HS, P):
     floor = {str(s) for s in seating.all_seats()} | {str(seating.SPEAKER_SEAT)}
     assert {r["seat"] for r in rows} <= floor, f"{HS.FILE}: a seat the chamber does not have"
     return "ok", f"by number and by one name; the roster first once it has the seats; {len(rows)} seats on record"
+
+
+@check("people", "the House's committees come from the calendar that announced them, on their day, over a "
+                 "roster that holds the new House, and until Members.txt has them; its chairs until the "
+                 "web list's turn",
+       needs=("house_committees", "build_committees", "proceedings"))
+def _house_committees_of_the_calendar(HC, BC, P):
+    """The owner, 23 December 2026: "House calendar 5 has released the committee roster as well".
+    Members.txt gave 53 of 402 representatives a committee that day and the web list named the
+    chairs of 2025-2026. Held: nothing is read before the day, in another term, or over last term's
+    roster, which would leave half of each committee out unsaid; over the new one the calendar's
+    lists are everyone's; once Members.txt places nine in ten of them it is the word. The chairs
+    are the calendar's until the web list names most of the same. And the file on record: 23
+    committees, one chair each, nobody on one twice, every number a representative's."""
+    tmp = Path(tempfile.mkdtemp(prefix="gr-cal-committees-"))
+    was = {t: dict(v) for t, v in P.ANNOUNCED.items()}
+    try:
+        P.ANNOUNCED["2027-2028"] = {"committees": "2026-12-23", "senate committees": "", "seats": ""}
+        f = tmp / "c.json"
+        doc = {"term": "2027-2028", "source": {"title": "House Calendar No. 5"}, "committees": [
+            {"name": "Judiciary", "members": [{"id": "1", "name": "Ann Ames", "role": "Chair"}]
+             + [{"id": str(i), "name": f"M {i}"} for i in range(2, 11)]},
+            {"name": "Finance", "members": [{"id": "10", "name": "Cy Dow", "role": "Chair",
+                                             "note": "pending swearing in"}]}]}
+        f.write_text(json.dumps(doc), encoding="utf-8")
+        legs = lambda n, on=0: {str(i): {"id": str(i), "committees": ["Judiciary"] if i <= on else []}
+                                for i in range(1, n + 1)}
+        assert HC.in_force(legs(10), "2026-12-22", f) is None, "read before its day"
+        assert HC.in_force(legs(10), "2028-12-08", f) is None, "read in another term"
+        assert HC.in_force(legs(5), "2026-12-23", f) is None and HC.short_roster({"1", "2"}, doc), (
+            "read over a roster that holds half the House it assigns")
+        got = HC.in_force(legs(10, on=3), "2026-12-23", f)
+        assert got and got["10"] == ["Judiciary", "Finance"] and got["2"] == ["Judiciary"], got
+        assert HC.in_force(legs(10, on=9), "2026-12-23", f) is None, "read past Members.txt's own"
+        assert not HC.web_turned(doc, {"Judiciary": "Bob Old", "Finance": "Cy Dow"}) and \
+            HC.web_turned(doc, {"Judiciary": "Ann B. Ames", "Finance": "Cy Dow"}), "the web list's turn"
+        assert P.committees_pending("2026-12-23") == {"H": "", "S": "2025-2026"}, "the Senate's day is not the House's"
+        out = BC.calendar_officers(doc, {"1": {"name": "Ames, Ann", "display_plain": "Rep. Ann Ames"},
+                                         "10": {"name": "Dow, Cy", "display_plain": "Rep. Cy Dow"}},
+                                   lambda n, ch: {"Judiciary": "H10", "Finance": "H34"}.get(n))
+        assert out["H10"]["offices"][0] == ("Chair", "Ann Ames") and "sworn" not in out["H10"]["note"], out["H10"]
+        assert out["H34"]["note"].endswith("announced them. Rep. Cy Dow was then waiting to be sworn in."), out["H34"]
+        c = {"code": "H10", "name": "Judiciary", "chamber": "H", "officers": [], "roster_note": out["H10"]["note"],
+             "named_source": out["H10"]["source"], "members": [{"name": "Rep. Ann Ames", "label": "Rep. Ann Ames",
+                                                                "slug": "a", "party_code": "D", "role": "Chair"}]}
+        drawn = _app_js("scope.committeeSections(" + json.dumps(c) + ")", names=("committeeSections",))
+        assert drawn is None or "Source: House Calendar No. 5." in drawn, drawn[:500]
+    finally:
+        P.ANNOUNCED.clear()
+        P.ANNOUNCED.update(was)
+        shutil.rmtree(tmp, ignore_errors=True)
+    real = json.loads(Path(HC.FILE).read_text(encoding="utf-8"))["committees"] if Path(HC.FILE).is_file() else []
+    for c in real:
+        ids = [m["id"] for m in c["members"]]
+        assert len(set(ids)) == len(ids) and all(i.isdigit() for i in ids), f"{c['name']}: a member twice, or none"
+        assert [m.get("role") for m in c["members"]].count("Chair") == 1, f"{c['name']}: not one chair"
+    return "ok", (f"on its day, over the new House's roster, until Members.txt has them; {len(real)} committees on "
+                  f"record, {len({m['id'] for c in real for m in c['members']})} members")
 
 
 @check("people", "the new term's House seats are drawn once their day has come and the roster holds them: "

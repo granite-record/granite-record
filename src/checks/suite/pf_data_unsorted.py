@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.12
+# GRANITE_VERSION: 2026-11-16.13
 """
 preflight's checks of data checks with no module under test, for a person to sort.
 
@@ -2442,17 +2442,24 @@ def _committee_rosters_current():
     # (19 December 2026) failed here on 51 seats of members the election had sent home.
     import prior_roster as PR
     import proceedings as P
-    prior = P.assignments_pending("committees")
-    turned = PR.rows(prior, site) if prior else None
-    if turned:
-        legs = turned
-    whose = f"{prior}'s frozen roster, the new term's not announced" if turned else "the sitting roster"
-    bad, n = [], 0
+    # Each chamber on its own day (23 December 2026), the House's waiting too for a roster that
+    # holds the new House (house_committees): the page says which term it lists, in roster_of.
+    before, prior = {}, ""
+    bad, n, whose = [], 0, set()
+    pending = {t for t in P.committees_pending().values() if t} | {
+        P.term_of_year(int(t[:4]) - 2) for t in P.ANNOUNCED if P.term_on(build_date.today().isoformat()) == t}
     for f in files:
         c = json.loads(f.read_text(encoding="utf-8"))
+        prior = str(c.get("roster_of") or "")
+        if prior and prior not in before:
+            if prior not in pending:
+                bad.append(f"{c.get('code')} lists {prior}'s members, and nothing is pending")
+            before[prior] = PR.rows(prior, site) or legs
+        turned = before.get(prior)
+        whose |= {f"{prior}'s, the new term's not announced" if prior else "the sitting roster"}
         for m in c.get("members") or []:
             n += 1
-            lg = legs.get(str(m.get("id")))
+            lg = (turned or legs).get(str(m.get("id")))
             if not lg:
                 bad.append(f"{c.get('code')}: {m.get('name')} does not sit"
                            + (f" in {prior}" if turned else ""))
@@ -2471,6 +2478,7 @@ def _committee_rosters_current():
             if (c.get("name") or "").strip().lower() not in mine:
                 bad.append(f"{c.get('code')} {c.get('name')}: {lg.get('name')} lists "
                            + (f"{sorted(mine)}" if mine else "no committee at all"))
+    whose = "; ".join(sorted(whose))
     assert not bad, f"{len(bad)} seats on a roster that is not today's ({whose}): " + "; ".join(bad[:4])
     return "ok", f"{n:,} seats across {len(files)} committees, every one on the member's own roster ({whose})"
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-08.13
+# GRANITE_VERSION: 2026-11-08.14
 """
 A provisional page for each new member-elect: who they are until the General
 Court numbers them.
@@ -19,7 +19,7 @@ elected them as well, and the source it was read from.
 WHAT THIS WRITES
 
   site/elect_pages.json   {"election", "takes_office", "until", "sources",
-                          "pages": [...], "moved"} -- takes_office
+                          "pages": [...], "numbered", "moved"} -- takes_office
                           Organization Day, the day the pages print, and
                           until the day after, when the "-elect" goes
                           (proceedings.switch_day) -- one entry in "pages" for each new
@@ -226,6 +226,46 @@ def numbered_as(e_name, chamber, county, district, sitting, people=None):
     return next((m for m in sitting if str(m.get("id")) == fits[0]["id"]), None)
 
 
+def last_of_the_seat(e_name, key, elected, sitting, numbers, people=None):
+    """The one sitting member this winner is by being the only one left, or None.
+
+    THE GENERAL COURT WRITES A NAME NO RULE OF NAMES WOULD TAKE (23 December
+    2026, the night its roster held all 424): the ballot's Steve Russell is its
+    "Russell, Steven" (one letter more, which numbered_as leaves as Pete and
+    Peter are), Sam Hoehn its Samuel, Rory Lovett Sherman its "Lovett, Rory";
+    each would have kept a second page, as a member-elect, beside their own. So
+    where the roster has exactly as many members for the seat as the race
+    elected, and every other winner is one of them by their number or by
+    numbered_as, the member left is the winner left. The names must still agree
+    in part -- one surname inside the other, and the first three letters of a
+    first name -- because a winner who never sat is replaced by somebody else."""
+    chamber, county, district = race_parts(key)
+    d = str(district or "").strip()
+    if not d.isdigit():
+        return None
+    people = people or BME.People(sitting, [])
+    at = f"S|{int(d)}" if chamber == "S" else f"H|{BME.full_county(county)}|{int(d)}"
+    left = {p["id"]: p for p in people.by_seat.get(at, [])}
+    if len(left) != len(elected):
+        return None
+    for w in elected:
+        if w.get("n") == e_name:
+            continue
+        mid = numbers.get((key, w.get("n"))) or str(w.get("id") or "")
+        if mid not in left:
+            mid = str((numbered_as(w.get("n"), chamber, county, district, sitting, people)
+                       or {}).get("id") or "")
+        if left.pop(mid, None) is None:
+            return None
+    if len(left) != 1:
+        return None
+    (mid, p), = left.items()
+    alike = any(min(len(s), len(ps)) >= 4 and (s in ps or ps in s)
+                and {x[:3] for x in BME.first_names(f)} & {x[:3] for x in BME.first_names(pf)}
+                for s, f in BME.readings(e_name)[0] for ps, pf in p["readings"])
+    return next((m for m in sitting if str(m.get("id")) == mid), None) if alike else None
+
+
 def hand_ids(hand):
     """{(race, name): id} the owner's hand file matches to a member's number."""
     return {(race, name): str(v) for race, names in ((hand or {}).get("matches") or {}).items()
@@ -240,11 +280,14 @@ def confirmed_new(hand):
 
 
 def pages(results, sitting, former, districts, hand, today, takes_office, moved=None,
-          roster_term=None, filed=None):
+          roster_term=None, filed=None, numbered=None):
     """(the pages, what to say, {old address: new address} for a person the
     roster has numbered at another address). `roster_term` is the site's
     newest term (site/meta.json): nobody is numbered until it is the
-    results' own; None leaves it to the day alone.
+    results' own; None leaves it to the day alone. A dict `numbered` is given
+    {(race key, name): the member} for each new winner the roster now numbers:
+    the pages that draw this election link them by it (build_elections.
+    provisional), the owner's null match saying only who they are not.
 
     NEW is the step's own word ("k": "new") or the owner's (a null match):
     once the roster carries a person, the step's rule may call them sitting,
@@ -293,13 +336,17 @@ def pages(results, sitting, former, districts, hand, today, takes_office, moved=
             # The address this page was first published at, with a suffix set first
             # (jr-william-lawrence-belk-3): it answers with a 301 to wherever the person is.
             old = slug_of(e.get("n"), chamber, county, district, legacy=True)
-            now = (numbered_as(e.get("n"), chamber, county, district, sitting, people)
+            now = ((numbered_as(e.get("n"), chamber, county, district, sitting, people)
+                    or last_of_the_seat(e.get("n"), key, races[key].get("elected") or [], sitting,
+                                        numbers, people))
                    if today >= takes_office and turned else None)
             if old != slug:
                 legacy[f"/legislator/{old}"] = (f"/legislator/{now['slug']}"
                                                 if now and now.get("slug") else
                                                 f"/legislator/{slug}")
             if now:
+                if numbered is not None:
+                    numbered[(key, e.get("n"))] = now
                 # Their regular page now. At the same address it simply
                 # replaces this one; at another, this address answers with a
                 # 301 to it (build_pages writes them from "moved").
@@ -374,16 +421,22 @@ def main():
     except BME.Refused as e:
         print(f"  elect pages: REFUSED: {e}", file=sys.stderr)
         return 1
+    numbered = {}
     got, said, moves = pages(results, sitting, former, districts, hand,
                              today.isoformat(), takes_office.isoformat(), moved,
                              roster_term=(terms or [None])[0] if isinstance(terms, list) else None,
-                             filed=filed)
+                             filed=filed, numbered=numbered)
     doc = {"election": results["election"], "takes_office": takes_office.isoformat(),
            # The day the "-elect" goes from their pages, chips and rows: the day
            # after Organization Day (proceedings.switch_day).
            "until": proceedings.switch_day(election.year).isoformat(),
            "sources": [s.get("url") for s in results.get("_source") or [] if s.get("url")],
            "pages": got,
+           # The new winners the General Court has numbered, and whom each is: their
+           # provisional page is gone, and the election's own pages and their Elections
+           # tab find them here (build_elections.provisional).
+           "numbered": [{"race": k, "name": n, "id": str(m["id"]), "slug": m["slug"]}
+                        for (k, n), m in sorted(numbered.items()) if m.get("slug")],
            # A provisional address the roster numbered its person at another:
            # build_pages writes a 301 for each, as long as these results are
            # the newest. For good, a person can record it in
@@ -392,8 +445,8 @@ def main():
     tmp = dest.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     tmp.replace(dest)
-    print(f"  elect pages: {len(got)} new members-elect given a provisional page -> "
-          f"{dest.as_posix()}")
+    print(f"  elect pages: {len(got)} new members-elect given a provisional page, "
+          f"{len(doc['numbered'])} numbered by the General Court -> {dest.as_posix()}")
     for s in said:
         print(f"    {s}")
     for old, new in doc["moved"].items():

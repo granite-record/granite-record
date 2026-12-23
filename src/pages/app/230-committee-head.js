@@ -65,8 +65,10 @@ function committeeSections(c){
   // THE OFFICERS NAMED BEFORE THE MEMBERS (the owner, 9 December 2026: "Chairs only, new members
   // will be assigned in a couple weeks"): a committee with officers and no members yet is headed
   // Leadership, not "Members 0", and its note cites the announcement (build_committees.named_note).
+  // A source with no address yet is its title: the calendar a day before the night has listed it.
   const src=c.named_source&&c.named_source.url?` Source: <a href="${esc(c.named_source.url)}" target="_blank"
-    rel="noopener">${esc(c.named_source.title||"the announcement")}</a>.`:"";
+    rel="noopener">${esc(c.named_source.title||"the announcement")}</a>.`
+    :c.named_source&&c.named_source.title?` Source: ${esc(c.named_source.title)}.`:"";
   const head=members.length?"Members":"Leadership";
   if(members.length||extra.length)S.push(section(head,`${c.roster_note?`<p class="src fill rnote">${
     esc(c.roster_note)}${src}</p>`:""}<p class="mlist">${

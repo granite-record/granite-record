@@ -95,6 +95,9 @@ Shared by every stage:
 - `house_seats`: which seat each representative holds while the General
   Court's roster has last term's: its House members page's
   (`records/house_seats.json`), let go once the roster has its own;
+- `house_committees`: who sits on each House committee while `Members.txt`
+  has only some of the assignments: the House Calendar's that announced them
+  (`records/house_committees.json`), let go once `Members.txt` has them;
 - `gr_ids`: Granite Record's own ids, `gr-` and a serial, for a person the
   record names and the General Court gives no number, kept in their own field
   (`granite_id`) and never in `gc_employee_number`: the register's reader and

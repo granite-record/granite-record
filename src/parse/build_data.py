@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.79
+# GRANITE_VERSION: 2026-09-04.80
 """
 Turn the General Court's bulk files into the data the site runs on.
 
@@ -39,6 +39,7 @@ import _paths  # noqa: E402,F401
 
 import argparse
 import gc_text
+import house_committees
 import house_seats
 import json
 import names
@@ -3441,6 +3442,18 @@ def main():
     if _page:
         print(f"floor seats: {sum(1 for m in legs.values() if m['seat'])} of the roster's members "
               f"seated by {house_seats.FILE}" + ("" if _page["all"] else ", where the roster gives none"))
+
+    # THE HOUSE'S COMMITTEES OF THE CALENDAR THAT ANNOUNCED THEM, while Members.txt has only some
+    # (house_committees.py). A Finance member's division, which only Members.txt gives, is kept.
+    _cal = house_committees.in_force(legs)
+    for mid, m in legs.items() if _cal else ():
+        if m["chamber"] == "H":
+            on = _cal.get(str(mid), [])
+            m["committees"] = on + [c for c in m.get("committees") or []
+                                    if c not in on and c.split(" - Division ")[0] in on]
+    if _cal:
+        print(f"House committees: {len(_cal)} members placed by {house_committees.FILE}, until "
+              "Members.txt has the assignments")
 
     # THE TERM'S OWN MEMBERS, ONCE THE ROSTER IS NOT ITS OWN (the review of 5
     # October 2026). Organization Day seats the next House, and the General
