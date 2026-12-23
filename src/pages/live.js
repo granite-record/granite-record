@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-10-30.21
+// GRANITE_VERSION: 2026-10-30.22
 /* LIVE NOW, IN THE BROWSER (the live layer's design, sections 1.4, 2.6 and
    4.1). Loaded by /live after components.js, whose clock(), esc() and tr()
    it draws with, so a time reads "10:02 AM" as every page's does and every
@@ -114,20 +114,33 @@ L.streamsStatus = function (file, now, http) {
 // ---- matching a stream to today's meetings (section 1.2) -------------------
 // The schedule is the night's live/schedule.json: {days: {date: [row]}}, each
 // row {id, chamber, kind, name, href, card, match: [stems]}.
-L.match = function (stream, rows) {
-  var s = L.stem(stream.title);
-  var session = L.sessionOf(stream.title);
-  for (var i = 0; i < (rows || []).length; i++) {
-    var r = rows[i];
-    if (r.chamber && stream.chamber && r.chamber.indexOf(stream.chamber) < 0) continue;
-    if (session) { if (r.kind === "floor" && r.chamber === session) return r; continue; }
+//
+// THE LONGEST NAME WINS (22 December 2026): "Senate Education Finance" begins
+// with "Senate Education" too, and took that committee's calendar on a day
+// both met. And a conference's title names its bills, one or several, spaced
+// as the channel likes ("HB221", "HB 1099, HB 1807"): every meeting whose bill
+// it names is that stream's (L.covers), the first of them its calendar.
+L.covers = function (stream, rows) {
+  var s = L.stem(stream.title), session = L.sessionOf(stream.title), best = 0, out = [];
+  var bills = /^committee of conference\b/.test(s)
+    ? s.replace(/\b([a-z]{2,4}) (\d+)\b/g, "$1$2").split(" ") : null;
+  (rows || []).forEach(function (r) {
+    if (r.chamber && stream.chamber && r.chamber.indexOf(stream.chamber) < 0) return;
+    if (session) { if (r.kind === "floor" && r.chamber === session) out.push(r); return; }
     var m = r.match || [];
-    for (var j = 0; j < m.length; j++) {
-      if (m[j] && (s === m[j] || s.indexOf(m[j] + " ") === 0)) return r;
+    if (bills) {
+      if (r.kind === "conference" && m.some(function (x) { return bills.indexOf(x.split(" ").pop()) >= 0; })) out.push(r);
+      return;
     }
-  }
-  return null;
+    m.forEach(function (x) {
+      if (!x || !(s === x || s.indexOf(x + " ") === 0) || x.length < best) return;
+      if (x.length > best) { best = x.length; out = []; }
+      if (out.indexOf(r) < 0) out.push(r);
+    });
+  });
+  return out;
 };
+L.match = function (stream, rows) { return L.covers(stream, rows)[0] || null; };
 
 // ---- the cards ----------------------------------------------------------------
 function stub(s, name) {
@@ -164,18 +177,20 @@ L.view = function (file, schedule, now, http) {
   var seen = {};
   var usable = file && file.day === today && status.kind !== "unavailable";
   (usable ? file.streams || [] : []).forEach(function (s) {
-    var row = L.match(s, rows);
-    if (row) seen[row.id] = true;
+    var all = L.covers(s, rows), row = all[0] || null;
+    all.forEach(function (r) { seen[r.id] = true; });
     if (s.status === "live" && status.kind === "fresh") {
       out.live.push({ video: s.video, row: row, name: L.name(s, row), parts: L.cardParts(s, row),
-                      embeddable: s.embeddable !== false });
+                      stream: s, embeddable: s.embeddable !== false });
     } else if (s.status === "upcoming") {
-      out.scheduled.push('<li>' + C.esc(L.name(s, row)) + " &middot; "
-        + C.esc(C.tr("live.at", "scheduled for {time}", { time: L.timeOf(s.scheduled) })) + "</li>");
+      out.scheduled.push([s.scheduled || "", '<li>' + C.esc(L.name(s, row)) + " &middot; "
+        + C.esc(C.tr("live.at", "scheduled for {time}", { time: L.timeOf(s.scheduled) })) + "</li>"]);
     } else if (s.status === "ended" || (s.status === "live" && status.kind !== "fresh")) {
       out.earlier.push('<li>' + C.esc(L.name(s, row)) + " &middot; " + youtube(s) + "</li>");
     }
   });
+  out.scheduled = out.scheduled.sort(function (x, y) { return x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0; })
+    .map(function (x) { return x[1]; });
   // Today's meetings with no stream found, as the Calendar draws them; only
   // from a fresh look (otherwise the night's list stands, unjudged).
   if (status.kind === "fresh") rows.forEach(function (r) {
@@ -429,6 +444,174 @@ L.sessionBodies = function (schedule, file, today) {
   return out.sort();
 };
 
+// ---- the wall: every live stream at once (22 December 2026) ----------------------
+// The owner: "a youtube-esque video player with thumbnails of all the live
+// videos you can tune into side by side or put one in focus or fullscreen".
+// Each stream is a tile: its picture, what the meeting is, its name and when
+// it began. Any number play at once; the one last played or put in focus has
+// the sound, and the rest go on muted. In focus one tile takes the width with
+// its calendar beside it, and the others stand in a row beneath, still playing.
+//
+// A FRAME IS NEVER MOVED: a moved iframe loads again and loses its place, so
+// focus is a class and the order is CSS's. NOTHING COMES FROM YOUTUBE BEFORE A
+// PRESS: the picture is asked of this site (functions/api/live/picture/), and
+// where it has none the meeting's name stands on a plate.
+L.PICTURE_URL = "/api/live/picture/";
+L.LABEL_NONE = function () { return C.tr("live.not_on_calendar", "Not on today's calendar"); };
+L.labels = function (row) {
+  var ls = row ? row.labels || [] : [[L.LABEL_NONE(), "k-other"]];
+  return ls.length ? '<p class="lv-kinds">' + ls.map(function (x) {
+    return '<span class="chip calkind ' + C.esc(x[1]) + '">' + C.esc(x[0]) + "</span>";
+  }).join("") + "</p>" : "";
+};
+function command(f, func) {
+  try { f.contentWindow.postMessage(JSON.stringify({ event: "command", func: func, args: [] }), "*"); } catch (e) { /* a frame not ready */ }
+}
+// The sound to one tile's frame and off the others'. Asked again a moment
+// later, as a frame just made hears nothing until its player has loaded.
+L.soundTo = function (doc, video) {
+  var set = function () {
+    Array.prototype.slice.call(doc.querySelectorAll("iframe[id^='yt_lv-']")).forEach(function (f) {
+      command(f, f.id === "yt_lv-" + video ? "unMute" : "mute");
+    });
+  };
+  set(); setTimeout(set, 1200); setTimeout(set, 3000);
+  Array.prototype.slice.call(doc.querySelectorAll(".lv-tile")).forEach(function (t) {
+    var on = t.getAttribute("data-video") === video, b = t.querySelector(".lv-sound");
+    t.classList.toggle("lv-heard", on);
+    if (b) b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+};
+function plate(c) {
+  var s = c.stream || {}, m = /^(House|Senate) (.+)$/.exec(c.name) || [];
+  var words = '<span class="lv-plate" aria-hidden="true"><span class="lv-plate-ch">'
+    + C.esc(m[1] || CHAMBER[s.chamber] || "") + '</span><span class="lv-plate-n">' + C.esc(m[2] || c.name) + "</span></span>";
+  var pic = '<img class="lv-pic" src="' + L.PICTURE_URL + encodeURIComponent(c.video) + '" alt="" loading="lazy">';
+  var badge = '<span class="lv-badge" aria-hidden="true">' + C.esc(C.tr("live.badge", "Live")) + "</span>";
+  if (!c.embeddable) {
+    // Its owner does not let it play on another site: a link, and no player.
+    return '<a class="lv-still lv-out" href="https://www.youtube.com/watch?v=' + encodeURIComponent(c.video) + '" rel="noopener">'
+      + words + pic + badge + '<span class="lv-go">' + C.esc(C.tr("live.only_youtube", "Watch on YouTube")) + "</span></a>";
+  }
+  return '<div class="player lv-player" data-player="lv-' + C.esc(c.video) + '">'
+    + '<button type="button" class="pstub lv-still" data-cc="1" data-title="' + C.esc(C.tr("live.frame", "Live stream of {name}", { name: c.name }))
+    + '" data-embed="' + C.esc(c.video) + "|0|lv-" + C.esc(c.video) + '">'
+    + '<span class="lv-go"><span aria-hidden="true">&#9654;</span> ' + C.esc(C.tr("live.watch", "Watch"))
+    + '<span class="sr"> ' + C.esc(c.name) + "</span></span>" + words + pic + badge + "</button></div>";
+}
+// A tile's calendar, without what the tile says above it: the card's own
+// name and kinds go, and the fold says what it is.
+L.wallFoot = function (c) {
+  return c.parts.foot.replace(/^<a class="lv-yt"[^>]*>[^<]*<\/a>/, "")
+    .replace(/<span class="calcmte">[^<]*<\/span>/, '<span class="calcmte">' + C.esc(C.tr("live.calendar", "Today's calendar")) + "</span>")
+    .replace(/<span class="chip calkind[^>]*>[^<]*<\/span>(?=[^]*?<\/summary>)/g, "");
+};
+function tools(c) {
+  return '<p class="lv-tools"><button type="button" class="lv-focus" aria-pressed="false">' + C.esc(C.tr("live.focus", "Focus")) + "</button>"
+    + (c.embeddable ? '<button type="button" class="lv-sound" aria-pressed="false">' + C.esc(C.tr("live.sound", "Sound")) + "</button>" : "")
+    + '<button type="button" class="lv-full">' + C.esc(C.tr("live.full", "Full screen")) + "</button>" + youtube({ video: c.video }) + "</p>";
+}
+// Put `video` in focus, or none (null): every tile is side by side.
+L.focusOn = function (doc, box, video) {
+  var some = false;
+  Array.prototype.slice.call(box.querySelectorAll(".lv-tile")).forEach(function (t) {
+    var on = t.getAttribute("data-video") === video, b = t.querySelector(".lv-focus"), d = t.querySelector(".lv-agenda details");
+    some = some || on;
+    t.classList.toggle("lv-on", on);
+    if (b) {
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.textContent = on ? C.tr("live.unfocus", "Side by side") : C.tr("live.focus", "Focus");
+    }
+    if (d) d.open = on;
+  });
+  box.classList.toggle("lv-focused", some);
+  box.setAttribute("data-focus", some ? video : "");
+};
+L.drawWall = function (doc, box, live) {
+  var keep = {}, before = box.getAttribute("data-focus") || "";
+  live.forEach(function (c) {
+    keep[c.video] = true;
+    var t = box.querySelector('[data-video="' + c.video + '"]');
+    if (!t) {
+      t = doc.createElement("article");
+      t.className = "lv-tile";
+      t.setAttribute("data-video", c.video);
+      t.innerHTML = '<div class="lv-screen">' + plate(c) + '</div><div class="lv-about"><div class="lv-head"></div>'
+        + tools(c) + '</div><div class="lv-foot"></div>';
+      box.appendChild(t);
+      var pic = t.querySelector(".lv-pic");
+      if (pic && pic.addEventListener) pic.addEventListener("error", function () { this.remove(); });
+    }
+    var head = t.querySelector(".lv-head"), foot = t.querySelector(".lv-foot"), html = L.labels(c.row) + c.parts.head;
+    // Only words that changed are written again: a fold the reader opened in
+    // the calendar stays open from one minute's look to the next.
+    if (head && head._was !== html) { head.innerHTML = head._was = html; }
+    var agenda = L.wallFoot(c);
+    if (foot && foot._was !== agenda) { foot.innerHTML = foot._was = agenda; }
+  });
+  Array.prototype.slice.call(box.querySelectorAll("[data-video]")).forEach(function (t) {
+    if (!keep[t.getAttribute("data-video")]) t.remove();
+  });
+  box.setAttribute("data-n", String(live.length));
+  // One stream alone is in focus: its calendar is beside it from the start.
+  var one = live.length === 1 ? live[0].video : keep[before] ? before : null;
+  if (one !== before || live.length !== box._n) L.focusOn(doc, box, one);
+  box._n = live.length;
+};
+L.wallPresses = function (doc, box) {
+  if (box._presses || !box.addEventListener) return;
+  box._presses = true;
+  var can = doc.fullscreenEnabled || doc.webkitFullscreenEnabled;
+  if (!can) box.classList.add("lv-nofull");
+  box.addEventListener("click", function (e) {
+    var at = e.target && e.target.closest && e.target.closest(".lv-tile");
+    if (!at) return;
+    var video = at.getAttribute("data-video");
+    if (e.target.closest("[data-embed]")) {
+      at.classList.add("lv-playing");
+      // After app.js's handler has built the frame.
+      setTimeout(function () { L.soundTo(doc, video); }, 0);
+    } else if (e.target.closest(".lv-focus")) {
+      var on = box.getAttribute("data-focus") === video;
+      L.focusOn(doc, box, on ? null : video);
+      if (!on && at.classList.contains("lv-playing")) L.soundTo(doc, video);
+      if (!on && at.scrollIntoView) at.scrollIntoView({ block: "nearest" });
+    } else if (e.target.closest(".lv-sound")) {
+      L.soundTo(doc, at.classList.contains("lv-heard") ? "" : video);
+    } else if (e.target.closest(".lv-full")) {
+      if (doc.fullscreenElement) doc.exitFullscreen();
+      else (at.requestFullscreen || at.webkitRequestFullscreen).call(at);
+    }
+  });
+};
+
+// THE LATEST VOTE, on the sitting's own tile (the owner's words for it: "most
+// recent motion, Table HB 1477 relative to... (185 YES, 149 NO)"). The bill's
+// title is the one on the day's calendar beside it; a bill not on it has none.
+L.latestVote = function (file, row, bills) {
+  var body = row && row.kind === "floor" ? row.chamber : "";
+  var r = ((file && file.rollcalls) || []).filter(function (x) { return x.body === body; })
+    .sort(function (a, b) { return b.seq - a.seq; })[0];
+  if (!body || !r) return "";
+  var id = String(r.bill_as_recorded || "").replace(/\s+/g, "").toUpperCase();
+  var title = "", one, re = /<a class="cbn"[^>]*>([^<]*)<\/a><span class="cbt">([^<]*)<\/span>/g;
+  while (id && !title && (one = re.exec(row.card || ""))) {
+    if (one[1].replace(/\s+/g, "").toUpperCase() === id) title = one[2].replace(/\.$/, "");
+  }
+  var href = L.billHref(r, bills);
+  // The motion in the site's own words where its question is read
+  // ("Lay on the Table"), and otherwise as the clerk wrote it.
+  var mk = L.motionOf(r, body).mk, W = typeof WORDBOOK !== "undefined" && WORDBOOK.votes ? WORDBOOK.votes.motions || {} : {};
+  var motion = mk && Object.prototype.hasOwnProperty.call(W, mk) ? W[mk].motion : r.question || "";
+  return '<p class="lv-latest"><span class="lv-latest-h">' + C.esc(C.tr("live.latest", "Latest roll call"))
+    + (r.taken ? ", " + C.esc(L.timeOf(r.taken)) : "") + "</span> <strong>" + C.esc(motion) + ":</strong> "
+    + (href ? billMention(r.bill_as_recorded, href) : C.esc(r.bill_as_recorded || ""))
+    + (title ? ", " + title : "")
+    + ' <span class="lv-tally">(' + (Number(r.yeas) || 0) + " " + C.esc(C.tr("live.yes", "Yes")) + ", "
+    + (Number(r.nays) || 0) + " " + C.esc(C.tr("live.no", "No")) + ")</span>"
+    + (r.docket && r.docket.outcome ? ". " + C.esc(r.docket.outcome) + "." : "") + "</p>";
+};
+
 // ---- the page --------------------------------------------------------------------
 // Poll once a minute while visible; at once on returning; never while hidden.
 L.POLL_MS = 60000;
@@ -466,14 +649,20 @@ L.start = function (doc, opts) {
   var scheduleEl = doc.getElementById("live-schedule");
   var schedule = {};
   try { schedule = JSON.parse((scheduleEl && scheduleEl.textContent) || "{}"); } catch (e) { schedule = {}; }
-  var etag = null, file = null, http = null, timer = null, stopped = false, onDraw = null;
+  var etag = null, file = null, http = null, timer = null, stopped = false, onDraw = null, votesFile = null;
 
   function draw() {
     if (onDraw) onDraw();
     var v = L.view(file, schedule, now(), http);
     var statusEl = doc.getElementById("live-now-status");
-    if (statusEl) statusEl.textContent = v.status.sentence;
-    L.drawCards(doc, box, v.live);
+    if (statusEl) statusEl.textContent = v.status.sentence
+      + (v.live.length ? ". " + C.tr("live.cc", "Captions come from YouTube, where a stream has them: CC on the player turns them on and off.") : "");
+    v.live.forEach(function (c) {
+      var said = L.latestVote(votesFile, c.row, schedule.bills);
+      if (said) c.parts.head += said;
+    });
+    L.drawWall(doc, box, v.live);
+    L.wallPresses(doc, box);
     // With a fresh look, the night's list of today's meetings gives way to the
     // ones no stream was found for; otherwise it stands as the night wrote it.
     var fresh = v.status.kind === "fresh";
@@ -542,9 +731,12 @@ L.start = function (doc, opts) {
       url: function () { return "/api/live/votes/" + L.readerDay(now()); },
       every: function (f) { return L.votesEvery(f, now()); },
       onFile: function (f, code) {
+        var newer = JSON.stringify(f && f.rollcalls) !== JSON.stringify(votesFile && votesFile.rollcalls);
+        votesFile = f;
         var bodies = L.sessionBodies(schedule, f, L.readerDay(now()));
         votesBox.innerHTML = bodies.map(function (b) { return L.sessionCard(f, b, now(), code, schedule.bills); }).join("");
         votesBox.hidden = !bodies.length;
+        if (newer && file) { onDraw = null; draw(); onDraw = sessionVotes; }     // the tile's latest vote
       } });
   }
   var out = { poll: poll, draw: draw, first: first, votes: null,

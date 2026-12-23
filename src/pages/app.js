@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-09-07.389
+// GRANITE_VERSION: 2026-09-07.390
 // esc, dateWords and dateSpan, clock, cmteLink and pchip are components.js's,
 // which every page loads before this file (the component plan's C1 and C2),
 // and so is WORDBOOK, the words of src/pages/words/ that the build writes into
@@ -13485,7 +13485,7 @@ document.addEventListener("click",e=>{
     // player builds it through this same click and keeps its own focus.
     const had=document.activeElement===stub;
     stub.outerHTML=`<iframe id="yt_${pid}" allow="autoplay" allowfullscreen
-      src="https://www.youtube-nocookie.com/embed/${vid}?start=${from}&autoplay=1&enablejsapi=1"
+      src="https://www.youtube-nocookie.com/embed/${vid}?start=${from}&autoplay=1&enablejsapi=1${stub.dataset.cc?"&cc_load_policy=1":""}"
       title="${esc(stub.dataset.title||"Hearing recording")}"></iframe>`;
     const frame=had&&document.getElementById("yt_"+pid);
     if(frame&&frame.focus)frame.focus({preventScroll:true});

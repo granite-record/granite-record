@@ -11,6 +11,7 @@ import { FakeR2 } from "./fake_r2.js";
 import { liveStore } from "../../functions/api/live/_store.js";
 import { onRequest as streams } from "../../functions/api/live/streams.js";
 import { onRequest as votes } from "../../functions/api/live/votes/[day].js";
+import { onRequest as picture } from "../../functions/api/live/picture/[id].js";
 
 const SITE = "https://graniterecord.org";
 
@@ -58,6 +59,30 @@ test("without the LIVE binding every live Function answers 404, cached a minute"
     assert.equal(r.status, 404, p);
     assert.equal(r.headers.get("Cache-Control"), "public, max-age=60", p);
   }
+});
+
+test("a stream's picture: only of today's list, asked of YouTube by this site, kept five minutes", async () => {
+  const w = setup(), asked = [];
+  let give = () => new Response(new Uint8Array([255, 216, 255]), { status: 200, headers: { "Content-Type": "image/jpeg" } });
+  const get = (id, init = {}) => picture({ request: new Request(`${SITE}/api/live/picture/${id}`, init), env: w.env,
+    params: { id }, waitUntil: () => {} }, { now: w.now, fetch: async url => { asked.push(url); return give(); } });
+  assert.equal((await get("AAAAAAAAAAA")).status, 404, "no file yet");
+  w.now += 11_000;
+  w.r2.seed("streams/2027-01-07.json", { ...STREAMS("2027-01-07"), streams: [{ video: "AAAAAAAAAAA" }, { video: "BBBBBBBBBBB" }] });
+  const r = await get("AAAAAAAAAAA");
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get("Content-Type"), "image/jpeg");
+  assert.equal(r.headers.get("X-Robots-Tag"), "noindex");
+  assert.equal(r.headers.get("Access-Control-Allow-Origin"), null);
+  await get("AAAAAAAAAAA");
+  assert.deepEqual(asked, ["https://i.ytimg.com/vi/AAAAAAAAAAA/mqdefault.jpg"], "asked once in five minutes");
+  for (const bad of ["CCCCCCCCCCC", "short", "../control", "AAAAAAAAAAA.jpg"]) assert.equal((await get(bad)).status, 404, bad);
+  assert.equal(asked.length, 1, "nothing off the list is asked for");
+  assert.equal((await get("AAAAAAAAAAA", { method: "POST" })).status, 405);
+  give = () => new Response("<html>", { status: 200, headers: { "Content-Type": "text/html" } });
+  assert.equal((await get("BBBBBBBBBBB")).status, 503, "not a picture");
+  give = () => { throw new Error("down"); };
+  assert.equal((await get("BBBBBBBBBBB")).status, 503);
 });
 
 test("GET and HEAD only: anything else is 405, and HEAD carries no body", async () => {

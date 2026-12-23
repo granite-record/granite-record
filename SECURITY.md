@@ -59,10 +59,11 @@ in its own header or README:
   TDS client (`tds.js`) that refuses any host but the loopback address
   outside production, and stops before the login if the server asks for
   encryption, which a Worker cannot carry.
-- `functions/api/live/`, two read-only Pages Functions that serve what the
+- `functions/api/live/`, three read-only Pages Functions. Two serve what the
   live Worker wrote: `/api/live/votes/<date>` (the public, provisional live
   votes file) and `/api/live/streams` (Live Now's own data, with no CORS
-  header). They can read the bucket and nothing else -- `_store.js` hands
+  header). The third, `/api/live/picture/<video>`, passes on YouTube's still
+  of a stream on that day's list, and of no other video. They can read the bucket and nothing else -- `_store.js` hands
   them `get` and `head` alone -- and every other object in it, the switch
   and the Worker's state among them, is unreachable from them.
 - **The shared bench** (approved 17 November 2026), where people the owner

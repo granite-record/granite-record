@@ -1,4 +1,4 @@
-/* GRANITE_VERSION: 2026-10-30.9 */
+/* GRANITE_VERSION: 2026-10-30.10 */
 /* LIVE NOW'S OWN RULES (/live, src/pages/live.js). Only .lv* classes, drawn in
    the site's tokens (app.css), so both themes work and nothing here reaches
    another page. The player and its stub are the site's own (.player, .pstub);
@@ -12,7 +12,67 @@
 .lv-offcal{font-size:var(--t-ui);color:var(--ink-2);margin:0 0 var(--sp-3)}
 /* A bill not yet voted on: the motion it stands on, until its first vote. */
 .lv-pending{font-size:var(--t-ui);color:var(--ink);margin:var(--sp-3) 0 0;max-width:46rem}
-.lv-streams{display:grid;gap:var(--sp-5)}
+/* THE WALL (22 December 2026, live.js): every live stream a tile, side by side;
+   one in focus takes the width with its calendar beside it, and the others
+   stand in a row beneath. The order is this file's, never the page's: a frame
+   moved in the page loads again. */
+.shell:has(.lv-tile){max-width:min(100%,92rem)}
+.lvpage:has(.lv-tile){max-width:none;padding-left:0;padding-right:0}
+.lv-streams{display:grid;gap:var(--sp-5);grid-template-columns:repeat(auto-fill,minmax(min(100%,21rem),1fr));align-items:start}
+.lv-streams[data-n="2"]:not(.lv-focused){grid-template-columns:repeat(auto-fill,minmax(min(100%,30rem),1fr))}
+.lv-tile{background:var(--surface);border:1px solid var(--rule-2);border-radius:var(--r-out);overflow:hidden;
+box-shadow:0 3px 10px var(--shadow);display:flex;flex-direction:column;min-width:0}
+.lv-tile .player{margin:0;border:0;border-radius:0}
+.lv-screen{position:relative;background:var(--film)}
+.lv-still{position:relative;display:flex;width:100%;aspect-ratio:16/9;padding:0;border:0;overflow:hidden;
+background:var(--film);color:var(--film-stub-ink);text-decoration:none;cursor:pointer}
+.lv-pic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lv-plate{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:var(--sp-1);
+padding:var(--sp-5) var(--sp-5) 3.5rem;text-align:left}
+.lv-plate-ch{font-size:var(--t-sm);opacity:.8}
+.lv-plate-n{font-family:var(--serif,inherit);font-size:var(--t-h3);line-height:1.2;overflow-wrap:anywhere}
+.lv-badge{position:absolute;bottom:var(--sp-3,8px);right:var(--sp-3,8px);z-index:1;background:#a3271c;color:#fff;
+font-size:var(--t-sm);font-weight:600;padding:1px 8px;border-radius:3px}
+.lv-still .lv-go{position:absolute;left:var(--sp-3,8px);bottom:var(--sp-3,8px);z-index:1;display:inline-flex;gap:.45em;align-items:center;
+background:rgba(0,0,0,.72);color:#fff;font-size:var(--t-ui);padding:4px 12px;border-radius:var(--r-out)}
+.lv-still:hover .lv-go{background:#000}
+.lv-about{padding:var(--sp-4) var(--sp-5) 0}
+.lv-tile h2.lv-name{font-size:var(--t-card);font-weight:600;letter-spacing:normal;text-transform:none;color:var(--ink);margin:0;padding:0;border:0}
+.lv-kinds{display:flex;flex-wrap:wrap;gap:var(--sp-2,4px);margin:0 0 var(--sp-2,4px)}
+.lv-tile .lv-since{font-size:var(--t-sm);color:var(--ink-2);margin:var(--sp-1) 0 0}
+.lv-latest{font-size:var(--t-ui);margin:var(--sp-3,8px) 0 0;padding:var(--sp-3,8px) 0 0;border-top:1px solid var(--rule)}
+.lv-latest-h{display:block;font-size:var(--t-sm);color:var(--ink-2)}
+.lv-tools{display:flex;flex-wrap:wrap;gap:var(--sp-3,8px);margin:var(--sp-3,8px) 0 0}
+.lv-tools{align-items:center}
+.lv-tools .lv-yt{font-size:var(--t-sm)}
+.lv-tools button{font:inherit;font-size:var(--t-sm);min-height:32px;color:var(--ink);background:var(--surface);
+border:1px solid var(--rule-2);border-radius:var(--r-out);padding:3px 12px;cursor:pointer}
+.lv-tools button[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.lv-tile:not(.lv-playing) .lv-sound,.lv-nofull .lv-full,.lv-streams[data-n="1"] .lv-focus{display:none}
+.lv-tile .lv-foot{margin:var(--sp-3,8px) 0 0;padding:0 var(--sp-5) var(--sp-4);font-size:var(--t-ui)}
+.lv-block{font-size:var(--t-sm);color:var(--ink-2);margin:0 0 var(--sp-2,4px)}
+@media (min-width:900px){
+.lv-focused .lv-tile.lv-on{order:-1;grid-column:1/-1;display:grid;grid-template-columns:minmax(0,2fr) minmax(19rem,1fr);
+grid-template-rows:auto 1fr;align-items:start}
+.lv-focused .lv-on .lv-screen{grid-row:1/3}
+/* As tall as the picture leaves it, whatever it holds. */
+.lv-focused .lv-on .lv-foot{contain:size;align-self:stretch;min-height:11rem;overflow:auto}
+}
+@media (max-width:899px){.lv-focused .lv-tile.lv-on{order:-1;grid-column:1/-1}}
+/* The others, while one is in focus: small, their calendars put away. */
+.lv-focused .lv-tile:not(.lv-on) .lv-foot,.lv-focused .lv-tile:not(.lv-on) .lv-since{display:none}
+.lv-focused .lv-tile:not(.lv-on) .lv-about{padding-bottom:var(--sp-4)}
+.lv-focused{grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr))}
+.lv-tile:fullscreen{display:grid;grid-template-columns:minmax(0,3fr) minmax(18rem,1fr);grid-template-rows:auto 1fr;border:0;border-radius:0;align-items:start}
+.lv-tile:fullscreen .lv-screen{grid-row:1/3;align-self:center}
+.lv-tile:fullscreen .lv-foot{max-height:70vh;overflow:auto;display:block}
+.lv-past{font-size:var(--t-ui)}
+.lv-pastg{border-bottom:1px solid var(--rule)}
+.lv-pastg summary{cursor:pointer;padding:var(--sp-3,8px) 0;font-weight:600}
+.lv-pastl{list-style:none;margin:0 0 var(--sp-4);padding:0;columns:20rem;column-gap:var(--sp-6)}
+.lv-pastl li{padding:var(--sp-2,4px) 0;break-inside:avoid}
+.lv-pastn{color:var(--ink-2);font-weight:400;font-size:var(--t-sm)}
+.lv-pastdays{margin:var(--sp-4) 0 0}
 .lv-card{background:var(--surface);border:1px solid var(--rule-2);border-left:4px solid var(--brick);
 border-radius:var(--r-out);padding:var(--sp-5) var(--sp-6);box-shadow:0 3px 10px var(--shadow)}
 /* A card's name is an h2 (no skipped level under the h1), drawn as a card's

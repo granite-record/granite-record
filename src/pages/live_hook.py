@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-30.3
+# GRANITE_VERSION: 2026-10-30.4
 """
 A committee page's live stream at the top (the live layer's design, section
 1.6): the hook the night writes into every committee and study-committee page,
@@ -58,11 +58,22 @@ def card_name(chamber, name):
     return f"{word} {name}" if word and first not in CHAMBER_WORD.values() else name
 
 
+# A committee's stem to the other names its streams carry.
+ALSO_TITLED = {"administrative rules": ("jlcar administrative rules",)}
+
+
 def stems(chamber, name, history):
     """A committee's stems, in order, each once: what a stream's title stem
     must equal, or begin with followed by a space, to be this committee's."""
     import build_manifest as BM
     out = [LG.stem(card_name(chamber, name)), LG.stem(name)]
+    # AS THE CHANNELS WRITE THEM (22 December 2026). The House streams Housing
+    # as "House Committee on Housing": 14 recordings of 2026, none matched, so
+    # its stream stood with no calendar and its meeting under "no stream
+    # found". Any committee's title may be written that way.
+    word = CHAMBER_WORD.get(chamber or "", "")
+    out += [LG.stem(f"{word} committee on {name}")] if word else []
+    out += [s for s in ALSO_TITLED.get(LG.stem(name), ())]
     out += sorted((history or {}).get(BM.canon(name), ()))
     return [m for i, m in enumerate(out) if m and m not in out[:i]]
 

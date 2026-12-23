@@ -474,11 +474,70 @@ test("/live's session card before 06:00 is the day before's, and says so by its 
   assert.match(L.sessionCard(null, "S", T("2027-01-07T16:00:00Z"), 404), /Senate roll calls today/);
 });
 
+test("a stream's own committee is the longest name it begins with, and as each channel writes it", () => {
+  const rows = [
+    { id: "ed", chamber: "S", kind: "standing", match: ["senate education", "education"] },
+    { id: "edfin", chamber: "S", kind: "standing", match: ["senate education finance", "education finance"] },
+    { id: "housing", chamber: "H", kind: "standing", match: ["house housing", "housing", "house committee on housing"] },
+    { id: "jlcar", chamber: "", kind: "study", match: ["administrative rules", "jlcar administrative rules"] },
+    { id: "c564", chamber: "", kind: "conference", match: ["committee of conference on sb564"] },
+    { id: "c1099", chamber: "", kind: "conference", match: ["committee of conference on hb1099"] },
+    { id: "c1807", chamber: "", kind: "conference", match: ["committee of conference on hb1807"] },
+  ];
+  const of = (title, chamber) => [...L.covers({ title, chamber }, rows)].map(r => r.id);   // an array of this realm
+  assert.deepEqual(of("Senate Education Finance (03/03/2026)", "S"), ["edfin"], "not Senate Education, listed first");
+  assert.deepEqual(of("Senate Education (03/03/2026)", "S"), ["ed"]);
+  assert.deepEqual(of("House Committee on Housing (02/10/2026)", "H"), ["housing"]);
+  assert.deepEqual(of("JLCAR Administrative Rules (02/20/2026)", "H"), ["jlcar"]);
+  assert.deepEqual(of("Committee of Conference on SB 564 (05/22/2026)", "S"), ["c564"], "the bill spaced or not");
+  assert.deepEqual(of("Committee of Conference on SB564 (05/22/2026)", "S"), ["c564"]);
+  assert.deepEqual(of("Committee of Conference on HB 1099, HB 1807 (05/22/2026)", "H"), ["c1099", "c1807"]);
+  assert.deepEqual(of("Committee of Conference on HB 109 (05/22/2026)", "H"), [], "HB 109 is not HB 1099");
+});
+
+test("the wall: a stream its owner keeps to YouTube is a link and never a player; every tile says what its meeting is", () => {
+  const { doc, els } = page(), box = els["live-now-streams"];
+  const row = { id: "f", chamber: "H", kind: "standing", name: "House Finance", href: "/committee/H34",
+                labels: [["Standing Committee", "k-other"], ["Work Session", "k-meet"]], match: ["house finance"],
+                card: '<details class="calmeet"><summary><span class="calcmte">House Finance</span>'
+                  + '<span class="chip calkind k-meet">Work Session</span></summary><p class="calslot"><span class="chip calkind k-meet">Work Session</span></p></details>' };
+  const card = (video, over = {}) => { const s = stream({ video, ...over }); return { video, row, name: "House Finance", stream: s,
+    parts: L.cardParts(s, row), embeddable: s.embeddable !== false }; };
+  L.drawWall(doc, box, [card("AAAAAAAAAAA"), card("BBBBBBBBBBB", { embeddable: false })]);
+  assert.match(box.children[0].innerHTML, /data-embed="AAAAAAAAAAA\|0\|lv-AAAAAAAAAAA"/);
+  assert.match(box.children[0].innerHTML, /src="\/api\/live\/picture\/AAAAAAAAAAA"/, "the picture is asked of this site");
+  assert.doesNotMatch(box.children[0].innerHTML, /ytimg|<iframe/, "nothing of YouTube's before a press");
+  assert.doesNotMatch(box.children[1].innerHTML, /data-embed|lv-sound/);
+  assert.match(box.children[1].innerHTML, /Watch on YouTube/);
+  assert.match(box.children[0].querySelector(".lv-head").innerHTML, /Standing Committee.*Work Session.*House Finance/);
+  const foot = box.children[0].querySelector(".lv-foot").innerHTML;
+  assert.match(foot, /Today's calendar/);
+  assert.equal(foot.match(/calkind/g).length, 1, "the kinds are said on the tile, and by each time in the calendar");
+  assert.equal(box.getAttribute("data-focus"), "", "two are side by side");
+  L.drawWall(doc, box, [card("AAAAAAAAAAA")]);
+  assert.equal(box.getAttribute("data-focus"), "AAAAAAAAAAA", "one alone has its calendar beside it");
+  assert.match(L.labels(null), /Not on today's calendar/);
+});
+
+test("the latest roll call: the motion, the bill, its title from the day's calendar and the count; only on its own chamber's sitting", () => {
+  const row = { kind: "floor", chamber: "H", card: '<a class="cbn" href="bill/2026/hb1477.html">HB 1477</a><span class="cbt">relative to a tax.</span>' };
+  const f = { rollcalls: [rcOf({ id: "a", seq: 1, body: "H", bill_as_recorded: "HB 2", question: "Ought to Pass" }),
+                          rcOf({ id: "b", seq: 2, body: "H", bill_as_recorded: "HB 1477", question: "Lay on Table", yeas: 185, nays: 149, docket: null })] };
+  const h = L.latestVote(f, row, {});
+  assert.match(h, /<strong>Lay on the Table:<\/strong> HB 1477, relative to a tax <span class="lv-tally">\(185 Yes, 149 No\)<\/span>/);
+  assert.doesNotMatch(h, /passed|failed|adopted/i, "no source for the outcome, so none is said");
+  assert.equal(L.latestVote(f, { kind: "floor", chamber: "S", card: "" }, {}), "");
+  assert.equal(L.latestVote(f, { kind: "standing", chamber: "H", card: "" }, {}), "");
+  assert.equal(L.latestVote(null, row, {}), "");
+});
+
 // A page just deep enough for L.start: the stream cards' box, keyed children.
 function page() {
   const els = {};
   const mk = tag => {
+    const on = new Set();
     const e = { tagName: tag, attrs: {}, children: [], hidden: false, textContent: "", className: "", _html: "",
+      classList: { toggle(k, v) { if (v === undefined ? !on.has(k) : v) on.add(k); else on.delete(k); }, add: k => on.add(k), contains: k => on.has(k) },
       setAttribute(k, v) { this.attrs[k] = String(v); }, getAttribute(k) { return this.attrs[k] ?? null; },
       appendChild(c) { c.parent = this; this.children.push(c); return c; },
       remove() { if (this.parent) this.parent.children = this.parent.children.filter(x => x !== this); },
@@ -489,7 +548,7 @@ function page() {
         this.parts = this.parts || {};
         return (this.parts[k] = this.parts[k] || mk("div"));
       },
-      querySelectorAll(sel) { return sel === "[data-video]" ? this.children.filter(c => c.attrs["data-video"]) : []; } };
+      querySelectorAll(sel) { return sel === "[data-video]" || sel === ".lv-tile" ? this.children.filter(c => c.attrs["data-video"]) : []; } };
     Object.defineProperty(e, "innerHTML", { get() { return this._html; }, set(v) { this._html = String(v); } });
     return e;
   };

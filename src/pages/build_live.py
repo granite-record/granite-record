@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-30.15
+# GRANITE_VERSION: 2026-10-30.16
 """
 Live Now's page and its schedule (the live layer's design, sections 1.2 and
 1.4), written by the night beside the Calendar and from the Calendar's own
@@ -40,6 +40,7 @@ from terms import term_of_year as term_of  # noqa: E402,F401
 import argparse
 import csv
 import datetime
+import html as html_lib
 import json
 import re
 import shutil
@@ -120,11 +121,48 @@ def match_of(key, rows, kind, history):
     if kind == "floor":
         return [{"H": "house session", "S": "senate session"}[c] for c in chamber if c in "HS"]
     if kind == "conference":
-        return [LG.stem(f"committee of conference on {key.bill}")] if key.bill else []
+        # One word, "hb2", however the title spaces it: live.js reads each
+        # bill a conference's title names so.
+        return [LG.stem(f"committee of conference on {key.bill}".replace(" ", " "))
+                .replace(LG.stem(key.bill), LG.stem(key.bill).replace(" ", ""))] if key.bill else []
     # The committee page's hook takes its stems from the same function
     # (live_hook.stems, design section 1.6), so /live and the page agree.
     import live_hook
     return live_hook.stems(key.chamber, key.name, history)
+
+
+# WHAT THE MEETING IS, in the words of the Calendar's own chips: a chamber's
+# standing committee first, as nothing on its card says so, then each kind on
+# the day's card. A stream of a mixed day carries them all: which of them is
+# under way is on the calendar beside it, by its time.
+CHIP = re.compile(r'<span class="chip calkind (k-[a-z]+)">([^<]+)</span>')
+SLOT = re.compile(r'(<p class="calslot">(?:(?!</p>).)*?</p>)(<ul class="calbills">.*?</ul>)', re.S)
+SLOT_TIME = re.compile(r'<span class="caltime">([^<]+)</span>')
+
+
+def labels_of(card, kind):
+    """[[word, class]] for a meeting's row, each once."""
+    out = [["Standing Committee", "k-other"]] if kind == "standing" else []
+    head = card.split("</summary>", 1)[0]
+    for cls, word in CHIP.findall(head):
+        if [word, cls] not in out:
+            out.append([word, cls])
+    if not out and kind == "floor":
+        out = [["Session Day", "k-floor"]]
+    return out
+
+
+def said_as_block(card):
+    """The card with each time that several bills share said to be one block:
+    the calendar lists them together and gives none a time of its own."""
+    def one(m):
+        n = m.group(2).count("<li>")
+        at = SLOT_TIME.search(m.group(1))
+        if n < 2 or not at:
+            return m.group(0)
+        return (m.group(1) + f'<p class="lv-block">{n} bills listed together for {at.group(1)}, '
+                "with no separate times.</p>" + m.group(2))
+    return SLOT.sub(one, card)
 
 
 def schedule(site, today, weeks=None, history=None):
@@ -155,8 +193,10 @@ def schedule(site, today, weeks=None, history=None):
             else:
                 h = HREF.search(card.group(0) if card else "")
                 href = f"/{h.group(1)}" if h else None
+            drawn = card.group(0) if card else ""
             rows.append({"id": f"{chamber}|{key.name}|{key.bill or ''}|{iso}", "chamber": chamber, "kind": kind,
-                         "name": P.card_name(key), "href": href, "card": card.group(0) if card else "",
+                         "name": P.card_name(key), "href": href, "labels": labels_of(drawn, kind),
+                         "card": drawn if kind == "floor" else said_as_block(drawn),
                          "match": match_of(key, meet, kind, history)})
         days[iso] = rows
         if nxt is None and d > today and rows:
@@ -196,7 +236,61 @@ def bill_years(site, today):
     return out
 
 
-def page_body(sched, today):
+def html_text(s):
+    """The words of a heading, its tags and entities read."""
+    return " ".join(html_lib.unescape(re.sub(r"<[^>]+>", "", s)).split())
+
+
+def past_lists(site):
+    """[(heading, [(name, address, how many, newest day)])] of every page here
+    with recordings on its Videos tab: the lists of past livestreams, one a
+    committee, which each committee's page already keeps."""
+    groups = {"H": [], "S": [], "study": []}
+    for f in sorted((Path(site) / "committee").glob("*.json")):
+        try:
+            d = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        recs = d.get("recordings") or []
+        if recs and d.get("chamber") in ("H", "S"):
+            groups[d["chamber"]].append((d.get("name") or f.stem, f"committee/{f.stem}.html#videos",
+                                         len(recs), max(r.get("date") or "" for r in recs)))
+    for f in sorted((Path(site) / "committee").glob("ss*.html")):
+        # Its recordings stand on its meetings, each a player named by the
+        # meeting's day: build_study_pages keeps no list of them apart.
+        text = f.read_text(encoding="utf-8")
+        got = dict(re.findall(r'data-embed="([\w-]{11})\|\d*\|ss\d+_(\d{8})_', text))
+        name = re.search(r"<h1[^>]*>(.*?)</h1>", text, re.S)
+        if got and name:
+            d = max(got.values())
+            groups["study"].append((html_text(name.group(1)), f"committee/{f.stem}.html", len(got),
+                                    f"{d[:4]}-{d[4:6]}-{d[6:]}"))
+    out = [("House committees", groups["H"]), ("Senate committees", groups["S"]),
+           ("Study and statutory committees", groups["study"])]
+    return [(h, sorted(v, key=lambda x: x[0].lower())) for h, v in out if v]
+
+
+def past_html(site):
+    """The page's "Past livestreams": each group folded, each committee a link
+    to its Videos tab, with how many recordings it holds and the newest day."""
+    lists = past_lists(site)
+    if not lists:
+        return ""
+    def day(iso):
+        d = datetime.date.fromisoformat(iso)
+        return f"{d:%B} {d.day}, {d.year}"
+    def row(name, href, n, newest):
+        return (f'<li><a href="{href}">{S.E(name)}</a> <span class="lv-pastn">{n:,} '
+                f'recording{"s" if n != 1 else ""}{", newest " + day(newest) if newest else ""}</span></li>')
+    return ('<h2 id="live-now-past-h">Past livestreams</h2><div id="live-now-past" class="lv-past">'
+            + "".join(f'<details class="lv-pastg"><summary>{S.E(h)} <span class="lv-pastn">{len(v)}</span>'
+                      f'</summary><ul class="lv-pastl">{"".join(row(*x) for x in v)}</ul></details>'
+                      for h, v in lists)
+            + '<p class="lv-pastdays">The chambers\' own session days: <a href="session/house.html#videos">House</a> '
+              'and <a href="session/senate.html#videos">Senate</a>.</p></div>')
+
+
+def page_body(sched, today, past=""):
     iso = today.isoformat()
     rows = sched["days"].get(iso) or []
     cards = "".join(f'<li class="lv-meet">{r["card"]}</li>' for r in rows if r["card"])
@@ -214,6 +308,7 @@ def page_body(sched, today):
                else '<p id="live-now-today" class="calempty">No meetings scheduled.</p>')
             + '<ul id="live-now-nostream" class="lv-list" hidden></ul>'
             '<h2 id="live-now-earlier-h" hidden>Earlier today</h2><ul id="live-now-earlier" class="lv-list" hidden></ul>'
+            + past
             + channels
             + f'<script type="application/json" id="live-schedule">{json.dumps(sched, ensure_ascii=False).replace("</", "<\\/")}</script>'
             '<script src="live.js" defer></script></div>')
@@ -228,16 +323,15 @@ def LG_CHANNEL(c):
     return LG.channels()[c]
 
 
-def write(site, base, today):
+def page_html(site, base, sched, today):
+    """The page as it is written: write()'s, and src/checks/live_sample.py's."""
     site = Path(site)
-    sched = schedule(site, today)
-    (site / SCHEDULE).parent.mkdir(parents=True, exist_ok=True)
-    (site / SCHEDULE).write_text(json.dumps(sched, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     html = S.page(S.template(site), path=ADDRESS, base=base, title="Live Now | Granite Record",
                   description="Which House and Senate meetings are streaming now, with today's calendar.",
                   og_title="Live Now", globals={"GR_STATIC": True}, noscript="", skip_label="Skip to the list",
                   sr_title="", og_type="website", nav_current=ADDRESS.lstrip("/"), cite=False)
-    html = html.replace('<div id="results"></div>', f'<div id="results">{page_body(sched, today)}</div>', 1)
+    html = html.replace('<div id="results"></div>',
+                        f'<div id="results">{page_body(sched, today, past_html(site))}</div>', 1)
     assert 'id="live-now-streams"' in html, f"{PAGE}: the template has no results slot"
     # NOT EASY TO STUMBLE ON BEFORE IT IS PUBLIC (the owner, 10 November 2026):
     # while LINKED is off the page asks not to be indexed, as the requests'
@@ -245,7 +339,15 @@ def write(site, base, today):
     if not LINKED:
         html = html.replace('<link rel="canonical"', ROBOTS + '\n<link rel="canonical"', 1)
         assert ROBOTS in html, f"{PAGE}: the template has no canonical link to put noindex before"
-    (site / PAGE).write_text(S.clean_links(styled(html)), encoding="utf-8")
+    return S.clean_links(styled(html))
+
+
+def write(site, base, today):
+    site = Path(site)
+    sched = schedule(site, today)
+    (site / SCHEDULE).parent.mkdir(parents=True, exist_ok=True)
+    (site / SCHEDULE).write_text(json.dumps(sched, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (site / PAGE).write_text(page_html(site, base, sched, today), encoding="utf-8")
     for f in ("live.js", "live.css"):
         shutil.copyfile(_paths.locate(f"src/pages/{f}"), site / f)
     # IN THE SITEMAP once the owner switches it on (LINKED), as every builder

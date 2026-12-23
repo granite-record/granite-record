@@ -21,6 +21,8 @@ Scripts that write no record and no page, only a verdict or a report:
   the pages that draw part of themselves (`drawn_pages`, which runs each
   page's scripts in node against `tests/dom_stub.js`), so that two builds
   meant to look the same are compared by what a reader is shown;
+- Live Now with streams on it (`live_sample`): a built site served on this
+  machine, a past day's calendar and recordings told as live;
 - the bench (`review.py`), where a person judges one sample at a time and
   `review/checked.jsonl` grows; and the shared bench's two laptop tools: a
   pack of what its contributors are asked next, drawn from `review.py`'s own

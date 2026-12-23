@@ -254,8 +254,13 @@ Pages publish (DESIGN.md 5 and 6.4):
 |---|---|---|
 | `/api/live/votes/<YYYY-MM-DD>` | `votes/<date>.json`: public, provisional, API v1 beta | CORS open; `max-age=15`; ETag and 304; 404 (60 s) for a date with no file |
 | `/api/live/streams` | today's `streams/<date>.json` (yesterday's in the hour after midnight): Live Now's own data, not public API | no CORS; `X-Robots-Tag: noindex`; `max-age=30`; ETag and 304 |
+| `/api/live/picture/<video>` | the still of a stream today's file names, asked of YouTube by this site so that a reader's browser asks YouTube nothing before Watch is pressed; kept nowhere but a data centre's copy | no CORS; `X-Robots-Tag: noindex`; `max-age=300`; 404 for any other video |
 
-Both answer 404 everywhere until the site's `wrangler.toml` binds `LIVE`
+To see Live Now with streams on it on a day without any,
+`python3 src/checks/live_sample.py` serves a built site on this machine with
+a past day's calendar and recordings told as live.
+
+All answer 404 everywhere until the site's `wrangler.toml` binds `LIVE`
 (after the bucket exists), GET and HEAD only, 503 when the bucket cannot be
 read, and keep a copy per data centre through the Cache API.
 `functions/api/live/_store.js` is the one file that names `env.LIVE`, and it

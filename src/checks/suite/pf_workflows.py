@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.6
+# GRANITE_VERSION: 2026-11-16.7
 """
 preflight's checks of the GitHub workflows.
 
@@ -237,15 +237,25 @@ def _live_committee(LH, BL):
         want = BL.match_of(Key(chamber, name, ""), [{"body": chamber}], "standing", hist)
         got = json.loads(attr("data-match")) if (chamber, name) == ("H", "Finance") else LH.stems(chamber, name, hist)
         assert got == want, f"{chamber} {name}: the hook's stems {got} are not /live's {want}"
-    assert json.loads(attr("data-match")) == ["house finance", "finance", "house finance division i"], attr("data-match")
+    assert json.loads(attr("data-match")) == ["house finance", "finance", "house committee on finance",
+                                              "house finance division i"], attr("data-match")
+    # As the channels title them: "House Committee on Housing" (14 recordings
+    # of 2026) and "JLCAR Administrative Rules" (9) matched nothing until
+    # 22 December 2026.
+    assert "house committee on housing" in LH.stems("H", "Housing", {}), LH.stems("H", "Housing", {})
+    assert "jlcar administrative rules" in LH.stems("", "Administrative Rules", {}), LH.stems("", "Administrative Rules", {})
+    conf = BL.match_of(Key("", "SB 564", "SB 564"), [], "conference", {})
+    assert conf == ["committee of conference on sb564"], f"a conference's stem is {conf}: live.js reads its bill as one word"
     # A longer committee's stream is never this one's (the review of 30
     # October 2026): the Senate's Education refuses Education Finance's.
     others = [("S", "Education"), ("S", "Education Finance"), ("H", "Education Policy and Administration"),
               ("S", "Finance")]
-    assert LH.longer("S", "Education", others) == ["education finance", "senate education finance"], \
+    assert LH.longer("S", "Education", others) == ["education finance", "senate committee on education finance",
+                                                   "senate education finance"], \
         LH.longer("S", "Education", others)
     assert LH.longer("S", "Education Finance", others) == [] and LH.longer("H", "Education", others) == \
-        ["education policy and administration", "house education policy and administration"], "longer() by chamber"
+        ["education policy and administration", "house committee on education policy and administration",
+         "house education policy and administration"], "longer() by chamber"
     # Placed by the two builders once PATCHES.md 11 is applied (a call, not a
     # mention in a comment): then on every committee page; until then the
     # patch must still say how.

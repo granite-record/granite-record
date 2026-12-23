@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.14
+# GRANITE_VERSION: 2026-11-16.15
 """
 preflight's checks of build checks with no module under test, for a person to sort.
 
@@ -3813,7 +3813,7 @@ def _live_tests():
             "tests/live/from_records.js", "workers/live/votes.js", "workers/live/merge.js",
             "tests/live/votes.test.js", "tests/live/replay.test.js", "tests/live/functions.test.js",
             "functions/api/live/_store.js", "functions/api/live/streams.js", "functions/api/live/votes/[day].js",
-            "tests/live/page.test.js"}
+            "functions/api/live/picture/[id].js", "tests/live/page.test.js"}
     reached, todo = set(), [index]
     while todo:
         f = todo.pop()
