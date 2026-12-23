@@ -18,7 +18,8 @@
   {
    "person": "30",
    "numbers": [
-    "209057"
+    "209057",
+    "376255"
    ],
    "issued": "2026-10-30"
   },
@@ -420,7 +421,8 @@
   {
    "person": "464",
    "numbers": [
-    "376247"
+    "376247",
+    "209054"
    ],
    "issued": "2026-10-30"
   },
@@ -1742,7 +1744,8 @@
   {
    "person": "774",
    "numbers": [
-    "377169"
+    "377169",
+    "209102"
    ],
    "issued": "2026-10-30"
   },
@@ -1819,7 +1822,8 @@
   {
    "person": "787",
    "numbers": [
-    "377183"
+    "377183",
+    "409198"
    ],
    "issued": "2026-10-30"
   },
@@ -4051,7 +4055,8 @@
   {
    "person": "8737",
    "numbers": [
-    "218737"
+    "218737",
+    "376340"
    ],
    "issued": "2026-10-30"
   },
@@ -4120,10 +4125,10 @@
   },
   {
    "person": "8888",
-   "numbers": [
-    "209102"
-   ],
-   "issued": "2026-10-30"
+   "replaced_by": "774",
+   "issued": "2026-10-30",
+   "replaced": "2026-12-22",
+   "why": "one person with 774: the owner confirmed the pair on 2026-12-05 (corrections/member_corrections.json, same_person)"
   },
   {
    "person": "8948",
@@ -6777,10 +6782,10 @@
   },
   {
    "person": "11083",
-   "numbers": [
-    "409198"
-   ],
-   "issued": "2026-10-30"
+   "replaced_by": "787",
+   "issued": "2026-10-30",
+   "replaced": "2026-12-22",
+   "why": "one person with 787: the owner confirmed the pair on 2026-12-22 (corrections/member_corrections.json, same_person)"
   },
   {
    "person": "11100",
@@ -7697,10 +7702,10 @@
   },
   {
    "person": "209054",
-   "numbers": [
-    "209054"
-   ],
-   "issued": "2026-10-30"
+   "replaced_by": "464",
+   "issued": "2026-10-30",
+   "replaced": "2026-12-22",
+   "why": "one person with 464: the owner confirmed the pair on 2026-12-05 (corrections/member_corrections.json, same_person)"
   },
   {
    "person": "209055",
@@ -7873,10 +7878,10 @@
   },
   {
    "person": "209087",
-   "numbers": [
-    "209087"
-   ],
-   "issued": "2026-10-30"
+   "replaced_by": "376382",
+   "issued": "2026-10-30",
+   "replaced": "2026-12-22",
+   "why": "one person with 376382: the owner confirmed the pair on 2026-12-05 (corrections/member_corrections.json, same_person)"
   },
   {
    "person": "209089",
@@ -10410,10 +10415,10 @@
   },
   {
    "person": "376255",
-   "numbers": [
-    "376255"
-   ],
-   "issued": "2026-10-30"
+   "replaced_by": "30",
+   "issued": "2026-10-30",
+   "replaced": "2026-12-22",
+   "why": "one person with 30: the owner confirmed the pair on 2026-12-05 (corrections/member_corrections.json, same_person)"
   },
   {
    "person": "376256",
@@ -10937,10 +10942,10 @@
   },
   {
    "person": "376340",
-   "numbers": [
-    "376340"
-   ],
-   "issued": "2026-10-30"
+   "replaced_by": "8737",
+   "issued": "2026-10-30",
+   "replaced": "2026-12-22",
+   "why": "one person with 8737: the owner confirmed the pair on 2026-12-05 (corrections/member_corrections.json, same_person)"
   },
   {
    "person": "376341",
@@ -11198,7 +11203,8 @@
   {
    "person": "376382",
    "numbers": [
-    "376382"
+    "376382",
+    "209087"
    ],
    "issued": "2026-10-30"
   },

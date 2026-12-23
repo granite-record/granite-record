@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-13.12
+# GRANITE_VERSION: 2026-09-13.13
 """
 Which sitting members voted under an earlier number in the other chamber.
 
@@ -39,7 +39,9 @@ when every one of these holds:
 
   1. it voted in the other chamber only. Two numbers in the same chamber are
      two people: a member who comes back to a chamber gets their old number
-     back (Daniels, McConkey), and the two Patrick Longs have two;
+     back (Daniels, McConkey), and the two Patrick Longs have two. One member has
+     been numbered twice in one chamber, and is joined on the owner's word alone
+     (same_person in member_corrections.json; members.confirmed_sitting);
   2. the same surname, and the same first name or a short form of it
      (Pat and Patrick, Bill and William);
   3. they never sat at the same time: no day on which both voted, and within

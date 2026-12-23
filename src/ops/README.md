@@ -102,10 +102,14 @@ Then registered with Task Scheduler, in cmd, from any folder, as one line:
   line of each run carries its time.
 - The command given to `/tr` is 103 characters, inside schtasks' limit of 261.
 - With no `/ru`, the task is registered under your own account as "Run only
-  when user is logged on" (Logon Mode: Interactive only), and it must stay
-  that way: `python3` is the WindowsApps alias, which exists only in your
-  logged-on session. An evening the laptop is off or signed out is skipped,
-  and the next one takes up whatever still waits.
+  when user is logged on" (Logon Mode: Interactive only), with no password
+  kept. Where `python3` is the WindowsApps alias it must stay that way: the
+  alias exists only in your logged-on session. An evening the machine is off
+  or signed out is skipped, and the next one takes up whatever still waits.
+- Since 22 December 2026 the working machine is a desktop, where this entry
+  and the weekly backup's are both registered to run only while signed in,
+  to start as soon as they can after a start they missed, and not to wake
+  the machine. "The laptop" below is whichever machine runs them.
 
 To see that it ran:
 

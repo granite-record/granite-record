@@ -1748,44 +1748,6 @@
   ],
   "votes": 744
  },
- "209054": {
-  "by_term": {
-   "2003-2004": {
-    "chambers": [
-     "S"
-    ],
-    "employee_nos": [
-     "209054"
-    ]
-   },
-   "2005-2006": {
-    "chambers": [
-     "S"
-    ],
-    "employee_nos": [
-     "209054"
-    ]
-   }
-  },
-  "chamber_last": "",
-  "district_by_term": {},
-  "employee_nos": [
-   "209054"
-  ],
-  "first": "",
-  "first_term": "2003-2004",
-  "last": "",
-  "last_term": "2005-2006",
-  "named": false,
-  "party": "",
-  "person_id": "",
-  "returned_after_a_gap": false,
-  "terms": [
-   "2003-2004",
-   "2005-2006"
-  ],
-  "votes": 413
- },
  "209056": {
   "by_term": {
    "1999-2000": {
@@ -1854,6 +1816,22 @@
  },
  "209057": {
   "by_term": {
+   "1999-2000": {
+    "chambers": [
+     "H"
+    ],
+    "employee_nos": [
+     "376255"
+    ]
+   },
+   "2001-2002": {
+    "chambers": [
+     "H"
+    ],
+    "employee_nos": [
+     "376255"
+    ]
+   },
    "2003-2004": {
     "chambers": [
      "S"
@@ -1922,10 +1900,11 @@
   "chamber_last": "S",
   "district_by_term": {},
   "employee_nos": [
-   "209057"
+   "209057",
+   "376255"
   ],
   "first": "Chuck",
-  "first_term": "2003-2004",
+  "first_term": "1999-2000",
   "last": "Morse",
   "last_term": "2021-2022",
   "named": true,
@@ -1933,6 +1912,8 @@
   "person_id": "30",
   "returned_after_a_gap": true,
   "terms": [
+   "1999-2000",
+   "2001-2002",
    "2003-2004",
    "2005-2006",
    "2011-2012",
@@ -1942,7 +1923,7 @@
    "2019-2020",
    "2021-2022"
   ],
-  "votes": 2576
+  "votes": 3106
  },
  "209058": {
   "by_term": {
@@ -3443,6 +3424,46 @@
  },
  "209087": {
   "by_term": {
+   "2001-2002": {
+    "chambers": [
+     "H"
+    ],
+    "employee_nos": [
+     "376382"
+    ]
+   },
+   "2003-2004": {
+    "chambers": [
+     "H"
+    ],
+    "employee_nos": [
+     "376382"
+    ]
+   },
+   "2005-2006": {
+    "chambers": [
+     "H"
+    ],
+    "employee_nos": [
+     "376382"
+    ]
+   },
+   "2007-2008": {
+    "chambers": [
+     "H"
+    ],
+    "employee_nos": [
+     "376382"
+    ]
+   },
+   "2009-2010": {
+    "chambers": [
+     "H"
+    ],
+    "employee_nos": [
+     "376382"
+    ]
+   },
    "2011-2012": {
     "chambers": [
      "S"
@@ -3463,10 +3484,11 @@
   "chamber_last": "",
   "district_by_term": {},
   "employee_nos": [
-   "209087"
+   "209087",
+   "376382"
   ],
   "first": "",
-  "first_term": "2011-2012",
+  "first_term": "2001-2002",
   "last": "",
   "last_term": "2013-2014",
   "named": false,
@@ -3474,10 +3496,15 @@
   "person_id": "",
   "returned_after_a_gap": false,
   "terms": [
+   "2001-2002",
+   "2003-2004",
+   "2005-2006",
+   "2007-2008",
+   "2009-2010",
    "2011-2012",
    "2013-2014"
   ],
-  "votes": 449
+  "votes": 1908
  },
  "209088": {
   "by_term": {
@@ -4315,6 +4342,22 @@
  },
  "209102": {
   "by_term": {
+   "2013-2014": {
+    "chambers": [
+     "H"
+    ],
+    "employee_nos": [
+     "377169"
+    ]
+   },
+   "2015-2016": {
+    "chambers": [
+     "H"
+    ],
+    "employee_nos": [
+     "377169"
+    ]
+   },
    "2019-2020": {
     "chambers": [
      "S"
@@ -4335,21 +4378,24 @@
   "chamber_last": "S",
   "district_by_term": {},
   "employee_nos": [
-   "209102"
+   "209102",
+   "377169"
   ],
   "first": "Tom",
-  "first_term": "2019-2020",
+  "first_term": "2013-2014",
   "last": "Sherman",
   "last_term": "2021-2022",
   "named": true,
   "party": "D",
   "person_id": "8888",
-  "returned_after_a_gap": false,
+  "returned_after_a_gap": true,
   "terms": [
+   "2013-2014",
+   "2015-2016",
    "2019-2020",
    "2021-2022"
   ],
-  "votes": 976
+  "votes": 1844
  },
  "209103": {
   "by_term": {
@@ -4683,6 +4729,30 @@
  },
  "218737": {
   "by_term": {
+   "2001-2002": {
+    "chambers": [
+     "H"
+    ],
+    "employee_nos": [
+     "376340"
+    ]
+   },
+   "2003-2004": {
+    "chambers": [
+     "H"
+    ],
+    "employee_nos": [
+     "376340"
+    ]
+   },
+   "2005-2006": {
+    "chambers": [
+     "H"
+    ],
+    "employee_nos": [
+     "376340"
+    ]
+   },
    "2017-2018": {
     "chambers": [
      "S"
@@ -4711,22 +4781,26 @@
   "chamber_last": "S",
   "district_by_term": {},
   "employee_nos": [
-   "218737"
+   "218737",
+   "376340"
   ],
   "first": "Bob",
-  "first_term": "2017-2018",
+  "first_term": "2001-2002",
   "last": "Giuda",
   "last_term": "2021-2022",
   "named": true,
   "party": "R",
   "person_id": "8737",
-  "returned_after_a_gap": false,
+  "returned_after_a_gap": true,
   "terms": [
+   "2001-2002",
+   "2003-2004",
+   "2005-2006",
    "2017-2018",
    "2019-2020",
    "2021-2022"
   ],
-  "votes": 1449
+  "votes": 2223
  },
  "218738": {
   "by_term": {
@@ -27502,6 +27576,22 @@
      "376247"
     ]
    },
+   "2003-2004": {
+    "chambers": [
+     "S"
+    ],
+    "employee_nos": [
+     "209054"
+    ]
+   },
+   "2005-2006": {
+    "chambers": [
+     "S"
+    ],
+    "employee_nos": [
+     "209054"
+    ]
+   },
    "2013-2014": {
     "chambers": [
      "H"
@@ -27522,6 +27612,7 @@
   "chamber_last": "H",
   "district_by_term": {},
   "employee_nos": [
+   "209054",
    "376247"
   ],
   "first": "Andre",
@@ -27535,10 +27626,12 @@
   "terms": [
    "1999-2000",
    "2001-2002",
+   "2003-2004",
+   "2005-2006",
    "2013-2014",
    "2015-2016"
   ],
-  "votes": 1398
+  "votes": 1811
  },
  "376248": {
   "by_term": {
@@ -27877,44 +27970,6 @@
    "2011-2012"
   ],
   "votes": 2284
- },
- "376255": {
-  "by_term": {
-   "1999-2000": {
-    "chambers": [
-     "H"
-    ],
-    "employee_nos": [
-     "376255"
-    ]
-   },
-   "2001-2002": {
-    "chambers": [
-     "H"
-    ],
-    "employee_nos": [
-     "376255"
-    ]
-   }
-  },
-  "chamber_last": "",
-  "district_by_term": {},
-  "employee_nos": [
-   "376255"
-  ],
-  "first": "",
-  "first_term": "1999-2000",
-  "last": "",
-  "last_term": "2001-2002",
-  "named": false,
-  "party": "",
-  "person_id": "",
-  "returned_after_a_gap": false,
-  "terms": [
-   "1999-2000",
-   "2001-2002"
-  ],
-  "votes": 530
  },
  "376256": {
   "by_term": {
@@ -31858,53 +31913,6 @@
   ],
   "votes": 243
  },
- "376340": {
-  "by_term": {
-   "2001-2002": {
-    "chambers": [
-     "H"
-    ],
-    "employee_nos": [
-     "376340"
-    ]
-   },
-   "2003-2004": {
-    "chambers": [
-     "H"
-    ],
-    "employee_nos": [
-     "376340"
-    ]
-   },
-   "2005-2006": {
-    "chambers": [
-     "H"
-    ],
-    "employee_nos": [
-     "376340"
-    ]
-   }
-  },
-  "chamber_last": "",
-  "district_by_term": {},
-  "employee_nos": [
-   "376340"
-  ],
-  "first": "",
-  "first_term": "2001-2002",
-  "last": "",
-  "last_term": "2005-2006",
-  "named": false,
-  "party": "",
-  "person_id": "",
-  "returned_after_a_gap": false,
-  "terms": [
-   "2001-2002",
-   "2003-2004",
-   "2005-2006"
-  ],
-  "votes": 774
- },
  "376341": {
   "by_term": {
    "2001-2002": {
@@ -33811,71 +33819,6 @@
    "2001-2002"
   ],
   "votes": 243
- },
- "376382": {
-  "by_term": {
-   "2001-2002": {
-    "chambers": [
-     "H"
-    ],
-    "employee_nos": [
-     "376382"
-    ]
-   },
-   "2003-2004": {
-    "chambers": [
-     "H"
-    ],
-    "employee_nos": [
-     "376382"
-    ]
-   },
-   "2005-2006": {
-    "chambers": [
-     "H"
-    ],
-    "employee_nos": [
-     "376382"
-    ]
-   },
-   "2007-2008": {
-    "chambers": [
-     "H"
-    ],
-    "employee_nos": [
-     "376382"
-    ]
-   },
-   "2009-2010": {
-    "chambers": [
-     "H"
-    ],
-    "employee_nos": [
-     "376382"
-    ]
-   }
-  },
-  "chamber_last": "",
-  "district_by_term": {},
-  "employee_nos": [
-   "376382"
-  ],
-  "first": "",
-  "first_term": "2001-2002",
-  "last": "",
-  "last_term": "2009-2010",
-  "named": false,
-  "party": "",
-  "person_id": "",
-  "returned_after_a_gap": false,
-  "terms": [
-   "2001-2002",
-   "2003-2004",
-   "2005-2006",
-   "2007-2008",
-   "2009-2010"
-  ],
-  "votes": 1459
  },
  "376383": {
   "by_term": {
@@ -67750,44 +67693,6 @@
   ],
   "votes": 1271
  },
- "377169": {
-  "by_term": {
-   "2013-2014": {
-    "chambers": [
-     "H"
-    ],
-    "employee_nos": [
-     "377169"
-    ]
-   },
-   "2015-2016": {
-    "chambers": [
-     "H"
-    ],
-    "employee_nos": [
-     "377169"
-    ]
-   }
-  },
-  "chamber_last": "H",
-  "district_by_term": {},
-  "employee_nos": [
-   "377169"
-  ],
-  "first": "Thomas",
-  "first_term": "2013-2014",
-  "last": "Sherman",
-  "last_term": "2015-2016",
-  "named": true,
-  "party": "D",
-  "person_id": "774",
-  "returned_after_a_gap": false,
-  "terms": [
-   "2013-2014",
-   "2015-2016"
-  ],
-  "votes": 868
- },
  "377170": {
   "by_term": {
    "2013-2014": {
@@ -68416,71 +68321,6 @@
    "2013-2014"
   ],
   "votes": 460
- },
- "377183": {
-  "by_term": {
-   "2013-2014": {
-    "chambers": [
-     "H"
-    ],
-    "employee_nos": [
-     "377183"
-    ]
-   },
-   "2015-2016": {
-    "chambers": [
-     "H"
-    ],
-    "employee_nos": [
-     "377183"
-    ]
-   },
-   "2017-2018": {
-    "chambers": [
-     "H"
-    ],
-    "employee_nos": [
-     "377183"
-    ]
-   },
-   "2019-2020": {
-    "chambers": [
-     "H"
-    ],
-    "employee_nos": [
-     "377183"
-    ]
-   },
-   "2023-2024": {
-    "chambers": [
-     "H"
-    ],
-    "employee_nos": [
-     "377183"
-    ]
-   }
-  },
-  "chamber_last": "H",
-  "district_by_term": {},
-  "employee_nos": [
-   "377183"
-  ],
-  "first": "Alan",
-  "first_term": "2013-2014",
-  "last": "Turcotte",
-  "last_term": "2023-2024",
-  "named": true,
-  "party": "d",
-  "person_id": "787",
-  "returned_after_a_gap": true,
-  "terms": [
-   "2013-2014",
-   "2015-2016",
-   "2017-2018",
-   "2019-2020",
-   "2023-2024"
-  ],
-  "votes": 1941
  },
  "377184": {
   "by_term": {
@@ -93840,11 +93680,44 @@
  },
  "409198": {
   "by_term": {
+   "2013-2014": {
+    "chambers": [
+     "H"
+    ],
+    "employee_nos": [
+     "377183"
+    ]
+   },
+   "2015-2016": {
+    "chambers": [
+     "H"
+    ],
+    "employee_nos": [
+     "377183"
+    ]
+   },
+   "2017-2018": {
+    "chambers": [
+     "H"
+    ],
+    "employee_nos": [
+     "377183"
+    ]
+   },
+   "2019-2020": {
+    "chambers": [
+     "H"
+    ],
+    "employee_nos": [
+     "377183"
+    ]
+   },
    "2023-2024": {
     "chambers": [
      "H"
     ],
     "employee_nos": [
+     "377183",
      "409198"
     ]
    }
@@ -93852,20 +93725,25 @@
   "chamber_last": "H",
   "district_by_term": {},
   "employee_nos": [
+   "377183",
    "409198"
   ],
   "first": "Alisson",
-  "first_term": "2023-2024",
+  "first_term": "2013-2014",
   "last": "Turcotte",
   "last_term": "2023-2024",
   "named": true,
   "party": "d",
   "person_id": "11083",
-  "returned_after_a_gap": false,
+  "returned_after_a_gap": true,
   "terms": [
+   "2013-2014",
+   "2015-2016",
+   "2017-2018",
+   "2019-2020",
    "2023-2024"
   ],
-  "votes": 298
+  "votes": 2239
  },
  "409199": {
   "by_term": {

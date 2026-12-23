@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.340
+# GRANITE_VERSION: 2026-09-05.341
 """
 Generate the faceted site from real General Court data.
 
@@ -392,7 +392,7 @@ from members import service_order, vote_date, write_rollcall_index  # noqa: E402
 from members import (ATTENDANCE_KIND, FLOOR_RECORD, FORMER_LABEL, MOVED_ADDRESSES,  # noqa: E402,F401
                      _ATTENDANCE_PRESENT, _ATTENDANCE_RANK, _LABEL_SEAT, _SUFFIX, _member_address,
                      _roll_call_key, _surname, attendance_context, ballot_seat, build_legislators,
-                     build_officers, corrected_seats, date_former_seats, floor_moment,
+                     build_officers, confirmed_sitting, corrected_seats, date_former_seats, floor_moment,
                      former_movers, former_roster, former_rows_had, keep_moved, last_term_labels,
                      member_attendance,
                      member_office, printed_record, printed_seats, same_person, seat_of_the_lines,
@@ -2909,6 +2909,10 @@ def sitting_members_joined(a, legs, votes_by_member):
           "chamber, and their pages carry both"
           + (f"; {len(not_joined)} candidate(s) not joined, listed by "
              "python3 src/parse/member_links.py" if not_joined else ""))
+    ruled = len(links)
+    links = confirmed_sitting(legs, links, votes_by_member, same_person())
+    if len(links) > ruled:
+        print(f"{len(links) - ruled} more joined on the owner's word alone (same_person)")
     return links
 
 

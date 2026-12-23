@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.69
+# GRANITE_VERSION: 2026-11-16.70
 """
 preflight's checks of the bill pages, versions, requests and topics (build_site_v2.py).
 
@@ -1390,13 +1390,23 @@ def _former_movers_one_page(build_site_v2, build_pages):
         (root / "mc.json").write_text(json.dumps({"members": {}, "same_person": [
             {"house": "374827", "senate": "36", "confirmed": "2026-11-02, owner"},
             {"house": "862", "senate": "44", "confirmed": "no, two people"},
-            {"house": "1", "senate": "2", "confirmed": ""}]}), encoding="utf-8")
-        assert V.same_person(root / "mc.json") == [["374827", "36"]], V.same_person(root / "mc.json")
+            {"house": "1", "senate": "2", "confirmed": ""},
+            {"house": "71", "house_later": "72", "confirmed": "2026-12-22, owner"}]}), encoding="utf-8")
+        assert V.same_person(root / "mc.json") == [["374827", "36"], ["71", "72"]], V.same_person(root / "mc.json")
         assert V.same_person(root / "nowhere.json") == []
     finally:
         shutil.rmtree(root, ignore_errors=True)
     src = _source(_paths.locate("build_site_v2.py"))
     assert "confirmed=same_person()" in src, "build_site_v2 no longer takes the pairs the owner confirmed"
+    # And where one of a confirmed pair sits now, two numbers of one chamber among them (22
+    # December 2026): on the sitting one's page, once, and nobody else's join is touched.
+    two = {"71": [v("2020", "H")], "72": [v("2024", "H")], "5": [v("2010", "S")], "6": [v("2024", "H")]}
+    pairs = [["71", "72"], ["72", "8"], ["6", "72"], ["5", "7"]]
+    assert V.confirmed_sitting({"72": {}, "6": {}}, {"6": ["5"]}, two, pairs) == {"6": ["5"], "72": ["71"]}, \
+        V.confirmed_sitting({"72": {}, "6": {}}, {"6": ["5"]}, two, pairs)
+    assert V.confirmed_sitting({}, {}, two, pairs) == {}, "a pair that has left is joined as a sitting member's"
+    assert "confirmed_sitting(legs, links, votes_by_member, same_person())" in src, (
+        "build_site_v2 no longer joins a confirmed pair's earlier number to the member who sits")
     root = Path(tempfile.mkdtemp(prefix="gr-moved-"))
     try:
         (root / "former.json").write_text(json.dumps([
