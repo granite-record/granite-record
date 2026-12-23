@@ -20,7 +20,7 @@
    "2018-ge-county-hillsborough.xls, sheet 'Hillsborough county offices', row 167: the file's footnote '*corrections received from clerk'; the figures are those it prints",
    "2018-ge-county-rockingham.xls, sheet 'rrockingham', row 141: the file's footnote '*corrections received from clerk'; the figures are those it prints",
    "2018-ge-county-strafford.xls, sheet 'sullivan county offices', row 65: the file's footnote '*corrections received from clerk'; the figures are those it prints",
-   "2018-ge-county-strafford.xls, sheet 'sullivan county offices', row 35: county-commissioner|Strafford elects more than one at large and the file prints no number of seats, so the count is kept and no one is marked elected",
+   "2018-ge-county-strafford.xls, sheet 'sullivan county offices', row 35: county-commissioner|Strafford elects 3 at large, a number the file does not print: RSA 662:4, \"Except for Strafford county where 3 county commissioners shall be elected at large\", as Laws of 2012, 17:1 and Laws of 2022, 4:1 reenacted it, until Laws of 2023, 177 drew districts for the 2024 state general election",
    "2018-ge-county-cheshire.xls, sheet 'cheshire county offices', row 32: register-of-deeds|Cheshire: write_ins_scattered, the places add up to 50, the file's Totals say 49; the race's count is the places' sum",
    "Not on file for 2018: United States Senator, Representative in Congress, district 1 -- no saved file of the office's results; nothing is filled from another source."
  ],
@@ -3147,13 +3147,13 @@
     ["Strafford", "Strafford", [1033, 878, 1], "2018-ge-county-strafford.xls", "sullivan county offices", 62]],
    "printed": [
     ["Totals", [21768, 27908, 26], "2018-ge-county-strafford.xls", "sullivan county offices", 63]]},
-  "county-commissioner|Strafford": {"office": "county-commissioner", "district": null, "seats": null, "contest": "2018-11-06.general.county-commissioner.strafford", "count_from": "the places' sum", "columns": ["Lachance, r", "Mayberry, r", "Maglaras, d/r", "Rollo, d", "Watson, d", "write_ins_scattered"], "scatter": 54, "undervotes": null, "overvotes": null, "county": "Strafford",
+  "county-commissioner|Strafford": {"office": "county-commissioner", "district": null, "seats": 3, "contest": "2018-11-06.general.county-commissioner.strafford", "count_from": "the places' sum", "columns": ["Lachance, r", "Mayberry, r", "Maglaras, d/r", "Rollo, d", "Watson, d", "write_ins_scattered"], "scatter": 54, "undervotes": null, "overvotes": null, "county": "Strafford",
    "candidates": [
-    {"name": "Lachance", "party": "r", "votes": 20571, "write_in": false, "elected": null, "id": "2018-11-06.general.county-commissioner.strafford.lachance-r"},
-    {"name": "Mayberry", "party": "r", "votes": 19254, "write_in": false, "elected": null, "id": "2018-11-06.general.county-commissioner.strafford.mayberry-r"},
-    {"name": "Maglaras", "party": "d/r", "votes": 43543, "write_in": false, "elected": null, "id": "2018-11-06.general.county-commissioner.strafford.maglaras-d-r"},
-    {"name": "Rollo", "party": "d", "votes": 26730, "write_in": false, "elected": null, "id": "2018-11-06.general.county-commissioner.strafford.rollo-d"},
-    {"name": "Watson", "party": "d", "votes": 26384, "write_in": false, "elected": null, "id": "2018-11-06.general.county-commissioner.strafford.watson-d"}],
+    {"name": "Lachance", "party": "r", "votes": 20571, "write_in": false, "elected": false, "id": "2018-11-06.general.county-commissioner.strafford.lachance-r"},
+    {"name": "Mayberry", "party": "r", "votes": 19254, "write_in": false, "elected": false, "id": "2018-11-06.general.county-commissioner.strafford.mayberry-r"},
+    {"name": "Maglaras", "party": "d/r", "votes": 43543, "write_in": false, "elected": true, "id": "2018-11-06.general.county-commissioner.strafford.maglaras-d-r"},
+    {"name": "Rollo", "party": "d", "votes": 26730, "write_in": false, "elected": true, "id": "2018-11-06.general.county-commissioner.strafford.rollo-d"},
+    {"name": "Watson", "party": "d", "votes": 26384, "write_in": false, "elected": true, "id": "2018-11-06.general.county-commissioner.strafford.watson-d"}],
    "places": [
     ["Strafford", "Barrington", [1912, 1812, 3563, 1973, 1935, 6], "2018-ge-county-strafford.xls", "sullivan county offices", 36],
     ["Strafford", "Dover Ward 1", [509, 524, 1917, 1496, 1443, 0], "2018-ge-county-strafford.xls", "sullivan county offices", 37],

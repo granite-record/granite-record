@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.56
+# GRANITE_VERSION: 2026-11-16.57
 """
 preflight's checks of the pages the builders write, the shell, exports, feeds and the built site read back.
 
@@ -3602,7 +3602,7 @@ def _search_polish(BP):
         bad.append(f"Return in the header's box: {e}")
     # 5. The note, and its Spanish a draft.
     note = ("<b>Requests, not bills yet.</b> Each one, called an LSR (Legislative Service Request), is a member&rsquo;s request to have a bill drafted: "
-            "a title and a sponsor, nothing more, until it is filed as a numbered 2027 bill. Some "
+            "a title and its sponsors, nothing more, until it is filed as a numbered 2027 bill. Some "
             "are withdrawn first.")
     if got["note"] != note:
         bad.append(f"the requests' note reads {got['note']!r}")
@@ -15331,6 +15331,14 @@ def _officials_overview_elect_labels(OV):
     g = text(OV.executive(bare, "en"))
     assert "N. Successor (D) Governor-elect; takes office January 7, 2027" in g, (
         "a Governor's successor on file is not drawn as Governor-elect")
+    # The other state officers' too (22 December 2026): a Secretary of State the joint session
+    # elected in December takes office in January, and the overview named the holder alone.
+    bare["secretary_of_state"] = {"name": "D. Scan", "party": "", "elect": {
+        "name": "C. Next", "party": "D", "takes_office": "2027-01-06"}}
+    bare["treasurer"] = {"name": "M. Mezz", "party": ""}
+    s = OV.executive(bare, "en")
+    assert "D. Scan Secretary of State C. Next Secretary of State-elect; takes office January 6, 2027 " \
+           "M. Mezz State Treasurer" in text(s), f"the Secretary of State's successor: {text(s)[-300:]!r}"
     es = text(OV.executive(off, "es"))
     assert "Consejero/a Ejecutivo/a electo/a" in es and "Reelegido/a el 3 de noviembre de 2026" in es, (
         "the Spanish overview does not say the successor's and the re-election's words")

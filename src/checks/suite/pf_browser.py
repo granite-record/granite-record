@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.39
+# GRANITE_VERSION: 2026-11-16.40
 """
 preflight's checks of the browser's scripts (app.js, find.js, components.js, map.js).
 
@@ -8785,6 +8785,109 @@ def _member_requests():
         f"a member with no requests is offered {none['terms']}: it should open on 2025-2026 (B4)")
     return "ok", ("a member with requests opens on '2027 Bill Requests' and lists their two, one "
                   "withdrawn, with the line on what a request is; one with none opens on 2025-2026")
+
+
+@check("frontend", "a member the bill requests name only as a co-sponsor is offered the requests term and "
+                   "their page opens on it at Co-sponsored, the address saying so; a prime sponsor's opens "
+                   "on Prime sponsored, an address naming a tab keeps it, a member no request names is "
+                   "offered none, and a published new term still comes first", needs=("build_lsrs",))
+def _member_cosponsored_requests_offered(build_lsrs):
+    """The owner, 1 December 2026 ("Should a member who only co-sponsors requests see them on
+    their page?": "Yes, co-sponsors too"). A request names its co-sponsors (24 November 2026)
+    and the Co-sponsored tab in the requests term lists the ones naming the member
+    (_member_cosponsored_requests), but the term was offered only to a member build_lsrs matched
+    as a prime sponsor (meta.requests.by_slug), so one who only co-sponsors never reached it:
+    28 members on the live list of 5 December 2026. Held:
+
+      build_lsrs.named_counts, which main() writes into meta.requests: the prime sponsors as
+        before, and the co-sponsors by their pages (co_by_slug), a request once however often
+        its list names them, a name matched to no page for nobody;
+      in node, on that meta, as openPage drives them: recordTerms offers the requests term to
+        a member either names and to nobody else, landingTerm opens it, and landingTab opens a
+        member named only as a co-sponsor on Co-sponsored, at /legislator/<slug>/cosponsored,
+        the tab listing the requests -- not a member who is a prime sponsor too, nor one
+        arriving at a tab's own address, nor once the new term is published and opens first."""
+    L = build_lsrs
+    co = lambda s: {"label": "x", "slug": s, "name": "x"}
+
+    def lsr(num, slug, cosponsors):
+        return {"id": f"LSR2027{num}", "n": f"LSR 2027-{num}", "year": 2027, "title": "relative to x.",
+                "sponsor": "x", "sponsor_label": "x", "sponsor_slug": slug, "body": "HB",
+                "body_label": "House bill", "committee": "", "committees": [], "topic": "", "kind": "",
+                "status": "Requested", "withdrawn": False, "term": "2027-requests", "lsr": True,
+                "votedays": [], "last_action": "", "cosponsors": cosponsors}
+    idx = [lsr("0002", "jodi-nelson", [co("sharon-carson"), co("sharon-carson"), co(""),
+                                       {"label": "Rep. Nobody Known", "name": "Nobody Known"}]),
+           lsr("0009", "", [co("sharon-carson"), co("jodi-nelson")]),
+           lsr("0011", "pat-own", [])]
+    by, cob = L.named_counts(idx)
+    assert by == {"jodi-nelson": 1, "pat-own": 1} and cob == {"jodi-nelson": 1, "sharon-carson": 2}, (
+        f"named_counts gives prime sponsors {by} and co-sponsors {cob}: each request once a member, "
+        "and a name with no page for nobody")
+    main = _source("src/pages/build_lsrs.py")
+    assert re.search(r"by_slug, co_by_slug = named_counts\(rows\)", main) \
+        and re.search(r'"by_slug": by_slug, "co_by_slug": co_by_slug\}', main), (
+        "build_lsrs.main does not write named_counts' two into meta.requests")
+    meta = {"terms": ["2025-2026", "2023-2024"], "requests": {
+        "term": "2027-requests", "label": "2027 Bill Requests", "year": 2027, "n": 3, "withdrawn": 0,
+        "by_slug": by, "co_by_slug": cob}}
+    later = dict(meta, terms=["2027-2028", "2025-2026", "2023-2024"])
+    member = {"id": "905", "slug": "", "name": "Carson, Sharon", "chamber": "S", "district": "14",
+              "county": "", "display_full": "Sen. Sharon Carson (R - SD 14)", "towns": [],
+              "sponsored": [{"id": "HB1", "term": "2025-2026", "prime": False}], "votes": [],
+              "term_figures": {}, "attendance": {}}
+    js = ("(() => { scope.setMeta(" + json.dumps(meta) + "); scope.setIdx(" + json.dumps(idx) + "); "
+          "scope.addLoaded('2027-requests'); let addr = ''; "
+          "history.replaceState = (s, t, u) => { addr = u; }; "
+          "const open = (slug, path, tab, extra) => { location.pathname = path; addr = ''; "
+          "const m = Object.assign(" + json.dumps(member) + ", {slug}, extra || {}); "
+          "scope.setTab(tab || 0); const terms = scope.recordTerms('member', m); "
+          "scope.setPage({kind: 'member', data: m, terms, term: ''}); "
+          "scope.getPage().term = scope.landingTerm('member', terms); scope.landingTab(); "
+          "const term = scope.getPage().term; return {terms, term, tab: scope.getTab(), addr, "
+          "co: term === '2027-requests' ? scope.renderMemberBills(m, false) : ''}; }; "
+          "const out = {co: open('sharon-carson', '/legislator/sharon-carson'), "
+          "both: open('jodi-nelson', '/legislator/jodi-nelson'), "
+          "own: open('pat-own', '/legislator/pat-own'), "
+          "none: open('pat-none', '/legislator/pat-none'), "
+          "votes: open('sharon-carson', '/legislator/sharon-carson/votes', 2)}; "
+          "scope.setMeta(" + json.dumps(later) + "); "
+          "out.later = open('sharon-carson', '/legislator/sharon-carson', 0, "
+          "{sponsored: [{id: 'SB5', term: '2027-2028', prime: true}]}); return out; })()")
+    got = _app_js(js, names=("recordTerms", "landingTerm", "landingTab", "renderMemberBills",
+                             "setPage: x => (PAGE = x)", "getPage: () => PAGE",
+                             "setTab: t => (PAGE_TAB = t)", "getTab: () => PAGE_TAB",
+                             "setMeta: x => (META = x)", "setIdx: x => (IDX = x)",
+                             "addLoaded: t => LOADED.add(t)"))
+    if got is None:
+        return "skip", "node, app.js or the stub is not here"
+    c = got["co"]
+    plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", c["co"])).strip()
+    assert c["terms"][0] == "2027-requests" and c["term"] == "2027-requests", (
+        f"a member who only co-sponsors is offered {c['terms']} and opens on {c['term']!r}: the requests wanted")
+    assert c["tab"] == 1 and c["addr"] == "/legislator/sharon-carson/cosponsored", (
+        f"a member who only co-sponsors opens on tab {c['tab']} at {c['addr']!r}: Co-sponsored, "
+        "the address saying so, wanted")
+    assert 'data-id="LSR20270002"' in c["co"] and 'data-id="LSR20270009"' in c["co"] \
+        and "LSR20270011" not in c["co"] and "2 co-sponsored for 2027." in plain, (
+        f"their Co-sponsored tab does not list the two requests naming them: {plain[:300]!r}")
+    for who in ("both", "own"):
+        g = got[who]
+        assert g["term"] == "2027-requests" and g["tab"] == 0 and g["addr"] == "", (
+            f"a prime sponsor ({who}) opens on {g['term']!r}, tab {g['tab']}, {g['addr']!r}: the "
+            "requests at Prime sponsored, the address as it was, wanted")
+    assert "2027-requests" not in got["none"]["terms"] and got["none"]["tab"] == 0 \
+        and got["none"]["addr"] == "", f"a member no request names is offered {got['none']}"
+    v, n = got["votes"], got["later"]
+    assert v["tab"] == 2 and v["addr"] == "" and v["term"] == "2025-2026", (
+        f"an address naming the Votes tab opens on {v}: Votes, of 2025-2026, as the address says")
+    assert n["terms"][:2] == ["2027-2028", "2027-requests"] and n["term"] == "2027-2028" \
+        and n["tab"] == 0 and n["addr"] == "", (
+        f"once 2027-2028 is published a co-sponsor opens on {n}: their bills of that term, as before")
+    return "ok", ("named_counts counts each request once a co-sponsor, and a name with no page for "
+                  "nobody; a member who only co-sponsors is offered '2027 Bill Requests' and opens on "
+                  "Co-sponsored at /cosponsored, listing their 2; a prime sponsor at Prime sponsored; a "
+                  "tab's address, a member named by none and a published 2027-2028 as before")
 
 
 @check("frontend", "On the record carries no Introduced row and no LSR row")

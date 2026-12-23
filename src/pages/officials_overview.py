@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-20.8
+# GRANITE_VERSION: 2026-11-20.9
 """
 The Officials overview: the page the Officials section opens on (the owner's
 choice of draft A, 21 November 2026; the mock is the helpers' draft-a.html).
@@ -95,6 +95,14 @@ def elect_title(office, lang="en"):
         return I.say(lang, "of.ov.elect.council", "Executive Councilor-elect")
     if office == "us_senate":
         return I.say(lang, "of.ov.elect.us_senate", "US Senator-elect")
+    # The two officers a joint session of the House and Senate elects (22
+    # December 2026), and the one the Governor and Council appoint.
+    if office == "secretary_of_state":
+        return I.say(lang, "of.ov.elect.sos", "Secretary of State-elect")
+    if office == "treasurer":
+        return I.say(lang, "of.ov.elect.treasurer", "State Treasurer-elect")
+    if office == "attorney_general":
+        return I.say(lang, "of.ov.elect.ag", "Next Attorney General")
     return I.say(lang, "of.ov.elect.us_house", "US Representative-elect")
 
 
@@ -308,8 +316,7 @@ def executive(off, lang="en"):
     titles = (("secretary_of_state", I.say(lang, "off.sos", "Secretary of State")),
               ("treasurer", I.say(lang, "off.treasurer", "State Treasurer")),
               ("attorney_general", I.say(lang, "off.ag", "Attorney General")))
-    others = "".join(f'<li>{OT.person(r["name"])}<span class="k">{E(t)}</span></li>'
-                     for k, t in titles for r in [off.get(k) or {}] if (r.get("name") or "").strip())
+    others = "".join(holder_row(off.get(k) or {}, k, t, lang) for k, t in titles)
     if others:
         parts.append("<h3>" + I.say(lang, "of.ov.other_officers", "Other state officers") + "</h3>"
                      f'<ul class="ovlist">{others}</ul>')

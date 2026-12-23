@@ -257,8 +257,8 @@
    "state": "draft"
   },
   "bills.requests_note": {
-   "en": "<b>Requests, not bills yet.</b> Each one, called an LSR (Legislative Service Request), is a member&rsquo;s request to have a bill drafted: a title and a sponsor, nothing more, until it is filed as a numbered {year} bill. Some are withdrawn first.",
-   "es": "<b>Solicitudes, todavía no proyectos de ley.</b> Cada una, llamada LSR (Legislative Service Request, solicitud de servicio legislativo), es la solicitud de un miembro para que se redacte un proyecto de ley: un título y un patrocinador, nada más, hasta que se presenta como un proyecto de ley numerado de {year}. Algunas se retiran antes.",
+   "en": "<b>Requests, not bills yet.</b> Each one, called an LSR (Legislative Service Request), is a member&rsquo;s request to have a bill drafted: a title and its sponsors, nothing more, until it is filed as a numbered {year} bill. Some are withdrawn first.",
+   "es": "<b>Solicitudes, todavía no proyectos de ley.</b> Cada una, llamada LSR (Legislative Service Request, solicitud de servicio legislativo), es la solicitud de un miembro para que se redacte un proyecto de ley: un título y sus patrocinadores, nada más, hasta que se presenta como un proyecto de ley numerado de {year}. Algunas se retiran antes.",
    "state": "draft"
   },
   "cal.coming": {
@@ -25331,6 +25331,21 @@
   "of.ov.elect.governor": {
    "en": "Governor-elect",
    "es": "Gobernador/a electo/a",
+   "state": "draft"
+  },
+  "of.ov.elect.ag": {
+   "en": "Next Attorney General",
+   "es": "Próximo/a Fiscal General",
+   "state": "draft"
+  },
+  "of.ov.elect.sos": {
+   "en": "Secretary of State-elect",
+   "es": "Secretario/a de Estado electo/a",
+   "state": "draft"
+  },
+  "of.ov.elect.treasurer": {
+   "en": "State Treasurer-elect",
+   "es": "Tesorero/a del Estado electo/a",
    "state": "draft"
   },
   "of.ov.elect.us_house": {

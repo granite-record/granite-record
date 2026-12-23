@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-09-07.387
+// GRANITE_VERSION: 2026-09-07.389
 // esc, dateWords and dateSpan, clock, cmteLink and pchip are components.js's,
 // which every page loads before this file (the component plan's C1 and C2),
 // and so is WORDBOOK, the words of src/pages/words/ that the build writes into
@@ -8972,7 +8972,7 @@ function lsrTextPane(b){
 // meta.requests's abbr -- with no id, since a list opens many cards.
 function lsrAbout(b){
   const year=String(b.year||reqYear()),abbr=(META.requests||{}).abbr||{};
-  return section("About Requests",`<p class="lsrnote"><b>Requests, not bills yet.</b> Each is a member&rsquo;s request to have a bill drafted: a title and a sponsor, nothing more, until it is filed as a numbered ${
+  return section("About Requests",`<p class="lsrnote"><b>Requests, not bills yet.</b> Each is a member&rsquo;s request to have a bill drafted: a title and its sponsors, nothing more, until it is filed as a numbered ${
     esc(year)} bill. Some are withdrawn first.${Object.entries(abbr).map(([k,v])=>` ${esc(k)} stands for ${esc(v)}.`).join("")}</p>`);
 }
 function lsrPane(b,t){
@@ -9747,7 +9747,7 @@ function renderMemberRequests(m,prime){
   const left=rows.filter(b=>b.withdrawn).length;
   // Alice's two sentences, the bill search's own note (bills.requests_note),
   // and then how many are this member's.
-  return `<p class="src lsrnote">${tr("bills.requests_note","<b>Requests, not bills yet.</b> Each one, called an LSR (Legislative Service Request), is a member&rsquo;s request to have a bill drafted: a title and a sponsor, nothing more, until it is filed as a numbered {year} bill. Some are withdrawn first.",{year:esc(reqYear())})}
+  return `<p class="src lsrnote">${tr("bills.requests_note","<b>Requests, not bills yet.</b> Each one, called an LSR (Legislative Service Request), is a member&rsquo;s request to have a bill drafted: a title and its sponsors, nothing more, until it is filed as a numbered {year} bill. Some are withdrawn first.",{year:esc(reqYear())})}
     ${prime?`${rows.length.toLocaleString()} filed for ${esc(reqYear())}`
     :tr("req.n_cosponsored","{n} co-sponsored for {year}",{n:rows.length.toLocaleString(),year:esc(reqYear())})}${
     left?`, ${left.toLocaleString()} of them withdrawn`:""}.</p>
@@ -12559,13 +12559,16 @@ function recordTerms(kind,d){
     // with no term drew its attendance as a note with no figures in it.
     (d.votes||[]).forEach(v=>{const x=termOfYear(voteYear(v));if(x)t.add(x);});
     // Next session's requests, where build_lsrs matched any to this member
-    // (meta.requests.by_slug). They sort after the term of their own session
+    // (meta.requests.by_slug), or where any names them a co-sponsor
+    // (meta.requests.co_by_slug; the owner, 1 December 2026: "Yes,
+    // co-sponsors too", and landingTab opens such a member on their
+    // Co-sponsored tab). They sort after the term of their own session
     // and before every earlier one, so a member with requests opens on them
     // while 2025-2026 is the newest term (published counts the requests
     // term), and on 2027-2028 from the night it is published; one with none
     // opens on their newest term, as before (Alice, B4).
     const R=META.requests;
-    if(R&&R.term&&d.slug&&(R.by_slug||{})[d.slug])t.add(R.term);
+    if(R&&R.term&&d.slug&&((R.by_slug||{})[d.slug]||(R.co_by_slug||{})[d.slug]))t.add(R.term);
     const key=x=>isReqTerm(x)?`${reqYear()}-0000`:x;
     return [...t].sort((a,b)=>key(a)<key(b)?1:key(a)>key(b)?-1:0);
   }else{
@@ -12724,9 +12727,24 @@ document.addEventListener("toggle",e=>{
    term on a tab not shown, where before them it opened on 1997-1998 and its
    one bill (the review of 29 October 2026; six pages). Arriving at the page's
    own address, with no tab named, such a term opens on Videos, and the
+   address says so.
+   AND A MEMBER WHO ONLY CO-SPONSORS REQUESTS OPENS ON THEM (the owner,
+   1 December 2026: "Yes, co-sponsors too"). recordTerms offers them the
+   requests term and the page opens on it, where their Prime sponsored tab
+   says none: arriving at their page's own address in that term, a member
+   the requests name as a co-sponsor and never as the prime sponsor
+   (meta.requests' co_by_slug and by_slug) opens on Co-sponsored, and the
    address says so. */
 function landingTab(){
-  if(!PAGE||PAGE.kind!=="committee"||!PAGE.data||PAGE_TAB!==0||tabFromPath())return;
+  if(!PAGE||!PAGE.data||PAGE_TAB!==0||tabFromPath())return;
+  if(PAGE.kind==="member"){
+    const R=META.requests||{},s=PAGE.data.slug;
+    if(!s||!isReqTerm(PAGE.term)||(R.by_slug||{})[s]||!(R.co_by_slug||{})[s])return;
+    PAGE_TAB=MEMBER_TABS.cosponsored;
+    tabAddress("cosponsored",true);
+    return;
+  }
+  if(PAGE.kind!=="committee")return;
   const c=PAGE.data;
   if(cmteBills(c).length||cmteSessions(c).length||!cmteRecordings(c).length)return;
   PAGE_TAB=COMMITTEE_TABS.videos;
@@ -12987,7 +13005,7 @@ function render(more){
   const req=META.requests&&term===META.requests.term;
   $("#summary").className=req?"count lsrnote":"count";
   if(req){
-    $("#summary").innerHTML=tr("bills.requests_note","<b>Requests, not bills yet.</b> Each one, called an LSR (Legislative Service Request), is a member&rsquo;s request to have a bill drafted: a title and a sponsor, nothing more, until it is filed as a numbered {year} bill. Some are withdrawn first.",{year:esc(reqYear())});
+    $("#summary").innerHTML=tr("bills.requests_note","<b>Requests, not bills yet.</b> Each one, called an LSR (Legislative Service Request), is a member&rsquo;s request to have a bill drafted: a title and its sponsors, nothing more, until it is filed as a numbered {year} bill. Some are withdrawn first.",{year:esc(reqYear())});
   }else if(!fb&&!(ids&&ids.length>1)&&requestsAhead()){
     // NEXT SESSION'S REQUESTS, OFFERED FROM THE TERM THE SEARCH OPENS ON
     // (Alice, 7 November 2026): the search stays on the newest term, and this

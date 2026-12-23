@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-29.13
+# GRANITE_VERSION: 2026-11-29.14
 """
 Whom the record has in a chamber in a term, and the one member a name can mean.
 

@@ -2794,8 +2794,14 @@ is its places' sum, as the House reader's is. A county's offices are printed
 side by side under a row of labels, and a label opens a race that runs to
 the next; a commissioner district's race is the places that print a count
 under it, a district marked "No Election" is listed and read as no race,
-Strafford's at-large commissioners of 2016-2022 keep their count with no
-winner marked (the files print no number of seats), and a race the reader
+Strafford's at-large commissioners of 2016-2022 have three seats, which the
+files do not print and the law does (`AT_LARGE`: RSA 662:4 as Laws of 2012,
+17:1 and Laws of 2022, 4:1 reenacted it, until Laws of 2023, 177 drew
+districts for 2024; the owner, 5 December 2026), so the three most votes are
+elected and the State Primary's nominees marked, each file saying the law
+(`_offices_at_large_seats`; `_offices_at_large_law` holds its words to the
+saved acts under `legislation/`); an at-large race the law on hand gives no
+number for keeps its count with no winner marked; and a race the reader
 cannot settle is refused alone and listed in `_refused`.
 `_offices_read_again` holds the committed files to the saved ones.
 The State Primary's State Representative and State Senate races, 2016 to
@@ -2811,7 +2817,10 @@ under a candidate as none, because the files name every candidate any place
 wrote in, of every party, and print a count only where a vote came. The
 files mark no nominee: the most votes, as many as the seats and none with
 none, are `"nominated": true`; a tie, or a place the unnamed write-ins could
-have taken, is null and said; places no named candidate won are `"open"`.
+have taken, is null and said, unless the file's own footnote says who won the
+tie-breaker, who is then nominated and the others on the tied count not, and
+said (`tie_breaker`, the owner, 5 December 2026: 2018's Republican Merrimack
+23 and 2022's Republican Carroll 1); places no named candidate won are `"open"`.
 Each race is held to the same year's general election, its seats and towns
 (`collected/election_<year>.json`), and a file or race it cannot read is
 listed in `_refused` with where, the rest of the year written; a district
@@ -2825,7 +2834,8 @@ candidates' names, whose counts, where it carries any, are the district's
 for no place the file names (`UNPLACED`: added to the district's count,
 never to its towns, and refused where the block's Totals print another
 sum); a star on a candidate and the footnote it marks, which is said and
-marks nobody (a tie the footnote says a tie-breaker settled stays null);
+kept in the district's `footnotes` (`Block.footnotes`), where the year's
+reader finds the tie-breaker's winner it names (`tie_breaker`, above);
 a footnote where a place's name belongs, read as the district's one town's
 row; "(wi)" for a named write-in; and a name a second time over a column
 with no count, read past. `_primary_house_layouts` holds each on its
@@ -2840,7 +2850,16 @@ and the document gave him none (`_primary_stray_counts`).
 Every race of 2016-2022 is marked `"surnames"`, the Senate's as
 the House's: the primary's files of those years print a surname for each
 candidate, where the general's Senate files print the whole name, and the tab
-places such a race by the surname rule (`Roster.surname_match`).
+places such a race by the surname rule (`Roster.surname_match`). A surname a
+file misprints (2016's Republican Merrimack 24 prints "Leavitte" for Leavitt)
+is read as the record's only where the owner's `corrections/name_forms.json`
+ties it for that race: an entry with `in`, each `"<day> <race key>"`, the
+seat keyed as a general's results key it (`"2016-09-13 H|Merrimack|24"`, for
+every party's ballot that day), holds in that race on that day and nowhere
+else, a surname alone being nobody's whole name, and the surname rule then
+asks the seat, the party and the rest as ever (`build_lsrs.name_forms`,
+`Roster.certain`; the owner, 5 December 2026). The card still prints the
+file's spelling.
 The primaries for Governor, United States Senator, Congress, the Council and
 the county offices are read by `src/parse/parse_sos_primary_offices.py` into
 the same file (keys `R|governor`, `D|us-house|1`, `R|sheriff|Belknap`), which
@@ -2938,7 +2957,8 @@ the results print under their title spelled out, "Representative-elect
 Heather Deiner (D)" -- `build_legislator_pages.elect_heading`, and `GR_ELECT`'s
 title in `app.js` -- since the owner asked for it on 16 November 2026), the
 district's towns, the election's line, a tab of
-their requests as a member's page lists them (or that none is filed yet) and
+their requests as a member's page lists them, then the ones naming them a
+co-sponsor (or that none is filed yet), and
 a tab of the race as the Elections tab draws it (`build_member_elections.race_row`),
 with any seats not final and the day the race's results file was saved.
 From the day after Organization Day it says they took office (on Organization
@@ -2978,9 +2998,11 @@ tab's rows (`build_elections.candidate_rows`), a town page's
 (`town_elections.cand_rows`) and a tab row's result
 (`build_member_elections.result_of`) all ask it, and none reads a results file's
 `"elected": null`, which the other offices' reader also writes where a file
-prints no number of seats (Strafford's commissioners at large, 2016-2022: their
-cards mark no winner and say no tie; `_tie_only_on_record`,
-`_town_tie_only_on_record`). preflight holds the rule on made-up races
+prints no number of seats and the law on hand gives none (such a card marks no
+winner and says no tie; `_tie_only_on_record`, `_town_tie_only_on_record`).
+Strafford's commissioners at large of 2016-2022 were that until the law's three
+seats were read in; their town cards now check the three elected
+(`_town_at_large_commissioners_checked`). preflight holds the rule on made-up races
 (`_margin_rule`), every race on file against a second hand and the design's
 measure (`_margins_on_file`), the page and its script in node
 (`_elections_margins_page`) and a built site's pages against the data
@@ -3027,8 +3049,11 @@ candidate is linked by the certain rule around that term (`special_window`: the
 term, or the one before or after on the same lines). An uncontested race is a card too,
 labelled Unopposed (19 November 2026). On an Unopposed card, here and on the
 elections pages, the scattered write-ins are a row of their own ("Write-ins")
-and every share is of all the votes cast with them; a contested card keeps them
-in its note.
+and every share is of all the votes cast with them. So they are on a contested
+card for one seat, whose shares were always of every vote cast, so that its
+rows add up to every vote cast (the owner, 1 December 2026), and on a town
+page's card for one seat (`town_elections.cand_rows`); a card for more than one
+seat, or one whose winner is held back, keeps them in its note.
 
 Every race card, on the elections pages and the tab, marks with an asterisk
 inside the name's chip, after the party ("Loren Selig (D)*",
@@ -3345,7 +3370,14 @@ and its card, with its sponsors as a bill's Summary opens with its own (`app.js`
 prime sponsor first and labelled, each chamber under its heading where they
 are of both, the count under the chips; neither has a Sponsors tab, as a bill
 has none since 19 November 2026. A member's Co-sponsored tab in the requests'
-term lists the requests that name them (`app.js` `renderMemberRequests`).
+term lists the requests that name them (`app.js` `renderMemberRequests`), and
+a member the requests name only as a co-sponsor is offered that term too (the
+owner, 1 December 2026: "Yes, co-sponsors too"): `meta.requests` carries
+`co_by_slug` beside `by_slug` (`build_lsrs.named_counts`), `recordTerms` reads
+either, and such a member's page, arriving at its own address in that term,
+opens on their Co-sponsored tab (`landingTab`). A new member-elect's
+provisional page lists the ones naming them after their own
+(`build_legislator_pages.elect_requests_pane`).
 
 A request's card is a bill card drawn from its row (`app.js`, `lsrCardHtml`),
 and its page a bill page's head (`build_request_pages.head`). Both draw the
