@@ -1,5 +1,5 @@
 {
- "about": "DRAFT 11 of the tag registry (18 Nov 2026, Draft 10 with the four tags the owner asked for on 17 Nov and tags for the untagged bills; nothing in it judged on the bench but mental-health's) (topics-as-tags design, 11 Nov 2026). Copy to corrections/tags.json to put it in force: that folder is the owner's and no generator writes it. Phrase grammar and tiers are described in src/parse/tag_rules.py. Every 'approved' is null until the owner approves the name, definition and rule; every 'pair' is a proposal (two real bills of opposite aims that must both attach) for the owner to confirm while reading the sample.",
+ "about": "DRAFT 12 of the tag registry (30 Nov 2026: Draft 11 with the Juvenile justice tag's words narrowed; Draft 11 was 18 Nov 2026, Draft 10 with the four tags the owner asked for on 17 Nov and tags for the untagged bills; nothing in it judged on the bench but mental-health's) (topics-as-tags design, 11 Nov 2026). Copy to corrections/tags.json to put it in force: that folder is the owner's and no generator writes it. Phrase grammar and tiers are described in src/parse/tag_rules.py. Every 'approved' is null until the owner approves the name, definition and rule; every 'pair' is a proposal (two real bills of opposite aims that must both attach) for the owner to confirm while reading the sample.",
  "synonyms": {
   "weed": "topic:Cannabis",
   "pot": "topic:Cannabis",
@@ -1170,21 +1170,31 @@
    "rule": {
     "title": [
      "juvenile",
-     "delinquent",
-     "delinquency",
      "youth development center",
      "status offense",
      "youth services center",
-     "sununu youth"
+     "sununu youth",
+     "re:(?<![A-Za-z0-9])delinquent (?:children|child(?! support)|minors?|juveniles?|youths?|offenders?)(?![A-Za-z0-9])",
+     "re:(?<![A-Za-z0-9])delinquent(?:,? (?:(?:or|and) )?(?:abused|neglected|dependent))+(?:,? (?:(?:or|and) )?(?:abused|neglected|dependent|children in need of services))* (?:children|child|minors|youth)(?![A-Za-z0-9])",
+     "re:(?<![A-Za-z0-9])delinquency(?: (?:and|or) \\w+)? (?:proceeding|petition|case|action|hearing|provision|statute|matter|adjudication)s?(?![A-Za-z0-9])",
+     "re:(?<![A-Za-z0-9])(?:children|child|minors?|youths?|juveniles?) in delinquency(?![A-Za-z0-9])",
+     "re:(?<![A-Za-z0-9])delinquency,? (?:and |or )?(?:abuse|neglect|children in need|child in need|CHINS)(?![A-Za-z0-9])",
+     "re:(?<![A-Za-z0-9])adjudicat(?:ed|ion)(?: of| as a| as)? delinquen\\w*",
+     "re:(?<![A-Za-z0-9])(?:parole|conditional release|supervision|probation) of delinquents(?![A-Za-z0-9])"
     ],
     "analysis": [
      "juvenile",
-     "delinquent",
-     "delinquency",
      "youth development center",
      "status offense",
      "youth services center",
-     "sununu youth"
+     "sununu youth",
+     "re:(?<![A-Za-z0-9])delinquent (?:children|child(?! support)|minors?|juveniles?|youths?|offenders?)(?![A-Za-z0-9])",
+     "re:(?<![A-Za-z0-9])delinquent(?:,? (?:(?:or|and) )?(?:abused|neglected|dependent))+(?:,? (?:(?:or|and) )?(?:abused|neglected|dependent|children in need of services))* (?:children|child|minors|youth)(?![A-Za-z0-9])",
+     "re:(?<![A-Za-z0-9])delinquency(?: (?:and|or) \\w+)? (?:proceeding|petition|case|action|hearing|provision|statute|matter|adjudication)s?(?![A-Za-z0-9])",
+     "re:(?<![A-Za-z0-9])(?:children|child|minors?|youths?|juveniles?) in delinquency(?![A-Za-z0-9])",
+     "re:(?<![A-Za-z0-9])delinquency,? (?:and |or )?(?:abuse|neglect|children in need|child in need|CHINS)(?![A-Za-z0-9])",
+     "re:(?<![A-Za-z0-9])adjudicat(?:ed|ion)(?: of| as a| as)? delinquen\\w*",
+     "re:(?<![A-Za-z0-9])(?:parole|conditional release|supervision|probation) of delinquents(?![A-Za-z0-9])"
     ],
     "chapters_alone": [
      "169-B",
@@ -1192,6 +1202,9 @@
     ],
     "not": [
      "re:(?<![A-Za-z0-9])delinquencies(?![A-Za-z0-9])"
+    ],
+    "not_bill": [
+     "liquidation and rehabilitation of insurance companies"
     ]
    },
    "same_as_topic": [],
@@ -1200,7 +1213,7 @@
    "wave": 1,
    "approved": null,
    "bench": null,
-   "note": "Draft 9 (17 Nov 2026): its search words that name one part of its subject (juvenile, juvenile court, youth development center, delinquent) lead nowhere now and are searched by their own words, as before tags (the owner: \"keep them narrow\"); a word leads to a tag only when it names its whole subject."
+   "note": "Draft 12 (30 Nov 2026): the words 'delinquent' and 'delinquency' count only where they are about a child or a court matter of one (delinquent children, juvenile delinquency, delinquency proceedings); delinquent taxes, fees, accounts and payments do not (the owner, 30 November 2026). Draft 9 (17 Nov 2026): its search words that name one part of its subject (juvenile, juvenile court, youth development center, delinquent) lead nowhere now and are searched by their own words, as before tags (the owner: \"keep them narrow\"); a word leads to a tag only when it names its whole subject."
   },
   "school-funding": {
    "name": "School funding and enrollment",

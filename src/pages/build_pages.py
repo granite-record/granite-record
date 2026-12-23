@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.315
+# GRANITE_VERSION: 2026-09-04.316
 """
 Build the pages the navigation links to: legislators, town lookup, how it
 works, and about.
@@ -1250,8 +1250,11 @@ Data page, explains the methods and how well they measure up.</p>
 <p>Bill histories and hearing schedules come from the General Court's docket:
 for the current term its published data files, for 2015 to 2024 its web pages,
 and before that the read-only database the General Court publishes credentials
-for. Sponsors from 2023 on come from its sponsor file and bill status pages, and
-before 2023 from the sponsor line printed on each bill's own text. Vote tallies
+for. Sponsors of the current term come from its sponsor file and bill status
+pages, and sponsors of 2023-2024 from the sponsor record in that database.
+Before 2023 they come from the sponsor line printed on each bill's own text, and
+from that sponsor record for a bill whose text gives no sponsor. A few bills that
+only the House Journal lists take their sponsors from it. Vote tallies
 and individual member votes come from its roll call files, and for sessions
 those files no longer cover, from the same database. The House's committee
 majority and minority reports are taken from the House Calendar; the Senate's
@@ -1345,7 +1348,8 @@ ABOUT_FOLLOW = {
             'and <a href="officials.html">find your legislators and how to reach them</a>.',
             """<p>Granite Record doesn't track you. There are no accounts and no advertising,
 nothing about what you read is tied to you, and reports sent through the
-<i>Report a problem</i> button are deleted after a week.
+<i>Report a problem</i> button are deleted after a week. The database's own
+automatic backups keep a copy for at most 30 days.
 <a href="data.html#privacy">Privacy in detail</a> is on the Data page.</p>"""),
     True: ('<a href="guides/using-this-site#s-following-a-bill">Follow a bill, legislator, '
            'committee or topic</a> by feed or by email, and <a href="officials.html">find '
@@ -1354,7 +1358,8 @@ nothing about what you read is tied to you, and reports sent through the
 and nothing about what you read is tied to you. If you sign up for email updates,
 your address is used only to send them. It is stored encrypted, never shared or
 sold, and deleted at once when you unsubscribe. Reports sent through the
-<i>Report a problem</i> button are deleted after a week.
+<i>Report a problem</i> button are deleted after a week. The database's own
+automatic backups keep a copy for at most 30 days.
 <a href="data.html#privacy">Privacy in detail</a> is on the Data page.</p>"""),
 }
 
