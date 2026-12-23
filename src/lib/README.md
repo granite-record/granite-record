@@ -92,6 +92,9 @@ Shared by every stage:
   not asked on a session day unless a person passes `--on-a-session-day`
   for one run, judged in the state's time zone (`state_settings`). Makes no
   request and writes nothing;
+- `house_seats`: which seat each representative holds while the General
+  Court's roster has last term's: its House members page's
+  (`records/house_seats.json`), let go once the roster has its own;
 - `gr_ids`: Granite Record's own ids, `gr-` and a serial, for a person the
   record names and the General Court gives no number, kept in their own field
   (`granite_id`) and never in `gc_employee_number`: the register's reader and
