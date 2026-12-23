@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.34
+# GRANITE_VERSION: 2026-11-16.35
 """
 preflight's checks of the night, the week and what runs them (nightly.py, build_all.py, handoff, the gate).
 
@@ -10099,7 +10099,19 @@ def _term_turn_guard(NI, SG, FT):
         Path("legislators.txt").write_bytes(roster)
         v = SG.judge({"legislators.txt": house}, ".")
         assert not v["installed"] and v["refused"] == "roster" and \
-            v["roster"] == {"moved": 20, "installed": 30, "term": T, "frozen": False}, v
+            v["roster"] == {"moved": 10, "installed": 30, "term": T, "frozen": False}, v
+        # THE SAME HOUSE, FILLED IN (23 December 2026): the General Court put the
+        # last 187 members of 2027-2028 on its roster beside the 237 installed,
+        # and the night refused it as another. Nobody is gone, so it goes in; two
+        # Houses in one file, past the seats there are, do not.
+        def people(ids):
+            return b"".join(b"%d|L|F||H|1|1|1|R||||NH||m@x\r\n" % i for i in ids)
+        Path("legislators.txt").write_bytes(people(range(237)))
+        v = SG.judge({"legislators.txt": people(range(424))}, ".")
+        assert v["installed"] and not v.get("roster"), ("a House filled in was refused", v)
+        v = SG.judge({"legislators.txt": people(range(424 + 187))}, ".")
+        assert not v["installed"] and v["roster"]["moved"] == 187, ("two Houses went in", v)
+        Path("legislators.txt").write_bytes(roster)
         (Path("frozen") / T / "day" / "legislators.txt").write_bytes(roster)
         v = SG.judge({"legislators.txt": house}, ".")
         assert v["installed"] and v["roster"]["frozen"], \

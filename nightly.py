@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.119
+# GRANITE_VERSION: 2026-09-04.120
 """
 The nightly run. Fetch the day's bulk files, rebuild, check, compile what
 readers reported and what changed -- and publish only if told to.
@@ -3347,8 +3347,9 @@ def fetch_status(rc, archive, since=None):
     # tonight's files hold.
     roster = rec.get("roster") if isinstance(rec, dict) and not rec.get("installed") else None
     if isinstance(roster, dict) and rec.get("refused") == "roster":
-        return (f"roster: legislators.txt is another roster, {roster.get('moved', '?')} of the "
-                f"{roster.get('installed', '?')} members installed differ, and "
+        return (f"roster: legislators.txt is another roster, {roster.get('moved', '?')} against "
+                f"the {roster.get('installed', '?')} members installed gone from it or past the "
+                "seats there are, and "
                 f"{roster.get('term') or 'the term'}'s own roster is not frozen, so none was "
                 "installed")
     small = rec.get("shrunk") if isinstance(rec, dict) and not rec.get("installed") else None

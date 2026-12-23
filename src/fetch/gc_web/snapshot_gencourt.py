@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.18
+# GRANITE_VERSION: 2026-09-04.19
 """
 Daily snapshot of the NH General Court bulk data files.
 
@@ -378,17 +378,29 @@ def shrunk(fetched, into):
 # when the term the installed files describe has its roster frozen; without
 # it nothing goes in ("roster"), and the run's page says to freeze. After the
 # switch the installed term is the next House's own, and it goes in as ever.
+#
+# THE SAME HOUSE, FILLED IN, IS NOT ANOTHER (23 December 2026). It counted who
+# differed either way, so the night the General Court put the last 187 members
+# on the 2027-2028 roster -- 237 installed, all 237 still on it, 424 -- was
+# refused as another roster, and every night after it would have been. What
+# leaves a term's sponsors and ballots without a name is a member GONE from the
+# roster, so that is what is counted, with any beyond the seats there are: two
+# Houses in one file are not one House filled in.
+SEATS = 424  # 400 in the House, 24 in the Senate
+
+
 def roster_moved(fetched, into, term):
     """None when tonight's legislators.txt is not another roster than the
-    installed one, else {"moved", "installed", "term", "frozen"}: how many
-    members differ, of how many installed, the installed files' term, and
+    installed one, else {"moved", "installed", "term", "frozen"}: how many of
+    the installed members are gone from it (and how many it lists past the
+    seats there are), of how many installed, the installed files' term, and
     whether its own roster is frozen (frozen/<term>/day/legislators.txt)."""
     new, old = fetched.get("legislators.txt"), Path(into) / "legislators.txt"
     if not new or not old.exists():
         return None
     import freeze_term
     a, b = freeze_term.member_ids(old.read_bytes()), freeze_term.member_ids(new)
-    moved = len(a ^ b)
+    moved = len(a - b) + max(0, len(b) - max(SEATS, len(a)))
     if not a or moved <= freeze_term.ROSTER_MOVED * len(a):
         return None
     return {"moved": moved, "installed": len(a), "term": term,
@@ -445,8 +457,8 @@ def judge(fetched, into, allow_shrink=False, allow_turn=False):
     if roster and not roster["frozen"]:
         out["refused"] = "roster"
         out["lines"] = [f"NOT INSTALLED, any of it: tonight's legislators.txt is another roster -- "
-                        f"{roster['moved']:,} of the {roster['installed']:,} members installed "
-                        f"differ -- and {roster['term']}'s own roster is not frozen.",
+                        f"{roster['moved']:,} against the {roster['installed']:,} members installed, "
+                        f"gone from it or past the seats there are -- and {roster['term']}'s own roster is not frozen.",
                         "Organization Day seats the next House before the files show the next "
                         "term; the term's members are named from its frozen roster, so it is "
                         "frozen first (python3 src/lib/freeze_term.py --session, sent with seed-kit)."]

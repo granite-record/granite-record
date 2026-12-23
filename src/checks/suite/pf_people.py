@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.27
+# GRANITE_VERSION: 2026-11-16.28
 """
 preflight's checks of sponsors, members and officials.
 
@@ -249,7 +249,13 @@ def _person_register():
     # ONLY EVER ADDED TO. Against dev's copy, where there is one: every person
     # issued there is still here, holding at least the numbers it held, or
     # retired with replaced_by. A number moved or a person deleted fails.
-    r = _run(["git", "show", "origin/dev:generated/person_numbers.json"],
+    # As dev stood where this commit left it, not as it stands: main is behind
+    # dev between releases, and the night of 23 December 2026 failed because
+    # dev had joined five people's numbers that evening. What dev adds later is
+    # not something main lost.
+    base = _run(["git", "merge-base", "HEAD", "origin/dev"], capture_output=True, text=True)
+    at = base.stdout.strip() if base.returncode == 0 and base.stdout.strip() else "origin/dev"
+    r = _run(["git", "show", f"{at}:generated/person_numbers.json"],
              capture_output=True, text=True)
     if r.returncode == 0 and r.stdout.strip():
         then = {e["person"]: e for e in json.loads(r.stdout).get("people") or []}

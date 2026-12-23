@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-09.3
+# GRANITE_VERSION: 2026-10-09.4
 """
 A member's term at a glance: the figures a member's page heads its term with.
 
@@ -43,11 +43,14 @@ CAT_OF_CHIP = {
     "Passed both chambers, ratified by the voters": "Passed",
     "Passed both chambers, not ratified by the voters": "Died",
     "Passed, awaiting the governor": "In Progress"}
-for _w in ("Filed", "In committee", "In progress", "Retained in committee", "Re-referred to committee",
+for _w in ("In committee", "In progress", "Retained in committee", "Re-referred to committee",
            "Committee report filed", "Passed one chamber", "In a committee of conference",
            "Conference committee report adopted", "One chamber did not concur",
            "One chamber did not concur; a committee of conference was asked for"):
     CAT_OF_CHIP[_w] = "In Progress"
+# A bill whose introduction is ahead is Filed, its own status (the owner, 23
+# December 2026): In Progress begins on the day it is introduced.
+CAT_OF_CHIP["Filed"] = "Filed"
 # app.js CAT_OF_KIND.
 CAT_OF_KIND = {"active": "In Progress", "law": "Passed", "adopted": "Passed",
                "study": "Interim Study", "done": "Died", "veto": "Died"}
