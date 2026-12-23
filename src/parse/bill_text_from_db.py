@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-16.4
+# GRANITE_VERSION: 2026-10-16.5
 """
 The text of a bill the web fetch has not read yet, from the General Court's
 database: each bill's current printing, for the bills bill_text.json lacks.
@@ -389,7 +389,7 @@ def fill_requests(root=".", out=OUT):
                 other.append(f"{num}, filed under {bill}, names {named}")
                 continue
             rec = bill_page.parse_body(body, bill, num[:4])
-            if bill_page.missing(rec):
+            if not is_a_bill(rec):
                 thin.append(num)
                 continue
             now[(term, bill)] = {**rec, "source": REQUEST}

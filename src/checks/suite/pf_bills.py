@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.76
+# GRANITE_VERSION: 2026-11-16.77
 """
 preflight's checks of the bill pages, versions, requests and topics (build_site_v2.py).
 
@@ -3967,6 +3967,8 @@ def _filed_text_is_a_page(FL, BT, BP):
         FL.save_state({nums[0]: {"url": "https://example.invalid/t?id=89", "attempts": 3, "state": "failed",
                                  "error": "not a PDF (45,975 bytes)"}})
         assert [n for n, _u in FL.texts_wanted()] == list(nums), "a text left as not a PDF is not asked for again"
+        plain = page("HR 3", "27-0093").replace(b"HR 3 &nbsp;- AS INTRODUCED", b"&nbsp;")
+        assert FL.filed_text(plain, "2027-0093")[1] == "", "a resolution with no heading of its version is refused"
         serve = {"89": page("HB 89", "27-0089"), "90": b"%PDF-1.4 a bill", "91": page("HB 91", "27-0191"),
                  "92": b"<html><main><p>Search again</p></main></html>"}
         FL._fetch = lambda url, timeout=60: serve[url[-2:]]

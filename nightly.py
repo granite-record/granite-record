@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.121
+# GRANITE_VERSION: 2026-09-04.122
 """
 The nightly run. Fetch the day's bulk files, rebuild, check, compile what
 readers reported and what changed -- and publish only if told to.
@@ -858,7 +858,10 @@ KIND_DOC_FILES = "the calendars and journals themselves: "
 # completed (EXITS), and where this machine has pdftotext. The text and the
 # record (archive/lsr_text/*.txt, archive/lsr_texts.json) are the night's in
 # the kit; a failure is a warning, never a failed night.
-LSR_TEXTS_MOST = 10
+# SIXTY (the owner, 23 December 2026; ten until then): 122 were public the day
+# the night could first read one, and more come every day to the session's
+# opening. At fifteen seconds apart they are about a quarter of an hour.
+LSR_TEXTS_MOST = 60
 LSR_TEXTS_DRY_MOST = 2
 KIND_LSR_TEXTS = "next session's bill requests' texts: "
 

@@ -213,7 +213,7 @@ it gave the 2027 session's first calendar, is put under it before the list is
 read (`fetch_calendar_archive.renumber`, 25 November 2026), while the Senate's
 calendars and the journals keep a source name as they always have; since 17
 November 2026, after those, the bill requests' texts the request list links and
-the kit does not hold, 10 a night at most, and their text
+the kit does not hold, 60 a night at most, and their text
 (`nightly.take_lsr_texts`); the rebuild,
 `build_all.py --local --no-captions`, since
 that machine holds no caption files; and the gates -- `preflight.py --code`
@@ -2242,6 +2242,13 @@ absent. The equality is not circular: `fetch_status_db.py` leaves all three
 fields out of what it fills, and `fetch_bill_status.py` reads them out of the
 page's own link.
 
+**Before the database has it, from the bill's request (23 December 2026).**
+A bill's text is public weeks before the session opens, linked from the
+request list; the night keeps it in `archive/lsr_text/` and
+`bill_text_from_db.fill_requests` gives it to the numbered bill that request
+became, marked `"source": "request"`: under the web's record and the
+database's, never over them, and never where its heading names another bill.
+
 **The text itself, from the database (16 October 2026).**
 `src/parse/bill_text_from_db.py` reads each bill's current printing out of
 `LegislationText` -- the chaptered text, else the version adopted by both
@@ -3451,13 +3458,14 @@ says what the row says of the text (`build_request_pages.text_note`, `app.js`
 `lsrTextNote`): not public yet while the request is drafted,
 and public once it is filed as a numbered bill; or withdrawn before it was
 filed; and, filed, that its text is public and is added once this site has
-read it, with the General Court's PDF linked. The night fetches each text the
-request list links, a few a night, and reads it with pdftotext -layout
+read it, with the General Court's own copy linked. The night fetches each text the
+request list links, a web page (a PDF too, if one is linked), kept where it
+prints that request's number, and reads it with `bill_page`, as every bill's page
 (`python3 src/fetch/gc_web/fetch_lsrs.py --texts` and `--read-texts`;
 `nightly.take_lsr_texts`) into
 `archive/lsr_text/`, which the kit carries; from then the tab, its count
 "(1)", holds what was read, said to be
-read by machine, and the PDF linked (`build_lsrs.request_text`, the one reader;
+read by machine, and that copy linked (`build_lsrs.request_text`, the one reader;
 `build_request_pages.text_pane`, `app.js` `lsrTextPane`, which fetches the
 text from the request's file in the data API, `api/requests/<year>/<number>.json`,
 whose `text` and `text_pdf` the rows file leaves out). The page is built with

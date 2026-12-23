@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-18.16
+# GRANITE_VERSION: 2026-09-18.17
 """
 Next session's bill requests, before any of them is a bill.
 
@@ -689,7 +689,9 @@ def filed_text(blob, num):
         return "", f"neither a PDF nor a page with a text on it ({len(blob):,} bytes)"
     text = bill_page.text_of(m.group(0))
     rec = bill_page.parse_text(m.group(0), "", num[:4])
-    if bill_page.missing(rec) or len(rec["text"]) < 100:
+    # A title is enough beside the number below: a housekeeping resolution prints no heading of
+    # its version (thirteen of 2025-2026's did not).
+    if not (rec.get("version") or rec.get("title")) or len(rec["text"]) < 100:
         return "", f"a page with no bill on it ({len(blob):,} bytes)"
     year, n = num.split("-")
     if not re.search(rf"(?<![\d-]){year[2:]}-0*{int(n)}(?![\d-])", text):

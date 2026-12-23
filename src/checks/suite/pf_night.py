@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.35
+# GRANITE_VERSION: 2026-11-16.36
 """
 preflight's checks of the night, the week and what runs them (nightly.py, build_all.py, handoff, the gate).
 
@@ -6778,17 +6778,19 @@ def _lsr_texts_night(NI, FL, ET):
         got = take(2, tool=None)
         assert not calls and got["warn"] == ("not asked for: 2 wait, and this machine has no "
                                              "pdftotext to read them with"), got
-        got = take(12)
+        most = NI.LSR_TEXTS_MOST
+        got = take(most + 2)
         assert asked() == ["--texts", "--read-texts"] and calls[0][2:] == ["--night", "--budget",
                                                                            str(NI.LSR_TEXTS_MOST)], calls
-        assert got["fetched"] == NI.LSR_TEXTS_MOST and got["remain"] == 12 - NI.LSR_TEXTS_MOST \
-            and got["said"] == f"{NI.LSR_TEXTS_MOST} fetched; 2 still to fetch" and not got["warn"], got
+        assert got["fetched"] == most and got["remain"] == 2 \
+            and got["said"] == f"{most} fetched; 2 still to fetch" and not got["warn"], got
         assert (FL.TEXTS / "2027-0001.txt").is_file(), "the text was not read after the fetch"
         again = NI.take_lsr_texts()
         assert again["said"].startswith("2 fetched; 0 still to fetch"), again
         calls.clear()
         again = NI.take_lsr_texts()
-        assert not calls and again["said"] == "none waits: every one of the 12 the list links is on this disk", again
+        assert not calls and again["said"] == (f"none waits: every one of the {most + 2} the list links is on "
+                                               "this disk"), again
         got = take(3, dry=True)
         assert calls[0][-1] == str(NI.LSR_TEXTS_DRY_MOST) and got["said"] == (
             f"{NI.LSR_TEXTS_DRY_MOST} fetched, at most {NI.LSR_TEXTS_DRY_MOST} on a dry run, whose "
@@ -6816,7 +6818,7 @@ def _lsr_texts_night(NI, FL, ET):
         NI.EXITS.clear()
         NI.EXITS.update(exits)
         shutil.rmtree(tmp, ignore_errors=True)
-    return "ok", (f"{NI.LSR_TEXTS_MOST} of 12 asked, the rest the night after, then none; nothing asked "
+    return "ok", (f"{most} of {most + 2} asked, the rest the night after, then none; nothing asked "
                   "after a request that did not complete, without a list or without pdftotext; a dry "
                   "run's budget; a stop, a refusal, a text not served, not fetched and not read each "
                   "said, the warning the night's")
