@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-20.1
+# GRANITE_VERSION: 2026-11-20.2
 """
 A bill's docket lines and the stages its history tells: the rows that are
 procedural bookkeeping (ROUTINE, is_routine); the days a bill was acted on,
@@ -76,12 +76,14 @@ CLERKS_NOTE = re.compile(r"^\W*(?:senate\s+|house\s+)?clerk'?s\s+note\b", re.I)
 
 def action_dates(evs):
     """The days a bill was acted on, in order: the day of every docket row
-    that is not cancelled and is not a clerk's note on the record. The last
+    that is not cancelled, is not a clerk's note on the record and is not an
+    introduction still ahead (narrative.build's `planned`). The last
     is the bill's last action, and two years among them, from its
     introduction on, make it one carried over from the first
     (carried_over)."""
     return sorted(e["date"] for e in evs
-                  if e.get("date") and not CLERKS_NOTE.match(e.get("raw") or ""))
+                  if e.get("date") and not e.get("planned")
+                  and not CLERKS_NOTE.match(e.get("raw") or ""))
 
 
 def carried_over(dates, intro=""):

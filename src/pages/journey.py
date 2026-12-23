@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-20.1
+# GRANITE_VERSION: 2026-11-20.2
 """
 The passage rail and the journey: the four stops a bill passes and what
 happened at each (passage), and what each chamber decided and when, read from
@@ -1478,7 +1478,8 @@ def _j_introduced(evs, bid, term=""):
     necessary, MA, VV; 02/09/2023", is typed as a floor decision, and the
     House's introduction of 16 March was taken for the resolution's."""
     rows = [e for e in evs
-            if e.get("type") == "introduced" or J_INTRO_ROW.search(e.get("raw") or "")]
+            if (e.get("type") == "introduced" or J_INTRO_ROW.search(e.get("raw") or ""))
+            and not e.get("planned")]
     pre = bill_prefix(bid)
     # The chamber the number names, a special session's "SSHB" included: SSHB
     # 1 of 2013 was read as a Senate bill by its first letter, and its rail's

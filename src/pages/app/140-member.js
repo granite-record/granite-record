@@ -150,19 +150,55 @@ function renderMemberRequests(m,prime){
     <div class="cards" id="pbills">${rows.map(b=>lsrCardHtml(b,"")).join("")}</div>`;
 }
 
+// AND IN THE TERM THEY ARE FOR (the owner, 22 December 2026: "LSRs should
+// still display on member pages ... at least until the filed version is
+// available and it can be transferred over to the corresponding bill number";
+// "my page shows blank for 2027 filed bills even though I have 10 pending
+// LSRs"). From the night a member's first 2027 bill was filed their page
+// opened on 2027-2028, which listed bills alone: "No bills prime sponsored",
+// with ten requests waiting under another choice of the Term control. That
+// term's tabs now list the requests still standing under its bills. A request
+// gives way to its bill when the bill is on this member's own list, and not
+// before, so none is listed twice and none is on neither; a withdrawn one is
+// on the requests' own term alone.
+const reqHome=t=>!!(META.requests&&META.requests.year&&t&&t===termOfYear(META.requests.year));
+const hasRequests=m=>{const R=META.requests||{};
+  return !!(m&&m.slug&&((R.by_slug||{})[m.slug]||(R.co_by_slug||{})[m.slug]));};
+function pendingRequests(m,prime){
+  if(!reqHome(pageTerm()))return [];
+  const have=new Set((m.sponsored||[]).filter(b=>b.term===pageTerm()).map(b=>String(b.id||b.bill||"").replace(/\s+/g,"")));
+  return memberRequests(m,prime).filter(b=>!b.withdrawn
+    &&!(b.introduced&&have.has(String(b.introduced).replace(/\s+/g,""))));
+}
+// The requests' own list is a file of its own, asked for only where the
+// member has any and the term is theirs.
+const ensurePageTerm=()=>Promise.all([ensureTerm(PAGE.term),
+  PAGE.kind==="member"&&reqHome(PAGE.term)&&hasRequests(PAGE.data)?ensureTerm(META.requests.term):null]);
+function pendingBlock(m,prime){
+  if(!reqHome(pageTerm())||!hasRequests(m))return "";
+  if(!LOADED.has(META.requests.term))return `<p class="src">Loading the bill requests&hellip;</p>`;
+  const rows=pendingRequests(m,prime);
+  if(!rows.length)return "";
+  const n=rows.length.toLocaleString();
+  return `<h3 class="lsrhead">${n} bill request${rows.length===1?"":"s"} ${prime?"":"co-sponsored, "}not yet ${rows.length===1?"a bill":"bills"}</h3>
+    <p class="src lsrnote">Each is listed here until it has a bill number, and then as that bill.</p>
+    <div class="cards">${rows.map(b=>lsrCardHtml(b,"")).join("")}</div>`;
+}
+
 function renderMemberBills(m, prime){
   if(isReqTerm(pageTerm()))return renderMemberRequests(m,prime);
+  const waiting=pendingBlock(m,prime);
   // A member's own bills name no prime sponsor on their cards: it is the
   // member whose page this is, as the approved prototype draws them (10
   // October 2026). A co-sponsored bill's card names its prime sponsor.
   const rows=memberBills(m,prime).map(b=>prime?Object.assign({},b,{_self:true}):b);
   const t=pageTerm();
   if(!rows.length)return `<p class="src">No bills ${prime?"prime sponsored"
-    :"co-sponsored"} in the ${esc(termDash(t))} term.</p>`;
+    :"co-sponsored"} in the ${esc(termDash(t))} term${waiting?" yet":""}.</p>${waiting}`;
   return billPane(rows,(n,of)=>`${billsOf(n,of)}${
     prime?" prime sponsored":" co-sponsored"} in ${esc(termDash(t))}. Sponsoring a bill is
     putting a name to it, which is not the same as voting for it and is not
-    counted as one here.`);
+    counted as one here.`)+waiting;
 }
 
 // THE TERM A VOTE BELONGS TO IS THE ONE IT WAS CAST IN. This read the

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-20.2
+# GRANITE_VERSION: 2026-11-20.3
 """
 What became of a bill, and where that answer came from: its disposition
 (bill_disposition, which answers a Disposition), read from the status page's
@@ -45,7 +45,7 @@ from documents import PAST_SOURCE
 from endings import session_end_line
 from journey import J_ENDING, J_PASSING, journey, journey_state
 from parts import NO_GOVERNOR, SINGLE_CHAMBER, TABLE_DEATH, bill_prefix
-from status import (DISPOSED, JOURNAL_SOURCE, classify, classify_stated, docket_outcome,
+from status import (DISPOSED, FILED, JOURNAL_SOURCE, introduction_ahead, classify, classify_stated, docket_outcome,
                     floor_disposed, journal_not_introduced, last_decision, veto_votes)
 
 
@@ -549,6 +549,10 @@ def bill_disposition(b, bid, st, narr, rcs, term, current, law_line="",
             said = stated_stage(st)
             if said:
                 status = said
+    # NOT IN A COMMITTEE BEFORE IT IS INTRODUCED, whatever a status field
+    # filled in ahead of the day says (status.introduction_ahead).
+    if status in ("In committee", "In progress") and introduction_ahead(narr):
+        kind, status, told, stated = "active", FILED, None, 0
     # A TERM THAT HAS ENDED HAS NO BILLS IN PROGRESS. The General Court's
     # status field stops being updated when a term closes, so 1,954
     # archived bills across eighteen terms still say "In committee",

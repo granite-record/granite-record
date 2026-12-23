@@ -341,8 +341,8 @@ function renderMember(m){
   const election=memberElectionTab(m);
   // An address for a tab this member has none of lands on their first.
   if(PAGE_TAB===MEMBER_TABS.elections&&!election){PAGE_TAB=0;tabAddress("");}
-  const tabs=[["Prime sponsored",memberBills(m,true).length],
-              ["Co-sponsored",memberBills(m,false).length],
+  const tabs=[["Prime sponsored",memberBills(m,true).length+pendingRequests(m,true).length],
+              ["Co-sponsored",memberBills(m,false).length+pendingRequests(m,false).length],
               ["Votes",memberVotes(m).length]];
   if(election)tabs.push(election);
   const body=[()=>renderMemberBills(m,true),()=>renderMemberBills(m,false),

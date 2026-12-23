@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.342
+# GRANITE_VERSION: 2026-09-05.343
 """
 Generate the faceted site from real General Court data.
 
@@ -325,7 +325,7 @@ def chip_word(kind, status, live):
 
 # The one question classify() and bill_disposition() both ask
 # (journal_not_introduced) is status.py's.
-from status import journal_not_introduced  # noqa: E402,F401
+from status import introduction_ahead, journal_not_introduced  # noqa: E402,F401
 
 
 from rsa_links import (RSA_CITE, RSA_TITLES, _STATUTES, _chapter_key, _statutes,  # noqa: F401
@@ -768,8 +768,8 @@ def bill_index_row(bid, b, year, term, cmte, cmtes, disp, prime,
         # because idx/<term>.json is loaded up front by every visitor.
         # The journey says which chambers carried it and which decided on it
         # at all, where the stages alone cannot (see passage()).
-        "passage": passage((narr or {}).get("stages"), disp.kind,
-                           disp.status, bid, passed, acted, over=not live),
+        "passage": before_introduction(narr, passage(
+            (narr or {}).get("stages"), disp.kind, disp.status, bid, passed, acted, over=not live)),
         "last_action": dates[-1] if dates else "",
         # Only on a bill that became one, so the 21,864 that did not cost
         # the up-front index nothing. bills.csv reads it from here, which
@@ -899,6 +899,8 @@ def bill_next_step(narr, b, prefix, st, settled, told):
     if settled and not narr:
         return settled[1]
     if narr and (settled or not told):
+        return next_step(narr, b, prefix)
+    if introduction_ahead(narr):
         return next_step(narr, b, prefix)
     joined = " \u00b7 ".join(x for x in [
         f"House: {st['house_status']}" if st.get("house_status") else "",
@@ -1270,6 +1272,12 @@ def index_tags(row, tagging, term, bid):
     return bill_tags_
 
 
+def before_introduction(narr, way):
+    """A bill's passage (`way`, journey.passage's), with no chamber reached
+    while its introduction is still ahead (status.introduction_ahead)."""
+    return way[:1] + "-" * (len(way) - 1) if way and introduction_ahead(narr) else way
+
+
 def rail_drawn(story, row, narr, jsteps, intro, bid, kind, status, term, current, own,
                session_over, sittings, lsrs, ending, table_ends, j_tally, j_current):
     """The bill's rail and its endings: (ending, jrail, srep) -- the closing paragraph,
@@ -1293,6 +1301,9 @@ def rail_drawn(story, row, narr, jsteps, intro, bid, kind, status, term, current
             not (own and not session_over), sittings, lsrs, ending, ends=table_ends)
     jrail = journey_rail(intro, jsteps, row["passage"], bid, status, chip=row.get("chip", ""),
                          tabled=tabled)
+    # AN INTRODUCTION STILL AHEAD IS NOT A STOP REACHED (introduction_ahead).
+    if jrail and introduction_ahead(narr):
+        jrail[0].update({"mark": "-", "date": "", "say": next_step(narr, {})})
     # What the committee reported, on a bill held for interim study: the
     # note under the panel (app.js endNote).
     srep = study_report(narr, term) if row.get("chip") == INTERIM_STUDY else None

@@ -128,7 +128,7 @@ document.addEventListener("change",e=>{
   // on the sponsored tabs as well as this one. Nothing asked for that term's
   // index because nothing on a record page ever had.
   if(f==="term"){PAGE.status="";term=PAGE.term;
-    ensureTerm(PAGE.term).then(renderPage);
+    ensurePageTerm().then(renderPage);
     // A recording the address named is the old term's: the new term's
     // Videos tab opens on its newest, and the address stops naming it. A
     // committee's only: a member's page, its tabs not a committee's, had
@@ -349,7 +349,7 @@ let dayLanded = "", dayTried = "", dayPaged = "";
 function pageToTerm(t){
   if(!t||!PAGE||t===pageTerm()||!(PAGE.terms||[]).includes(t))return false;
   PAGE.term=t;term=t;PAGE.status="";PAGE.bshow=0;PAGE.mshow=0;PAGE.vshow=0;
-  ensureTerm(PAGE.term).then(renderPage);
+  ensurePageTerm().then(renderPage);
   return true;
 }
 function showDay(){
@@ -535,7 +535,7 @@ function openPage(kind,ref){
     renderPage();
     // And on the way in: a member whose newest term is not the site's opens
     // on their own, whose index nothing has asked for either.
-    if(PAGE.term)ensureTerm(PAGE.term).then(renderPage);
+    if(PAGE.term)ensurePageTerm().then(renderPage);
     // What is scheduled, for the committee page's own calendar. 13 KB, asked
     // once, and asked AFTER the record it belongs to -- the page is useful
     // without it and must not wait on it. A failure leaves UPCOMING null,

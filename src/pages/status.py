@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-20.1
+# GRANITE_VERSION: 2026-11-20.2
 """
 A bill's status: the General Court's own status words read against what a
 bill of each kind has to clear (STATED, for_bill_kind, classify_stated), the
@@ -130,6 +130,26 @@ PROPOSED_ONLY = "Proposed for the special session"
 # HB 277 of 2017 are the same, on records the bill search's own list carries.
 NOT_INTRODUCED = "Not introduced"
 NEVER_INTRODUCED = {"Refused introduction", WITHDRAWN_PRIOR, PROPOSED_ONLY, NOT_INTRODUCED}
+
+
+# A BILL WITH ITS NUMBER AND ITS TEXT AND NO INTRODUCTION YET (22 December
+# 2026): the word its request already stands at (chips.json "request"; the
+# owner's three stages, Requested, Filed and Introduced). The chambers enter
+# the next session's bills weeks ahead, and read as done each was "In
+# committee", of a committee that is to be given it in January.
+FILED = "Filed"
+
+
+def introduction_ahead(narr):
+    """The day the bill is to be introduced, "YYYY-MM-DD", where every
+    introduction its docket has is still ahead (narrative.build's `planned`)
+    and neither chamber has reported or decided on it; else ""."""
+    evs = [e for e in (narr or {}).get("events", []) if not e.get("cancelled")]
+    days = [e.get("date") or "" for e in evs if e.get("type") == "introduced"]
+    if not days or any(e.get("type") == "introduced" and not e.get("planned") for e in evs) \
+            or any(e.get("type") in ("floor", "report") for e in evs):
+        return ""
+    return min(days)
 
 
 def journal_not_introduced(narr):
@@ -657,6 +677,8 @@ def classify(narr, rcs, prefix="", bid="", term=""):
     # referred to.
     if journal_not_introduced(narr):
         return "done", NOT_INTRODUCED
+    if introduction_ahead(narr):
+        return "active", FILED
     # A DISPOSAL THE CHAMBER RECONSIDERED IS NOT ONE. HB 323 of 2005 read
     # "Killed": the House adopted Inexpedient to Legislate on 23 March, 164-153,
     # and on 30 March reconsidered it, 153-150, voted the kill down and passed
@@ -842,6 +864,8 @@ def next_step(narr, bill, prefix=""):
     evs = (narr or {}).get("events", [])
     if not evs:
         return "No recorded action yet"
+    if introduction_ahead(narr):
+        return f"To be introduced on {_long_date(introduction_ahead(narr))}"
     last = evs[-1]
     raw, t = last.get("raw", "").lower(), last.get("type")
     # A veto outcome is read from the WHOLE history, not just the last line.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.124
+# GRANITE_VERSION: 2026-09-04.125
 """
 Turn a bill's docket entries into a plain-language history.
 
@@ -1017,6 +1017,13 @@ def ahead(d):
         return datetime.strptime(d, "%m/%d/%Y").date() > TODAY
     except (ValueError, TypeError):
         return False
+
+
+def to_come(ev):
+    """Whether an event's own day is still ahead: ahead(), of an event, whose
+    `when` carries a correction its `date` may not."""
+    w = ev.get("when")
+    return w.date() > TODAY if w and w != datetime.min else ahead(ev.get("date"))
 
 
 # The older dockets' vocabulary. Optional: without it, a database-era bill
@@ -2464,6 +2471,15 @@ def describe(ev, body, seen_intro=False):
               else f"the {ev['committee']}"
               if re.match(r"Joint\s+(?:Legislative\s+)?Committee\s+on\b", ev.get("committee") or "")
               else f"the {chamber} {_committee(ev, body)}")
+        # NOT DONE UNTIL ITS DAY (22 December 2026). The House enters the next
+        # session's bills weeks ahead, "To Be  Introduced 01/06/2027 and
+        # referred to Legislative Administration" on 17 December, and 122
+        # bills' pages said "It was introduced on January 6, 2027" that
+        # December. Whatever words the row is in, a day still ahead has not
+        # come; from that day on the sentence is the one below.
+        if to_come(ev):
+            return (f"It is to be introduced{f' in the {chamber}' if seen_intro else ''} "
+                    f"on {fdate(ev['date'])} and referred to {to}.")
         if seen_intro and ev.get("_crossed_late"):
             # Told after the vote that sent it (crossing_order), and with no
             # day: the chamber introduced it in recess and dates it by the
@@ -5715,6 +5731,17 @@ def build(bill, rows, introduction=None):
     order_events(evs)
 
     gone, journal_out, not_introduced = introduction_told(bill, evs, introduction, session)
+    # AN INTRODUCTION STILL AHEAD (to_come), marked so that nothing after this
+    # reads it as done: `planned` on the event (status.introduction_ahead, the
+    # rail, the last action), and, where the bill has no introduction behind
+    # it, told under "Before Introduction in the House".
+    if any(e["_type"] == "introduced" and not e["cancelled"] and to_come(e) for e in evs):
+        begun = any(e["_type"] == "introduced" and not e["cancelled"] and not to_come(e) for e in evs)
+        for e in evs:
+            if e["_type"] == "introduced" and not e["cancelled"] and to_come(e):
+                e["_planned"] = True
+                if not begun:
+                    e["_pre"] = True
     evs = meetings_not_told(bill, evs, term, gone, journal_out)
 
     committee_of_each_event(evs, term)
@@ -5744,6 +5771,8 @@ def build(bill, rows, introduction=None):
                     "body": e["body"],
                     "cancelled": e["cancelled"] or bool(e.get("_void")),
                     "raw": e["_raw"],
+                    # An introduction whose day has not come.
+                    **({"planned": True} if e.get("_planned") else {}),
                     **({"told": e["_told"]} if e.get("_told") and
                        (TODAY - e["when"].date()).days <= SAID_DAYS else {}),
                     # The line with the clerk's cancel mark, where it carries

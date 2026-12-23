@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-09.2
+# GRANITE_VERSION: 2026-10-09.3
 """
 A member's term at a glance: the figures a member's page heads its term with.
 
@@ -43,7 +43,7 @@ CAT_OF_CHIP = {
     "Passed both chambers, ratified by the voters": "Passed",
     "Passed both chambers, not ratified by the voters": "Died",
     "Passed, awaiting the governor": "In Progress"}
-for _w in ("In committee", "In progress", "Retained in committee", "Re-referred to committee",
+for _w in ("Filed", "In committee", "In progress", "Retained in committee", "Re-referred to committee",
            "Committee report filed", "Passed one chamber", "In a committee of conference",
            "Conference committee report adopted", "One chamber did not concur",
            "One chamber did not concur; a committee of conference was asked for"):

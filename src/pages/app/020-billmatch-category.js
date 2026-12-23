@@ -19,7 +19,7 @@ const CAT_OF_CHIP=Object.assign(Object.create(null),{
 // (build_site_v2's BEFORE_CONFERENCE and the re-referral): named here as well
 // as caught by their kind below, so that an address naming one finds the
 // bills still moving out of session too, when no chip says it.
-["In committee","In progress","Retained in committee","Re-referred to committee",
+["Filed","In committee","In progress","Retained in committee","Re-referred to committee",
  "Committee report filed","Passed one chamber","In a committee of conference",
  "Conference committee report adopted","One chamber did not concur",
  "One chamber did not concur; a committee of conference was asked for"]
