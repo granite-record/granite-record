@@ -16744,10 +16744,26 @@ def _row_tab_addresses():
     js = _source("src/pages/find.js")
     assert re.search(r"\nrowMount\(\);", js) and "data-pane" in js, (
         "find.js no longer runs rowMount, so the row would not follow the hub's open tab")
+    # AND THE MARKED ONE IS IN SIGHT (23 December 2026): a row longer than a phone moves by as
+    # much as brings the marked item inside it, and one that fits does not move.
+    fn = re.search(r"\nfunction rowShow\(\)\{.*?\n\}\n", js, re.S)
+    assert fn and js.count("rowShow();") == 2, "find.js no longer brings the marked item of a long row into view"
+    out = _node_file(shutil.which("node"), fn.group(0) + """
+const run=(left,wide,room,at)=>{
+  const row={scrollWidth:wide,clientWidth:room,scrollLeft:at,getBoundingClientRect:()=>({left:0,right:room})};
+  const a={closest:()=>row,getBoundingClientRect:()=>({left:left-row.scrollLeft,right:left+110-row.scrollLeft})};
+  globalThis.document={querySelector:()=>a};rowShow();return [row.scrollLeft,left-row.scrollLeft];};
+console.log(JSON.stringify([run(408,560,375,0),run(60,560,375,185),run(100,560,375,0),run(408,560,1180,0)]));""",
+                     capture_output=True, text=True, timeout=60) \
+        if shutil.which("node") else None
+    if out is not None:
+        assert out.returncode == 0, out.stderr[-600:]
+        got = json.loads(out.stdout)
+        assert got == [[175, 233], [28, 32], [0, 100], [0, 408]], f"the marked item of a long row: {got}"
     assert not bad, "; ".join(bad)
     return "ok", ("Laws, Officials and Resources each keep the script and a tab and panel for "
                   "every item of their row, at the addresses they had; only their own strips "
-                  "are hidden; find.js follows the open tab")
+                  "are hidden; find.js follows the open tab and keeps it in sight on a phone")
 
 
 @check("frontend", "the row's items that come and go -- the bill requests, the members-elect, the "

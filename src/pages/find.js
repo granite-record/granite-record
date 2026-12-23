@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-09-16.81
+// GRANITE_VERSION: 2026-09-16.82
 /* FIND ANYTHING, FROM THE HEADER (16 September, asked for in these words:
    "a search icon in the header that lets you search for anything including
    legislators, committees, towns, and bills ... searching Litchfield would
@@ -1610,13 +1610,14 @@ function menuMount(){
    - the same page with a query (the bill requests are /bills?term=...),
      marked when the address carries it. */
 function rowMount(){
+  rowShow();
   const norm=p=>(p||"").replace(/\.html$/,"").replace(/\/index$/,"/").replace(/(.)\/$/,"$1");
   const here=norm(location.pathname);
   const mine=[...document.querySelectorAll(".subrow a")].filter(a=>norm(a.pathname)===here);
   if(!mine.length)return;
-  const light=pick=>mine.forEach(a=>{
+  const light=pick=>{mine.forEach(a=>{
     if(pick(a))a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
-  });
+  });rowShow();};
   const bar=document.querySelector(".twntabs");
   if(bar&&mine.some(a=>a.hasAttribute("data-pane"))){
     const sync=()=>{
@@ -1650,6 +1651,19 @@ function rowMount(){
     const on=asked.find(a=>[...new URLSearchParams(a.search)].every(([k,v])=>q.get(k)===v));
     if(on)light(a=>a===on);
   }
+}
+
+/* AND THE PAGE THE ROW MARKS IS IN SIGHT (23 December 2026). On a phone the row is
+   longer than the screen, so a tab past its edge -- Senate Rules, the fourth of
+   the Laws -- was marked where nobody saw it. The row alone moves, by as much
+   as brings the marked one inside it and clear of the fade at its end; the
+   page never does. */
+function rowShow(){
+  const a=document.querySelector(".subrow a[aria-current]"),row=a&&a.closest(".in");
+  if(!row||row.scrollWidth<=row.clientWidth)return;
+  const r=a.getBoundingClientRect(),b=row.getBoundingClientRect(),pad=32;
+  if(r.right>b.right-pad)row.scrollLeft+=r.right-(b.right-pad);
+  else if(r.left<b.left+pad)row.scrollLeft-=b.left+pad-r.left;
 }
 
 /* THE FOOTER'S MAP FOLDS ON A PHONE (the owner, 20 November 2026: "on
