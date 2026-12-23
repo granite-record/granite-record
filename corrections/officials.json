@@ -250,7 +250,18 @@
     "read": "2026-10-09",
     "about": [
       "As chief election official, the Secretary of State oversees all state elections. The office also keeps the state's corporations, securities, archives and vital records. The Secretary is elected by a joint session of the House and Senate."
-    ]
+    ],
+    "elect": {
+      "name": "Carleigh Beriont",
+      "party": "",
+      "phone": "(603) 271-3242",
+      "email": "administration@sos.nh.gov",
+      "official_url": "https://www.sos.nh.gov/",
+      "contact_url": "https://www.sos.nh.gov/contact-us",
+      "takes_office": "2027-01-06",
+      "source": "https://www.nhpr.org/live-updates/nh-lawmakers-elect-leaders-statehouse-newhampshire",
+      "read": "2026-12-22"
+    }
   },
   "treasurer": {
     "office": "State Treasurer",
