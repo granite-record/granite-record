@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.77
+# GRANITE_VERSION: 2026-11-16.78
 """
 preflight's checks of the bill pages, versions, requests and topics (build_site_v2.py).
 
@@ -3867,8 +3867,9 @@ def _member_pending_requests(build_lsrs):
                   "on the list not; an earlier term says nothing of them")
 
 
-@check("build", "a bill whose introduction is still ahead is Filed: not introduced, not in committee, no stop of its "
-                "rail reached, no last action; and from its day on it is as it was",
+@check("build", "a bill whose introduction is still ahead is Filed: not introduced, not in committee, no last "
+                "action, and its request's rail, Requested and Filed reached and Introduced not, on its card and its "
+                "page; and from its day on it is as it was, the chambers' stops with it",
        needs=("narrative", "build_site_v2", "status"))
 def _introduction_still_ahead(N, B, ST):
     """On 22 December 2026 the site said of 122 bills of 2027 "It was introduced on January 6, 2027",
@@ -3878,8 +3879,21 @@ def _introduction_still_ahead(N, B, ST):
     day had come.
 
     HB 87's own row, told as of 22 December 2026 and as of 6 January 2027; the same with a hearing
-    set for 12 January; and a row that says "Introduced" of a day still ahead, which is a plan too."""
+    set for 12 January; and a row that says "Introduced" of a day still ahead, which is a plan too.
+
+    THE RAIL IS THE REQUEST'S UNTIL THAT DAY (the owner, 23 December 2026: the rail had "switched over to the
+    different display method ... before the bills have been introduced"): through rail_drawn, so the page's stops and
+    the card's are the ones the site writes, and each drawn by both languages' rail_html."""
     import datetime
+    from collections import Counter
+    import build_lsrs as L
+    import components as C
+    def rail(n, d, way, intro, day=""):
+        r = {"passage": way, "chip": d[1]}
+        _e, page, _s = B.rail_drawn("", r, n, [], intro, "HB87", d[0], d[1], "2027-2028", "2027-2028", True, False,
+                                    {}, {}, "", {}, Counter(), [], day)
+        return page, r.get("rail")
+    ahead = [("Requested", "p", ""), ("Filed", "p", ""), ("Introduced", "-", "")]
     row = "2027|0103|12/17/2026 9:58:04 AM|HB87|H| To Be  Introduced 01/06/2027 and referred to Legislative Administration|x"
     hears = "2027|0103|12/18/2026 9:58:04 AM|HB87|H|Public Hearing: 01/12/2027 10:00 am GP 159|x"
     saved, bad = N.TODAY, []
@@ -3900,10 +3914,24 @@ def _introduction_still_ahead(N, B, ST):
                 bad.append(f"{name}, in December: {d}, rail {way}, introduced {intro!r}, acted on {dates}")
             if ST.next_step(n, {}) != "To be introduced on January 6, 2027":
                 bad.append(f"{name}, in December, next: {ST.next_step(n, {})!r}")
+            page, card = rail(n, d, way, intro)
+            if [(s["stop"], s["mark"], s.get("date") or "") for s in page] != ahead \
+                    or [s["stop"] for s in page] != [s["stop"] for s in L.rail_stops({"filed": True})] \
+                    or [c[0] for c in card] != ["Rp", "Fp", "I-"] or any("short" in s for s in page):
+                bad.append(f"{name}, in December, its rail: {page} and its card's {card}")
+            says = "Requested: made; Filed: text public; Introduced: to be introduced on January 6, 2027"
+            if not all(f'aria-label="{says}"' in C.rail_html(x) for x in (page, card)):
+                bad.append(f"{name}, in December, heard: {C.rail_html(card)[:200]}")
+            if rail(n, d, way, intro, "2026-12-09")[1][1][:2] != ["Fp", "2026-12-09"]:
+                bad.append(f"{name}: the day it was filed is not under Filed")
             n, d, way, dates, intro = told(datetime.date(2027, 1, 6), *rows)
             if not n["narrative"].startswith("It was introduced on January 6, 2027") or d != ("active", "In committee") \
                     or way != "Hh---" or intro != "2027-01-06" or "2027-01-06" not in dates:
                 bad.append(f"{name}, on the day: {n['narrative'][:80]!r}, {d}, rail {way}, {intro!r}, {dates}")
+            page, card = rail(n, d, way, intro)
+            if [s["stop"] for s in page] != ["Introduced", "House", "Senate", "Governor", "Law"] \
+                    or card[0] != ["Ip", "2027-01-06"]:
+                bad.append(f"{name}, on the day, its rail: {page} and its card's {card}")
     finally:
         N.TODAY = saved
     # The word is in the table the built site's bills are filed by (_status_categories_built),

@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-10-09.40
+// GRANITE_VERSION: 2026-10-09.41
 /* THE SITE'S COMPONENTS, IN THE BROWSER. Published as site/components.js and
    loaded by every page, in its head, before app.js, find.js and any page's
    own script, so each of them draws a person, a committee, a date or a time
@@ -360,7 +360,8 @@ function billCard(c){
 
 // THE DATED RAIL: components.rail_html, and its tables, which app.js's rail
 // and How it got here read too (RL_MARK, RL_WAVE ...).
-const RL_STOP={I:"Introduced",H:"House",S:"Senate",G:"Governor",L:"Law",V:"Voters"};
+const RL_STOP={I:"Introduced",H:"House",S:"Senate",G:"Governor",L:"Law",V:"Voters",
+  R:"Requested",F:"Filed"};
 const RL_WAVE='<svg class="wave" viewBox="0 0 12 12" aria-hidden="true" focusable="false">'
   +'<path d="M1.7 7.4C2.9 4.8 4.5 4.6 6 6.1s3.1 1.4 4.3-1.2" fill="none" '
   +'stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -390,7 +391,9 @@ function railHtml(stops,died){
     cells.push(`<span class="stop s-${esc((CMP.own(RL_CLASS,s.mark)&&RL_CLASS[s.mark])||s.mark)}"><b>`+
       `${CMP.own(RL_MARK,s.mark)?RL_MARK[s.mark]:""}</b><i>${esc(s.stop)}</i>${small}</span>`);
     const when=s.date?dateWords(s.date,"full"):"";
-    const own=!!s.short&&["Governor","Law","Voters"].indexOf(s.stop)>=0&&["p","x"].indexOf(s.mark)>=0;
+    // A stop of a bill not introduced yet says its own words alone (build_site_v2.filed_rail).
+    const own=!!s.short&&(s.mark==="-"||["p","x"].indexOf(s.mark)>=0
+      &&["Governor","Law","Voters","Requested","Filed"].indexOf(s.stop)>=0);
     const short=s.short===(CMP.own(RL_SAID,s.mark)?RL_SAID[s.mark]:null)?"":s.short;
     let what=s.say||(own?s.short:[CMP.own(words,s.mark)?words[s.mark]:"",short].filter(Boolean).join(", "));
     what=what.replace(/(\d)–(\d)/g,"$1 to $2")

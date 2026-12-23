@@ -261,6 +261,7 @@
     {"args": [[[]], false]},
     {"args": [[{}, {"stop": "Introduced", "mark": "p"}], false]},
     {"args": [[{"stop": "Requested", "mark": "p", "say": "made"}, {"stop": "Filed", "mark": "-", "say": "not yet"}, {"stop": "Introduced", "mark": "-", "say": "not yet"}], false]},
+    {"args": [[["Rp", "", "made"], ["Fp", "2026-12-09", "text public"], ["I-", "", "to be introduced on January 6, 2027"]], false], "want": "<span class=\"rail dated\" role=\"img\" aria-label=\"Requested: made; Filed: text public, December 9, 2026; Introduced: to be introduced on January 6, 2027\" title=\"Requested: made; Filed: text public, December 9, 2026; Introduced: to be introduced on January 6, 2027\"><span class=\"stop s-p\"><b>✓</b><i>Requested</i></span><span class=\"stop s-p\"><b>✓</b><i>Filed</i><small>Dec 9,<span class=\"ry\"> 2026</span></small></span><span class=\"stop s-o\"><b></b><i>Introduced</i></span></span>"},
     {"args": [[], false], "want": ""},
     {"args": [null, false], "want": ""}
   ],

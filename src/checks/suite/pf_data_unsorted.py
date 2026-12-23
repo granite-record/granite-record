@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.13
+# GRANITE_VERSION: 2026-11-16.14
 """
 preflight's checks of data checks with no module under test, for a person to sort.
 
@@ -2440,6 +2440,7 @@ def _committee_rosters_current():
     # prior_roster.rows for it -- so the roster it is held to is that one, and "today" is that
     # term's. Held to the sitting House instead, the first New term run that could publish
     # (19 December 2026) failed here on 51 seats of members the election had sent home.
+    import build_date
     import prior_roster as PR
     import proceedings as P
     # Each chamber on its own day (23 December 2026), the House's waiting too for a roster that

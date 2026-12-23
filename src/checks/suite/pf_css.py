@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.6
+# GRANITE_VERSION: 2026-11-16.7
 """
 preflight's checks of the stylesheet (app.css).
 
@@ -1911,7 +1911,7 @@ process.stdout.write("\\n@@" + JSON.stringify(out));
                   "with no count; after the chambers', and counted; the status page not "
                   "credited with the voters")
 _RAIL_LABEL = {"I": "Introduced", "H": "House", "S": "Senate", "G": "Governor", "L": "Law",
-               "V": "Voters"}
+               "V": "Voters", "R": "Requested", "F": "Filed"}
 # The narrowest a phone's rail may set two stops' words: more than a word
 # space at 11px in the fallback face, which is about 3px.
 _RAIL_GAP = 3.0

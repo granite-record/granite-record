@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.343
+# GRANITE_VERSION: 2026-09-05.344
 """
 Generate the faceted site from real General Court data.
 
@@ -559,8 +559,9 @@ from endings import (FIRST_YEAR_TABLE_DIES, INTERIM_REPORT_ROW, INTERIM_REPORT_T
 # idx/<term>.json only. index.json, which once held every row, was retired on
 # 5 October 2026 at nine tenths of Cloudflare's 25 MiB for one file, and the
 # rail is the card's, which bills.csv does not draw.
+# Requested and Filed are the stops of a bill not introduced yet (filed_rail).
 RAIL_CODE = {"Introduced": "I", "House": "H", "Senate": "S", "Governor": "G",
-             "Law": "L", "Voters": "V"}
+             "Law": "L", "Voters": "V", "Requested": "R", "Filed": "F"}
 
 
 def without_rail(row):
@@ -1278,8 +1279,21 @@ def before_introduction(narr, way):
     return way[:1] + "-" * (len(way) - 1) if way and introduction_ahead(narr) else way
 
 
+def filed_rail(narr, day=""):
+    """The rail of a bill whose introduction is still ahead: its request's own three
+    stops, Requested, Filed and Introduced (build_lsrs.rail_stops), until the day it is
+    introduced, and the chambers' stops from then. The owner, 23 December 2026: a filed
+    bill had "switched over to the different display method for the rail before the bills
+    have been introduced". `day`: the day it was made a bill, where its record has one
+    (build_lsrs.filed_days). Each stop's `short` is what its card says of it (index_rail)."""
+    import build_lsrs
+    stops = build_lsrs.rail_stops({"filed": day if ISO_DAY.match(str(day or "")) else True})
+    stops[-1]["say"] = next_step(narr, {})
+    return [{**s, "short": s["say"]} for s in stops]
+
+
 def rail_drawn(story, row, narr, jsteps, intro, bid, kind, status, term, current, own,
-               session_over, sittings, lsrs, ending, table_ends, j_tally, j_current):
+               session_over, sittings, lsrs, ending, table_ends, j_tally, j_current, made_bill=""):
     """The bill's rail and its endings: (ending, jrail, srep) -- the closing paragraph,
     now with a death on the table or in interim study where the rail ends there
     (session_endings); the rail's dated stops (journey_rail), whose copy the index row
@@ -1301,9 +1315,9 @@ def rail_drawn(story, row, narr, jsteps, intro, bid, kind, status, term, current
             not (own and not session_over), sittings, lsrs, ending, ends=table_ends)
     jrail = journey_rail(intro, jsteps, row["passage"], bid, status, chip=row.get("chip", ""),
                          tabled=tabled)
-    # AN INTRODUCTION STILL AHEAD IS NOT A STOP REACHED (introduction_ahead).
+    # A BILL NOT INTRODUCED YET HAS ITS REQUEST'S RAIL (filed_rail; introduction_ahead).
     if jrail and introduction_ahead(narr):
-        jrail[0].update({"mark": "-", "date": "", "say": next_step(narr, {})})
+        jrail = filed_rail(narr, made_bill)
     # What the committee reported, on a bill held for interim study: the
     # note under the panel (app.js endNote).
     srep = study_report(narr, term) if row.get("chip") == INTERIM_STUDY else None
@@ -2299,7 +2313,8 @@ def build_bills(out, bills, narratives, rollcalls, reports, sponsors,
         index.append(row)
         ending, jrail, srep = rail_drawn(story, row, narr, jsteps, intro, bid, kind, status,
                                          term, current, own, session_over, sittings, lsrs,
-                                         ending, table_ends, j_tally, j_current)
+                                         ending, table_ends, j_tally, j_current,
+                                         b.get("made_bill"))
 
         # ---- one detail file per bill, loaded only when expanded
         rep_written, rep_docket, rep_actions, docs, text_url = reports_and_documents(

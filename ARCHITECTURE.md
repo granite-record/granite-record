@@ -3420,7 +3420,9 @@ provisional page lists the ones naming them after their own
 A request's card is a bill card drawn from its row (`app.js`, `lsrCardHtml`),
 and its page a bill page's head (`build_request_pages.head`). Both draw the
 row's own three stops, `rail` (`build_lsrs.rail_stops`: Requested, Filed,
-Introduced), with the bill's rail component. Filed is reached once the
+Introduced), with the bill's rail component. The bill it was filed as has the
+same three stops on its own page and card until the day it is introduced
+(`build_site_v2.filed_rail`), and the chambers' stops from then. Filed is reached once the
 request's bill exists, and carries the day the bill was made one where the
 bill's record gives it: `made_bill`, the General Court's database's
 `Legislation.DateLSRBill` as a day, which the night's `fetch_status_db.py`

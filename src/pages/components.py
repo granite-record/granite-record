@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-09.37
+# GRANITE_VERSION: 2026-10-09.38
 """
 The site's components, in Python: what the builders draw a person, a
 committee, a chip, a date and a time with, and the words they say.
@@ -571,7 +571,7 @@ def bill_card(c):
 # {stop, mark, date, short, say}, or an index row's ["Hp", "2026-03-11",
 # "231–99, amended"]: the stop's letter and its mark, its day, its words.
 RAIL_STOP = {"I": "Introduced", "H": "House", "S": "Senate", "G": "Governor", "L": "Law",
-             "V": "Voters"}
+             "V": "Voters", "R": "Requested", "F": "Filed"}
 # The wave of interim study, drawn rather than typed so it centres at any size.
 RAIL_WAVE = ('<svg class="wave" viewBox="0 0 12 12" aria-hidden="true" focusable="false">'
              '<path d="M1.7 7.4C2.9 4.8 4.5 4.6 6 6.1s3.1 1.4 4.3-1.2" fill="none" '
@@ -612,7 +612,9 @@ def rail_html(stops, died=False):
         cells.append(f'<span class="stop s-{esc(RAIL_CLASS.get(s["mark"]) or s["mark"])}"><b>'
                      f'{RAIL_MARK.get(s["mark"], "")}</b><i>{esc(s["stop"])}</i>{small}</span>')
         when = date_words(s["date"], "full") if s["date"] else ""
-        own = bool(s["short"]) and s["stop"] in ("Governor", "Law", "Voters") and s["mark"] in ("p", "x")
+        # A stop of a bill not introduced yet says its own words alone (build_site_v2.filed_rail).
+        own = bool(s["short"]) and (s["mark"] == "-" or s["mark"] in ("p", "x") and s["stop"] in (
+            "Governor", "Law", "Voters", "Requested", "Filed"))
         short = "" if s["short"] == RAIL_SAID.get(s["mark"]) else s["short"]
         what = s["say"] or (s["short"] if own else ", ".join(
             x for x in (words.get(s["mark"]), short) if x))
