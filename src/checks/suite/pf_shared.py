@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.8
+# GRANITE_VERSION: 2026-11-16.9
 """
 The definitions preflight's checks share across areas, and those no check reaches
 by name (the _DOCKET_* rows _journey_clauses_kept reads by their prefix among them).
@@ -1547,6 +1547,10 @@ _STATUS_CATEGORY = {
     "Passed both chambers, ratified by the voters": "Passed",
     "Adopted by the House": "Passed", "Adopted by the Senate": "Passed",
     "Adopted by both chambers": "Passed",
+    # Numbered, its text public, its introduction still ahead (status.FILED,
+    # 22 December 2026). The category the same bills were in as "In
+    # committee" until that day.
+    "Filed": "In Progress",
     **{s: "In Progress" for s in _CHIP_STAGES},
 }
 # EVERY (chip, kind) THE NINETEEN TERMS CARRIED, read off site/idx on 8
@@ -1563,6 +1567,8 @@ _STATUS_REAL_PAIRS = {
     ("Not introduced", "done"): 7, ("Passed both chambers, ratified by the voters", "adopted"): 5,
     ("Proposed for the special session", "done"): 1,
     ("Passed both chambers, goes to the voters in November 2026", "adopted"): 1,
+    # And one since: the bills of 2027 on 22 December 2026.
+    ("Filed", "active"): 122,
 }
 _STATUS_CATS = ["In Progress", "Passed", "Tabled", "Interim Study", "Died", "Withdrawn",
                 "Vetoed"]

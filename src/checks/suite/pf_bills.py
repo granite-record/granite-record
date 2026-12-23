@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.73
+# GRANITE_VERSION: 2026-11-16.74
 """
 preflight's checks of the bill pages, versions, requests and topics (build_site_v2.py).
 
@@ -3906,6 +3906,10 @@ def _introduction_still_ahead(N, B, ST):
                 bad.append(f"{name}, on the day: {n['narrative'][:80]!r}, {d}, rail {way}, {intro!r}, {dates}")
     finally:
         N.TODAY = saved
+    # The word is in the table the built site's bills are filed by (_status_categories_built),
+    # which only a built site reads: a dry run of 22 December 2026 failed on it alone.
+    assert _STATUS_CATEGORY.get(ST.FILED) and ("Filed", "active") in _STATUS_REAL_PAIRS, (
+        "the status Filed is in no category of the Status filter's table (_STATUS_CATEGORY)")
     assert not bad, "an introduction still ahead is told as done, or one that came is not:\n    " + "\n    ".join(bad)
     return "ok", "HB 87 of 2027 is Filed and to be introduced until 6 January, and introduced and in committee from it"
 
@@ -6673,8 +6677,11 @@ def _status_categories(B):
     if got["request"] != "":
         bad.append(f"a request is filed under {got['request']!r}: it is not a bill yet")
     read = dict((w, c) for w, c in got["words"])
+    # "Filed" in an address is the requests' own category of that name (chips.json
+    # "request"), which had the word first; a bill's chip saying it is In Progress.
+    asked = {"Filed": "Filed"}
     for w in words:
-        want = (_STATUS_CATEGORY.get(w) or next((c for c in _STATUS_CATS
+        want = (asked.get(w) or _STATUS_CATEGORY.get(w) or next((c for c in _STATUS_CATS
                                                 if c.lower() == w.strip().lower()), "")
                 or lower.get(w.strip().lower(), ""))
         if read.get(w) != want:
