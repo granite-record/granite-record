@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.57
+# GRANITE_VERSION: 2026-11-16.58
 """
 preflight's checks of the pages the builders write, the shell, exports, feeds and the built site read back.
 
@@ -6374,6 +6374,14 @@ def _person_merge():
         said = [PE.build(d / "site", d / "data", d / "db", both, reg)[1] for reg in (None, merged)]
         assert said[0]["careers_not_joined"] and said[0]["one_chamber"], said[0]
         assert not said[1]["careers_not_joined"] and not said[1]["one_chamber"], said[1]
+        # And so where the register retired the PersonID the later number is paired with, before
+        # it held that number (23 December 2026, members back under new numbers).
+        back = {"format": 1, "people": [{"person": "376682", "numbers": ["376682"]},
+                                        {"person": "44", "replaced_by": "376682"}]}
+        got, rep_b = PE.build(d / "site", d / "data", d / "db", both, back)
+        assert not PE.check_register(back) and not rep_b["one_chamber"] and not rep_b["careers_not_joined"], rep_b
+        assert [(p["person"], p.get("replaced_by"), p.get("employee_numbers")) for p in got] == [
+            ("44", "376682", None), ("376682", None, ["376682", "209092"])], got
     by = {p["person"]: p for p in people}
     assert set(by) == {"44", "376682"} and by["376682"] == {"person": "376682", "replaced_by": "44"}, people
     p = by["44"]

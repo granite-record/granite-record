@@ -2244,6 +2244,62 @@
       "row": 37,
       "evidence": "House Rock 24 2013-2016; Senate SD 24 2019-2022; party D -> D; the roster writes Thomas, then Tom",
       "confirmed": "2026-12-05, owner"
+    },
+    {
+      "house": "376453",
+      "house_later": "7792",
+      "name": "Dorsett, Andrew",
+      "row": 38,
+      "evidence": "House Graf 8 2003-2006 as 376453; House Graf 1 from December 2026 as 7792, whom the General Court's member file of 23 December 2026 marks a former member; the one former member of the name; party R -> R",
+      "confirmed": "2026-12-23, owner"
+    },
+    {
+      "house": "377076",
+      "house_later": "684",
+      "name": "Burns, Scott",
+      "row": 39,
+      "evidence": "House Merr 2 2013-2014 as 377076; House Merr 3 from December 2026 as 684, whom the General Court's member file of 23 December 2026 marks a former member; the one former member of the name; party D -> D",
+      "confirmed": "2026-12-23, owner"
+    },
+    {
+      "house": "376440",
+      "house_later": "4437",
+      "name": "Campbell, W Packy",
+      "row": 40,
+      "evidence": "House Straf 3 2003-2006 as 376440; House Straf 1 from December 2026 as 4437, whom the General Court's member file of 23 December 2026 marks a former member; the one former member of the name; party R -> R",
+      "confirmed": "2026-12-23, owner"
+    },
+    {
+      "house": "376650",
+      "house_later": "7099",
+      "name": "Brown, Larry",
+      "row": 41,
+      "evidence": "House Straf 3 2005-2010 as 376650; House Straf 2 from December 2026 as 7099, whom the General Court's member file of 23 December 2026 marks a former member; the one former member of the name; party D -> D",
+      "confirmed": "2026-12-23, owner"
+    },
+    {
+      "house": "376701",
+      "house_later": "8007",
+      "name": "Farley, Michael",
+      "row": 42,
+      "evidence": "House Hills 15 2007-2010 as 376701; House Hills 15 from December 2026 as 8007, whom the General Court's member file of 23 December 2026 marks a former member; the one former member of the name; party D -> D",
+      "confirmed": "2026-12-23, owner"
+    },
+    {
+      "house": "377080",
+      "house_later": "688",
+      "name": "Carey, Lorrie",
+      "row": 43,
+      "evidence": "House 2013-2014 and, for Merr 1, 2023-2024 as 377080; House Merr 1 from December 2026 as 688, whom the General Court's member file of 23 December 2026 marks a former member; the one former member of the name; party D -> D",
+      "confirmed": "2026-12-23, owner"
+    },
+    {
+      "house": "376786",
+      "house_later": "564",
+      "name": "Spratt, Stephen",
+      "row": 44,
+      "evidence": "House 2007-2008 and, for Hills 4, 2013-2014 as 376786; House Hills 36 from December 2026 as 564, whom the General Court's member file of 23 December 2026 marks a former member; the one former member of the name; party D -> D",
+      "confirmed": "2026-12-23, owner"
     }
   ]
 }
