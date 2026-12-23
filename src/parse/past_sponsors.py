@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-26.12
+# GRANITE_VERSION: 2026-09-26.13
 """
 Who the General Court's own sponsor record says put their name to each bill.
 
@@ -108,6 +108,7 @@ from collections import Counter, defaultdict
 import member_links as ML
 import names
 import past_members
+import spellings
 import state_settings as ST
 import text_sponsors as TS
 
@@ -559,6 +560,7 @@ def records(rows, db, people, term, pieces=None, pairs=None):
     else:
         live.sort(key=lambda r: (not r["prime"], r["sequence"]))
     have = _db_pairs(live, db or [], people)
+    now_named = {x["id"] for x in spellings.renamed()}
     out = []
     for n, r in enumerate(live):
         emp, d = r["employee"], have.get(r["employee"]) or {}
@@ -566,7 +568,9 @@ def records(rows, db, people, term, pieces=None, pairs=None):
         sp = pieces[i] if i is not None else None
         sid = people.site_id(emp)
         rec = {"member_id": sid, "employee": emp,
-               "name": d.get("name") or people.site_name(emp),
+               # The status page saved at the time names a member as they were named then: one who
+               # goes by another now (spellings.renamed) has the name the site gives the number.
+               "name": (d.get("name") if sid not in now_named else "") or people.site_name(emp),
                "party": d.get("party") or people.party(emp, term),
                "chamber": ((sp or {}).get("chamber") or people.voted_chamber(emp, term)
                            or d.get("chamber") or people.chamber(emp, term)),

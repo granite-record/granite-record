@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.316
+# GRANITE_VERSION: 2026-09-04.317
 """
 Build the pages the navigation links to: legislators, town lookup, how it
 works, and about.
@@ -53,6 +53,7 @@ import prior_roster as _prior
 import proceedings as _P
 import seating
 import site_read as SR
+import spellings
 # Who sits now, which every list of who holds a seat reads (5 December 2026).
 import who_sat as WS
 import strip_js
@@ -408,6 +409,32 @@ MOVED =(("/learn", "/resources"), ("/learn.html", "/resources"),
          # November 2026), which every other mover here already covers.
          *((f"/legislator/jr-barnes-john-sd-17{x}", "/legislator/john-barnes-jr-sd-17")
            for x in ("", ".html")))
+def renamed_members(rows, renamed=None):
+    """[row]: the page of each member of `rows` who goes by another name now than the one a
+    number of theirs was filed under (spellings.renamed, 22 December 2026), with the address
+    that number's page had, for moved_members to answer with a 301. Worked out here and
+    nowhere published: a row's own moved_from is in legislators.json and former.json, which
+    anybody can read, and _redirects is Cloudflare's alone. An address that is a page's own is
+    left alone."""
+    import members as MB
+    own = {f"/legislator/{r.get('slug')}" for r in rows if r.get("slug")}
+    abbr = {r["county"]: r["county_abbr"] for r in rows if r.get("county") and r.get("county_abbr")}
+    out = []
+    for x in spellings.renamed() if renamed is None else renamed:
+        page = next((r for r in rows if r.get("slug") and x["id"] in map(
+            str, r.get("member_ids") or [r.get("id")])), None)
+        if page is None:
+            continue
+        county = x["row"].get("county") or ""
+        old = MB._member_address({"name": x["was"], "chamber": x["chamber"],
+                                  "party": x["row"].get("party") or "", "county": county,
+                                  "county_abbr": abbr.get(county, ""),
+                                  "district": str(x["row"].get("district") or "").lstrip("0")})
+        if old not in own and old not in (page.get("moved_from") or []):
+            out.append(dict(page, moved_from=[old]))
+    return out
+
+
 def moved_members(site):
     """The 301s from the page of a member's earlier chamber to the one page
     they have now (build_site_v2.former_movers, 30 October 2026): Shannon
@@ -440,6 +467,8 @@ def moved_members(site):
     rows = [*(rows if isinstance(rows, list) else []),
             *(r for r in (sitting if isinstance(sitting, list) else [])
               if isinstance(r, dict) and r.get("moved_from"))]
+    rows += renamed_members([*rows, *(r for r in (sitting if isinstance(sitting, list) else [])
+                                      if isinstance(r, dict) and not r.get("moved_from"))])
     out = []
     for r in rows:
         new = f"/legislator/{r.get('slug')}" if r.get("slug") else ""
@@ -462,7 +491,7 @@ def moved_members(site):
         for j in (r.get("member_ids") or [])[1:] if new and mid else []:
             if str(j) != mid:
                 out.append(f"/legislators/{j}.json /legislators/{mid}.json 301\n")
-    return "".join(sorted(out))
+    return "".join(sorted(set(out)))
 
 
 # STATIC RULES FIRST, THEN THE DYNAMIC ONES (5 November 2026). Cloudflare
@@ -1251,7 +1280,7 @@ Data page, explains the methods and how well they measure up.</p>
 for the current term its published data files, for 2015 to 2024 its web pages,
 and before that the read-only database the General Court publishes credentials
 for. Sponsors of the current term come from its sponsor file and bill status
-pages, and sponsors of 2023-2024 from the sponsor record in that database.
+pages, and sponsors of 2023–2024 from the sponsor record in that database.
 Before 2023 they come from the sponsor line printed on each bill's own text, and
 from that sponsor record for a bill whose text gives no sponsor. A few bills that
 only the House Journal lists take their sponsors from it. Vote tallies

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.25
+# GRANITE_VERSION: 2026-11-16.26
 """
 preflight's checks of sponsors, members and officials.
 
@@ -1587,6 +1587,59 @@ def _member_signposts(BLP):
     return "ok", ("a former member's trail is Officials, Former Legislators, Representative (or "
                   "Senator); a sitting member's towns link /town/berlin and /town/concord-ward-3, and a "
                   "place spelled otherwise stays words")
+
+
+@check("session", "a member who goes by another name now is found by the one an old record prints, shown by "
+       "the one they have, and their old page's address answers without being published",
+       needs=("spellings", "build_pages", "past_sponsors"))
+def _renamed_member(SP, BP, PS):
+    """22 December 2026: two numbers the owner confirmed as one person, the earlier one given the
+    name the person has now. The journals and status pages of the time print the other, and with
+    no more than the correction they stayed plain words under it. spellings.renamed reads it from
+    the generated file, for a confirmed pair and nobody else: a name put right on any other
+    number was another person's, and must not lead to them."""
+    root = Path(tempfile.mkdtemp(prefix="gr-renamed-"))
+    try:
+        mc, fm = root / "mc.json", root / "former_members.json"
+        mc.write_text(json.dumps({"members": {
+            "71": {"name": "Rowe, Sam"}, "80": {"name": "Hale, Ann"}, "90": {"name": "Poe, Kit"}},
+            "spellings": {"H|Poloszaj": {"means": "Ploszaj"}},
+            "same_person": [{"house": "71", "house_later": "72", "confirmed": "2026-12-22, owner"},
+                            {"house": "90", "senate": "91", "confirmed": "no, two people"}]}), encoding="utf-8")
+        fm.write_text(json.dumps({i: {"name": n, "party": "D", "county": "Coos", "district": "04"} for i, n in (
+            ("71", "Rowe, Pat"), ("72", "Rowe, Sam"), ("80", "Lund, Bo"), ("90", "Poe, Lee"))}), encoding="utf-8")
+        got = SP.renamed(mc, fm)
+        assert [(r["id"], r["chamber"], r["was"], r["now"]) for r in got] == [("71", "H", "Rowe, Pat", "Rowe, Sam")], got
+        table = SP.load(mc, fm)
+        assert table == {("H", "pat rowe"): "Sam Rowe", ("H", "poloszaj"): "Ploszaj"}, table
+        assert SP.respell("H", "Pat Rowe", table) == "Sam Rowe" and SP.respell("H", "Lee Rowe", table) == "Lee Rowe"
+        assert SP.renamed(mc, root / "none.json") == [] and SP.renamed(root / "none.json", fm) == []
+        page = {"id": "72", "slug": "sam-rowe-coos-4", "member_ids": ["72", "71"], "county": "Coos",
+                "county_abbr": "Coos", "name": "Rowe, Sam"}
+        (root / "legislators.json").write_text(json.dumps([page]), encoding="utf-8")
+        (root / "former.json").write_text("[]", encoding="utf-8")
+        assert BP.renamed_members([page], []) == [], "an address for nobody renamed"
+        assert BP.renamed_members([page, {"slug": "pat-rowe-coos-4", "id": "5"}], got) == [], (
+            "an address that is another member's page now was taken from them")
+        keep = SP.renamed
+        try:
+            SP.renamed = lambda *a, **k: got
+            rules = BP.moved_members(root)
+        finally:
+            SP.renamed = keep
+        for want in ("/legislator/pat-rowe-coos-4 /legislator/sam-rowe-coos-4 301",
+                     "/legislator/pat-rowe-coos-4/votes /legislator/sam-rowe-coos-4/votes 301",
+                     "/legislators/71.json /legislators/72.json 301"):
+            assert want in rules.splitlines(), f"no {want!r} in {rules}"
+        assert "pat-rowe" not in (root / "legislators.json").read_text(encoding="utf-8")
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    src = _source(_paths.locate("build_session_pages.py"))
+    assert "spellings.renamed()" in src and "in quiet" in src, "a session build's log names who was renamed"
+    assert "now_named" in _source(_paths.locate("past_sponsors.py")), (
+        "a sponsor's name off an old status page is no longer the one the member has now")
+    return "ok", ("a confirmed pair's old name leads to the one they have, nobody else's does; the old address, its "
+                  "tabs and its data file answer with a 301, and neither data file nor log carries it")
 
 
 @check("session", "a name the record misspells links where a person's spelling says whom it means",

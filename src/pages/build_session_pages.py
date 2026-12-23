@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-19.75
+# GRANITE_VERSION: 2026-09-19.76
 """
 A page for every day the House sat.
 
@@ -72,6 +72,7 @@ import components as C
 import motions as MO
 import narrative as NR
 import session_days
+import spellings
 import state_settings as ST
 import journal_days
 import officers
@@ -3587,13 +3588,17 @@ def chamber(a, site, base, body, days):
               + ", ".join(f"{b} {n} ({c})" for (b, n), c in top))
     # A person's spelling that put nothing right is said, not passed over:
     # the record may have been corrected, or the key mistyped.
+    # A name a member no longer goes by is put right without a word (spellings.renamed).
     used = {(b, s.lower()) for b, s, _n in members.respelled}
+    quiet = {(r["chamber"], spellings.spoken(r["was"]).lower()) for r in spellings.renamed()}
     for b, s, n in sorted(members.respelled):
+        if (b, s.lower()) in quiet:
+            continue
         print(f"    spellings: {b} {s} read as {n} ({members.respelled[(b, s, n)]})")
     # This chamber's only: each chamber is drawn by a run of its own, and the
     # Senate's never meets a House name ("met on no session day: H poloszaj"
     # in the dry run of e82bd06, beside the House run's "read as Ploszaj (2)").
-    idle = sorted(k for k in members.spellings if k not in used and k[0] == body)
+    idle = sorted(k for k in members.spellings if k not in used and k not in quiet and k[0] == body)
     if idle:
         print(f"    spellings: {len(idle)} named in member_corrections.json and met on no "
               "session day: " + ", ".join(f"{b} {s}" for b, s in idle))

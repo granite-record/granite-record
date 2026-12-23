@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.46
+# GRANITE_VERSION: 2026-11-16.47
 """
 preflight's checks of the repository's guards: stamps, addresses, secrets, the scripts as scripts, the suite itself.
 
@@ -3249,9 +3249,11 @@ def _same_person_one_person():
 
     bad = []
     for e in pairs:
-        h, s = now(e.get("house")), now(e.get("senate"))
+        # The second is the Senate's, or a later number of the same chamber.
+        other = e.get("senate") or e.get("house_later")
+        h, s = now(e.get("house")), now(other)
         if not (h and s):
-            bad.append(f"{e.get('name')}: {e.get('house') if not h else e.get('senate')} is no "
+            bad.append(f"{e.get('name')}: {e.get('house') if not h else other} is no "
                        "person or number in the register")
         elif h != s:
             bad.append(f"{e.get('name')}: two people, {h} and {s}")
