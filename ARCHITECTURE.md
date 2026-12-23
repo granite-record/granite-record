@@ -2299,6 +2299,37 @@ terms too. `PastCommitteeReports` and `PastAmendments` begin in 2016.
 reads `PastLegislationText`, and
 `python3 src/fetch/gc_db/fetch_past_db.py --list` says what is here.
 
+Which source names a bill's sponsors depends on its term
+(`build_site_v2.sponsors_merged`, which `build_exports.sponsors` repeats so
+that the download agrees with the page). The sitting term's are the General
+Court's sponsor files, which list the sponsors who have signed off, and its
+bill status page for a bill those do not cover. The bills of 2023-2024 take
+the list `PastSponsors` holds for them (`past_sponsors.MERGED`): its live
+rows, the prime it marks first, the rest in its own sequence. Where a bill's
+printed sponsor line disagrees, the record is held to the line
+(`past_sponsors.listed`: the rule the owner chose on 22 December 2026 in
+place of the record exactly as it stands; until then such a bill was
+published as its page prints it). A sponsor
+only the record lists is given only where that person cast a ballot in the
+term, the test the sitting term's build makes of a member the roster does not
+hold (`build_data.sponsors_from_files`); one who cast none is left out, and
+the build says each such name in one line. A sponsor only the bill prints is
+left off where the record marks that person withdrawn, and kept as the line
+prints the name where the record has no row for it. The printed line also
+gives each sponsor it names their seat (`text_sponsors.seat_into`). The
+verdict on each bill is kept, and
+`python3 src/parse/past_sponsors.py --check` names every bill whose page
+prints other people than the record lists: 20 of that term's 1,938 saved
+pages, measured on 27 November 2026, when one more, HB 110, printed the
+record's people in another order. On those 20 the rule leaves out 15 names of
+ten members of the 2021-2022 House under whose numbers no ballot was cast in
+2023-2024, lists five of members who sat, leaves off three the record marks
+withdrawn, and keeps one, on 2023 HB 10. Every term before 2023 keeps the
+sponsor line printed on each bill's own text (`text_sponsors.py`) and takes
+the record's list only for a bill nothing else names a sponsor for
+(`past_sponsors.filled`); whether another term takes the record's list over
+its print is a question of its own.
+
 ---
 
 ## What a year's page actually carries, measured 7 September

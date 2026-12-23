@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-05.4
+// GRANITE_VERSION: 2026-12-05.5
 // Her admin dashboard, on the page (workers/bench/page.js; the owner, 5 December 2026): the
 // page's own script run in a context of its own, on a stub of its elements and of fetch, as
 // input_page.test.js runs it. Her link lands on Home, with five tabs and a menu of four; a
@@ -807,7 +807,8 @@ test("with no link the page asks the bench once with none: her device signed in 
   assert.match(other.els.body.innerHTML, new RegExp("^<h1>This page needs a link</h1><p class=\"prose\">Open the private link " +
     "you were sent once on this device, and this page will remember it\\.</p><section class=\"quiet\" aria-labelledby=\"quiettitle\">" +
     "<h2 id=\"quiettitle\">Signing in to your dashboard\\?</h2><p><button type=\"button\" class=\"btn\" data-do=\"codeopen\">" +
-    "Sign in with a code</button></p><div class=\"codein\" id=\"codewrap\" hidden><p class=\"small\">On a device already signed " +
+    "Sign in with a code</button></p><p class=\"small\">To sign in by email, open your private link here first\\. The button to " +
+    "send the email is on the page it opens\\.</p><div class=\"codein\" id=\"codewrap\" hidden><p class=\"small\">On a device already signed " +
     "in, open Devices in the menu and press Sign in another device\\. Type the code it shows here\\.</p><input type=\"text\" " +
     "id=\"codein\" inputmode=\"numeric\" autocomplete=\"one-time-code\" maxlength=\"12\" spellcheck=\"false\" aria-label=\"The code\">" +
     "<button type=\"button\" class=\"btn primary\" data-do=\"codesend\">Sign in</button></div><p class=\"small\" id=\"devsay\" " +

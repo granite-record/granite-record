@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.26
+# GRANITE_VERSION: 2026-11-16.27
 """
 preflight's checks of sponsors, members and officials.
 
@@ -3461,7 +3461,58 @@ def _ps_row(year, lsr, seq, emp, prime=False, withdrawn=False):
             "SponsorWithdrawn": "True" if withdrawn else "False"}
 
 
-@check("naming", "2023-2024's sponsors are the General Court's own record where each bill prints the same people, and the page's where it does not",
+@check("session", "a printed sponsor whose surname ends another's is paired with the member of that "
+       "surname, whatever seat they hold now, and nobody is on a bill twice",
+       needs=("past_sponsors", "text_sponsors"))
+def _sponsor_surname_whole(PSP, TS):
+    """22 December 2026: 2024 HB 1473 prints Rep. Hill and Rep. T. Cahill, and 2023 SB 73 Rep.
+    Ward and Rep. H. Howard. A surname may be printed short, so each of the first fits the end
+    of the second, and only the seat told them apart, until the new term gave both another
+    one. Neither was paired, and the list held to the printed line had each of them twice."""
+    who = {"1": ("Hill", "Gregory", ("Merrimack", 6)), "2": ("Cahill", "Tim", ("Rockingham", 4)),
+           "3": ("Sellers", "John", ("Grafton", 18))}
+
+    class People:
+        bodies = {}
+        surnames = staticmethod(lambda e: {who[e][0].lower()})
+        firsts = staticmethod(lambda e: [who[e][1]])
+        seat = staticmethod(lambda e: who[e][2])
+        chamber = staticmethod(lambda e, _t: "H")
+    rows = [{"employee": e, "sequence": n, "prime": e == "3", "withdrawn": False}
+            for n, e in enumerate(("3", "1", "2"))]
+    pieces = TS.pieces("Rep. Sellers, Graf. 18; Rep. Hill, Merr. 2; Rep. T. Cahill, Rock. 4") \
+        if hasattr(TS, "pieces") else [
+            {"chamber": "H", "words": w, "suffix": "", "county": c, "district": d, "seat": "county",
+             "note": "", "printed": p} for w, c, d, p in (
+                (["Sellers"], "Grafton", "18", "Rep. Sellers, Graf. 18"),
+                (["Hill"], "Merrimack", "2", "Rep. Hill, Merr. 2"),
+                (["T.", "Cahill"], "Rockingham", "4", "Rep. T. Cahill, Rock. 4"))]
+    pairs, lone_rows, lone, twice = PSP.pair(rows, pieces, People, "2023-2024")
+    assert [(r["employee"], i) for r, i, _how in pairs] == [("3", 0), ("1", 1), ("2", 2)] and \
+        not (lone_rows or lone or twice), (
+        f"Rep. Hill beside Rep. T. Cahill: paired {[(r['employee'], i) for r, i, _h in pairs]}, "
+        f"left over {lone_rows}, {lone}, {twice}")
+    # AND WHERE pair() CANNOT SETTLE A NAME, a printed sponsor the text already links to a
+    # member the record lists is not listed a second time.
+    keep = PSP.pair, PSP.records
+    try:
+        PSP.pair = lambda rs, ps, *a, **k: ((pairs[:1] + pairs[2:], [rows[1]], [1], []) if rs else ([], [], [], []))
+        PSP.records = lambda rs, *a, **k: [{"employee": r["employee"], "member_id": "m" + r["employee"],
+                                            "name": who[r["employee"]][0], "prime": r["prime"]} for r in rs]
+        text = [{"member_id": m, "as_printed": p["printed"], "name": p["words"][-1]}
+                for m, p in zip(("m3", "m1", "m2"), pieces)]
+        out, left, kept = PSP.listed(rows, {}, People, "2023-2024", pieces, text_rows=text)
+        assert [r["member_id"] for r in out] == ["m3", "m1", "m2"] and not (left or kept), (
+            f"a member is listed twice: {[(r.get('name'), r.get('member_id')) for r in out]}")
+        text[1]["member_id"] = "m9"
+        assert PSP.listed(rows, {}, People, "2023-2024", pieces, text_rows=text)[2] == ["Rep. Hill, Merr. 2"], (
+            "a printed sponsor who is nobody the record lists was dropped")
+    finally:
+        PSP.pair, PSP.records = keep
+    return "ok", "Hill is not Cahill, whatever their seats, and a member the record lists is on the bill once"
+
+
+@check("naming", "2023-2024's sponsors are the General Court's own record, held to a bill's printed line where the two disagree; a bill of another term keeps its own list",
        needs=("text_sponsors", "build_site_v2"))
 def _past_sponsors_2023(text_sponsors, build_site_v2):
     """past_sponsors.py, 26 September. The bill status page 2023-2024's sponsor lists came
@@ -3473,12 +3524,13 @@ def _past_sponsors_2023(text_sponsors, build_site_v2):
     of its 10,310 names.
 
     WHAT IS REAL HERE AND WHAT IS NOT. The bills, their stored LSRs, the employee numbers
-    on them and the printed sponsor lines are the General Court's -- HB 10's, HB 1429's
-    and CACR 9's lines cut short to the sponsors a rule needs -- and so are the status
+    on them and the printed sponsor lines are the General Court's -- HB 10's, HB 1429's,
+    CACR 9's, HB 1067's, HB 110's, HB 1711's and SB 118's lines cut short to the sponsors
+    a rule needs, and the record's rows of the last four with them -- and so are the status
     page's rows, less some of their fields. The PersonIDs are stand-ins, each the last four
     figures of the employee number (Mark Paige's is really 9942), and the ballots are
     written under them. HB 11 is made up, to put Rep. Hoell's surname in the term's record
-    (377088 is not his number), and so is 2011 SR 5's LSR.
+    (377088 is not his number), and so are 2011 SR 5's LSR and all of 2021 HB 5.
 
     The record is joined by the bill's own stored LSR -- never by the number, which would
     give 2011 SR 5 somebody else's -- and an employee number reaches a member through the
@@ -3491,8 +3543,27 @@ def _past_sponsors_2023(text_sponsors, build_site_v2):
     her own page; while the ballots named H. Robert Menear of Strafford 25, until
     26 September, the row was shown as printed and linked to nobody, and a row paired
     that way still is. 2023 HB 10 prints Rep. Hoell where the record lists Mark Alliegro,
-    and Hoell is a member in his own right, so that bill disagrees and is published as
-    its page prints it."""
+    and Hoell is a member in his own right, so that bill disagrees.
+
+    WHERE THEY DISAGREE, THE RECORD IS HELD TO THE PRINTED LINE (past_sponsors.listed: the
+    rule the owner chose on 22 December 2026 in place of the record exactly as it stands;
+    until then such a bill was published as its page
+    prints it). A NAME ONLY THE RECORD HAS is listed where that person cast a ballot in the
+    term: 2023 SB 118 lists Sens. Watters and Gendreau, whom its page does not print. Mark
+    Alliegro's ballots are of 2021-2022, as on the real file, so HB 10 does not list
+    Alliegro: the row is left out, counted, and handed to the build to say, and the
+    verdict says no ballot was cast under that number that term. A NAME ONLY THE BILL
+    PRINTS is left off where the record marks that person withdrawn -- 2024 HB 1067's
+    Rep. Vogt -- and stays where the record has no row for it: Rep. Hoell on HB 10, as
+    text_sponsors read the line, nobody's prime, after the names printed before it, and
+    with no such row at hand the name as printed. So HB 10 reads as its page prints it.
+    The order is the record's, the prime first and then its sequence: HB 110 prints Rep.
+    Layon last where the record numbers Rep. Layon before Rep. T. Lekas, and 2024
+    HB 1711's prime is the record's second row. The verdict is still told, the merge
+    takes the list over one read off the page, and a file written before 25 November,
+    which holds no list for a bill that differs, leaves the bill what it had and is
+    counted. A BILL OF ANOTHER TERM IS AS IT WAS: 2021 HB 5's own list names Rep. Hoell
+    where the record lists Mark Alliegro, and it keeps its list."""
     import past_sponsors as PSP
     from collections import defaultdict
     B = build_site_v2
@@ -3503,7 +3574,12 @@ def _past_sponsors_2023(text_sponsors, build_site_v2):
                            "HB104": {"lsr_year": "2023", "lsr_num": "0170"},
                            "HB11": {"lsr_year": "2023", "lsr_num": "0094"},
                            "CACR9": {"lsr_year": "2023", "lsr_num": "0900"},
-                           "SR9": {"lsr_year": "2023", "lsr_num": "1067"}},
+                           "SR9": {"lsr_year": "2023", "lsr_num": "1067"},
+                           "HB1067": {"lsr_year": "2024", "lsr_num": "2318"},
+                           "HB110": {"lsr_year": "2024", "lsr_num": "0085"},
+                           "HB1711": {"lsr_year": "2024", "lsr_num": "3144"},
+                           "SB118": {"lsr_year": "2023", "lsr_num": "0439"}},
+             "2021-2022": {"HB5": {"lsr_year": "2021", "lsr_num": "0500"}},
              "2011-2012": {"SR5": {"lsr_year": "2011", "lsr_num": "1234"}}}
     ps = [_ps_row(2023, 69, 1, "376628", True), _ps_row(2023, 69, 2, "409042"),
           _ps_row(2023, 69, 3, "408930"), _ps_row(2023, 69, 4, "377778"),
@@ -3511,6 +3587,8 @@ def _past_sponsors_2023(text_sponsors, build_site_v2):
           _ps_row(2024, 3166, 1, "376628", True), _ps_row(2024, 3166, 2, "408925"),
           _ps_row(2024, 2293, 1, "409129", True), _ps_row(2024, 2293, 5, "377080"),
           _ps_row(2023, 93, 1, "375453", True), _ps_row(2023, 93, 8, "408987"),
+          # HB 10's one withdrawn row is Melissa Blasek's, whom the bill does not print.
+          _ps_row(2023, 93, 11, "409000", withdrawn=True),
           _ps_row(2023, 94, 1, "377088", True),
           _ps_row(2023, 170, 1, "407144", True), _ps_row(2023, 170, 4, "408927", withdrawn=True),
           _ps_row(2023, 170, 6, "376991"), _ps_row(2023, 170, 9, "218745"),
@@ -3518,6 +3596,19 @@ def _past_sponsors_2023(text_sponsors, build_site_v2):
           _ps_row(2023, 900, 4, "209078"), _ps_row(2023, 900, 13, "376628"),
           _ps_row(2023, 900, 16, "409060"),
           _ps_row(2023, 1067, 1, "209091", True), _ps_row(2023, 1067, 10, "209096"),
+          # HB 1067: Rep. Vogt, the record's row 8, withdrawn and printed.
+          _ps_row(2024, 2318, 1, "408613", True), _ps_row(2024, 2318, 8, "409183", withdrawn=True),
+          _ps_row(2024, 2318, 9, "409163"),
+          # HB 110: Rep. Layon is the record's row 4 and Rep. T. Lekas its row 5.
+          _ps_row(2024, 85, 1, "409047", True), _ps_row(2024, 85, 4, "409035"),
+          _ps_row(2024, 85, 5, "408881"),
+          # HB 1711: the prime, Rep. Roy, is the record's row 2.
+          _ps_row(2024, 3144, 1, "409177"), _ps_row(2024, 3144, 2, "408925", True),
+          _ps_row(2024, 3144, 3, "408924"),
+          # SB 118: Sens. Watters and Gendreau are the record's rows 4 and 5, and not printed.
+          _ps_row(2023, 439, 1, "218757", True), _ps_row(2023, 439, 2, "218745"),
+          _ps_row(2023, 439, 4, "209091"), _ps_row(2023, 439, 5, "218755"),
+          _ps_row(2021, 500, 1, "375453", True), _ps_row(2021, 500, 2, "408987"),
           _ps_row(2011, 1234, 1, "209027", True)]
     pl = [{"SessionYear": "2011", "LSR": "1234", "CondensedBillNo": "SR6"}]
     legs = [{"Employeeno": e, "PersonID": p, "LastName": l, "FirstName": f, "LegislativeBody": b}
@@ -3538,7 +3629,17 @@ def _past_sponsors_2023(text_sponsors, build_site_v2):
                                   ("218755", "8755", "Gendreau", "Carrie", "S"),
                                   ("209078", "9078", "Bradley", "Jeb", "S"),
                                   ("209091", "9091", "Watters", "David", "S"),
-                                  ("209096", "9096", "Soucy", "Donna", "S")]]
+                                  ("209096", "9096", "Soucy", "Donna", "S"),
+                                  ("408613", "8613", "Read", "Ellen", "H"),
+                                  ("409183", "9183", "Vogt", "Robin", "H"),
+                                  ("409163", "9163", "Roesener", "James", "H"),
+                                  ("409047", "9047", "Ankarberg", "Aidan", "H"),
+                                  ("409035", "9035", "Layon", "Erica", "H"),
+                                  ("408881", "8881", "Lekas", "Tony", "H"),
+                                  ("409177", "9177", "Stone", "Jonathan", "H"),
+                                  ("408924", "8924", "Meuse", "David", "H"),
+                                  ("218757", "8757", "Fenton", "Donovan", "S"),
+                                  ("409000", "9000", "Blasek", "Melissa", "H")]]
     # Shurtleff, Abare and Carey have no PersonID, so their ballots are cast under the
     # employee number itself, as on the real file.
     votes = [{"member_id": v, "name": n, "label": lab, "year": "2024", "body": b, "party": p}
@@ -3562,7 +3663,20 @@ def _past_sponsors_2023(text_sponsors, build_site_v2):
                  ("8755", "Gendreau, Carrie", "Gendreau, Carrie(R)  01", "S", "R"),
                  ("9078", "Bradley, Jeb", "Bradley, Jeb(R)  03", "S", "R"),
                  ("9091", "Watters, David", "Watters, David(D)  04", "S", "D"),
-                 ("9096", "Soucy, Donna", "Soucy, Donna(D)  18", "S", "D")]]
+                 ("9096", "Soucy, Donna", "Soucy, Donna(D)  18", "S", "D"),
+                 ("8613", "Read, Ellen", "Read, Ellen(D) Rockingham 10", "H", "D"),
+                 ("9183", "Vogt, Robin", "Vogt, Robin(D) Rockingham 21", "H", "D"),
+                 ("9163", "Roesener, James", "Roesener, James(D) Merrimack 22", "H", "D"),
+                 ("9047", "Ankarberg, Aidan", "Ankarberg, Aidan(I) Strafford 7", "H", "I"),
+                 ("9035", "Layon, Erica", "Layon, Erica(R) Rockingham 13", "H", "R"),
+                 ("8881", "Lekas, Tony", "Lekas, Tony(R) Hillsborough 38", "H", "R"),
+                 ("9177", "Stone, Jonathan", "Stone, Jonathan(R) Sullivan 8", "H", "R"),
+                 ("8924", "Meuse, David", "Meuse, David(D) Rockingham 37", "H", "D"),
+                 ("8757", "Fenton, Donovan", "Fenton, Donovan(D)  10", "S", "D")]]
+    # Mark Alliegro's ballots are of 2021-2022: none was cast under that number in 2023-2024.
+    for v in votes:
+        if v["member_id"] == "8987":
+            v["year"] = "2022"
     people = PSP.People(legs, {}, votes, [])
     printed = {"HB32": "Rep. Shurtleff, Merr. 15; Rep. M. Paige, Rock. 11; Rep. Levesque, Straf. 4; "
                        "Rep. Edgar, Rock. 29; Rep. Schuett, Merr. 12",
@@ -3572,7 +3686,11 @@ def _past_sponsors_2023(text_sponsors, build_site_v2):
                "HB11": "Rep. Hoell, Merr. 27",
                "HB104": "Rep. Moffett, Merr. 4; Rep. Notter, Hills. 12; Sen. Gannon, Dist 23",
                "CACR9": "Sen. Abbas, Dist 22; Sen. Gendreau, Dist 1; Sen. Bradley, Dist 3; "
-                        "Rep. Shurtleff, Merr. 15; Rep. Abare, Hills. 1"}
+                        "Rep. Shurtleff, Merr. 15; Rep. Abare, Hills. 1",
+               "HB1067": "Rep. Read, Rock. 10; Rep. Vogt, Rock. 21; Rep. Roesener, Merr. 22",
+               "HB110": "Rep. Ankarberg, Straf. 7; Rep. T. Lekas, Hills 38; Rep. Layon, Rock. 13",
+               "HB1711": "Rep. Roy, Rock. 31; Rep. Stone, Sull. 8; Rep. Meuse, Rock. 37",
+               "SB118": "Sen. Fenton, Dist 10; Sen. Gannon, Dist 23"}
     status = {"2023-2024": {
         "HB32": [{"member_id": "409042", "name": "Mark Paige", "party": "D", "prime": True},
                  {"member_id": "377778", "name": "Michael Edgar", "party": "D"},
@@ -3592,12 +3710,22 @@ def _past_sponsors_2023(text_sponsors, build_site_v2):
                   {"member_id": "", "name": "Jeb Bradley", "party": "R", "chamber": "H"}],
         "SR9": [{"member_id": "", "name": "David Watters", "party": "D", "chamber": "S",
                  "prime": True},
-                {"member_id": "", "name": "Donna Soucy", "party": "D", "chamber": "H"}]}}
+                {"member_id": "", "name": "Donna Soucy", "party": "D", "chamber": "H"}]},
+        # A term that is not merged: the list its bill has, which names Rep. Hoell where
+        # the record's rows are Packard and Alliegro.
+        "2021-2022": {"HB5": [
+            {"member_id": "5453", "name": "Sherman Packard", "source": "bill text", "prime": True},
+            {"member_id": "7088", "name": "J.R. Hoell", "source": "bill text"}]}}
     joined, tally = PSP.join(bills, ps, pl)
     assert "SR5" not in joined.get("2011-2012", {}) and \
         tally["bills whose LSR PastLegislation files under another number"] == 1, (
         "a bill was joined to an LSR PastLegislation files under another bill number")
-    doc = PSP.build(bills, status, people, joined,
+    # The rows text_sponsors.py reads off the same lines, which give a printed sponsor the
+    # record has no row for their name, party and link (past_sponsors.listed).
+    text, _text_tally, _strays = text_sponsors.build(
+        bills, text_sponsors.Sat(votes), seat_table=None,
+        lines=[("2023-2024", bid, line) for bid, line in printed.items()])
+    doc = PSP.build(bills, status, people, joined, named=text,
                     line_of=lambda term, bid, _b: printed.get(bid))
     t = doc["2023-2024"]
 
@@ -3605,7 +3733,7 @@ def _past_sponsors_2023(text_sponsors, build_site_v2):
         return [(r["name"], r["prime"], r["member_id"]) for r in t[bid].get("publish") or []]
 
     def row(bid, emp, doc_=None):
-        got = [r for r in (doc_ or t)[bid].get("publish") or () if r["employee"] == emp]
+        got = [r for r in (doc_ or t)[bid].get("publish") or () if r.get("employee") == emp]
         assert len(got) == 1, f"{bid} publishes employee {emp} {len(got)} times"
         return got[0]
     assert t["HB32"]["page"] == "agrees" and pub("HB32") == [
@@ -3645,18 +3773,133 @@ def _past_sponsors_2023(text_sponsors, build_site_v2):
         "", "Carey", "Merrimack", "1") and c0.get("unlinked"), (
         f"a row paired only by elimination at another seat was published as {c0}: wanted "
         "Carey, Merrimack 1, as printed and unlinked")
-    assert t["HB10"]["page"] == "differs" and not t["HB10"].get("publish"), (
-        "2023 HB 10 prints Rep. Hoell where the record lists Mark Alliegro, and it was "
-        f"taken as {t['HB10']['page']}")
+    # WHERE THE PRINTED LINE AND THE RECORD DISAGREE, THE RECORD IS HELD TO THE LINE
+    # (past_sponsors.listed, the owner's answer of 22 December 2026). The verdict still says the bill
+    # differs. HB 10 READS AS ITS PAGE PRINTS IT: Mark Alliegro, whom the record lists and
+    # the bill does not print, cast no ballot that term and is left out, and Rep. Hoell,
+    # whom the bill prints and the record has no row for, stays as text_sponsors read the
+    # line -- named, linked, nobody's prime, after the name printed before it.
+    assert t["HB10"]["page"] == "differs" and pub("HB10") == [
+        ("Sherman Packard", True, "5453"), ("J.R. Hoell", False, "7088")], (
+        "2023 HB 10 prints Rep. Hoell where the record lists Mark Alliegro, who cast no ballot "
+        f"that term: it is taken as {t['HB10']['page']} and publishes {pub('HB10')}, where its "
+        "page prints Packard and Hoell")
+    ho = t["HB10"]["publish"][1]
+    assert (ho["source"], ho["label"], ho["as_printed"], ho["prime_inferred"], ho["sequence"],
+            ho.get("employee")) == (text_sponsors.SOURCE, "Rep. J.R. Hoell (R - Merr 27)",
+                                    "Rep. Hoell, Merr. 27", False, 1, None), (
+        f"the printed sponsor HB 10's record has no row for is published as {ho}")
+    assert t["HB10"]["left_out"] == [{"employee": "408987", "member_id": "8987",
+                                      "name": "Mark Alliegro"}] and \
+        t["HB10"]["kept"] == ["Rep. Hoell, Merr. 27"], (
+        f"HB 10 says it left out {t['HB10'].get('left_out')} and kept {t['HB10'].get('kept')}")
+    # A PRINTED NAME IS LEFT OFF ONLY WHERE THE RECORD MARKS THAT PERSON WITHDRAWN. HB 10's
+    # one withdrawn row is Melissa Blasek's: the only withdrawn row left and the only
+    # printed name left are not thereby one person, and Rep. Hoell stays (above).
+    assert t["HB10"]["withdrawn"] == ["409000"], t["HB10"]["withdrawn"]
+    # WHERE NO BALLOT AT ALL IS AT HAND the test cannot be made, and nobody is left out.
+    blind = PSP.build(bills, status, PSP.People(legs, {}, [], []), joined, named=text,
+                      line_of=lambda term, bid, _b: printed.get(bid))["2023-2024"]["HB10"]
+    assert "left_out" not in blind and [r.get("employee") for r in blind["publish"]] == [
+        "375453", None, "408987"], (
+        f"with no ballots to tell by, HB 10 leaves out {blind.get('left_out')} and publishes "
+        f"{[(r.get('employee'), r.get('name')) for r in blind['publish']]}")
+    # AND THE VERDICT SAYS NO BALLOT WAS CAST UNDER THE NUMBER THAT TERM, for a person to
+    # read. With a ballot of the term under the number it says nothing, and the row is
+    # listed: after Rep. Hoell, who is printed second and whom Alliegro is not printed
+    # before.
+    assert "no ballot was cast under the number that term" in t["HB10"]["why"][0] and \
+        t["HB10"]["tally"]["not printed, no ballot that term"] == 1 and \
+        not t["HB1067"]["tally"]["not printed, no ballot that term"], (
+        f"2023 HB 10's verdict: {t['HB10']['why']}, {t['HB10']['tally']}")
+    sat = PSP.build(bills, status, PSP.People(legs, {}, [dict(v, year="2024") for v in votes], []),
+                    joined, named=text,
+                    line_of=lambda term, bid, _b: printed.get(bid))["2023-2024"]["HB10"]
+    assert "no ballot" not in " ".join(sat["why"]) and \
+        not sat["tally"]["not printed, no ballot that term"], (
+        f"a sponsor the bill does not print, who voted that term: {sat['why']}")
+    assert [(r["name"], r["source"]) for r in sat["publish"]] == [
+        ("Sherman Packard", PSP.SOURCE), ("J.R. Hoell", text_sponsors.SOURCE),
+        ("Mark Alliegro", PSP.SOURCE)] and "left_out" not in sat, (
+        "a sponsor only the record lists, with a ballot of the term, is published as "
+        f"{[(r['name'], r['source']) for r in sat['publish']]}; left out {sat.get('left_out')}")
+    al = [r for r in sat["publish"] if r.get("employee") == "408987"][0]
+    assert (al["chamber"], al["label"], al["party"], al.get("as_printed")) == (
+        "H", "Rep. Mark Alliegro (R)", "R", None), f"the row HB 10 does not print: {al}"
+    # WITH NO ROW OF text_sponsors AT HAND the printed sponsor stays as the line prints
+    # the name, linked to nobody.
+    bare = PSP.build(bills, status, people, joined,
+                     line_of=lambda term, bid, _b: printed.get(bid))["2023-2024"]["HB10"]["publish"]
+    assert [(r["name"], r["member_id"], r["prime"]) for r in bare] == [
+        ("Sherman Packard", "5453", True), ("Hoell", "", False)], (
+        f"HB 10 with no text row for Rep. Hoell publishes {bare}")
+    # A NAME ONLY THE RECORD HAS IS LISTED WHERE THAT PERSON CAST A BALLOT IN THE TERM: 2023
+    # SB 118 prints neither Sen. Watters nor Sen. Gendreau, the record's rows 4 and 5.
+    assert t["SB118"]["page"] == "differs" and pub("SB118") == [
+        ("Donovan Fenton", True, "8757"), ("Bill Gannon", False, "8745"),
+        ("David Watters", False, "9091"), ("Carrie Gendreau", False, "8755")] and \
+        "left_out" not in t["SB118"] and "kept" not in t["SB118"], (
+        f"2023 SB 118 is taken as {t['SB118']['page']} and publishes {pub('SB118')}: the "
+        "record lists Sens. Watters and Gendreau, who voted that term")
+    assert [r["chamber"] for r in t["SB118"]["publish"]] == ["S"] * 4, (
+        f"SB 118's chambers: {[(r['name'], r['chamber']) for r in t['SB118']['publish']]}")
+    # A PRINTED SPONSOR THE RECORD MARKS WITHDRAWN IS NOT LISTED: 2024 HB 1067's Rep. Vogt.
+    assert t["HB1067"]["page"] == "differs" and pub("HB1067") == [
+        ("Ellen Read", True, "8613"), ("James Roesener", False, "9163")] and \
+        "kept" not in t["HB1067"] and "left_out" not in t["HB1067"], (
+        f"2024 HB 1067 is taken as {t['HB1067']['page']} and publishes {pub('HB1067')}: the "
+        "record marks Rep. Vogt withdrawn and lists Read and Roesener")
+    # THE ORDER IS THE RECORD'S, the prime first and then its sequence. HB 110 prints the
+    # same three people with Rep. Layon last, so it agrees, and lists Rep. Layon second; 2024
+    # HB 1711's prime is the record's second row, and is first.
+    assert t["HB110"]["page"] == "agrees" and [n for n, _p, _i in pub("HB110")] == [
+        "Aidan Ankarberg", "Erica Layon", "Tony Lekas"], (
+        f"HB 110 is taken as {t['HB110']['page']} and publishes {pub('HB110')}: the record "
+        "numbers Rep. Layon before Rep. T. Lekas, whatever order the bill prints them in")
+    assert pub("HB1711") == [("Terry Roy", True, "8925"), ("Jonathan Stone", False, "9177"),
+                             ("David Meuse", False, "8924")], (
+        f"2024 HB 1711 publishes {pub('HB1711')}: its prime, the record's second row, is first")
     assert [n for n, _p, _i in pub("HB104")] == ["Michael Moffett", "Jeanine Notter", "Bill Gannon"], (
         f"2023 HB 104 publishes {pub('HB104')}: the withdrawn Hobson or the status page's "
         "Dawn Johnson reached it")
-    page_list = [{"member_id": "7088", "name": "J.R. Hoell", "source": "bill text"}]
+    # THE MERGE TAKES THE LIST build() MADE OVER WHATEVER THE BILL HAD -- here the list
+    # read off HB 10's page, which was published until 25 November -- counts the bills whose
+    # page prints another list, and HANDS OVER EACH NAME OF THE RECORD THE RULE LEFT OUT,
+    # for the build to say.
+    page_list = [{"member_id": "5453", "name": "Sherman Packard", "source": "bill text"},
+                 {"member_id": "7088", "name": "J.R. Hoell", "source": "bill text"}]
     merged = {k: {b: list(v) for b, v in bs.items()} for k, bs in status.items()}
-    took = PSP.merge(merged, doc, {"2023-2024": {"HB10": page_list}})
-    assert merged["2023-2024"]["HB10"] == page_list and took["page"] == 1, (
-        "a bill the record and its page disagree on did not take the page's list")
+    merged["2023-2024"]["HB10"] = list(page_list)
+    said = []
+    took = PSP.merge(merged, doc, left=said)
+    assert [(r["name"], r["source"]) for r in merged["2023-2024"]["HB10"]] == [
+        ("Sherman Packard", PSP.SOURCE), ("J.R. Hoell", text_sponsors.SOURCE)], (
+        "a bill the record and its page disagree on did not take the list made of the two: "
+        f"{[(r.get('name'), r.get('source')) for r in merged['2023-2024']['HB10']]}")
+    assert (took["record"], took["differs"], took["left out"], took["kept"], took["no list"]) == (
+        len(t), 3, 1, 1, 0) and said == [("2023-2024", "HB10", "Mark Alliegro")], (
+        f"the merge counts {dict(took)} and says {said}: every bill of the term takes its list; "
+        "HB 10, HB 1067 and SB 118 print another; Alliegro is left out and Hoell kept")
     assert merged["2023-2024"]["HB32"][0]["name"] == "Steve Shurtleff", "the merge left HB 32 as it was"
+    # A BILL OF ANOTHER TERM IS AS IT WAS. 2021 HB 5's list names Rep. Hoell where the
+    # record's rows are Packard and Alliegro: it is given nothing to publish and nothing
+    # to fill with, and the merge leaves its list alone.
+    hb5 = doc["2021-2022"]["HB5"]
+    assert [s["employee"] for s in hb5["sponsors"]] == ["375453", "408987"] and \
+        "publish" not in hb5 and "fill" not in hb5 and "page" not in hb5, (
+        f"a bill of a term that is not merged was given a verdict or a list: {sorted(hb5)}")
+    assert merged["2021-2022"]["HB5"] == status["2021-2022"]["HB5"], (
+        "a bill of another term, whose record and own list differ, took another list: "
+        f"{[r.get('name') for r in merged['2021-2022']['HB5']]}")
+    # A FILE WRITTEN BEFORE THE RECORD WON holds no list for a bill that differs. The bill
+    # keeps what it had, and the merge counts it so that the build can say so.
+    stale = {"2023-2024": {b: ({k: v for k, v in e.items() if k != "publish"}
+                               if e["page"] == "differs" else e) for b, e in t.items()}}
+    kept = {"2023-2024": {"HB10": list(page_list)}}
+    took = PSP.merge(kept, stale, fill=False)
+    assert kept["2023-2024"]["HB10"] == page_list and (took["no list"], took["differs"]) == (3, 0), (
+        f"a file with no list for a bill that differs: the merge counts {dict(took)} and HB 10 "
+        f"is {[r.get('name') for r in kept['2023-2024']['HB10']]}")
 
     # On the page: Shurtleff first, prime, with his party, and a link to his own page; Rep.
     # Lorrie J. Carey linked to hers and filed under her, like any other sponsor.
@@ -3682,6 +3925,17 @@ def _past_sponsors_2023(text_sponsors, build_site_v2):
         f"employee 377080's sponsorship of 2024 HB 1429 links {c['slug']!r} and is filed under "
         f"{[k for k, v in sponsored.items() if any(x['bill'] == 'HB1429' for x in v)]}: "
         "wanted Rep. Lorrie J. Carey's page")
+    # And HB 10's page draws the two its line prints, the record's prime first and Rep.
+    # Hoell with the seat the line prints, and files the bill under both and not under
+    # Mark Alliegro.
+    sp = B.bill_sponsor_list("HB10", {"designation": "HB 10", "title": "a bill"}, "2023",
+                             "2023-2024", "2025-2026", merged, people_, {}, {}, sponsored)
+    assert [(s["display_full"], bool(s["prime"])) for s in sp] == [
+        ("Rep. Sherman Packard (R)", True), ("Rep. J.R. Hoell (R - Merr 27)", False)] and \
+        sorted(k for k, v in sponsored.items() if any(x["bill"] == "HB10" for x in v)) == [
+            "5453", "7088"], (
+        f"2023 HB 10's page draws {[(s.get('display_full'), s.get('prime')) for s in sp]}, and "
+        f"files it under {sorted(k for k, v in sponsored.items() if any(x['bill'] == 'HB10' for x in v))}")
     here = Path(".").resolve()
     for f in ("build_site_v2.py", "build_exports.py"):
         src = _paths.locate(f).read_text(encoding="utf-8") if _paths.locate(f).exists() else ""
@@ -3689,8 +3943,13 @@ def _past_sponsors_2023(text_sponsors, build_site_v2):
             f"{f} does not call past_sponsors.merge_into, so its 2023-2024 sponsors are not "
             "the ones the other builder publishes")
     return "ok", ("HB 32 and HB 1713 prime Shurtleff, D; Abare R on CACR 9; Gendreau, Bradley "
-                  "and Soucy in the Senate; 377080 linked as Rep. Lorrie J. Carey; the record's "
-                  "list where the page agrees, the page's where not; joined by the stored LSR")
+                  "and Soucy in the Senate; 377080 linked as Rep. Lorrie J. Carey; joined by the "
+                  "stored LSR. Where the printed line disagrees the record is held to it: HB 10 "
+                  "reads as printed, Alliegro, who cast no ballot that term, left out and said, "
+                  "and Hoell, whom the record has no row for, kept; SB 118 lists Watters and "
+                  "Gendreau, who voted; HB 1067 drops the withdrawn Vogt; HB 110 and HB 1711 "
+                  "take the record's order, prime first; a file with no list for such a bill is "
+                  "counted; 2021 HB 5, of a term not merged, keeps its own list")
 
 
 @check("naming", "a senator printed as Rep. is the senator the sponsor record names, never a representative of the surname",
@@ -5351,21 +5610,21 @@ def _past_sponsors_fill(text_sponsors, B):
 
     text_rows = [{"name": "Crotty", "source": T.SOURCE}]
     sponsors = {"1993-1994": {"HB128": list(text_rows)}}
-    took = PSP.merge(sponsors, doc, {})
+    took = PSP.merge(sponsors, doc)
     assert took["filled"] == 1 and [r["name"] for r in sponsors["1993-1994"]["HB104"]] == [
         "Betsy McKinney", "William Boucher", "Thomas Colantuono", "Sherman Packard"], took
     assert sponsors["1993-1994"]["HB128"] == text_rows, "the fill went over a bill's own list"
     mine = [{"name": "Somebody Else"}]
     had = {"1993-1994": {"HB104": list(mine)}}
-    assert PSP.merge(had, doc, {})["filled"] == 0 and had["1993-1994"]["HB104"] == mine, (
+    assert PSP.merge(had, doc)["filled"] == 0 and had["1993-1994"]["HB104"] == mine, (
         "a bill that already has a sponsor took the record's list")
     none = {}
-    assert not PSP.merge(none, doc, {}, fill=False)["filled"] and "1993-1994" not in none
+    assert not PSP.merge(none, doc, fill=False)["filled"] and "1993-1994" not in none
     # A list to fill with that turned up under the merged term is not merged:
-    # that term's lists are the record's or the page's, by its own rule.
+    # that term's lists are the record's own, by its own rule.
     stray = {"2023-2024": {"HB999": {"fill": [{"name": "Somebody"}]}}}
     into = {}
-    assert not PSP.merge(into, stray, {})["filled"] and not (into.get("2023-2024") or {}).get(
+    assert not PSP.merge(into, stray)["filled"] and not (into.get("2023-2024") or {}).get(
         "HB999"), "a fill was merged into the merged term"
 
     # ONE NUMBER LISTED TWICE IS ONE SPONSOR, AND A LIST WITH NO PRIME MARKED

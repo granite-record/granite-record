@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-10.81
+# GRANITE_VERSION: 2026-09-10.82
 """
 The record as CSV, for anyone who wants to work with it rather than read it.
 
@@ -508,12 +508,14 @@ def sponsors(out, data, person_of=None, site=None):
     # until those lists came from the sponsor record below.
     #
     # AND THE SAME 2023-2024. build_site_v2 gives that term the General Court's own
-    # sponsor record where each bill's printed line agrees with it (past_sponsors.py);
-    # the download takes the same lists, in the same order, before the seats are dated.
-    # A row of it sits in the chamber the bill prints, then the one its member voted in
-    # that term, and the status page's only after both, so the six are senators here on
-    # all 34 of those rows -- the 35 above, less Gendreau on SB 118, which now publishes
-    # the list its page prints.
+    # sponsor record (past_sponsors.py), held to a bill's printed line where the two
+    # disagree (past_sponsors.listed: the owner's rule of 22 December 2026); the download
+    # takes the same lists, in the same order, before the seats are dated. A row of it
+    # sits in the chamber the bill prints, then the one its member voted in that term,
+    # and the status page's only after both, so the six are senators here on those rows:
+    # 34 of the 35 above from the start, and Gendreau on SB 118 since that bill took the
+    # record's row, whom its page does not print, the record lists, and who voted in the
+    # Senate that term.
     if isinstance(sp, dict):
         TS.merge_into(sp)
         PSP.merge_into(sp)
@@ -570,15 +572,18 @@ def sponsors(out, data, person_of=None, site=None):
                  "Sponsoring is not voting and is not counted as one. source "
                  "says where each name was read: the General Court's sponsor "
                  "file or its bill status page for the current term; its "
-                 "sponsor record for 2023\u20132024, where each bill's printed "
-                 "sponsor line agrees with it; or the sponsor line printed on "
+                 "sponsor record for 2023\u20132024, in the record's own order, "
+                 "held to the bill's printed sponsor line where the two disagree "
+                 "(a sponsor only the record lists is given where that member has "
+                 "a recorded vote in that term, and one only the bill prints is "
+                 "kept, as bill text, unless the record marks the sponsor "
+                 "withdrawn); or the sponsor line printed on "
                  "the bill's text (for 1989–1998 the name is the General "
                  "Court's full name where the bill's own sponsor record settles "
                  "who the printed name is, and the name as printed where it does "
                  "not), "
                  "where the first name is taken as prime -- every term before "
-                 "2023, and the 2023\u20132024 bills whose printed line and record "
-                 "disagree; or, on a bill of a term before 2023 that no other "
+                 "2023; or, on a bill of a term before 2023 that no other "
                  "source names a sponsor for, the General Court's sponsor "
                  "record again, which gives a chamber and no district, marks "
                  "the prime itself on all but four resolutions (where the "
