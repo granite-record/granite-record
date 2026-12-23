@@ -208,22 +208,63 @@
      the reader asks for one, so a chart drawn in a tab not yet open (the
      page opens on Towns) needs nothing waited for. */
   var zoom=1;
-  function apply(){ if(svg)svg.style.width=(zoom*100)+"%"; soon(); }
+  function apply(){
+    // So many times the fitted width, which is the stylesheet's (--seatfit).
+    if(svg){svg.style.width="calc("+zoom.toFixed(4)+" * var(--seatfit, 100%))";numbers();}
+    soon();
+  }
+  /* THE NUMBERS COME IN WITH THE ZOOM (the owner, 23 December 2026: "when
+     you zoom in close enough, it could list the seat number in the circles").
+     Close enough is a circle 24px across on the screen, which holds three
+     figures ten pixels tall (app.css, .seatnum). They are the circles' own
+     data-n, the number after the division's, written the first time they are
+     wanted -- the fitted chart a page opens with has no room for one -- each
+     right after its circle, so the stylesheet can colour it with the seat.
+     A screen reader hears the number in the seat's own name, so these are
+     hidden from it. The Speaker's chair has its word instead. */
+  var numbered=false;
+  function numbers(){
+    if(svg.style.setProperty)svg.style.setProperty("--seatz",zoom.toFixed(3));
+    var box=String(svg.getAttribute("viewBox")||"").split(" "), across=parseFloat(box[2]);
+    if(!across||!svg.classList||!document.createElementNS)return;
+    var near=zoom>1&&17*svg.getBoundingClientRect().width/across>=24;
+    if(near&&!numbered){
+      numbered=true;
+      [].forEach.call(svg.querySelectorAll("circle[data-n]"),function(c){
+        var t=document.createElementNS("http://www.w3.org/2000/svg","text");
+        t.setAttribute("class","seatnum");
+        t.setAttribute("x",c.getAttribute("cx"));
+        t.setAttribute("y",c.getAttribute("cy"));
+        // Down by half a figure's height, so its middle is the circle's:
+        // the middle a browser gives a line of type is not the figures'.
+        t.setAttribute("dy",".355em");
+        t.setAttribute("text-anchor","middle");
+        t.setAttribute("aria-hidden","true");
+        t.textContent=c.getAttribute("data-n");
+        c.parentNode.insertBefore(t,c.nextSibling);
+      });
+    }
+    svg.classList.toggle("near",near);
+  }
   // ZOOM ABOUT A POINT, not about the top-left corner. Zooming toward the
   // middle of the box moves whatever the reader was looking at out from under
   // them, which on a chart of 400 near-identical circles means losing your
   // place entirely. The content coordinate under the pointer is worked out
   // first and put back under the pointer afterwards.
   function zoomAt(next, cx, cy){
-    if(!wrap)return;
+    if(!wrap||!svg)return;
     next=Math.max(1,Math.min(6,next));
     if(next===zoom)return;
-    var r=wrap.getBoundingClientRect();
-    var ox=(cx===undefined?r.width/2:cx-r.left), oy=(cy===undefined?r.height/2:cy-r.top);
-    var k=next/zoom;
-    var sx=(wrap.scrollLeft+ox)*k-ox, sy=(wrap.scrollTop+oy)*k-oy;
+    var r=wrap.getBoundingClientRect(), was=svg.getBoundingClientRect();
+    if(cx===undefined)cx=r.left+r.width/2;
+    if(cy===undefined)cy=r.top+r.height/2;
+    // Where on the drawing that is, as a share of it: the drawing can stand
+    // in the middle of a wider box, so it does not start at the box's edge.
+    var px=was.width?(cx-was.left)/was.width:.5, py=was.height?(cy-was.top)/was.height:.5;
     zoom=next; apply();
-    wrap.scrollLeft=sx; wrap.scrollTop=sy;
+    var now=svg.getBoundingClientRect();
+    wrap.scrollLeft+=now.left+px*now.width-cx;
+    wrap.scrollTop +=now.top+py*now.height-cy;
   }
   function step(by){ zoomAt(zoom*by); if(picked)centre(picked); }
 
@@ -419,7 +460,7 @@
   // scrolled, and the page is.
   if(wrap)wrap.addEventListener("scroll",soon,{passive:true});
   if(typeof window!=="undefined"&&window.addEventListener){
-    window.addEventListener("resize",soon);
+    window.addEventListener("resize",function(){if(svg&&zoom>1)numbers();soon();});
     window.addEventListener("scroll",soon,{passive:true});
   }
   // A CLICK ON THE FLOOR ITSELF LETS GO (the person, 24 September): anywhere

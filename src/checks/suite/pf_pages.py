@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.59
+# GRANITE_VERSION: 2026-11-16.60
 """
 preflight's checks of the pages the builders write, the shell, exports, feeds and the built site read back.
 
@@ -8911,7 +8911,7 @@ def _review_of_audit_fixes(BP):
     wh = got.get("seatWheel") or {}
     zoomed = str(wh.get("zoomed") or "")
     if wh.get("down") != 0 or wh.get("fitted") is not None or wh.get("up") != 1 \
-            or not zoomed.endswith("%") or float(zoomed[:-1] or 0) <= 100:
+            or not re.fullmatch(r"calc\((?:1\.(?!0+ )|[2-6]\.)\d+ \* var\(--seatfit, 100%\)\)", zoomed):
         bad.append("a wheel turned down over the fitted chart keeps the page from scrolling, or turned up "
                    f"does not zoom the chart in: {wh}")
     hid = got.get("seatHidden") or {}

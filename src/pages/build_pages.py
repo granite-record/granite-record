@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.317
+# GRANITE_VERSION: 2026-09-04.318
 """
 Build the pages the navigation links to: legislators, town lookup, how it
 works, and about.
@@ -2878,8 +2878,13 @@ def officials_pages(out, legs, C, roster=None, members_file=""):
         # stylesheet knows are p-R, p-D and p-I, so writing the word straight
         # through produced `class="seat p-Republican"` and 400 seats in the
         # default grey.
+        # A CROSS-NOMINATION TAKES ITS FIRST LETTER'S COLOUR HERE (the owner, 23 December
+        # 2026: "remain purple on the chart rather than grey"), "I/D" the Independents', as
+        # the district map fills it and "Who holds the seats" counts it (composition_now).
+        # Its chip in the lists stays the neutral one, "X".
         def pcode(m):
-            return str(m.get("party_code") or m.get("party") or "").upper()[:1]
+            code = str(m.get("party_code") or "").upper()[:1]
+            return WS.party_letter(m.get("party")) or code if code in ("", "X") else code
         # THE PARTY AND THE DISTRICT, ON THE SEAT, for the name's callout
         # above it (the owner, 29 October 2026): the party in the page's
         # words, the district as the county's name and its number.

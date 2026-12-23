@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.10
+# GRANITE_VERSION: 2026-11-16.11
 """
 preflight's checks of session days and their pages, and the journals.
 
@@ -7763,7 +7763,10 @@ def _seat_chart_turned():
         bad = []
         cx, cy = [float(v) for v in re.search(
             r'<circle class="seat rostrum[^"]*" cx="([\d.]+)" cy="([\d.]+)"', svg).groups()]
-        for d, path in re.findall(r'<path id="divarc(\d)" d="([^"]+)"', svg):
+        arcs = re.findall(r'<path id="divarc(\d)" d="([^"]+)"', svg)
+        if sorted(d for d, _p in arcs) != ["2", "3", "4"]:
+            bad.append(f"the captions on arcs are Divisions {[d for d, _p in arcs]}")
+        for d, path in arcs:
             x1, y1, r, _r, _rot, _big, sweep, x2, y2 = [
                 float(v) for v in re.findall(r"-?[\d.]+", path)]
             # An arc about the Speaker, run left to right and swept below
@@ -7771,9 +7774,16 @@ def _seat_chart_turned():
             if not (x1 < x2 and sweep == 0 and abs(math.hypot(x1 - cx, y1 - cy) - r) < 1.5
                     and min(y1, y2) > cy):
                 bad.append(f"Division {d}'s caption runs {path}")
-        sp = re.search(r'<text class="rostrumtext" x="[\d.]+" y="([\d.]+)"', svg)
-        if not (sp and 0 < float(sp.group(1)) < cy):
-            bad.append(f"\"Speaker\" is not above its seat at y={cy}")
+        # "Speaker", and the names of the two blocks beside the rostrum, stand
+        # on one line over their seats, in the one style every caption has
+        # (the owner, 23 December 2026: "quite small and inconsistent").
+        tops = re.findall(r'<text class="seatlabel" x="([\d.]+)" y="([\d.]+)" text-anchor="middle">([^<]+)<', svg)
+        if [w for _x, _y, w in sorted(tops, key=lambda t: float(t[0]))] != ["Division 1", "Speaker", "Division 5"] \
+                or len({y for _x, y, _w in tops}) != 1 or not 0 < float(tops[0][1]) < cy:
+            bad.append(f"Division 1, Speaker and Division 5 are not named on one line over their seats: {tops}")
+        named = re.findall(r'<text class="([^"]*)"', svg)
+        if named != ["seatlabel"] * 6:
+            bad.append(f"the chart's captions are not six of one style: {named}")
         return bad
     bad = upright(drawn)
     assert not bad, "; ".join(bad)
