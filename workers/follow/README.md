@@ -424,7 +424,7 @@ delete the secret, and `/test-send` is a 404 again:
 Only the production sender pings `HEALTHCHECK_URL` (the person, 7 November
 2026). The preview sender reads the dry-run site, which has a night's
 changes file only on a morning a dry run deployed, and holds the person's
-test follows; so at noon on most days it raised `tonight`, its `/fail`
+test follows; so at noon on most days it raised a missed night, its `/fail`
 emailed "down", and the next hour's plain ping "up" -- five times in
 November, for a site nobody is sent from. It had the secret because this
 table once said to add every sender secret with `--env preview`. The
@@ -529,7 +529,7 @@ nothing a person could read a name in:
 | `follow sender.follows-ended 2` | Follows ended because their record concluded. |
 | `follow sender.purged 3` | Unconfirmed requests deleted. |
 | `follow sender.waiting-for-tonight 40` | Tonight's changes file is not published yet; tried again next hour until noon. |
-| `follow sender.tonight-missing-sending-anyway 40` | Noon, and still no file: sent what earlier nights had. On production, the hour's ping is `/fail`; on the preview it is no problem. |
+| `follow sender.tonight-missing-sending-anyway 40` | Noon, and still no file: sent what earlier nights had. No alarm: the night's own check says a missed night. |
 | `follow sender.healthcheck-ignored-on-preview` | The preview sender has a `HEALTHCHECK_URL` secret, which it never pings: delete it (*Healthchecks is production's alone*). |
 | `follow sender.nights-missing 2` | Nights in the window with no file. |
 | `follow sender.entries-dropped-or-mended 1` | The changes files broke their format somewhere; `tests/follow/check_changes.js` says where. |

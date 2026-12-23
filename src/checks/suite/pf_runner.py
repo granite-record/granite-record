@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.10
+# GRANITE_VERSION: 2026-11-16.11
 """
 The runner: what `python3 preflight.py` does with its checks.
 
@@ -765,6 +765,23 @@ def _map_prints():
         return {}
 
 
+def _bare_source(fn):
+    """A check's code with its comments and its docstring left out, "" where it
+    cannot be read: what the check does, and not what is said of it. Two checks
+    whose comments say which weekly they once stopped would stop the next."""
+    import ast
+    import inspect
+    import textwrap
+    try:
+        tree = ast.parse(textwrap.dedent(inspect.getsource(fn)))
+        body = tree.body[0].body
+        if isinstance(body[0], ast.Expr) and isinstance(getattr(body[0], "value", None), ast.Constant):
+            tree.body[0].body = body[1:] or [ast.Pass()]
+        return ast.unparse(tree)
+    except (OSError, TypeError, SyntaxError, IndexError, AttributeError):
+        return ""
+
+
 def _map_write(rec, kind, ran, out=None):
     """Write the map of the checks `ran` that `rec` watched to MAP_OUT for
     `kind` (or `out`), whole and at once, and say so in a line; a map that
@@ -872,6 +889,10 @@ def main():
                          "them, with its group, words, needs and marks and two fingerprints of "
                          "its code (_manifest), and nothing else -- the proof that a move of "
                          "the checks changed none")
+    ap.add_argument("--results", metavar="FILE",
+                    help="write to FILE each check that failed, with its words and its source: "
+                         "what nightly.py --weekly reads to tell a failure its fetches rest on "
+                         "from one they do not (WEEKLY_RESTS_ON)")
     ap.add_argument("--no-map", action="store_true",
                     help="do not record the map of what each check read and ran, which a run "
                          "of every check of a kind writes to " + MAP_OUT.format(kind="<kind>")
@@ -1021,6 +1042,16 @@ def main():
         # status and its tier.
         BUILT_OUT.parent.mkdir(parents=True, exist_ok=True)
         BUILT_OUT.write_text(json.dumps(built, indent=1), encoding="utf-8")
+    if a.results:
+        fns = {(c["group"], c["name"]): c["fn"] for c in CHECKS}
+        out = []
+        for g, n, s, m in bad:
+            fn = fns.get((g, n))
+            src = _bare_source(fn)
+            out.append({"fn": getattr(fn, "__name__", ""), "group": g, "name": n, "status": s,
+                        "msg": str(m)[:300], "source": src})
+        Path(a.results).parent.mkdir(parents=True, exist_ok=True)
+        Path(a.results).write_text(json.dumps({"failed": out}, indent=1), encoding="utf-8")
     if handoff:
         handoff.record_run("code" if a.code else "data" if a.data else "all", results,
                            tree, _time.time() - began, data=data,

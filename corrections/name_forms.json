@@ -1,6 +1,6 @@
 {
   "_about": "Two forms of one person's name that the owner has confirmed are the same person -- a request filed under \"Samuel Hoehn\" by the member-elect the results print as \"Sam Hoehn\". A short form is never guessed (the owner, 18 November 2026): a name not here matches only as it is written. Edited by a person; no generator writes this file, and preflight fails if one tries. src/pages/build_lsrs.py reads it (name_forms): a request whose sponsor is written as `form` is matched as if it were written as `is`, and so goes to the one person that name names, or to nobody where it names nobody or two.",
-  "_how": "One entry per form: `form`, the name as a source writes it; `is`, the form the person is matched under; `said`, the owner's words; `by` and `on`, who said so and the day; `evidence`, what was compared. `form` and `is` are whole names, never an initial or a surname alone.",
+  "_how": "One entry per form: `form`, the name as a source writes it; `is`, the form the person is matched under; `said`, the owner's words; `by` and `on`, who said so and the day; `evidence`, what was compared. `form` and `is` are whole names, never an initial or a surname alone, unless `in` names the races the entry holds in, each \"<day> <race key>\": there a surname alone is read, for a results file that prints surnames only.",
   "forms": [
     {
       "form": "Samuel Hoehn",
@@ -33,6 +33,28 @@
       "by": "the owner",
       "on": "2026-11-24",
       "evidence": "A 2027 House bill request names its sponsor \"Steven Russell\"; the 2026 general election results print the Cheshire 10 member-elect as \"Steve Russell\" (D), the one Russell among the House's winners. Asked whether they are one person, the owner answered \"Yes, same person\" on 24 November 2026."
+    },
+    {
+      "form": "Leavitte",
+      "is": "Leavitt",
+      "in": [
+        "2016-09-13 H|Merrimack|24"
+      ],
+      "said": "Yes, add them",
+      "by": "the owner",
+      "on": "2026-12-05",
+      "evidence": "The Secretary of State's 2016 State Primary file for Merrimack 24 prints a Republican candidate \"Leavitte\" (717 votes, nominated); the general election file of the same year prints \"Leavitt\" for the Republican elected there, and the record has Rep. John Leavitt, member 8381. The owner's note: \"Those were likely typos of some kind.\""
+    },
+    {
+      "form": "Schuette",
+      "is": "Schuett",
+      "in": [
+        "2016-09-13 H|Merrimack|20"
+      ],
+      "said": "Yes, add them",
+      "by": "the owner",
+      "on": "2026-12-05",
+      "evidence": "The Secretary of State's 2016 State Primary file for Merrimack 20 prints \"Schuette\" on the Republican ballot (3 votes, a Democrat) and \"Schuett\" on the Democratic one; the general election file prints \"Schuett\", and the record has Rep. Dianne Schuett, member 595. The owner's note: \"Those were likely typos of some kind.\""
     }
   ]
 }

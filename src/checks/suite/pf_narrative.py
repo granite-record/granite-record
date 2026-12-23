@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.16
+# GRANITE_VERSION: 2026-11-16.17
 """
 preflight's checks of a bill's history as the site tells it (narrative.py).
 
@@ -30,7 +30,7 @@ from pf_shared import (CAL_TODAY, _CHIP_FINISHED, _CHIP_LIVE, _CHIP_OWN, _COMMIT
                        _CONSENT_REMOVAL_LOOSE, _CONSENT_REMOVAL_NOT, _DOCKET_CUT_1999,
                        _DOCKET_OVERTAKEN, _DOCKET_TIME_CHANGE, _JOURNAL_MOTION_AFTER,
                        _ballot_census, _ballot_file, _bill_index_write, _cal_node, _cal_rows,
-                       _docket_rows, _ev, _nar, _narrated, _narratives, _rc, _rsa_sections,
+                       _docket_rows, _docket_to_judge, _ev, _nar, _narrated, _narratives, _rc, _rsa_sections,
                        _sitting_fixture, _told_from_rows)
 from pf_session import (_sitting_consent_on_disk)  # checks of that area this one reads
 
@@ -13725,12 +13725,15 @@ def _nobill_votes_shown(VP):
 
 @check("data", "a committee report line gives up its recommendation and nothing else")
 def _report_rec():
-    if not (Path("Docket.txt").exists() and _paths.locate("narrative.py").exists()):
-        return "skip", "Docket.txt or narrative.py not here"
+    if not _paths.locate("narrative.py").exists():
+        return "skip", "narrative.py not here"
+    docket, which = _docket_to_judge()
+    if docket is None:
+        return "skip", which
     nv = imp("narrative")
     assert nv, "narrative.py will not import"
     recs, dated = Counter(), []
-    for rows in nv.parse_docket("Docket.txt").values():
+    for rows in nv.parse_docket(str(docket)).values():
         for r in rows:
             ev = nv.classify(r["desc"])
             if ev["_type"] != "report":
@@ -13755,22 +13758,25 @@ def _report_rec():
         assert recs.get(want), f"no report line reads {want!r} any more"
     # Every report line carries a recommendation; most carry a vote and a date,
     # and a minority report carries neither because it is not voted on.
-    voted = sum(1 for rows in nv.parse_docket("Docket.txt").values() for r in rows
+    voted = sum(1 for rows in nv.parse_docket(str(docket)).values() for r in rows
                 if nv.classify(r["desc"]).get("y"))
     assert voted > sum(recs.values()) * 0.7, (
         f"only {voted:,} of {sum(recs.values()):,} report lines yield a vote")
     return "ok", (f"{sum(recs.values()):,} report lines, {len(recs)} distinct "
-                  f"recommendations, {voted:,} with a vote")
+                  f"recommendations, {voted:,} with a vote, in {which}")
 
 
 @check("data", "the volume a docket line cites is kept, not cleaned away")
 def _cite_survives():
-    if not (Path("Docket.txt").exists() and _paths.locate("narrative.py").exists()):
-        return "skip", "Docket.txt or narrative.py not here"
+    if not _paths.locate("narrative.py").exists():
+        return "skip", "narrative.py not here"
+    docket, which = _docket_to_judge()
+    if docket is None:
+        return "skip", which
     nv = imp("narrative")
     assert nv, "narrative.py will not import"
     raw = cited = 0
-    for rows in nv.parse_docket("Docket.txt").values():
+    for rows in nv.parse_docket(str(docket)).values():
         for r in rows:
             raw += 1
             if re.search(r"\b(HJ|SJ|HC|SC)\s*\d", r["desc"]):
@@ -13785,14 +13791,14 @@ def _cite_survives():
     # event of every bill, and the Documents tab was quietly short 12,970
     # citations. A build that publishes nothing still exits zero.
     kept = 0
-    for bill, rows in list(nv.parse_docket("Docket.txt").items())[:400]:
+    for bill, rows in list(nv.parse_docket(str(docket)).items())[:400]:
         for e in nv.build(bill, rows)["events"]:
             if e.get("cite"):
                 kept += 1
     assert kept, ("no event kept its citation; cite_of() is not reaching "
                   "build(), and the Documents tab will publish no source links")
     return "ok", (f"{cited:,} of {raw:,} rows cite a volume; "
-                  f"{kept:,} kept across the first 400 bills")
+                  f"{kept:,} kept across the first 400 bills, in {which}")
 
 
 # Every kind app.js ranks, two it does not, and the pairs text sorts wrongly:

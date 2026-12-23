@@ -1,7 +1,7 @@
 {
   "_about": "The owner's word on who an official is: each entry links a holder named in corrections/officials.json, or in the Secretary of State's county roster, to a person of the General Court's record (their number), or to no one (null). Edited by a person; no generator writes this file. src/parse/build_entities.py reads it (read_owner_links): \"links\" by office|area|year|name, exactly as its --links list prints them, and \"name_forms\", a form of a person's name the owner confirmed, by the person's number.",
   "_how": "One entry per holder: `person`, the record's number (a string), or null for no one of the record; `said`, the owner's words; `by` and `on`, who said so and the day; `evidence`, what was compared. A name form is `name` and `evidence`, under the person's number.",
-  "_checked": "2026-11-25",
+  "_checked": "2026-12-05",
   "links": {
     "us-house|1|2025|Chris Pappas": {
       "person": "376509",
@@ -44,6 +44,20 @@
       "by": "the owner",
       "on": "2026-11-25",
       "evidence": "The Secretary of State's county roster of 5 December 2024 prints Strafford's District 1 commissioner as Joe Pitre, Republican, of Farmington (since replaced). The record's member 647 is Rep. Joseph A. Pitre of Farmington, Strafford 1, 2011-2024, Republican. Town, county and party agree; Joe is a short form of Joseph. Asked on the review bench whether they are one person, the owner answered \"Same person\" on 25 November 2026."
+    },
+    "county-attorney|hillsborough|2027|Travis Bennett": {
+      "person": "826",
+      "said": "Same person",
+      "by": "the owner",
+      "on": "2026-12-05",
+      "evidence": "The officials file names Travis Bennett as Hillsborough County's county attorney-elect, taking office 6 January 2027, off the Secretary of State's 2026 results. The record's member 826 is Rep. Travis Bennett, Democrat, Grafton 8, 2015-2018. The county differs, so the draft had them as two people; asked on the review bench whether they are two, the owner answered \"Same person\"."
+    },
+    "county-treasurer|merrimack|2025|Mary R. Heath": {
+      "person": null,
+      "said": "Two people",
+      "by": "the owner",
+      "on": "2026-12-05",
+      "evidence": "The officials file names Mary R. Heath of Salisbury as Merrimack County's treasurer. The record's member 803 is Rep. Mary Heath, Democrat, Hillsborough 41 (Manchester), 2013-2024. Town and county differ; asked on the review bench, the owner answered \"Two people\"."
     }
   },
   "name_forms": {

@@ -103,13 +103,18 @@ export function due(now) {
 export const WEEKLY_CATCH_UP_DAYS = 8;
 
 // A run's problems a person must act on: each makes the Healthchecks ping a
-// /fail. Waiting for tonight's file before noon is no problem; still waiting
-// at noon is one.
+// /fail. Waiting for tonight's file is none, before noon or after it.
+//
+// ONE ALARM FOR ONE MISSED NIGHT (22 December 2026). A file still missing at
+// noon was a problem here until then, and each night that failed emailed
+// "down" twice: from the night's own check, which knows why, and at noon from
+// this one -- eleven times in December, with an "up" an hour after each. The
+// night's check, and the publish job's when none lands for two days, say it;
+// this sends what it has, and its log and its ping's counts say so.
 export const PROBLEMS = {
   config: "the sender's configuration is missing",
   "site-follow": "the site's follow pages do not answer, so nothing was sent",
   current: "the site's current.json is missing or unreadable",
-  tonight: "tonight's changes file was still missing at noon",
   "resend-auth": "Resend refused the key or the sending domain",
   "resend-rate": "Resend's rate limit stopped the run",
   "resend-down": "Resend failed three times in a row, so the run stopped",
@@ -120,13 +125,13 @@ export const PROBLEMS = {
 // THE PREVIEW SENDER TELLS NOBODY (the person, 7 November 2026). The same
 // sender runs as the preview (`--env preview`), over the dry-run site and the
 // person's own test follows. That site has a night's changes file only on a
-// morning a dry run deployed, so at noon on most days the preview raised
+// morning a dry run deployed, so at noon on most days the preview then raised
 // `tonight`, its /fail emailed the person "down" and the next hour's plain
 // ping "up" -- five times in November, for a site nobody is sent from. Both
 // deployments had been given HEALTHCHECK_URL, because README.md's secrets
 // table said to add every sender secret with `--env preview`.
 //
-// So the preview raises no `tonight` and never pings, even with the secret
+// So the preview never pings, even with the secret
 // set. The rule is TEST_SEND = "on", not the site's name: wrangler.toml's
 // [env.preview.vars] alone sets it, and preflight (_follow_test_send) holds
 // both that production's [vars] never do and that the preview's always do.
@@ -430,9 +435,6 @@ export async function run(env, now = new Date()) {
       return done();
     }
     note("sender.tonight-missing-sending-anyway", subs.length);
-    // Not the preview's (THE PREVIEW SENDER TELLS NOBODY): its site has a
-    // night's file only on a morning a dry run deployed.
-    if (!isPreviewSender(env)) out.problems.push("tonight");
   }
   const floor = addDays(when.date, -(NIGHTS_READ - 1));
   const oldest = subs.reduce((m, s) => (s.sent_date && s.sent_date < m ? s.sent_date : m),

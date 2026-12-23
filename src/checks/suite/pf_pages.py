@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.55
+# GRANITE_VERSION: 2026-11-16.57
 """
 preflight's checks of the pages the builders write, the shell, exports, feeds and the built site read back.
 
@@ -3602,7 +3602,7 @@ def _search_polish(BP):
         bad.append(f"Return in the header's box: {e}")
     # 5. The note, and its Spanish a draft.
     note = ("<b>Requests, not bills yet.</b> Each one, called an LSR (Legislative Service Request), is a member&rsquo;s request to have a bill drafted: "
-            "a title and a sponsor, nothing more, until it is filed as a numbered 2027 bill. Some "
+            "a title and its sponsors, nothing more, until it is filed as a numbered 2027 bill. Some "
             "are withdrawn first.")
     if got["note"] != note:
         bad.append(f"the requests' note reads {got['note']!r}")
@@ -6366,6 +6366,14 @@ def _person_merge():
         people, rep = PE.build(d / "site", d / "data", d / "db", careers, merged)
         rows = PE.write(people, d / "out")
         csv_text = (d / "out" / "people.csv").read_text(encoding="utf-8")
+        # Two numbers of one chamber are two people, said for a person to look at, until the
+        # register gives them one (22 December 2026): then one, and nothing is said.
+        both = {"44": {"by_term": {t: {"chambers": ["H"], "employee_nos": [e]} for e, t in
+                                   (("376682", "2021-2022"), ("209092", "2023-2024"))},
+                       "employee_nos": ["376682", "209092"], "first": "David", "last": "Pierce"}}
+        said = [PE.build(d / "site", d / "data", d / "db", both, reg)[1] for reg in (None, merged)]
+        assert said[0]["careers_not_joined"] and said[0]["one_chamber"], said[0]
+        assert not said[1]["careers_not_joined"] and not said[1]["one_chamber"], said[1]
     by = {p["person"]: p for p in people}
     assert set(by) == {"44", "376682"} and by["376682"] == {"person": "376682", "replaced_by": "44"}, people
     p = by["44"]
@@ -15323,6 +15331,14 @@ def _officials_overview_elect_labels(OV):
     g = text(OV.executive(bare, "en"))
     assert "N. Successor (D) Governor-elect; takes office January 7, 2027" in g, (
         "a Governor's successor on file is not drawn as Governor-elect")
+    # The other state officers' too (22 December 2026): a Secretary of State the joint session
+    # elected in December takes office in January, and the overview named the holder alone.
+    bare["secretary_of_state"] = {"name": "D. Scan", "party": "", "elect": {
+        "name": "C. Next", "party": "D", "takes_office": "2027-01-06"}}
+    bare["treasurer"] = {"name": "M. Mezz", "party": ""}
+    s = OV.executive(bare, "en")
+    assert "D. Scan Secretary of State C. Next Secretary of State-elect; takes office January 6, 2027 " \
+           "M. Mezz State Treasurer" in text(s), f"the Secretary of State's successor: {text(s)[-300:]!r}"
     es = text(OV.executive(off, "es"))
     assert "Consejero/a Ejecutivo/a electo/a" in es and "Reelegido/a el 3 de noviembre de 2026" in es, (
         "the Spanish overview does not say the successor's and the re-election's words")

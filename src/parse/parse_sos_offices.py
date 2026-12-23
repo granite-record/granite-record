@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-17.7
+# GRANITE_VERSION: 2026-11-17.8
 """
 The Secretary of State's count of a general election's races for Governor,
 United States Senator, Representative in Congress, Executive Councilor and
@@ -73,8 +73,10 @@ column before the next label. A commissioner district's race is the places
 that print a count under it; a district marked "No Election" (in the label,
 candidate or first place row) is listed in "_no_election" and read as no
 race. Strafford's commissioners of 2016-2022 are one race at large, and the
-file prints no number of seats: the count is kept and no one is marked
-elected. A race the reader cannot settle alone (2020's Grafton Register of
+file prints no number of seats; the law gives it, three (AT_LARGE, the owner,
+5 December 2026), and the most votes are elected as in any other race. An
+at-large race the law on hand gives no number for keeps its count, and no one
+is marked elected. A race the reader cannot settle alone (2020's Grafton Register of
 Probate, won by a write-in, whose scattered write-ins outnumber the winner)
 is refused alone and listed in "_refused"; a layout it does not know stops
 the year.
@@ -999,6 +1001,49 @@ COUNTY_TITLE = re.compile(r"^(?P<c>[A-Za-z]+) county offices$", re.I)
 PRIMARY_COUNTY_TITLE = re.compile(r"^(?P<c>[A-Za-z]+)(?: county)? county offices\s*-?\s*"
                                   r"(?P<p>democratic|republican|libertarian)$", re.I)
 
+# THE COMMISSIONERS A COUNTY ELECTS AT LARGE (the owner, 5 December 2026, on the cards that
+# marked no winner: "Yes, find the source"). The results files print no number of seats for
+# Strafford's commissioners of 2016-2022; the law does, in the General Court's final versions
+# of its acts, saved under legislation/<year>/ (src/fetch/gc_web/fetch_legislation.py):
+#   - RSA 662:4 as Laws of 2012, 17:1 (HB 1717, effective 23 April 2012) reenacted it, and
+#     again Laws of 2022, 4:1 (HB 54, effective 24 February 2022): "Except for Strafford county
+#     where 3 county commissioners shall be elected at large";
+#   - Laws of 2023, 177 (HB 75, effective 3 October 2023), which strikes that, and RSA 653:1,
+#     VI(c)'s "3 county commissioners by all the voters of the county" under the heading
+#     "Elected for 2-Year Term" (so all three at every general election), and draws districts
+#     "for the purpose of electing commissioners at the 2024 state general election".
+# So three seats at every general election and State Primary from 2012 to 2022. A county or a
+# year this does not name keeps no number of seats, and no one is marked elected or nominated.
+# "pages" are each saved act and the words it prints, which _offices_at_large_law holds to the
+# saved pages where they are on disk.
+AT_LARGE = {"Strafford": {
+    "seats": 3, "elections": range(2012, 2023),
+    "law": "RSA 662:4, \"Except for Strafford county where 3 county commissioners shall be "
+           "elected at large\", as Laws of 2012, 17:1 and Laws of 2022, 4:1 reenacted it, until "
+           "Laws of 2023, 177 drew districts for the 2024 state general election",
+    "pages": {
+        "legislation/2012/HB1717.html": (
+            "CHAPTER 17", "Except for Strafford county where 3 county commissioners shall be "
+            "elected at large", "Effective Date: April 23, 2012"),
+        "legislation/2022/HB0054.html": (
+            "CHAPTER 4", "Except for Strafford county where 3 county commissioners shall be "
+            "elected at large", "Effective Date: February 24, 2022"),
+        "legislation/2023/HB0075.html": (
+            "CHAPTER 177", "Elected for 2-Year Term",
+            "3 county commissioners by all the voters of the county",
+            "electing commissioners at the 2024 state general election",
+            "Effective Date: October 03, 2023")}}}
+
+
+def at_large(county, year):
+    """(seats, the law that gives them) of `county`'s commissioners elected at
+    large at `year`'s general election or State Primary, or (None, None)
+    where AT_LARGE names no number."""
+    law = AT_LARGE.get(county)
+    if law and year in law["elections"]:
+        return law["seats"], law["law"]
+    return None, None
+
 
 def county_label(v):
     """(office, district or None) a header cell names, or None: an office's
@@ -1229,8 +1274,10 @@ def read_county(root, year, election, notes, files=None):
                         continue
                     block.rows.append((p, row, w))
                 # The commissioners of a county that elects them at large
-                # (Strafford, 2016-2022): its file prints no number of seats.
-                seats = None if office == "county-commissioner" and district is None else 1
+                # (Strafford, 2016-2022): its file prints no number of seats,
+                # and the law gives it (AT_LARGE) or none is kept.
+                seats, law = (at_large(county, year)
+                              if office == "county-commissioner" and district is None else (1, None))
                 # A RACE THE READER CANNOT SETTLE IS REFUSED ALONE (2020's
                 # Grafton Register of Probate, won by a write-in, whose
                 # scattered write-ins outnumber the winner's count): listed in
@@ -1252,6 +1299,9 @@ def read_county(root, year, election, notes, files=None):
                     notes.append(f"{gw}: {key} elects more than one at large and the file prints "
                                  "no number of seats, so the count is kept and no one is marked "
                                  "elected")
+                elif law:
+                    notes.append(f"{gw}: {key} elects {seats} at large, a number the file does "
+                                 f"not print: {law}")
                 races[key] = race
                 bad += d
     missing = [c for c in COUNTIES if c not in files]

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-18.10
+# GRANITE_VERSION: 2026-11-18.11
 """
 The Secretary of State's count of the State Primary's State Representative
 and State Senate races, 2016 to 2026, each party's primary its own contest,
@@ -78,9 +78,11 @@ layout of surnames and "Scatter" there is the same here). What differs:
     - a star on a candidate ("*Brassard, r", 2018 Merrimack 23; "DiGregorio,
       r*", 2022 Carroll 1) and the footnote it marks, beside a place's
       counts or on a row of its own: the candidate is read without the star
-      and the footnote is said. It marks nobody: the two it speaks of are
-      tied by the count and stay "nominated": null, though the footnote
-      says who won the tie-breaker;
+      and the footnote is said. The two it speaks of are tied by the count,
+      and the footnote says who won the tie-breaker ("*Brassard won
+      tie-breaker"; "... DiGregorio won the nomination."): that one is
+      nominated and the other not (tie_breaker; the owner, 5 December 2026:
+      "Yes, mark them"), and the note says so;
     - a footnote where a place's name belongs, on the one row of counts
       under a district's later header (2022 Rockingham 25, Republican): the
       row is the district's one town's, and with more than one town the race
@@ -109,7 +111,8 @@ layout of surnames and "Scatter" there is the same here). What differs:
 WINNERS ARE THE NOMINEES, AS MANY AS THE SEATS (the task of 19 November
 2026). The files mark no nominee, so the candidates with the most votes are
 marked "nominated": true, as many as the race has seats and none with no
-votes; a tie for the last place is null. A race with fewer candidates who
+votes; a tie for the last place is null, unless the file's own footnote
+says who won its tie-breaker (tie_breaker). A race with fewer candidates who
 won a vote than seats leaves the rest open ("open": the number). The
 write-ins nobody named are one count for many names, so a nominee whose
 place they could have taken (they come to as many votes as that nominee's
@@ -275,6 +278,51 @@ def nominate(cands, seats, where, scatter=None):
                 mark = None
         out.append(dict(c, nominated=mark))
     return out
+
+
+# A footnote that speaks of a tie-breaker: "*Brassard won tie-breaker" (2018 Merrimack 23,
+# Republican), "*A tie breaker was conducted on Sept. 15, 2022. DiGregorio won the
+# nomination." (2022 Carroll 1, Republican).
+TIE_BREAKER = re.compile(r"\btie[- ]?breaker\b", re.I)
+
+
+def tie_breaker(cands, seats, footnotes, scatter=None):
+    """(the candidates, what was said or None): a tie for the last place that
+    the count leaves unsettled (nominate's null), settled where the race's own
+    footnotes say who won the tie-breaker (the owner, 5 December 2026, on "the
+    file's own tie-breaker notes": "Yes, mark them"). A footnote that speaks
+    of a tie-breaker and says "<name> won" of a candidate on the tied count
+    names them; the winners named, as many as the places the tied share, are
+    nominated and the others on that count are not. Anything less settles
+    nothing and is said: no such footnote, or one naming nobody tied, or
+    fewer or more than the places; and a winner the write-ins nobody named
+    could have displaced (nominate's rule) stays null."""
+    said = [t for t in footnotes or () if isinstance(t, str) and TIE_BREAKER.search(t)]
+    voted = sorted((c["votes"] for c in cands if c["votes"] > 0), reverse=True)
+    if not said or not voted:
+        return cands, None
+    k = min(seats, len(voted))
+    cut = voted[k - 1]
+    above = sum(1 for v in voted if v > cut)
+    level = [c["name"] for c in cands if c["votes"] == cut and c["nominated"] is None]
+    if len(level) <= k - above:
+        return cands, None
+    by = {n: [t for t in said if re.search(rf"(?<![\w.]){re.escape(n)} won\b", t)] for n in level}
+    won = [n for n in level if by[n]]
+    text = "; ".join(repr(t) for t in said)
+    if len(won) != k - above:
+        return cands, (f"the file's footnote {text} names {', '.join(won) or 'none'} of "
+                       f"{', '.join(level)}, tied for the last {k - above} place(s) at {cut:,} "
+                       "each: left unsettled")
+    if scatter and scatter >= (seats - above) * cut:
+        return cands, (f"the file's footnote {text} names {', '.join(won)} the winner of the tie "
+                       f"at {cut:,}, but the write-ins nobody named ({scatter:,}) could have "
+                       "taken the place: left unsettled")
+    lost = [n for n in level if n not in won]
+    return ([dict(c, nominated=c["name"] in won) if c["name"] in level else c for c in cands],
+            f"the file's footnote {'; '.join(repr(t) for n in won for t in by[n])} names "
+            f"{', '.join(won)} the winner of the tie for the last place, {cut:,} votes each: "
+            f"{', '.join(won)} nominated, {', '.join(lost)} not")
 
 
 # ---- the files --------------------------------------------------------------------
@@ -574,8 +622,13 @@ def read_year(root, year):
         else:
             s, flo, towns = held(gkey, rec, seats, general, notes, where)
         notes.extend(rec.get("notes") or [])
-        race = race_record(party, rec, s, flo, towns, legacy)
         k = f"{PARTIES[party].upper()}|{key}"
+        # The tie the count leaves, where the file's own footnote says who won it.
+        cands, said = tie_breaker(rec["candidates"], s, rec.get("footnotes"), rec["scatter"])
+        if said:
+            notes.append(f"{where}: {k}: {said}")
+            rec = dict(rec, candidates=cands)
+        race = race_record(party, rec, s, flo, towns, legacy)
         notes.extend(race_notes(k, race, where))
         races[k] = race
 
@@ -649,7 +702,8 @@ def read_year(root, year):
                 "offices, read by src/parse/parse_sos_primary_offices.py; each from the files "
                 "in _source. Nothing in it is this project's decision but the nominees, which "
                 "the files do not mark: the candidates with the most votes, as many as the race "
-                "has seats and none with no votes; null where the count does not settle it.",
+                "has seats and none with no votes; null where the count does not settle it, "
+                "unless the file's own footnote says who won a tie-breaker.",
                 "Write the file again by running the reader, never by hand: --check says where "
                 "the saved files and this disagree."],
            "_source": [PSR.described(p, root) for p in read],

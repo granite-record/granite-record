@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-20.12
+# GRANITE_VERSION: 2026-11-20.13
 """
 A member of the General Court as the site has them: how a member is named,
 the roll calls and the floor as a member's record reads them, and the
@@ -737,11 +737,14 @@ FORMER_LABEL = re.compile(r"\(\s*[A-Za-z]?\s*\)\s*(?P<county>[A-Za-z .']+?)\s+"
 
 
 def same_person(path=Path("corrections/member_corrections.json")):
-    """[[house id, senate id], ...] the owner confirmed are one person: the
+    """[[one id, the other], ...] the owner confirmed are one person: the
     "same_person" entries of member_corrections.json whose "confirmed" begins
     with a date (2 November 2026: thirty, of the 31 pairs no rule joined; the
     thirty-first, "no, two people", is kept as the answer and joins nothing).
-    Read, never written: the file is the owner's."""
+    A pair is a "house" and a "senate" number, or, since 22 December 2026, a
+    "house" and a "house_later": the General Court numbered one member twice
+    in one chamber, which every rule here reads as two people and only the
+    owner's word joins. Read, never written: the file is the owner's."""
     try:
         doc = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -749,9 +752,26 @@ def same_person(path=Path("corrections/member_corrections.json")):
     out = []
     for e in (doc.get("same_person") or []) if isinstance(doc, dict) else []:
         if isinstance(e, dict) and re.match(r"\d{4}-\d{2}-\d{2}", str(e.get("confirmed") or "")):
-            ids = [str(e[k]) for k in ("house", "senate") if e.get(k)]
+            ids = [str(e[k]) for k in ("house", "house_later", "senate") if e.get(k)]
             if len(ids) == 2:
                 out.append(ids)
+    return out
+
+
+def confirmed_sitting(legs, links, votes_by_member, confirmed=()):
+    """`links` ({sitting id: [the other numbers]}, member_links.links') with the pairs the
+    owner confirmed (`confirmed`, same_person) of whom one sits now: the sitting one's page
+    takes the other's votes, as a sitting mover's does (22 December 2026). A pair with
+    neither or both sitting, a number with no vote, and one already joined add nothing: a
+    pair that has left is former_movers'."""
+    sitting = {str(k) for k in legs}
+    out = {k: list(v) for k, v in (links or {}).items()}
+    for pair in confirmed or ():
+        here = [i for i in pair if i in sitting]
+        rest = [i for i in pair if i not in sitting and votes_by_member.get(i)]
+        joined = {x for v in out.values() for x in v}
+        if len(here) == 1 and len(rest) == 1 and rest[0] not in joined:
+            out.setdefault(here[0], []).append(rest[0])
     return out
 
 

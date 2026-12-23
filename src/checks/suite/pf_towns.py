@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.9
+# GRANITE_VERSION: 2026-11-16.10
 """
 preflight's checks of towns, districts and the map.
 
@@ -3684,18 +3684,21 @@ def _town_election_cards(TE, BE):
 
 @check("build", "a town page's race card says \"Tied for the last seat\" only where the whole race is a tie on "
                 "the record -- a seat count, and the count at the last seat shared (election_margin.tied): "
-                "Strafford's commissioners of 2016-2022, whose results print no number of seats and mark no "
-                "one, say none and mark no winner, and 2022's Strafford 8, 970 to 970, keeps it",
+                "a race whose results print no number of seats and mark no one (2022's Strafford "
+                "commissioners as their file prints them) says none and marks no winner, and 2022's "
+                "Strafford 8, 970 to 970, keeps it",
        needs=("town_elections", "build_members_elect", "election_margin"))
 def _town_tie_only_on_record(TE, BME, EM):
     """The owner's report of 27 November 2026, from the live site: on town pages' Elections tabs the
     Strafford County Commissioner cards of 2016-2022 said "Tied for the last seat" after every
     name, where nobody tied. Those four races were elected at large from files that print no
-    number of seats, so the offices' reader keeps the count and marks no one elected (every
+    number of seats, so the offices' reader kept the count and marked no one elected (every
     "elected" null, "seats" null), and the card read the null as a tie: 57 cards on 27 town and
-    ward pages. Held, through the module's own add_offices and add_house_senate:
+    ward pages. (Since 5 December 2026 the law gives them three seats, parse_sos_offices.AT_LARGE,
+    and _town_at_large_commissioners_checked holds their cards.) Held, through the module's own
+    add_offices and add_house_senate:
 
-    - the 2022 commissioners as collected/election_offices_2022.json has them, with Barrington's
+    - the 2022 commissioners as their file prints them, with no seat count, and Barrington's
       own row: six rows with Barrington's counts, no chip, no check mark;
     - 2024's Strafford district 1, which has a seat: its winner checked, no chip;
     - an office's race that is a tie on the record (one seat, two level, both unmarked): two
@@ -3795,10 +3798,9 @@ def _town_tie_only_on_record(TE, BME, EM):
                         if "Tied" in card or 'class="er-ck"' in card:
                             bad.append(f"{where}: no seat count on file, and its card says a tie or a winner")
     assert not bad, f"{len(bad)} card(s) say a tie the record does not show, or miss one: " + "; ".join(bad[:6])
-    for y in (2016, 2018, 2020, 2022):
-        if y in offices and "county-commissioner|Strafford" in offices[y]["races"]:
-            assert bare.get((str(y), "Strafford County Commissioner")), (
-                f"{y}'s Strafford commissioners at large are on no page, so the real case is not held: {sorted(bare)}")
+    # Strafford's commissioners at large, the files' races with no seat count until 5 December 2026,
+    # have the law's three since (parse_sos_offices.AT_LARGE): _town_at_large_commissioners_checked
+    # holds their cards, and the made-up race above the rule for a race with none.
     if 2022 in results and "H|Strafford|8" in results[2022]["races"]:
         assert with_chip.get(("2022", "State House, Strafford 8")), (
             f"2022's Strafford 8, 970 to 970, lost its chips; the cards that say a tie: {sorted(with_chip)}")
@@ -3806,6 +3808,83 @@ def _town_tie_only_on_record(TE, BME, EM):
                          f"card(s) ({', '.join(f'{y} {nm}' for y, nm in sorted(with_chip)) or 'none'}), each the "
                          f"record's, and none on the {sum(bare.values())} cards of a race with no seat count "
                          f"({', '.join(sorted({y for y, _n in bare}))})")
+
+
+@check("build", "a town page's Strafford County Commissioner card of 2016-2022 checks the three the law's "
+                "seats elect (parse_sos_offices.AT_LARGE): \"3 seats\" said, Elected on the three its file "
+                "elects and on nobody else, no tie, and Unopposed with the write-ins' row where three ran",
+       needs=("town_elections", "build_members_elect"))
+def _town_at_large_commissioners_checked(TE, BME):
+    """The owner, 5 December 2026, on the Strafford County Commissioner cards of 2016-2022 that
+    marked no winner ("Yes, find the source"): the law gives the commissioners at large three
+    seats, and the offices' files now mark the three the count elects. Held:
+
+    - a made-up town's card of a race for three, five running: "3 seats; each voter could
+      choose up to 3", Elected on the three the file elects (not the town's own top three), no
+      tie, no write-ins' row; and of three for three: Unopposed, all three checked, the
+      write-ins' row;
+    - on the files, where collected/ has them (_te_world): on every town and ward page that
+      draws Strafford's commissioners at large in 2016-2022, the card says 3 seats, checks
+      exactly the three its year's file elects, says no tie, and in a year three ran (2016,
+      2020) says Unopposed with the write-ins' row."""
+    def cand(name, party, votes, elected):
+        return {"name": name, "party": party, "votes": votes, "write_in": False, "elected": elected}
+
+    def card_of(cands, scatter, counts):
+        race = {"seats": 3, "county": "Strafford", "district": None, "candidates": cands,
+                "columns": [f"{c['name']}, {c['party']}" for c in cands] + ["write_ins_scattered"],
+                "places": [["Strafford", "Barrington", counts + [scatter]]]}
+        ledger = TE.Ledger({"Barrington": {"0": {}}})
+        TE.add_offices(ledger, 2018, {"election": "2018-11-06",
+                                      "races": {"county-commissioner|Strafford": race}}, True)
+        (r,) = [r for e in ledger.for_page("Barrington", "0") for r in e["races"]]
+        return TE.race_card(r), r
+
+    def checked(card, r):
+        lis = re.findall(r'<li class="er-row">(.*?)</li>', card, re.S)
+        return [c["name"] for c, li in zip(r["cands"], lis) if 'class="er-ck"' in li]
+    five = [cand("Ann Lead", "d", 4000, True), cand("Bo Next", "d", 3000, True), cand("Cy Third", "d", 2500, True),
+            cand("Di Fourth", "r", 2400, False), cand("Ed Fifth", "r", 2000, False)]
+    card, r = card_of(five, 9, [300, 200, 100, 350, 340])
+    assert "3 seats; each voter could choose up to 3" in card and "Unopposed" not in card, card
+    assert checked(card, r) == ["Ann Lead", "Bo Next", "Cy Third"] and "Tied" not in card and "er-wirow" not in card, (
+        f"a race for three, five running: checked {checked(card, r)}: {card}")
+    three = [cand("Ann Lead", "d", 4000, True), cand("Bo Next", "d", 3000, True), cand("Cy Third", "d", 2500, True)]
+    card, r = card_of(three, 12, [300, 200, 100])
+    assert "Unopposed" in card and checked(card, r) == ["Ann Lead", "Bo Next", "Cy Third"] and "er-wirow" in card, (
+        f"three for three: {card}")
+    said = ("a made-up race for three: 3 seats said, the file's three checked over the town's own order, no tie; "
+            "three for three Unopposed with the write-ins' row")
+    w = _te_world(TE, BME)
+    if w is None:
+        return "ok", said + "; no results in this checkout to hold the pages to"
+    ledger, _rows, offices, _results = w
+    want = {y: [c["name"] for c in offices[y]["races"]["county-commissioner|Strafford"]["candidates"]
+                if c["elected"] is True]
+            for y in (2016, 2018, 2020, 2022)
+            if y in offices and "county-commissioner|Strafford" in offices[y]["races"]}
+    bad, seen = [], {}
+    for town, wards in ledger.places.wards.items():
+        for ward in wards:
+            for e in ledger.for_page(town, ward):
+                y = int(e["day"][:4])
+                for r in e["races"]:
+                    if e["stage"] != "general" or r["name"] != "Strafford County Commissioner" or y not in want:
+                        continue
+                    seen[y] = seen.get(y, 0) + 1
+                    card = TE.race_card(r)
+                    where = f"{town} {ward} {y}"
+                    if r["seats"] != 3 or "3 seats; each voter could choose up to 3" not in card:
+                        bad.append(f"{where}: seats {r['seats']}")
+                    if sorted(checked(card, r)) != sorted(want[y]) or "Tied" in card:
+                        bad.append(f"{where}: checks {checked(card, r)}, the file elects {want[y]}")
+                    if (len(r["cands"]) == 3) != ("Unopposed" in card):
+                        bad.append(f"{where}: {len(r['cands'])} ran, and Unopposed is {'Unopposed' in card}")
+    assert not bad, f"{len(bad)} card(s) of Strafford's commissioners at large: " + "; ".join(bad[:6])
+    assert want and all(seen.get(y) for y in want), f"years on file {sorted(want)}, drawn on pages {seen}"
+    assert all(len(v) == 3 for v in want.values()), f"the files elect {want}"
+    return "ok", said + "; on the files " + "; ".join(
+        f"{y} on {seen[y]} pages, {', '.join(want[y])} checked" for y in sorted(want))
 
 
 @check("build", "the Officials page's seven tabs say their short names, in both languages, over "

@@ -457,6 +457,9 @@ const SETUP_WORDS = "Your dashboard opens only on a device you have signed in, a
 // signed in. Quietly, under what a page with no link says; and the passkey beside Confirm this
 // device, where her link is on a device not signed in.
 const QUIET_TITLE = "Signing in to your dashboard?";
+// Why no button for the email stands here: the owner was locked out on 22 December 2026, with no
+// device signed in and no passkey, and this page did not say that the email needs the link.
+const EMAIL_WORDS = "To sign in by email, open your private link here first. The button to send the email is on the page it opens.";
 const PASSKEY_BUTTON = "Sign in with a passkey";
 const CODE_BUTTON = "Sign in with a code";
 const CODE_WORDS = "On a device already signed in, open Devices in the menu and press Sign in another device. Type " +
@@ -712,6 +715,7 @@ message("${NEEDS_LINK}","${NEEDS_WORDS}",false,waysIn());}
 function waysIn(){return '<section class="quiet" aria-labelledby="quiettitle"><h2 id="quiettitle">${QUIET_TITLE}</h2><p>'+
 (PK?'<button type="button" class="btn" data-do="pkin">${PASSKEY_BUTTON}</button>':"")+
 '<button type="button" class="btn" data-do="codeopen">${CODE_BUTTON}</button></p>'+
+'<p class="small">${EMAIL_WORDS}</p>'+
 '<div class="codein" id="codewrap" hidden><p class="small">${CODE_WORDS}</p><input type="text" id="codein" '+
 'inputmode="numeric" autocomplete="one-time-code" maxlength="12" spellcheck="false" aria-label="The code">'+
 '<button type="button" class="btn primary" data-do="codesend">Sign in</button></div>'+

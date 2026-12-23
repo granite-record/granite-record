@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-08.27
+# GRANITE_VERSION: 2026-11-08.28
 """
 A page for each bill request of the session the site lists, so a request can
 be shared by its own address rather than by the search.
@@ -73,10 +73,12 @@ def explain(year, abbr=None):
     number's popover (term_html): `abbr` is meta.requests's, a map of an
     abbreviation to its words. A request's card on the bill search says the
     same on its Summary, in these words (app.js lsrAbout; the owner, 17
-    November 2026)."""
+    November 2026). "A title and its sponsors", since a request names its
+    co-sponsors (the owner, 1 December 2026: "Yes, change it", where it said
+    "a title and a sponsor")."""
     said = "".join(f" {E(k)} stands for {E(v)}." for k, v in (abbr or {}).items())
     return ("<b>Requests, not bills yet.</b> Each is a member&rsquo;s request to have a bill "
-            "drafted: a title and a sponsor, nothing more, until it is filed as a numbered "
+            "drafted: a title and its sponsors, nothing more, until it is filed as a numbered "
             f"{E(str(year))} bill. Some are withdrawn first." + said)
 
 

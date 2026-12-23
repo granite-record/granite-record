@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { INPUTS, REPO, WORKFLOW, startNight, startedToday } from "../workers/night-timer/index.js";
+import { INPUTS, REPO, WORKFLOW, nightFrom, startNight, startedToday } from "../workers/night-timer/index.js";
 
 const NOW = new Date("2026-10-24T08:17:03Z");
 const env = { GITHUB_TOKEN: "t" };
@@ -36,10 +36,10 @@ test("it starts nightly.yml on main with the scheduled night's boxes and its own
   assert.deepEqual(body.inputs, { dry_run: "false", fetch: "true", preview: "true",
                                   new_term: "false", timer: "true" });
   assert.deepEqual(INPUTS, body.inputs);
-  // The list it asks first is today's, on main.
+  // The list it asks first is tonight's, on main.
   const l = g.asked[0].url;
   assert.match(l, /branch=main/);
-  assert.match(l, new RegExp("created=" + encodeURIComponent(">=2026-10-24")));
+  assert.match(l, new RegExp("created=" + encodeURIComponent(">=2026-10-24T08:00:00Z")));
 });
 
 test("it starts nothing when GitHub has already started tonight's night, or it has", async () => {
@@ -57,7 +57,7 @@ test("it starts nothing when GitHub has already started tonight's night, or it h
 });
 
 test("a dry run, a run by hand, another branch or yesterday's night is not tonight's", () => {
-  const day = "2026-10-24";
+  const from = nightFrom(NOW);
   const not = [
     { event: "workflow_dispatch", head_branch: "dev", created_at: "2026-10-24T07:00:00Z",
       display_title: "nightly (dry run)" },
@@ -66,7 +66,19 @@ test("a dry run, a run by hand, another branch or yesterday's night is not tonig
     { event: "schedule", head_branch: "main", created_at: "2026-10-23T13:49:09Z",
       display_title: "nightly (scheduled)" },
   ];
-  assert.equal(startedToday(not, day), undefined);
+  assert.equal(startedToday(not, from), undefined);
+});
+
+test("the night before's run, started after midnight by GitHub's late clock, is not tonight's", async () => {
+  // 11 to 13 December 2026: "nightly (scheduled)" created at 00:10 to 01:35.
+  const g = github({ runs: [{ id: 3, event: "schedule", head_branch: "main",
+    created_at: "2026-10-24T00:10:41Z", display_title: "nightly (scheduled)" }] });
+  assert.match(await startNight(env, { now: NOW, ...g }), /started tonight's night/);
+  assert.equal(nightFrom(new Date("2026-10-24T00:10:41Z")), "2026-10-23T08:00:00Z");
+  assert.equal(nightFrom(new Date("2026-10-24T08:00:00Z")), "2026-10-24T08:00:00Z");
+  // The workflow's late run counts from the same hour, so it stands down for the timer's.
+  const wf = readFileSync(new URL("../.github/workflows/nightly.yml", import.meta.url), "utf8");
+  assert.match(wf, /day=\$\(date -u -d '8 hours ago' \+%F\)T08:00:00Z/);
 });
 
 test("a list it cannot read does not cost the night", async () => {

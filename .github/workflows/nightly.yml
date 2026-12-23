@@ -238,7 +238,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          day=$(date -u +%F)
+          # Since tonight began, 08:00 UTC, and not since midnight: a run GitHub
+          # starts sixteen hours late, after midnight, is the night before's,
+          # and the timer ran that one (workers/night-timer, NIGHT_FROM).
+          day=$(date -u -d '8 hours ago' +%F)T08:00:00Z
           echo "at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
           looked=yes
           n=$(gh api -X GET "repos/$REPO/actions/workflows/nightly.yml/runs" \

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-09.8
+# GRANITE_VERSION: 2026-09-09.9
 """
 One record per person, across every term they served.
 
@@ -371,12 +371,14 @@ def main():
         for e, like in sharing:
             print(f"     {roster_name(e)}, {service(e)}: also "
                   + "; ".join(f"{roster_name(x)}, {service(x)}" for x in like))
-    # A term two numbers of one person voted in: a member who moved chamber within it.
+    # A term two numbers of one person voted in: a member who moved chamber within it, or whom
+    # the General Court numbered again in the same one (the owner's word, 22 December 2026).
     moved = [(k, t) for k, v in sorted(out.items()) for t, x in v["by_term"].items()
              if len(x["employee_nos"]) > 1]
     if moved:
         print(f"  {len(moved):,} term(s) in which two numbers of one person voted, a member who "
-              "moved chamber within it; the term lists both numbers and both chambers, and a "
+              "moved chamber within it or was numbered again; the term lists both numbers and every "
+              "chamber, and a "
               "reader takes each number's chamber from the terms it holds alone:")
         for k, t in moved:
             print(f"     {roster_name(k) or k}, {t}: " + " | ".join(

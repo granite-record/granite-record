@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.69
+# GRANITE_VERSION: 2026-11-16.72
 """
 preflight's checks of the bill pages, versions, requests and topics (build_site_v2.py).
 
@@ -749,6 +749,28 @@ def _between_chambers(build_site_v2):
                   "a retention moved past, the voters' answer, each from the docket")
 
 
+def _views_not_turned(term):
+    """Whether db/Legislation.psv is here and holds no measure of `term`, while
+    Docket.txt schedules no hearing of it."""
+    view, docket = Path("db/Legislation.psv"), Path("Docket.txt")
+    if not (view.exists() and docket.exists()):
+        return False
+    try:
+        at = json.loads(Path("db/_columns.json").read_text(encoding="utf-8"))["Legislation"].index(
+            "sessionyear")
+    except (OSError, ValueError, KeyError):
+        return False
+    years = set(term.split("-"))
+    with view.open(encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            f = line.split("|")
+            if len(f) > at and f[at].strip() in years:
+                return False
+    with docket.open(encoding="utf-8-sig", errors="replace") as fh:
+        return not any(ln.split("|", 1)[0].strip() in years
+                       and re.search(r"Hearing:|Executive Session:|Work Session:", ln) for ln in fh)
+
+
 @check("data", "a database dump on this disk holds each of the two newest terms that has a "
                "status page stating nothing")
 def _a_dump_holds_the_terms_it_fills():
@@ -784,7 +806,15 @@ def _a_dump_holds_the_terms_it_fills():
                             for f in fields)]
         held = B.db_statuses(term)
         said.append(f"{term}: {len(blank):,} with nothing stated, {len(held):,} in a dump")
-        if blank and not held:
+        if blank and not held and term == current and _views_not_turned(term):
+            # NOT YET A FAULT (22 December 2026). The General Court turns its
+            # database's views to a new term some weeks after its files, and
+            # the night asks for them every night (nightly.TERM_VIEWS). Until
+            # a hearing of the term is on the docket no bill has a status for
+            # them to give; from then on this is a warning again.
+            said.append(f"{term}: the database's own view still holds the term before, and no "
+                        "hearing of the term is scheduled yet")
+        elif blank and not held:
             problems.append(
                 f"no database dump holds {term}, and {len(blank):,} of its measures have a "
                 f"status page that states nothing (e.g. {', '.join(sorted(blank)[:4])}): each "
@@ -1390,13 +1420,23 @@ def _former_movers_one_page(build_site_v2, build_pages):
         (root / "mc.json").write_text(json.dumps({"members": {}, "same_person": [
             {"house": "374827", "senate": "36", "confirmed": "2026-11-02, owner"},
             {"house": "862", "senate": "44", "confirmed": "no, two people"},
-            {"house": "1", "senate": "2", "confirmed": ""}]}), encoding="utf-8")
-        assert V.same_person(root / "mc.json") == [["374827", "36"]], V.same_person(root / "mc.json")
+            {"house": "1", "senate": "2", "confirmed": ""},
+            {"house": "71", "house_later": "72", "confirmed": "2026-12-22, owner"}]}), encoding="utf-8")
+        assert V.same_person(root / "mc.json") == [["374827", "36"], ["71", "72"]], V.same_person(root / "mc.json")
         assert V.same_person(root / "nowhere.json") == []
     finally:
         shutil.rmtree(root, ignore_errors=True)
     src = _source(_paths.locate("build_site_v2.py"))
     assert "confirmed=same_person()" in src, "build_site_v2 no longer takes the pairs the owner confirmed"
+    # And where one of a confirmed pair sits now, two numbers of one chamber among them (22
+    # December 2026): on the sitting one's page, once, and nobody else's join is touched.
+    two = {"71": [v("2020", "H")], "72": [v("2024", "H")], "5": [v("2010", "S")], "6": [v("2024", "H")]}
+    pairs = [["71", "72"], ["72", "8"], ["6", "72"], ["5", "7"]]
+    assert V.confirmed_sitting({"72": {}, "6": {}}, {"6": ["5"]}, two, pairs) == {"6": ["5"], "72": ["71"]}, \
+        V.confirmed_sitting({"72": {}, "6": {}}, {"6": ["5"]}, two, pairs)
+    assert V.confirmed_sitting({}, {}, two, pairs) == {}, "a pair that has left is joined as a sitting member's"
+    assert "confirmed_sitting(legs, links, votes_by_member, same_person())" in src, (
+        "build_site_v2 no longer joins a confirmed pair's earlier number to the member who sits")
     root = Path(tempfile.mkdtemp(prefix="gr-moved-"))
     try:
         (root / "former.json").write_text(json.dumps([
@@ -1799,6 +1839,63 @@ def _request_card_summary_explains(build_lsrs):
     return "ok", ("three requests' pages (requested with a co-sponsor, withdrawn, filed as HB 5) carry About "
                   "Requests in their Summary, and each one's opened card the same section in its Summary, "
                   "byte for byte, after the sponsors and Filed As and before the link to the page")
+
+
+@check("build", "wherever the site says what a request is, it is 'a title and its sponsors': a request's "
+                "page and card, a member's and a member-elect's requests, the bill search's note and its "
+                "Spanish", needs=("build_lsrs", "build_legislator_pages"))
+def _request_note_says_its_sponsors(build_lsrs, LP):
+    """The owner, 1 December 2026, on "The requests note says 'a title and a
+    sponsor, nothing more'": "Yes, change it" -- to "a title and its
+    sponsors, nothing more", in the note, in each request card's About
+    Requests and in its Spanish, since a request names its co-sponsors where
+    the General Court's list does. Held on what each place draws: a
+    request's own page (build_request_pages.explain), a member-elect's page
+    (build_legislator_pages.elect_requests_pane), and, in node, the card's
+    About Requests (app.js lsrAbout) and a member's requests tab
+    (renderMemberRequests), each saying "a title and its sponsors, nothing
+    more" and none "a title and a sponsor"; app.js gives the note's key,
+    bills.requests_note, one English in both places it draws it (the bill
+    search's note is the other; _search_polish holds its words there) and
+    says "a title and a sponsor" nowhere; and the Spanish catalogue has that
+    English for the key, with a Spanish naming "sus patrocinadores" and no
+    longer "un patrocinador"."""
+    import build_request_pages as RP
+    new, old = "a title and its sponsors, nothing more", "a title and a sponsor"
+    meta = {"term": "2027-requests", "label": "2027 Bill Requests", "year": 2027}
+    row = {"id": "LSR20270001", "n": "LSR 2027-0001", "year": 2027, "title": "relative to dunes.",
+           "sponsor": "Ann Lee", "sponsor_label": "Rep. Ann Lee (D)", "sponsor_slug": "ann-lee-hills-1",
+           "sponsor_party": "D", "body": "HB", "body_label": "House bill request", "committee": "",
+           "committees": [], "topic": "", "kind": "", "status": "Requested", "withdrawn": False,
+           "term": "2027-requests", "lsr": True, "votedays": [], "last_action": "",
+           "address": "request/2027-0001", "rail": []}
+    said = {"a request's own page (explain)": RP.explain(2027, build_lsrs.ABBR),
+            "a member-elect's page (elect_requests_pane)": LP.elect_requests_pane([row], meta)}
+    js = ("(() => { scope.setMeta({requests: " + json.dumps(dict(meta, n=1, withdrawn=0)) + "}); "
+          "scope.IDX.length = 0; scope.IDX.push(" + json.dumps(row) + "); scope.LOADED.add('2027-requests'); "
+          "return [scope.lsrAbout(" + json.dumps(row) + "), "
+          "scope.renderMemberRequests({slug: 'ann-lee-hills-1'}, true)]; })()")
+    got = _app_js(js, names=("lsrAbout", "renderMemberRequests", "IDX", "LOADED", "setMeta: x => (META = x)"))
+    if got is not None:
+        said["a request's card (lsrAbout)"], said["a member's requests tab (renderMemberRequests)"] = got
+    bad = [f"{where} says {text[:400]!r}" for where, text in said.items() if new not in text or old in text]
+    app = _source("src/pages/app.js")
+    english = re.findall(r'tr\("bills\.requests_note","([^"]*)"', app)
+    if len(english) != 2 or len(set(english)) != 1 or new not in english[0]:
+        bad.append(f"app.js gives bills.requests_note {len(english)} uses and these English: {sorted(set(english))}")
+    if old in app:
+        bad.append(f"app.js still says {old!r}: {app[app.index(old) - 200:app.index(old) + 60]!r}")
+    es = json.loads(_source("src/pages/lang/es.json"))["strings"].get("bills.requests_note") or {}
+    if not english or es.get("en") != english[0] or "sus patrocinadores" not in es.get("es", "") \
+            or "un patrocinador" in es.get("es", ""):
+        bad.append(f"the Spanish catalogue's bills.requests_note is {es}")
+    assert not bad, "; ".join(bad)
+    return "ok", ("a request's page and a member-elect's page say 'a title and its sponsors, nothing more' and "
+                  "not 'a title and a sponsor'" + (", and so do a request's card and a member's requests tab"
+                                                    if got is not None else
+                                                    " (node not here: the card and a member's tab not drawn)")
+                  + "; app.js gives bills.requests_note one English in its two uses and says the old words "
+                  "nowhere; the Spanish has that English and 'sus patrocinadores'")
 
 
 @check("frontend", "a bill's page and card and a request's card draw their tabs with the record's one "

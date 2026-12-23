@@ -915,7 +915,7 @@ async function noonWithoutTonight(vars) {
   } finally { w.close(); }
 }
 
-test("the preview sender raises no tonight problem and pings nobody, even with the secret set", async () => {
+test("the preview sender pings nobody, even with the secret set", async () => {
   const { isPreviewSender } = await import("../../workers/follow/sender.js");
   const vars = tomlVars("env.preview.vars");
   assert.ok(isPreviewSender(vars), "wrangler.toml's preview is not a preview sender");
@@ -929,15 +929,17 @@ test("the preview sender raises no tonight problem and pings nobody, even with t
     "the log does not say the secret is there to delete");
 });
 
-test("the production sender still raises tonight at noon and pings its /fail", async () => {
+test("a night's file missing at noon is no alarm of the production sender's, and a problem of its own is", async () => {
   const { isPreviewSender } = await import("../../workers/follow/sender.js");
   const vars = tomlVars("vars");
   assert.ok(!isPreviewSender(vars), "wrangler.toml's production is a preview sender");
   const r = await noonWithoutTonight(vars);
-  assert.deepEqual(r.out.problems, ["tonight"]);
+  assert.ok(r.logs.includes("follow sender.tonight-missing-sending-anyway 1"), "it still sends at noon");
+  assert.deepEqual(r.out.problems, []);
   assert.equal(r.pings.length, 2);
-  assert.equal(r.pings[0].url, "/abc-123/fail");
-  assert.match(r.pings[0].body, /problem: tonight/);
+  assert.equal(r.pings[0].url, "/abc-123", "a missed night is the night's own check's to say");
+  assert.equal(r.pings[1].url, "/abc-123/fail");
+  assert.match(r.pings[1].body, /problem: site-follow/);
   assert.ok(!r.logs.includes("follow sender.healthcheck-ignored-on-preview"));
 });
 

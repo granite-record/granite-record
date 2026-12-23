@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.10
+# GRANITE_VERSION: 2026-11-16.11
 """
 preflight's checks of livestreams, markers, dockets and proceedings.
 
@@ -27,7 +27,8 @@ from pf_core import (_run, _sealed_run, _source, check, imp)
 from pf_fixture import (PROCEEDINGS_MODULES)
 from pf_harness import (_components_js)
 from pf_shared import (_CLERKS_COMMITTEES, _CLOCK_SEMICOLON, _DOCKET_TIME_CHANGE,
-                       _FULL_COMMITTEE_NAMES, _ROOM_CHANGED, _cal_node, _hearing_fixture,
+                       _FULL_COMMITTEE_NAMES, _ROOM_CHANGED, _cal_node, _docket_to_judge,
+                       _hearing_fixture,
                        _inbox_files, _inbox_words, _json3, _narratives, _rc, _site_bills,
                        _sitting_fixture, _told_from_rows, _visible_text)
 
@@ -5601,11 +5602,14 @@ def _ls_lock_and_new_term(livestreams):
 
 @check("data", "the proceeding parser is not dropping scheduling rows")
 def _dropped():
-    if not (Path("Docket.txt").exists() and _paths.locate("docket_parser.py").exists()):
-        return "skip", "Docket.txt or docket_parser.py not here"
+    if not _paths.locate("docket_parser.py").exists():
+        return "skip", "docket_parser.py not here"
+    docket, which = _docket_to_judge()
+    if docket is None:
+        return "skip", which
     dp = imp("docket_parser")
     assert dp, "docket_parser.py will not import"
-    rows = dp.parse_rows("Docket.txt")
+    rows = dp.parse_rows(str(docket))
     looks = [r for r in rows
              if "Hearing:" in r["desc"] or "Executive Session:" in r["desc"]
              or "Work Session:" in r["desc"]]
@@ -5613,7 +5617,7 @@ def _dropped():
     ratio = len(procs) / max(len(looks), 1)
     assert ratio > 0.95, (f"{len(looks):,} rows look scheduled, {len(procs):,} "
                           f"parsed ({ratio:.0%}); the rest are dropped silently")
-    return "ok", f"{len(looks):,} look scheduled, {len(procs):,} parsed ({ratio:.0%})"
+    return "ok", f"{len(looks):,} look scheduled, {len(procs):,} parsed ({ratio:.0%}), in {which}"
 
 
 @check("narrative", "a proceeding takes its own chamber's committee, never the other's",

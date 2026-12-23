@@ -10,6 +10,12 @@
   "_added_16_september": "The entries below this line were added on 16 September 2026 and answer a different problem than the Shurtleff correction above: not a name deduced onto the wrong person, but ids the roster views never reached at all, which the site showed as \"Member #409060\" with no party. Each was identified by scoring the id's ballots against every name printed in the House and Senate journals for the same roll calls, then corroborated from a second source that does not depend on those ballots -- the election rolls and roster PDFs, the county headers over the journals' vote lists, the seat the bill text prints for a sponsor, or the alphabetical block the employee number falls in. The method was controlled by running it blind against four ids already named from other evidence (408966, 409011, 409014, 409039); it reproduced all four. Every identification was then given to a second reader asked to refute it rather than confirm it. \"terms\" and \"score\" are notes for the next person and are not read by anything.",
 
   "members": {
+    "787": {
+      "name": "Turcotte, Alisson",
+      "why": [
+        "One person with member 11083, whom the General Court's roster names so; the owner's word, 22 December 2026 (same_person, below). Both numbers' votes and bills carry the one name."
+      ]
+    },
     "9237": {
       "name": "Chase, Wendy",
       "party": "Democrat",
@@ -2190,6 +2196,54 @@
       "row": 31,
       "evidence": "House Hillsborough 6 2015-2018; Senate SD 5 2013-2016; party R -> D; BOTH VOTED ON THE SAME DAY: two people, or a mid-term move to check; party differs (R in the House, D in the Senate); Hillsborough is not a county of today's Senate district 5 (Grafton, Merrimack, Sullivan); districts were redrawn in 2002, 2012 and 2022",
       "confirmed": "no, two people"
+    },
+    {
+      "house": "787",
+      "house_later": "11083",
+      "name": "Turcotte, Alisson",
+      "row": 32,
+      "evidence": "House Merr 11 under both: 787 from 2013 to 15 June 2023, 11083 from 26 October 2023; no roll call holds both; one address and telephone in the General Court's member table; party D -> D",
+      "confirmed": "2026-12-22, owner"
+    },
+    {
+      "house": "376340",
+      "senate": "8737",
+      "name": "Giuda, Bob",
+      "row": 33,
+      "evidence": "House Graf 5 2001-2006; Senate SD 2 2017-2022; party R -> R; the roster writes Robert, then Bob",
+      "confirmed": "2026-12-05, owner"
+    },
+    {
+      "house": "464",
+      "senate": "209054",
+      "name": "Martel, Andre",
+      "row": 34,
+      "evidence": "House Hills 44 1999-2002 and 2013-2016; Senate SD 18 2003-2006; party R -> R",
+      "confirmed": "2026-12-05, owner"
+    },
+    {
+      "house": "376255",
+      "senate": "30",
+      "name": "Morse, Chuck",
+      "row": 35,
+      "evidence": "House Rock 28 1999-2002; Senate SD 22 2003-2006 and 2011-2022; party R -> R; the roster writes Charles, then Chuck",
+      "confirmed": "2026-12-05, owner"
+    },
+    {
+      "house": "376382",
+      "senate": "209087",
+      "name": "Rausch, Jim",
+      "row": 36,
+      "evidence": "House Rock 5 2001-2010; Senate SD 19 2011-2014; party R -> R; the roster writes James, then Jim",
+      "confirmed": "2026-12-05, owner"
+    },
+    {
+      "house": "774",
+      "senate": "8888",
+      "name": "Sherman, Tom",
+      "row": 37,
+      "evidence": "House Rock 24 2013-2016; Senate SD 24 2019-2022; party D -> D; the roster writes Thomas, then Tom",
+      "confirmed": "2026-12-05, owner"
     }
   ]
 }

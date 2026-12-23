@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-17.17
+# GRANITE_VERSION: 2026-10-17.18
 """
 The Secretary of State's count of one general election's State Representative
 and State Senate races, read into collected/election_<year>.json.
@@ -471,7 +471,9 @@ def entities(row, start, where, legacy=False, primary=False, house_primary=False
             # Republican), "DiGregorio, r*" and "Hounsell, r*" over "*A tie breaker was
             # conducted on Sept. 15, 2022. DiGregorio won the nomination." (2022 Carroll 1,
             # Republican). The candidate is read without it, and said; the footnote is said
-            # where it stands, and marks nobody: the count leaves the tie as it was.
+            # where it stands and kept (Block.footnotes), and the State Primary's reader marks
+            # the winner of the tie-breaker it names (parse_sos_primary_results.tie_breaker;
+            # the owner, 5 December 2026). The count leaves the tie as it was.
             try:
                 e = entities([None] * c + [v.strip("*").strip()], c, where, legacy, primary, True)[0]
             except Refused:
@@ -644,6 +646,11 @@ class Block:
         self.earlier, self.got = [], None
         self.notes = [f"{where}: the header prints {e['typo'][0]!r}, read as {e['typo'][1]}"
                       for e in ents if e.get("typo")]
+        # The file's footnotes met under this header, each as the file prints it (footnote,
+        # and one beside a place's counts or where its name belongs, read_house): said in
+        # the notes, and kept for a State Primary's reader, which reads the winner of a
+        # tie-breaker from them (parse_sos_primary_results.tie_breaker).
+        self.footnotes = []
         if any(e.get("blc") is not None for e in ents):
             self.notes.append(f"{where}: a column headed BLC follows the Recount column; it is "
                               "taken to be the Ballot Law Commission's count after the recount "
@@ -1106,6 +1113,7 @@ def district(blocks, seats, where, choose=None, mark="elected"):
             "blank_scatter": sum(b.blank_scatter for b in blocks),
             "blank_named": sum(b.blank_named for b in blocks),
             "notes": [n for b in blocks for n in b.notes],
+            "footnotes": [t for b in blocks for t in b.footnotes],
             "town_rows": trows, "printed_totals": printed}
 
 
@@ -1219,6 +1227,7 @@ def footnote(block, text, where, width):
         raise Refused(f"{where}: {text!r}, a starred row that is not a footnote of one cell")
     block.notes.append(f"{where}: the file's footnote {text!r} belongs to the place it stars; "
                        "its figures are those the file prints")
+    block.footnotes.append(text)
 
 
 # A cell of the third recount layout: the word, then the candidate as the
@@ -1525,6 +1534,7 @@ def read_house(path, county, election, legacy=False, alone=None):
                     cur[2][-1].notes.append(f"{at(i)}: the file's footnote {row[c]!r} beside "
                                             f"{head}'s counts, in column {c + 1}, which no "
                                             "header names; read as no count")
+                    cur[2][-1].footnotes.append(row[c])
                 row = [None if c in beside else v for c, v in enumerate(row)]
                 while row and row[-1] is None:
                     row = row[:-1]
@@ -1585,6 +1595,7 @@ def read_house(path, county, election, legacy=False, alone=None):
             cur[2][-1].notes.append(f"{at(i)}: the file's footnote {head!r} stands where the "
                                     "place's name belongs, on the block's one row of counts; "
                                     "read as the row of the district's one place")
+            cur[2][-1].footnotes.append(head)
             cur[2][-1].rows.append((None, [None] + list(row[1:]), at(i)))
             continue
         if legacy and isinstance(head, str) and head.startswith("*"):

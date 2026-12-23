@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.62
+# GRANITE_VERSION: 2026-11-16.67
 """
 preflight's checks of members-elect and election results.
 
@@ -130,12 +130,17 @@ def _elect_provisional():
             {"lsr": "2027-0010", "title": "relative to tides.", "sponsor": "Jane Doe", "body": "HB"},
             {"lsr": "2027-0011", "title": "relative to dunes.", "sponsor": "Jane Doe", "body": "SB"},
             {"lsr": "2027-0012", "title": "relative to lakes.", "sponsor": "Lee Park", "body": "CACR"},
-            {"lsr": "2027-0013", "title": "relative to roads.", "sponsor": "Jodi Nelson", "body": "HB"}],
+            {"lsr": "2027-0013", "title": "relative to roads.", "sponsor": "Jodi Nelson", "body": "HB",
+             "cosponsors": ["Jane Doe"]}],
             who, year=2027)
         by = {r["n"]: r["sponsor_slug"] for r in rows}
         assert by == {"LSR 2027-0010": "jane-doe-rock-13", "LSR 2027-0011": "",
                       "LSR 2027-0012": park, "LSR 2027-0013": "jodi-nelson-rock-13"}, (
             f"the requests are matched {by}")
+        # And Jane Doe co-sponsors Jodi Nelson's (the owner, 1 December 2026: "Yes,
+        # co-sponsors too"; _elect_page_cosponsored_requests holds how it is listed).
+        assert [c.get("slug") for c in rows[3].get("cosponsors") or []] == ["jane-doe-rock-13"], (
+            f"Jodi Nelson's request names its co-sponsor {rows[3].get('cosponsors')}")
         (site / "idx" / "2027-requests.json").write_text(json.dumps(rows), encoding="utf-8")
         # The template every page is drawn from, as the build has it in site/.
         (site / "bills.html").write_text(_source("src/pages/bills.html"),
@@ -161,10 +166,17 @@ def _elect_provisional():
         assert "Took office December 2, 2026." in page and "LSR 2027-0010" in page \
             and "LSR 2027-0011" not in page and "GR_MEMBER" not in page, (
             "a provisional page after Organization Day does not say they took office, list their "
-            "own request alone, or keeps a member id")
+            "own request, or keeps a member id")
+        assert -1 < page.find("LSR 2027-0010") < page.find("1 co-sponsored for") < page.find("LSR 2027-0013"), (
+            "a provisional page does not list the request naming them a co-sponsor after their own")
+        park_page = (site / "legislator" / f"{park}.html").read_text(encoding="utf-8")
+        assert "LSR 2027-0012" in park_page and "LSR 2027-0013" not in park_page \
+            and "co-sponsored" not in park_page, (
+            "a provisional page lists a request that does not name them")
     return "ok", ("new people alone get a page, at the roster's address, never at a member's; "
                   "numbered at the same address the page gives way, at another only with a 301; "
-                  "noindex, no id, their requests matched by name and chamber")
+                  "noindex, no id, their requests matched by name and chamber, and the ones naming "
+                  "them a co-sponsor after their own")
 
 
 @check("build", "a member-elect whose name ends Jr., Sr. or a numeral is addressed with the suffix last, "
@@ -553,6 +565,90 @@ def _elect_page_member_form(LP):
                   "final and the source's day, and a member who took office from the day"
                   + (", its row, cards and head the ones app.js draws" if got is not None
                      else " (node not here: the comparisons with app.js not made)"))
+
+
+@check("build", "a new member-elect's provisional page lists the requests naming them a co-sponsor after "
+                "their own, counted in the Co-sponsored tab's words, the tab counting both; one who only "
+                "co-sponsors is told none is filed yet above them", needs=("build_legislator_pages",))
+def _elect_page_cosponsored_requests(LP):
+    """The owner, 1 December 2026 ("Should a member who only co-sponsors requests see them on
+    their page?": "Yes, co-sponsors too"). A new member-elect's provisional page has one tab of
+    requests, which listed only the ones they filed: on the live list of 5 December 2026, 24
+    provisional pages are of members the requests name as co-sponsors, 13 of whom file none and
+    were told "No bill requests filed for 2027 yet." alone. build_legislator_pages.elect_body is
+    held, with `co`, the requests naming them (write_elect_pages finds them as app.js
+    memberRequests does; _elect_provisional holds that):
+
+      one who files and co-sponsors: their own under the note and their count as before, then
+        "1 co-sponsored for 2027." and that card, the tab counting 3;
+      one who only co-sponsors: "No bill requests filed for 2027 yet.", then the note and
+        "1 co-sponsored for 2027." and the card, the tab counting 1;
+      none of either: the page as it was;
+      and the note with the co-sponsored count is, word for word, the one their Co-sponsored tab
+        says on a member's page (app.js renderMemberRequests, in node where it is here)."""
+    path, base = "/legislator/bob-mclean-belk-6.html", "https://graniterecord.org"
+    p = {"slug": "bob-mclean-belk-6", "name": "Bob McLean", "party": "D", "chamber": "H",
+         "county": "Belknap", "district": "6", "race": "H|Belknap|6", "towns": ["Gilford"],
+         "result": {"d": "2026-11-03", "k": "H|Belknap|6", "a": "r-h-belknap-6", "r": "won", "v": 3436,
+                    "s": 4, "pl": 2, "of": 8},
+         "source": {"url": _ME_URL, "saved": "2026-11-05"}}
+    doc = {"election": "2026-11-03", "takes_office": "2026-12-02"}
+    meta = {"term": "2027-requests", "label": "2027 Bill Requests", "year": 2027}
+    row = {"id": "LSR20270090", "n": "LSR 2027-0090", "year": 2027, "title": "naming a section of Route 3.",
+           "sponsor": "Bob McLean", "sponsor_label": "Bob McLean (D)", "sponsor_slug": p["slug"],
+           "sponsor_party": "D", "body": "HB", "body_label": "House bill request", "committee": "",
+           "committees": [], "topic": "Transportation", "topic_by": "title", "kind": "",
+           "status": "Requested", "withdrawn": False, "term": "2027-requests", "lsr": True,
+           "votedays": [], "last_action": "", "address": "request/2027-0090", "rail": []}
+    gone = dict(row, id="LSR20270091", n="LSR 2027-0091", status="Withdrawn", withdrawn=True,
+                address="request/2027-0091")
+    cosp = dict(row, id="LSR20270120", n="LSR 2027-0120", title="relative to ferries.", sponsor="Ann Ames",
+                sponsor_label="Rep. Ann Ames (R)", sponsor_slug="ann-ames-belk-6", sponsor_party="R",
+                address="request/2027-0120",
+                cosponsors=[{"label": "Bob McLean (D)", "slug": p["slug"], "name": "Bob McLean"}])
+    body = lambda own, co: LP.elect_body(p, doc, own, meta, {}, "2026-11-20", path, base, co)
+    both, only, neither = body([row, gone], [cosp]), body([], [cosp]), body([], [])
+    count = lambda n: (f'aria-selected="true" data-t="requests" data-sstab="">2027 Bill Requests<span class="tn">'
+                       f'<span class="tnp"> (</span>{n}<span class="tnp">)</span></span></button>')
+    note = '<p class="src lsrnote"><b>Requests, not bills yet.</b>'
+    card = lambda n: f'<a href="request/2027-{n}">LSR 2027-{n}</a>'
+    at = lambda h, *xs: [h.find(x) for x in xs]
+    bad = []
+    for what, ok in (
+            ("one who files and co-sponsors: their own, then the one naming them, the tab counting 3",
+             count(3) in both and "2 filed for 2027, 1 of them withdrawn.</p>" in both
+             and '<p class="src">1 co-sponsored for 2027.</p>' in both
+             and -1 < at(both, card("0090"))[0] < at(both, card("0091"))[0]
+             < at(both, "1 co-sponsored for 2027.")[0] < at(both, card("0120"))[0]
+             and both.count(note) == 1 and "No bill requests filed" not in both),
+            ("one who only co-sponsors: none filed yet, then the note, the count and the card, the tab "
+             "counting 1",
+             count(1) in only and '<p class="src">No bill requests filed for 2027 yet.</p>' + note in only
+             and "Some are withdrawn first. 1 co-sponsored for 2027.</p>" in only and card("0120") in only
+             and "filed for 2027," not in only),
+            ("none of either: none filed yet, the requests' tab uncounted, no note",
+             '<p class="src">No bill requests filed for 2027 yet.</p>' in neither and note not in neither
+             and "co-sponsored" not in neither
+             and 'data-t="requests" data-sstab="">2027 Bill Requests</button>' in neither)):
+        if not ok:
+            bad.append(what)
+    req = dict(meta, n=1, withdrawn=0)
+    js = ("(() => { scope.setMeta({requests: " + json.dumps(req) + "}); scope.IDX.length = 0; "
+          "scope.IDX.push(" + json.dumps(cosp) + "); scope.LOADED.add('2027-requests'); "
+          "return scope.renderMemberRequests({slug: " + json.dumps(p["slug"]) + "}, false); })()")
+    got = _app_js(js, names=("renderMemberRequests", "IDX", "LOADED", "setMeta: x => (META = x)"))
+    if got is not None:
+        plain = lambda h: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", h)).strip()
+        said = lambda h: plain((re.search(r'<p class="src lsrnote">.*?</p>', h, re.S) or [""])[0])
+        if not said(got) or said(only) != said(got):
+            bad.append(f"the provisional page's count is not the Co-sponsored tab's: {said(only)!r} != "
+                       f"{said(got)!r}")
+    assert not bad, "; ".join(bad)
+    return "ok", ("a member-elect who files and co-sponsors is listed their own, then '1 co-sponsored "
+                  "for 2027.' and its card, the tab counting 3; one who only co-sponsors is told none is "
+                  "filed yet above it, the tab counting 1; one with neither as before"
+                  + (", the words the Co-sponsored tab's" if got is not None
+                     else " (node not here: the words not compared with app.js)"))
 
 
 @check("build", "the elections page links a new winner to their provisional page, on the race's card and "
@@ -1537,15 +1633,18 @@ def _margin_rule(EM, EN):
 
 @check("build", "a tie for the last seat is said only where the record shows one -- a seat count, and the "
        "count at the last seat shared -- by election_margin.tied, which every card and row asks: a race "
-       "the results leave unmarked with no seat count (Strafford's commissioners of 2016-2022) says none, "
+       "the results leave unmarked with no seat count (Strafford's commissioners of 2016-2022 as their files "
+       "print them) says none, "
        "nor does an unmarked race that is not level, and 2022's Strafford 8, 970 to 970, keeps it",
        needs=("election_margin", "build_elections", "build_member_elections"))
 def _tie_only_on_record(EM, BE, BMEL):
     """The owner's report of 27 November 2026, from the live site: Strafford County Commissioner
     cards of 2016-2022 on town pages said "Tied for the last seat" of every candidate, where
     nobody tied. The offices' results print no number of seats for those four races, so the
-    reader keeps the count and marks no one elected -- every "elected" null, which is also how
-    a results file writes a tie -- and each card read the null. Held here, with the real figures:
+    reader kept the count and marked no one elected -- every "elected" null, which is also how
+    a results file writes a tie -- and each card read the null. (Since 5 December 2026 the law
+    gives them three seats, parse_sos_offices.AT_LARGE, and the files mark their winners;
+    a race with no seat count stays a case the rule must hold.) Held here, with the real figures:
 
     - election_margin.tied: the 2022 commissioners (six candidates, no seat count) and the 2018
       (five) name nobody; 2022's Strafford 8, Walker and Grassie at 970 each for one seat, names
@@ -1619,7 +1718,7 @@ def _tie_only_on_record(EM, BE, BMEL):
             "and none; the row's tie and Result not final")
     if not files:
         return "ok", said + "; no results in this checkout to hold the rule to"
-    if any(f"{y} county-commissioner|Strafford" in bare for y in (2016, 2018, 2020, 2022)):
+    if any(p.name == "election_2022.json" for p in files):
         assert "2022 H|Strafford|8" in ties, f"the ties on file are {ties}, without 2022's Strafford 8"
     return "ok", said + (f"; on file {n:,} races: {len(ties)} tie(s) ({', '.join(ties) or 'none'}), each the "
                          f"results' own unmarked candidates, and {len(bare)} with no seat count "
@@ -1630,6 +1729,11 @@ def _tie_only_on_record(EM, BE, BMEL):
 # section 2), banded on the unrounded points; the page bands on the label's one decimal.
 _MG_DESIGN = {"under 1": 109, "1-5": 334, "5-10": 298, "10-20": 380, "20 or more": 313,
               "unopposed": 326, "tie": 1, "no_seats": 4}
+# What has moved since the design measured, and why. Strafford's four commissioner races at large
+# (2016-2022), the design's four "no_seats", carry the law's three seats since 5 December 2026
+# (parse_sos_offices.AT_LARGE): 2016 and 2020, three for three, are unopposed, and 2018 (Watson
+# 26,384 to Lachance 20,571, 12.4 points) and 2022 (Watson 28,569 to DeLemus 21,183, 14.8) are 10-20.
+_MG_SINCE = {"no_seats": -4, "unopposed": 2, "10-20": 2}
 
 
 @check("data", "every race on file has the margin worked out again by a second hand from "
@@ -1639,7 +1743,8 @@ def _margins_on_file(EM):
     """Each House, Senate and other office's general race of every collected file, its margin
     worked out here without election_margin (exact fractions, half up), held to EM.margin's: the
     status, gap, points, label and "over". Then 2016-2026, banded on the unrounded points as the
-    design measured them, are its 1,765 races exactly (_MG_DESIGN); and the page's bands, on the
+    design measured them, are its 1,765 races exactly (_MG_DESIGN), with what has moved since
+    and why (_MG_SINCE); and the page's bands, on the
     label, differ from those only by a race within a twentieth of a point below an edge."""
     from fractions import Fraction
     files = sorted(Path("collected").glob("election_*.json"))
@@ -1687,12 +1792,15 @@ def _margins_on_file(EM):
             page[EM.band(got) or "none"] = page.get(EM.band(got) or "none", 0) + 1
     if not all((Path("collected") / f"election_{y}.json").is_file() for y in range(2016, 2027, 2)):
         return "ok", f"{n} races worked out again alike; 2016-2026 not all here, so not held to the design"
-    assert raw == _MG_DESIGN, (
-        f"2016-2026 measure {raw}, not the design's {_MG_DESIGN}: a results file changed, or the "
-        "rule did; read which before changing _MG_DESIGN")
+    want = {k: _MG_DESIGN.get(k, 0) + _MG_SINCE.get(k, 0) for k in {**_MG_DESIGN, **_MG_SINCE}}
+    want = {k: v for k, v in want.items() if v}
+    assert raw == want, (
+        f"2016-2026 measure {raw}, not the design's {_MG_DESIGN} with what has moved since "
+        f"({_MG_SINCE}): a results file changed, or the rule did; read which before changing "
+        "_MG_SINCE, and say why beside it")
     return "ok", (f"{n} races worked out again alike; 2016-2026 are the design's {sum(raw.values())} "
-                  f"exactly; the page's bands {dict(sorted(page.items()))}, {len(moved)} moved up an "
-                  "edge by the label's rounding")
+                  f"exactly, with the moves since ({_MG_SINCE}); the page's bands "
+                  f"{dict(sorted(page.items()))}, {len(moved)} moved up an edge by the label's rounding")
 
 
 def _mg_tree(html):
@@ -2132,10 +2240,14 @@ def _elections_margins_built(BE, EM, BME):
 
 
 def _row_shares(card):
-    """{name: share} of a race card's rows, the share as printed ("" for none)."""
+    """{name: share} of a race card's rows, the share as printed ("" for none); the scattered
+    write-ins' own row (er-wirow) under the word it prints, "Write-ins"."""
     out = {}
-    for row in re.findall(r'<li class="er-row[^"]*">(.*?)</li>', card, re.S):
-        name = re.search(r'class="mchip[^"]*"[^>]*>(?:<a[^>]*>)?([^<]+?)\s*<span class="mtag">', row).group(1)
+    for cls, row in re.findall(r'<li class="(er-row[^"]*)">(.*?)</li>', card, re.S):
+        if "er-wirow" in cls.split():
+            name = re.search(r'<span class="er-who">([^<]*)</span>', row).group(1)
+        else:
+            name = re.search(r'class="mchip[^"]*"[^>]*>(?:<a[^>]*>)?([^<]+?)\s*<span class="mtag">', row).group(1)
         sh = re.search(r'<span class="er-n">[\d,]+ <span>&middot; ([\d.]+)%</span>', row)
         out[name] = sh.group(1) if sh else ""
     return out
@@ -2150,8 +2262,10 @@ def _election_shares(BE):
     Alice Wade's 8,807 of the listed 29,275 is 30.1% (of 29,316 with the scattered it would be 30.0%),
     Joseph D. Morganella's 3,852 is 13.2%, and the note says the shares are of the votes cast for the
     candidates listed; Strafford 15 of 2024, one seat, 2 scattered, keeps the share of every vote:
-    2,047 of 2,918, 70.2%, and Keith Mistretta's 869 29.8%; a race of two seats with a winner held
-    back gives no share at all; the tab's intro says the same in both languages."""
+    2,047 of 2,918, 70.2%, and Keith Mistretta's 869 29.8%, its 2 write-ins a row of their own at
+    0.1% (the owner, 1 December 2026: "Keep every vote cast"; _election_one_seat_writeins holds
+    the row); a race of two seats with a winner held back gives no share at all; the tab's intro
+    says the same in both languages."""
     def race(seats, scatter, *cands):
         return {"seats": seats, "scatter": scatter, "towns": ["Dover Ward 1"], "candidates": [
             {"name": n, "party": p, "votes": v, "write_in": False, "elected": e} for n, p, v, e in cands]}
@@ -2164,11 +2278,11 @@ def _election_shares(BE):
             in card and "no share" not in card), f"Strafford 21's note: {card[-400:]}"
     s15 = race(1, 2, ("Alice Wade", "d", 2047, True), ("Keith Mistretta", "r", 869, False))
     card = BE.race_card("H|Strafford|15", s15, {"seats": 1, "elected": [], "not_final": 0}, {}, {}, "2024-11-05")
-    assert _row_shares(card) == {"Alice Wade": "70.2", "Keith Mistretta": "29.8"} and \
+    assert _row_shares(card) == {"Alice Wade": "70.2", "Keith Mistretta": "29.8", "Write-ins": "0.1"} and \
         "could choose" not in card, f"Strafford 15's shares: {_row_shares(card)}"
     big = BE.race_card("S|9", race(1, 100, ("Ann", "r", 500, True), ("Bo", "d", 400, False)),
                        {"seats": 1, "elected": [], "not_final": 0}, {}, {}, "2026-11-03")
-    assert _row_shares(big) == {"Ann": "50.0", "Bo": "40.0"}, (
+    assert _row_shares(big) == {"Ann": "50.0", "Bo": "40.0", "Write-ins": "10.0"}, (
         f"one seat, 100 scattered: the share is not of every vote cast: {_row_shares(big)}")
     held =BE.race_card("H|Strafford|21", s21, {"seats": 3, "elected": [], "not_final": 0}, {}, {}, "2026-11-03",
                         {"held": {"H|Strafford|21": {"Geoff Smith": "x"}}})
@@ -2184,14 +2298,15 @@ def _election_shares(BE):
 
 
 @check("build", "an unopposed race's card shows its scattered write-ins as a row of their own, every share of "
-       "all the votes cast with them, still labelled Unopposed; a contested card keeps them in its note",
-       needs=("build_elections",))
+       "all the votes cast with them, still labelled Unopposed; a contested card for more than one seat "
+       "keeps them in its note", needs=("build_elections",))
 def _election_unopposed_writeins(BE):
     """The owner, 19 November 2026 ("Unopposed races like that can still show write-ins
     separately"), on the real counts of 2024's Cheshire 1 (Dylan Germana 1,639, 12 scattered:
     99.3% and Write-ins 0.7%) and Grafton 12 (four seats, four candidates, 19 scattered), a
     named write-in standing alone (marked write-in, beside the Write-ins row), and a contested race
-    (its scattered votes still the note's)."""
+    for two seats (its scattered votes still the note's; a contested race for one seat draws them as
+    a row since 1 December 2026, which _election_one_seat_writeins holds)."""
     def race(seats, scatter, *cands):
         return {"seats": seats, "scatter": scatter, "towns": ["Keene Ward 1"], "candidates": [
             {"name": n, "party": p, "votes": v, "write_in": bool(w), "elected": True} for n, p, v, *w in cands]}
@@ -2217,12 +2332,117 @@ def _election_unopposed_writeins(BE):
     w = BE.race_card("H|Rockingham|7", race(1, 41, ("Sam Wright", "", 212, True)), me, {}, {}, "2026-11-03")
     assert [r[0] for r in rows(w)] == ["Sam Wright write-in", "Write-ins"] and "Unopposed" in w, (
         f"a named write-in standing alone: {rows(w)}")
-    c = BE.race_card("H|Cheshire|9", race(1, 7, ("Rich Nalevanko", "r", 1524), ("Daniel Adams Eaton", "d", 1485)),
-                     me, {}, {}, "2024-11-05")
-    assert "Write-ins" not in c and "7 scattered write-in votes are not shown." in c and "R+1.3" in c, (
-        f"a contested card: {c[-300:]}")
+    c = BE.race_card("H|Cheshire|16", race(2, 7, ("Ann Ames", "r", 1524), ("Bo Bell", "d", 1485), ("Cy Cole", "d", 1400)),
+                     dict(me, seats=2), {}, {}, "2024-11-05")
+    assert "Write-ins" not in c and "7 scattered write-in votes are not shown." in c and "Unopposed" not in c, (
+        f"a contested card for two seats: {c[-300:]}")
     return "ok", ("Cheshire 1: Dylan Germana 99.3%, Write-ins 12 (0.7%), Unopposed; Grafton 12's four and its "
-                  "19; a named write-in alone; a contested card's write-ins still in its note")
+                  "19; a named write-in alone; a contested card for two seats' write-ins still in its note")
+
+
+@check("build", "a race for one seat shows its scattered write-ins as a row of their own under the candidates, "
+       "so that its rows add up to every vote cast, on the elections page's and a member's card and on a "
+       "town page's; a race for more seats, or one whose winner is held back, keeps them in the note",
+       needs=("build_elections", "town_elections"))
+def _election_one_seat_writeins(BE, TE):
+    """The owner, 1 December 2026, on "Race cards: scattered write-ins in a one-seat race's
+    share": "Keep every vote cast", and "Write ins can be grouped together so that the total
+    numbers match up with the actual voting record". A share in a race for one seat was already
+    of every vote cast, the write-ins included, but the write-ins were only a note under the card
+    (Strafford 15 of 2024: "2 scattered write-in votes are not shown."), so the rows did not add
+    up to the total. Held on build_elections.race_card (the elections pages and a member's
+    Elections tab) and town_elections.race_card (a town page's tab):
+
+      2024's Strafford 15 as collected/election_2024.json has it (Alice Wade 2,047, Keith
+        Mistretta 869, 2 scattered): a third row, "Write-ins", 2 at 0.1%, last, with no mark, its
+        rows adding up to 2,918, every vote cast; no note of write-ins not shown; its margin
+        still D+40.4, and the sentence under it;
+      a made-up primary's card for one seat (a member's tab), with a candidate of another
+        party: the write-ins a row, the other party's votes still said in the note;
+      a race for three seats: no row, its write-ins in the note, as the owner chose on 19 November;
+      a race for one seat whose winner is held back: no row and no share, the write-ins in the note;
+      a made-up race for one seat whose 100 write-ins outnumber its candidates' 30 and 20: each
+        bar scaled to the most votes of a row shown, the write-ins' among them;
+      a town page's card for one seat, the town's 900, 100 and 4 scattered: the row, the rows
+        adding up to 1,004, and its bars scaled as the elections page's; for two seats, with a
+        winner held back, or with no seat count (a race at large that neither its file nor the
+        law on hand numbers): no row."""
+    def race(seats, scatter, *cands):
+        return {"seats": seats, "scatter": scatter, "towns": ["Keene Ward 1"], "candidates": [
+            {"name": n, "party": p, "votes": v, "write_in": False, "elected": e} for n, p, v, e in cands]}
+
+    def rows(card):
+        """[(the name or "Write-ins", votes, share, its mark cell, its class)] in order."""
+        out = []
+        for cls, li in re.findall(r'<li class="(er-row[^"]*)">(.*?)</li>', card, re.S):
+            who = re.search(r'<span class="er-who">(.*?)</span><span class="er-n">', li, re.S).group(1)
+            n = re.search(r'<span class="er-n">([\d,]+)(?: <span>&middot; ([\d.]+)%</span>)?</span>', li)
+            cell = re.match(r'<span class="er-ckc">(.*?)</span>', li, re.S)
+            out.append((re.sub(r"\s*\([A-Z]\)\s*$", "", re.sub(r"<[^>]+>", "", who)).strip(),
+                        int(n.group(1).replace(",", "")), n.group(2) or "", cell.group(1) if cell else None, cls))
+        return out
+    me = {"seats": 1, "elected": [], "not_final": 0}
+    bad = []
+    s15 = race(1, 2, ("Alice Wade", "d", 2047, True), ("Keith Mistretta", "r", 869, False))
+    c15 = BE.race_card("H|Strafford|15", s15, me, {}, {}, "2024-11-05")
+    r15 = rows(c15)
+    if [(w, v, s) for w, v, s, _c, _k in r15] != [("Alice Wade", 2047, "70.2"), ("Keith Mistretta", 869, "29.8"),
+                                                  ("Write-ins", 2, "0.1")] \
+            or r15[-1][3] != "" or "er-wirow" not in r15[-1][4].split() or sum(r[1] for r in r15) != 2918:
+        bad.append(f"Strafford 15's rows: {[r[:4] for r in r15]}")
+    if "scattered write-in" in c15 or ">D+40.4</span>" not in c15 or "Alice Wade won by <b>1,178 votes</b>" not in c15:
+        bad.append(f"Strafford 15's note or margin: {c15[-400:]}")
+    prim = dict(race(1, 20, ("Ann Ames", "r", 500, None), ("Bo Bell", "r", 300, None)), other_votes=5, other_rows=1)
+    prim["candidates"][0]["nominated"] = True
+    pc = BE.race_card("S|9", prim, {}, {"election": "2026-09-08", "races": {}}, {}, "2026-09-08", {},
+                      anchor=False, primary="R")
+    rp = rows(pc)
+    if [(w, v, s) for w, v, s, _c, _k in rp] != [("Ann Ames", 500, "60.6"), ("Bo Bell", 300, "36.4"),
+                                                 ("Write-ins", 20, "2.4")] \
+            or "1 candidate of another party, with 5 votes, is not shown." not in pc or "scattered write-in" in pc:
+        bad.append(f"a primary's card for one seat: {[r[:3] for r in rp]}; {pc[-300:]}")
+    s21 = race(3, 41, ("Seth Miller", "d", 8468, True), ("Geoff Smith", "d", 8148, True),
+               ("Alice Wade", "d", 8807, True), ("Joseph D. Morganella", "r", 3852, False))
+    many = BE.race_card("H|Strafford|21", s21, dict(me, seats=3), {}, {}, "2026-11-03")
+    if "Write-ins" in many or "41 scattered write-in votes are not shown." not in many:
+        bad.append(f"a race for three seats: {[r[:3] for r in rows(many)]}; {many[-300:]}")
+    held = BE.race_card("H|Strafford|15", s15, me, {}, {}, "2024-11-05",
+                        {"held": {"H|Strafford|15": {"Alice Wade": "x"}}})
+    if [(w, s) for w, _v, s, _c, _k in rows(held)] != [("Keith Mistretta", "")] \
+            or "2 scattered write-in votes are not shown." not in held or "not shown here yet" not in held:
+        bad.append(f"a race for one seat with its winner held back: {rows(held)}; {held[-300:]}")
+    # Each bar is scaled to the most votes of a row shown, the write-ins' among them.
+    bars = lambda card: re.findall(r'<span class="er-b" aria-hidden="true"><i class="er-\w+" style="width:([\d.]+)%"', card)
+    odd = BE.race_card("H|Coos|1", race(1, 100, ("Ann Ames", "r", 30, False), ("Bo Bell", "d", 20, False)),
+                       me, {}, {}, "2024-11-05")
+    if bars(odd) != ["30.0", "20.0", "100.0"]:
+        bad.append(f"a race for one seat whose write-ins are the most votes draws its bars at {bars(odd)}")
+
+    def town(seats, scatter, cands, held_=False):
+        return TE.race_card({"key": "H|Grafton|12", "name": "State House, Grafton 12", "seats": seats,
+                             "cands": [{"name": n, "party": p, "votes": v, "won": w} for n, p, v, w in cands],
+                             "scatter": scatter, "unopposed": False, "held": held_, "margin": None,
+                             "winner": "", "href": "", "not_final": False})
+    t1 = rows(town(1, 4, [("Ann Lead", "d", 900, False), ("Bo Win", "r", 100, True)]))
+    if [(w, v, s) for w, v, s, _c, _k in t1] != [("Ann Lead", 900, "89.6"), ("Bo Win", 100, "10.0"),
+                                                 ("Write-ins", 4, "0.4")] \
+            or t1[-1][3] != "" or sum(r[1] for r in t1) != 1004:
+        bad.append(f"a town page's card for one seat: {[r[:4] for r in t1]}")
+    t_odd = bars(town(1, 100, [("Ann Ames", "r", 30, False), ("Bo Bell", "d", 20, False)]))
+    if t_odd != ["30.0", "20.0", "100.0"]:
+        bad.append(f"a town page's card for one seat whose write-ins are the most votes draws its bars at {t_odd}")
+    for what, card in (("two seats", town(2, 4, [("Cy One", "d", 500, True), ("Di Two", "d", 450, True),
+                                                 ("Ed Out", "r", 470, False)])),
+                       ("a winner held back", town(1, 4, [("Ida Lost", "r", 70, False)], True)),
+                       ("no seat count", town(None, 4, [("Cullen", "r", 1978, None), ("Rollo", "d", 2232, None)]))):
+        if "Write-ins" in card or "er-wirow" in card:
+            bad.append(f"a town page's card with {what} draws the write-ins' row: {[r[:3] for r in rows(card)]}")
+    assert not bad, "; ".join(bad)
+    return "ok", ("Strafford 15's third row 'Write-ins' 2 (0.1%), unmarked and last, its rows adding up to 2,918 "
+                  "and no note of write-ins not shown; a primary's one seat the same, its other party still in "
+                  "the note; three seats and a held winner keep the note; the bars scaled with the row among them; "
+                  "a town page's one-seat card adds up to 1,004 with its row, and none for two seats, a held "
+                  "winner or no seat count")
 
 
 # A MEMBER'S ELECTIONS TAB (the owner's design of 10 November 2026; src/pages/
@@ -4029,6 +4249,131 @@ def _election_name_forms(BMEL, BL):
         assert made and all("name_forms()" in m for m in made), f"{rel} makes a Roster without the name forms: {made}"
     return "ok", ("Marty Jack is Martin Jack (733) in Hillsborough 10 and nobody in 11; Michael Costable Jr. is "
                   "8389 in Carroll 8; neither without the forms; all three builders pass them")
+
+
+@check("build", "a surname the State's surname-only files misprint is read as the record's only in the race and "
+       "on the day the owner's name forms name (`in`), by the surname rule -- the seat, the party, no namesake, "
+       "one member -- and nowhere else; a surname alone with no race, or a race named amiss, stops the build; "
+       "each such entry of hers names a race on file that prints its form",
+       needs=("build_member_elections", "build_lsrs"))
+def _election_surname_forms(BMEL, BL):
+    """The owner, 5 December 2026, "Yes, add them", of the surnames the State Primary's files print
+    otherwise than the record: 2016's Republican Merrimack 24 prints "Leavitte" (717, nominated) for
+    John Leavitt, who won the seat that November, and the tab placed nobody. Those files print a
+    surname alone, which the whole-name forms of _election_name_forms cannot tie, so an entry of
+    corrections/name_forms.json may name its races, `in`: ["<day> <race key>"], and holds there only
+    (build_lsrs.name_forms keys it (day, race key, folded form); Roster.certain reads it). The form
+    ties a name and never a seat: on the record of 5 December 2026 it would place nobody, since no
+    seat of John Leavitt's is on record for 2015-2016 or 2017-2018 (he printed none on a bill), and
+    the made-up court below gives him one.
+
+    The loader: such an entry is keyed by its race, never by its form alone, so no bill request's
+    sponsor is matched by it; a surname alone with no `in`, a day that is no day, a primary's key
+    with its party ("R|H|Merrimack|24"), an empty `in`, and an `in` that is a string or a mapping
+    and not a list each stop the build. On a made-up court: "Leavitte" is nobody without the form and John Leavitt (4401) with it;
+    nobody on the general's day, or in Merrimack 20, where a Mary Leavitt held the seat; nobody where
+    the race prints a Leavitt too; "Leavitt, X", a misprinted initial, is Jane Leavitt (4403) by its
+    form and not taken for her own namesake; a whole name tied for one race holds there and not on
+    another day. primary_rows puts the race on 4401's tab, its card printing the file's "Leavitte",
+    marked and linked to his page. And each entry of the owner's file that names a race names one on
+    file (collected/primary_<year>.json or election_<year>.json of that day) printing its form, so an
+    entry that ties nothing fails here instead of doing nothing."""
+    tmp = Path(tempfile.mkdtemp(prefix="gr-surname-forms-"))
+    word = {"said": "Yes, add them", "by": "the owner", "on": "2026-12-05", "evidence": "made up"}
+
+    def read(*entries):
+        (tmp / "f.json").write_text(json.dumps({"forms": [dict(word, **e) for e in entries]}), encoding="utf-8")
+        return BL.name_forms(tmp / "f.json")
+
+    def stops(entry):
+        try:
+            read(entry)
+        except AssertionError:
+            return True
+        return False
+    lv = {"form": "Leavitte", "is": "Leavitt"}
+    try:
+        forms = read(dict(lv, **{"in": ["2016-09-13 H|Merrimack|24"]}),
+                     {"form": "Leavitt, X", "is": "Leavitt, J", "in": ["2016-09-13 H|Merrimack|22"]},
+                     {"form": "Marty Jack", "is": "Martin Jack", "in": ["2024-09-10 H|Hillsborough|10"]})
+        bad = {"a surname alone with no race": lv,
+               "a day that is no day": dict(lv, **{"in": ["2016-13-09 H|Merrimack|24"]}),
+               "a primary's key with its party": dict(lv, **{"in": ["2016-09-13 R|H|Merrimack|24"]}),
+               "an empty in": dict(lv, **{"in": []}),
+               "an in that is not a list": dict(lv, **{"in": "2016-09-13 H|Merrimack|24"}),
+               "an in that is a mapping": dict(lv, **{"in": {"2016-09-13 H|Merrimack|24": True}})}
+        read_anyway = [why for why, e in bad.items() if not stops(e)]
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    assert forms == {("2016-09-13", "H|Merrimack|24", "leavitte"): "Leavitt",
+                     ("2016-09-13", "H|Merrimack|22", "leavittx"): "Leavitt, J",
+                     ("2024-09-10", "H|Hillsborough|10", "martyjack"): "Martin Jack"}, (
+        f"the entries for named races are not keyed by their race alone: {forms}")
+    assert not read_anyway, f"read, where it should stop the build: {read_anyway}"
+
+    leavitts = [_mel_member("4401", "Leavitt", "John", "H", "Merrimack", "24"),
+                _mel_member("4402", "Leavitt", "Mary", "H", "Merrimack", "20"),
+                _mel_member("4403", "Leavitt", "Jane", "H", "Merrimack", "22")]
+    court = BMEL.Roster(leavitts, [], ["2017-2018", "2015-2016"], forms=forms)
+    plain = BMEL.Roster(leavitts, [], ["2017-2018", "2015-2016"])
+
+    def race(*names, surnames=True):
+        out = {"party": "r", "seats": 2, "floterial": False, "towns": ["Alpha"], "scatter": 0,
+               "candidates": [{"name": n, "party": "r", "votes": v, "write_in": False, "nominated": i < 2}
+                              for i, (n, v) in enumerate(names)]}
+        return dict(out, surnames=True) if surnames else out
+
+    def who(roster, name, key, day, r):
+        return [m["id"] for m in roster.certain(name, key, day, r, "r", initials=True)[0]]
+    m24 = race(("Kotowski", 850), ("Leavitte", 717), ("Winterton", 171))
+    assert who(plain, "Leavitte", "H|Merrimack|24", "2016-09-13", m24) == [], "a misprint matched with no form"
+    assert who(court, "Leavitte", "H|Merrimack|24", "2016-09-13", m24) == ["4401"], "the form for the race was not read"
+    assert who(court, "Leavitte", "H|Merrimack|24", "2016-11-08", m24) == [], "the form held on another day"
+    assert who(court, "Leavitte", "H|Merrimack|20", "2016-09-13", m24) == [], (
+        "the form held in another race, where another Leavitt held the seat")
+    twin = race(("Kotowski", 850), ("Leavitte", 717), ("Leavitt", 171))
+    assert who(court, "Leavitte", "H|Merrimack|24", "2016-09-13", twin) == [], (
+        "matched where the race prints a Leavitt too")
+    m22 = race(("Kotowski", 850), ("Leavitt, X", 717), ("Winterton", 171))
+    assert who(plain, "Leavitt, X", "H|Merrimack|22", "2016-09-13", m22) == [] and \
+        who(court, "Leavitt, X", "H|Merrimack|22", "2016-09-13", m22) == ["4403"], (
+        "a misprinted initial: nobody without its form, and the candidate taken for her own namesake with it")
+    jack = BMEL.Roster([dict(_mel_member("733", "Jack", "Martin", "H", "Hillsborough", "10"), party="D")], [],
+                       ["2025-2026", "2023-2024"], forms=forms)
+    h10 = race(("Marty Jack", 900), ("Roe", 800), ("Doe", 100), surnames=False)
+    assert [m["id"] for m in jack.certain("Marty Jack", "H|Hillsborough|10", "2024-09-10", h10, "d",
+                                          initials=True)[0]] == ["733"] and \
+        jack.certain("Marty Jack", "H|Hillsborough|10", "2026-09-08", h10, "d", initials=True)[0] == [], (
+        "a whole name tied for one race: matched otherwise than there, on that day")
+    doc = {"election": "2016-09-13", "general": "2016-11-08", "races": {"R|H|Merrimack|24": m24}}
+    rows, _rep = BMEL.primary_rows("2016-09-13", doc, court)
+    got = [(r["k"], r["r"], r["v"]) for r in rows.get("4401", [])]
+    assert got == [("H|Merrimack|24", "most", 717)], f"John Leavitt's tab: {got}"
+    card = rows["4401"][0]["c"]
+    me = re.findall(r'<li class="er-row er-me">(.*?)</li>', card)
+    assert len(me) == 1 and "Leavitte" in me[0] and 'href="legislator/john-leavitt"' in me[0] \
+        and not re.search(r"Leavitt(?!e)", card), f"the card's row for the misprint: {me}"
+
+    real = sorted(k for k in BL.name_forms() if isinstance(k, tuple))
+    if not real:
+        return "ok", ("Leavitte is John Leavitt only in 2016's Merrimack 24 primary, by its form, and nobody "
+                      "without it, on the general's day, in another seat or beside a Leavitt; a misprinted "
+                      "initial is not its own namesake; a whole name holds in its race; the tab and card hold; "
+                      "six ill-made entries stop the build; the owner's file ties no surname for a race yet")
+    printed = {}
+    for p in sorted(Path("collected").glob("primary_*.json")) + sorted(Path("collected").glob("election_*.json")):
+        d = json.loads(p.read_text(encoding="utf-8"))
+        for k, r in (d.get("races") or {}).items():
+            g = k if k[:2] in ("H|", "S|") else k.split("|", 1)[-1]
+            printed.setdefault((d.get("election"), g), set()).update(
+                BL._fold(c.get("name")) for c in r.get("candidates") or [])
+    idle = [k for k in real if k[2] not in printed.get(k[:2], ())]
+    assert not idle, f"corrections/name_forms.json names a race on file that prints no such name: {idle}"
+    return "ok", ("Leavitte is John Leavitt only in 2016's Merrimack 24 primary, by its form, and nobody without "
+                  "it, on the general's day, in another seat or beside a Leavitt; a misprinted initial is not its "
+                  "own namesake; a whole name holds in its race; the tab and card hold; six ill-made entries stop "
+                  f"the build; the owner's file ties {len(real)} name(s) for a race, each printed there: "
+                  + "; ".join(f"{d} {k} {f}" for d, k, f in real))
 
 
 @check("data", "on today's roster, results and roll calls, the incumbents' marks fall where the record says: "
@@ -6036,7 +6381,8 @@ def _offices_county_logic(PSO):
     a commissioner district's race is the towns that print a count under it;
     a district marked No Election is listed and read as no race; the
     commissioners of an at-large race keep their count and no one is marked
-    elected, the file printing no number of seats. A Totals cell that
+    elected, the file printing no number of seats and the law on hand
+    (AT_LARGE, _offices_at_large_seats) giving none for Belknap. A Totals cell that
     disagrees is recorded with its row; a race the reader cannot settle --
     a write-in the file does not name who may have won, a place's empty cell
     the Totals leave room for -- is refused alone and listed; a No Election
@@ -6106,6 +6452,149 @@ def _offices_county_logic(PSO):
     return "ok", ("offices side by side split by their labels, a district's own towns read, No "
                   "Election listed, an at-large race left unmarked, a Totals cell recorded, two "
                   "races refused alone and a mark among candidates and another county refused")
+
+
+# Strafford's commissioners at large as the committed files read them with the law's three seats:
+# {year: [(name, party, votes, elected or nominated)]}, the general's, then each party's primary.
+_AT_LARGE_GENERAL = {
+    2016: [("Lessard", "d", 51940, True), ("Watson", "d", 51892, True), ("Maglaras", "d", 49810, True)],
+    2018: [("Maglaras", "d/r", 43543, True), ("Rollo", "d", 26730, True), ("Watson", "d", 26384, True),
+           ("Lachance", "r", 20571, False), ("Mayberry", "r", 19254, False)],
+    2020: [("Rollo", "d/r", 58342, True), ("Watson", "d/r", 58336, True), ("Maglaras", "d/r", 57767, True)],
+    2022: [("Maglaras", "d", 29970, True), ("Rollo", "d", 28832, True), ("Watson", "d", 28569, True),
+           ("DeLemus", "r", 21183, False), ("Cullen", "r", 20710, False), ("Otterson", "r", 19533, False)]}
+_AT_LARGE_PRIMARY = {
+    (2018, "D"): [("Rollo", "d", 9567, True), ("Maglaras", "d", 9029, True), ("Watson", "d", 8749, True)],
+    (2018, "L"): [("Maglaras", "d", 0, False), ("Rollo", "d", 0, False), ("Watson", "d", 0, False)],
+    (2020, "D"): [("Rollo", "d", 11324, True), ("Maglaras", "d", 10806, True), ("Watson", "d", 10468, True)],
+    (2020, "R"): [("Watson", "d", 417, True), ("Maglaras", "d", 97, True), ("Rollo", "d", 38, True),
+                  ("Cintavey", "", 30, False)],
+    (2022, "R"): [("DeLemus", "r", 6097, True), ("Cullen", "r", 5842, True), ("Otterson", "r", 5615, True),
+                  ("Maglaras", "d", 27, False), ("Watson", "d", 20, False), ("Rollo", "d", 17, False)]}
+
+
+@check("build", "other offices' results: Strafford's commissioners elected at large in 2016-2022 have "
+                "the law's three seats (parse_sos_offices.AT_LARGE), so the results mark the three "
+                "the count elects and the primaries the three each party nominates, and say the law; "
+                "any other county or year at large has no seat count",
+       needs=("parse_sos_offices",))
+def _offices_at_large_seats(PSO):
+    """The owner, 5 December 2026, on the cards that marked no winner ("Yes, find the source"):
+    the results files print no number of seats for Strafford's commissioners of 2016-2022, and
+    the law gives three -- RSA 662:4 as Laws of 2012, 17:1 and Laws of 2022, 4:1 reenacted it,
+    until Laws of 2023, 177 drew districts for the 2024 general election. Held:
+
+    - at_large: Strafford three, with the law's words, at every general and primary of
+      2012-2022; none for 2010, 2024 or 2026, nor for Belknap, whose at-large race (made up,
+      _offices_county_logic) the law on hand gives no number for;
+    - the committed results (collected/election_offices_<year>.json), each year's Strafford
+      race at large: seats 3, every candidate's count and mark as _AT_LARGE_GENERAL has them
+      (the three most votes elected, the rest not, none unsettled), and the note naming the
+      law in place of the one that said there was no number; 2024 and 2026 by district, a
+      seat each, and no race at large;
+    - the committed primaries (collected/primary_<year>.json) the same of _AT_LARGE_PRIMARY:
+      2018's Democrats nominate Rollo, Maglaras and Watson and its Libertarians nobody, three
+      places open to 7 unnamed write-ins; 2020's Democrats the same three, and its Republicans
+      the same three written in (417, 97, 38) over Cintavey's 30; 2022's Republicans DeLemus,
+      Cullen and Otterson over the three Democrats written in.
+    _offices_read_again and _primary_read_again hold those files to what the readers write from
+    the saved files, and _offices_at_large_law the law's words to the saved acts."""
+    import parse_sos_primary_results as PR
+    got = {y: PSO.at_large("Strafford", y) for y in (2010, 2012, 2016, 2018, 2020, 2022, 2024, 2026)}
+    assert all(got[y][0] == 3 and got[y][1].startswith("RSA 662:4, \"Except for Strafford county where "
+                                                       "3 county commissioners shall be elected at large\"")
+               for y in (2012, 2016, 2018, 2020, 2022)), f"Strafford at large: {got}"
+    assert all(got[y] == (None, None) for y in (2010, 2024, 2026)), f"Strafford outside 2012-2022: {got}"
+    assert PSO.at_large("Belknap", 2018) == (None, None), PSO.at_large("Belknap", 2018)
+
+    def rows(race, mark):
+        return sorted(((c["name"], c["party"], c["votes"], c[mark]) for c in race["candidates"]),
+                      key=lambda c: (-c[2], c[0]))
+    law = "county-commissioner|Strafford elects 3 at large, a number the file does not print: RSA 662:4"
+    old = "county-commissioner|Strafford elects more than one at large and the file prints no number"
+    said, held = [], 0
+    for y in (2016, 2018, 2020, 2022, 2024, 2026):
+        path = PSO.out_path(y)
+        if not path.is_file():
+            continue
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        held += 1
+        notes = doc.get("_notes") or []
+        mine = {k: r for k, r in doc["races"].items() if k.startswith("county-commissioner|Strafford")}
+        if y >= 2024:
+            assert sorted(mine) == [f"county-commissioner|Strafford|{d}" for d in (1, 2, 3)] and all(
+                r["seats"] == 1 for r in mine.values()), f"{y}'s Strafford commissioners: {sorted(mine)}"
+            continue
+        race = doc["races"].get("county-commissioner|Strafford")
+        assert race is not None and sorted(mine) == ["county-commissioner|Strafford"], (
+            f"{y}: Strafford's commissioners at large are not one race: {sorted(mine)}")
+        assert race["seats"] == 3 and rows(race, "elected") == _AT_LARGE_GENERAL[y], (
+            f"{y}'s Strafford commissioners at large: seats {race['seats']}, {rows(race, 'elected')}")
+        assert sum(law in n for n in notes) == 1 and not any(old in n for n in notes), (
+            f"{y}: the law is not said once in place of the note of no number: "
+            f"{[n for n in notes if 'Strafford elects' in n]}")
+        said.append(f"{y} " + ", ".join(n for n, _p, _v, e in _AT_LARGE_GENERAL[y] if e))
+    for (y, party), want in _AT_LARGE_PRIMARY.items():
+        path = PR.out_path(y)
+        if not path.is_file():
+            continue
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        race = doc["races"].get(f"{party}|county-commissioner|Strafford")
+        assert race is not None and race["seats"] == 3 and rows(race, "nominated") == want, (
+            f"{y}'s {party} primary for Strafford's commissioners: {race and (race['seats'], rows(race, 'nominated'))}")
+        assert race.get("open") == (3 if (y, party) == (2018, "L") else None), (
+            f"{y} {party}: places left open {race.get('open')}")
+        word = {"D": "democratic", "R": "republican", "L": "libertarian"}[party]
+        notes = doc.get("_notes") or []
+        assert any(n.startswith(f"{y}-sp-strafford-county-{word}") and law in n for n in notes) and not any(
+            old in n for n in notes), f"{y} {party}: the law is not said, or the note of no number is still there"
+        held += 1
+    assert held, "no committed results or primaries to hold"
+    return "ok", ("Strafford three at large with the law's words in 2012-2022 and none in 2010, 2024 or "
+                  "2026 or for Belknap; elected on file: " + "; ".join(said)
+                  + "; the primaries' nominees of 2018, 2020 and 2022 as the count gives three places, "
+                    "the Libertarians' three left open in 2018; the law said in place of no number")
+
+
+def _act_text(path):
+    """A saved act's words (legislation/<year>/<bill>.html): its styles and tags out, entities
+    read, every run of white space one space."""
+    import html as _html
+    t = Path(path).read_text(encoding="utf-8", errors="replace")
+    t = re.sub(r"(?s)<style.*?</style>", " ", t)
+    return re.sub(r"\s+", " ", _html.unescape(re.sub(r"<[^>]+>", " ", t)))
+
+
+@check("data", "other offices' results: the law AT_LARGE gives Strafford's commissioners their three "
+               "seats by is what the General Court's saved acts print, word for word",
+       needs=("parse_sos_offices",))
+def _offices_at_large_law(PSO):
+    """parse_sos_offices.AT_LARGE quotes the acts that give Strafford's commissioners at large
+    three seats: RSA 662:4 as Laws of 2012, 17:1 (HB 1717) and Laws of 2022, 4:1 (HB 54)
+    reenacted it, and Laws of 2023, 177 (HB 75), which struck it and drew districts for the
+    2024 general election. Each act's final version is saved under legislation/<year>/ (in the
+    kit, not in git: src/fetch/gc_web/fetch_legislation.py fetched them); every phrase the
+    table quotes from it is in it, its chapter and its effective day included, and the
+    words the law note says are in the 2012 and 2022 acts."""
+    pages = {p: words for law in PSO.AT_LARGE.values() for p, words in law["pages"].items()}
+    gone = [p for p in pages if not (_paths.ROOT / p).is_file()]
+    if gone:
+        return "skip", f"not here: {', '.join(gone)} (the General Court's saved acts, in the kit, not in git)"
+    missing, n = [], 0
+    for p, words in pages.items():
+        text = _act_text(_paths.ROOT / p)
+        for w in words:
+            n += 1
+            if w not in text:
+                missing.append(f"{p}: {w!r}")
+    assert not missing, "the saved acts do not print: " + "; ".join(missing)
+    quoted = re.search(r'"([^"]+)"', PSO.AT_LARGE["Strafford"]["law"]).group(1)
+    assert all(quoted in _act_text(_paths.ROOT / p) for p in ("legislation/2012/HB1717.html",
+                                                            "legislation/2022/HB0054.html")), (
+        f"the law note's words {quoted!r} are not in both reenactments")
+    return "ok", (f"{n} phrases in {len(pages)} saved acts, each printed there: chapter 17 of 2012 and chapter 4 "
+                  "of 2022 reenacting RSA 662:4's \"Except for Strafford county where 3 county commissioners shall "
+                  "be elected at large\", and chapter 177 of 2023 striking it for 2024")
 
 
 @check("data", "other offices' results: collected/election_offices_<year>.json is what the saved "
@@ -7150,10 +7639,12 @@ def _primary_house_layouts(P):
       and "Hooksett" alone under it, in a district of one town and no Totals.
     - 2018 Merrimack 23, Republican (rows 94-101): "*Brassard, r" and, at the end of Bow's row,
       "*Brassard won tie-breaker": Brassard without the star, the footnote no count and said, and
-      Brassard and C. Fox, 366 each for the last of three places, both left unsettled -- the
-      footnote marks nobody.
+      Brassard and C. Fox, 366 each for the last of three places, both left unsettled by the
+      count; the footnote kept in the district's "footnotes" as the file prints it, for the
+      year's reader, which marks the winner it names (tie_breaker; _primary_tie_breaker).
     - 2022 Carroll 1 and 2, Republican (rows 3-16): "DiGregorio, r*" and "Hounsell, r*", 445 each,
-      over a footnote on a row of its own; "Gene Chandler (wi)", a named write-in with 56.
+      over a footnote on a row of its own, kept the same way; "Gene Chandler (wi)", a named
+      write-in with 56.
     - 2022 Rockingham 25, Republican (rows 84-89): the third header's one row of counts begins
       "*correction received from clerk" where Salem's name belongs: read as Salem's, the write-ins
       21. The same in a district of two towns is refused alone: whose row it is is not in the file.
@@ -7286,6 +7777,7 @@ def _primary_house_layouts(P):
             and got[23]["scatter"] == 8, f"Merrimack 23: {m23}; refused {alone}"
         assert any("'*Brassard, r', read as the candidate 'Brassard'" in n for n in notes) and any(
             "the file's footnote '*Brassard won tie-breaker' beside Bow's counts" in n for n in notes), notes
+        assert got[23]["footnotes"] == ["*Brassard won tie-breaker"], f"Merrimack 23's footnotes: {got[23]['footnotes']}"
         # A star after the party, a footnote on its own row, and "(wi)".
         got, alone, notes = read("2022-sp-house-carroll-republican.xlsx", "carroll", "republican", 2022, carroll22)
         c1, cw = votes(got[1]), {c["name"]: (c["votes"], c["write_in"], c["party"]) for c in got[2]["candidates"]}
@@ -7293,6 +7785,8 @@ def _primary_house_layouts(P):
             (445, None), (445, None), (457, True), (578, True)) and got[1]["scatter"] == 7, f"Carroll 1: {c1}; {alone}"
         assert cw["Gene Chandler"] == (56, True, "") and got[2]["scatter"] == 74, f"Carroll 2's write-in: {cw}"
         assert any("DiGregorio won the nomination" in n for n in notes), "the tie-breaker's footnote is not said"
+        assert got[1]["footnotes"] == [carroll22[4][0]] and got[2]["footnotes"] == [], (
+            f"Carroll's footnotes: 1 {got[1]['footnotes']}, 2 {got[2]['footnotes']}")
         # A footnote where the place's name belongs: the district's one town's row.
         got, alone, notes = read("2022-sp-house-rockingham-republican_4.xlsx", "rockingham", "republican", 2022, salem)
         s25 = votes(got[25])
@@ -7300,6 +7794,7 @@ def _primary_house_layouts(P):
             (s25["Ball"], s25["Doucette"], s25["Thibeault"]) == ((2308, True), (2179, True), (0, False)), (
             f"Rockingham 25: write-ins {got[25]['scatter']}, {s25}; refused {alone}")
         assert any("stands where the place's name belongs" in n for n in notes), notes
+        assert got[25]["footnotes"] == ["*correction received from clerk"], f"Salem's footnotes: {got[25]['footnotes']}"
         two = [list(r) for r in salem]
         two.insert(2, ["Windham", 1, 1, 1, 1, 1, 1, 1, 1])
         two.insert(3, ["Totals", 2284, 1129, 1338, 1819, 1784, 1227, 2309, 950])
@@ -7346,9 +7841,88 @@ def _primary_house_layouts(P):
         shutil.rmtree(root, ignore_errors=True)
     return "ok", ("on the files' own rows: Belknap 3's 4, 2 and 2 on the header's row held to its Totals (9, 9, 9) and "
                   "refused where they are not; Carroll 2's header alone; Hooksett's 171 on Merrimack 24's; Brassard's "
-                  "star and its footnote beside Bow, he and C. Fox left tied at 366; DiGregorio and Hounsell at 445 and "
+                  "star and its footnote beside Bow, he and C. Fox left tied at 366 by the count and the footnote "
+                  "kept; DiGregorio and Hounsell at 445, their footnote kept, and "
                   "Gene Chandler (wi); Salem's row under a footnote, refused with two towns; Duncan's empty second "
                   "column, refused with a count; and none of it in a general election's file or the other readers'")
+
+
+@check("build", "State Primary results: a tie for the last place that the count leaves unsettled is settled where the "
+                "file's own footnote says who won the tie-breaker -- that one nominated, the others tied not -- and "
+                "anything less settles nothing and is said", needs=("parse_sos_primary_results",))
+def _primary_tie_breaker(P):
+    """The owner, 5 December 2026, on "Primaries: the file's own tie-breaker notes": "Yes, mark
+    them". Two files print who won a tie for the last place, beside counts that leave it tied:
+    2018's Republican Merrimack 23 ("*Brassard won tie-breaker"; Brassard and C. Fox, 366 each,
+    for the last of three places) and 2022's Republican Carroll 1 ("*A tie breaker was conducted
+    on Sept. 15, 2022. DiGregorio won the nomination."; DiGregorio and Hounsell, 445 each).
+    parse_sos_primary_results.tie_breaker is held on those two races' candidates as the count
+    leaves them (nominate):
+
+      each: the one the footnote names nominated, the other on the tied count not, the rest as
+        the count left them, and what was settled said with the footnote's words;
+      no footnote, or one that is no tie-breaker's ("*correction received from clerk"): nothing;
+      a footnote naming someone not tied (Johnson), or both, or one of three tied for two
+        places, or a tied name only inside another word ("MacFox" of Fox): nothing marked, and
+        said;
+      write-ins nobody named that could have taken the place (nominate's rule): nothing marked,
+        and said;
+      a race the count settles: nothing, whatever a footnote says.
+
+    The committed documents carry the two races so (_primary_house_files_read), and the reader
+    holds them to the saved files (_primary_read_again)."""
+    def cands(*rows):
+        return [{"name": n, "party": "r", "votes": v, "write_in": False} for n, v in rows]
+    m23 = P.nominate(cands(("Brassard", 366), ("C. Fox", 366), ("Johnson", 776), ("Kwaitkowski", 363),
+                           ("Martin", 664)), 3, "x", 8)
+    c1 = P.nominate(cands(("DiGregorio", 445), ("Hounsell", 445), ("McCarthy", 457), ("Mosca", 107),
+                          ("Talcott", 0), ("Umberger", 578)), 3, "x", 7)
+    marks = lambda cs: {c["name"]: c["nominated"] for c in cs}
+    assert (marks(m23)["Brassard"], marks(m23)["C. Fox"], marks(c1)["DiGregorio"], marks(c1)["Hounsell"]) == (
+        None, None, None, None), "the count no longer leaves the two ties unsettled"
+    bad = []
+    note23 = "*Brassard won tie-breaker"
+    note1 = "*A tie breaker was conducted on Sept. 15, 2022. DiGregorio won the nomination."
+    got, said = P.tie_breaker(m23, 3, [note23], 8)
+    if marks(got) != {"Brassard": True, "C. Fox": False, "Johnson": True, "Kwaitkowski": False, "Martin": True} \
+            or said != ("the file's footnote '*Brassard won tie-breaker' names Brassard the winner of the tie "
+                        "for the last place, 366 votes each: Brassard nominated, C. Fox not"):
+        bad.append(f"Merrimack 23: {marks(got)}; {said!r}")
+    got, said = P.tie_breaker(c1, 3, ["*correction received from clerk", note1], 7)
+    if marks(got) != {"DiGregorio": True, "Hounsell": False, "McCarthy": True, "Mosca": False, "Talcott": False,
+                      "Umberger": True} or "names DiGregorio the winner" not in (said or "") \
+            or "Hounsell not" not in said or "correction" in said:
+        bad.append(f"Carroll 1: {marks(got)}; {said!r}")
+    for what, notes, scatter in (("no footnote", [], 8), ("a footnote of no tie-breaker",
+                                                          ["*correction received from clerk"], 8)):
+        got, said = P.tie_breaker(m23, 3, notes, scatter)
+        if got != m23 or said is not None:
+            bad.append(f"{what}: {marks(got)}; {said!r}")
+    for what, notes in (("someone not tied", ["*Johnson won tie-breaker"]),
+                        ("both", ["*Brassard won tie-breaker", "*C. Fox won tie-breaker"])):
+        got, said = P.tie_breaker(m23, 3, notes, 8)
+        if got != m23 or "left unsettled" not in (said or ""):
+            bad.append(f"a footnote naming {what}: {marks(got)}; {said!r}")
+    three = P.nominate(cands(("Ann", 500), ("Bo", 300), ("Cy", 300), ("Di", 300)), 3, "x", 0)
+    got, said = P.tie_breaker(three, 3, ["*Bo won tie-breaker"], 0)
+    if got != three or "tied for the last 2 place(s)" not in (said or ""):
+        bad.append(f"one of three tied for two places: {marks(got)}; {said!r}")
+    got, said = P.tie_breaker(m23, 3, [note23], 366)
+    if got != m23 or "could have taken the place" not in (said or ""):
+        bad.append(f"write-ins that could have taken the place: {marks(got)}; {said!r}")
+    plain = P.nominate(cands(("Ann", 500), ("Bo", 400)), 1, "x", 0)
+    got, said = P.tie_breaker(plain, 1, ["*Bo won tie-breaker"], 0)
+    if got != plain or said is not None:
+        bad.append(f"a race the count settles: {marks(got)}; {said!r}")
+    pair = P.nominate(cands(("Fox", 300), ("Ross", 300)), 1, "x", 0)
+    got, said = P.tie_breaker(pair, 1, ["*MacFox won tie-breaker"], 0)
+    if got != pair or "left unsettled" not in (said or ""):
+        bad.append(f"a tied name inside another word of the footnote: {marks(got)}; {said!r}")
+    assert not bad, "; ".join(bad)
+    return "ok", ("Brassard nominated and C. Fox not at 366, DiGregorio and not Hounsell at 445, each said in the "
+                  "footnote's words; no footnote, a clerk's correction, someone not tied, both named, one of three "
+                  "for two places, a name inside another word, write-ins enough to take it, or a race the count "
+                  "settles: nothing marked")
 
 
 @check("build", "State Primary results: a count in a column no header names is nobody's by the file -- said and "
@@ -7458,6 +8032,9 @@ def _primary_house_files_read(P):
     is in its year's _source and in no _refused; the figures the taught layouts gave are the
     files' own (_primary_house_layouts holds the reading on the same rows); and 2024's Republican
     Coos 1 stays refused: Sean C. Durkin's column adds up to 497 where the Totals print 421.
+    The two ties for the last place whose file names the tie-breaker's winner are settled so,
+    and said (the owner, 5 December 2026; _primary_tie_breaker): 2018's Merrimack 23, Brassard
+    nominated and C. Fox not, and 2022's Carroll 1, DiGregorio nominated and Hounsell not.
     _primary_read_again holds each whole document to the saved files."""
     files = {2016: ["2016-sp-belknap-house-democratic.xls", "2016-sp-belknap-house-republican.xls",
                     "2016-sp-carroll-house-democratic.xls", "2016-sp-carroll-house-republican.xls",
@@ -7491,11 +8068,16 @@ def _primary_house_files_read(P):
     assert (m24["Winterton"], scatter) == ((171, False), 7), f"2016 R Merrimack 24: {m24}, {scatter}"
     m23, _s = votes(2018, "R|H|Merrimack|23")
     assert (m23["Brassard"], m23["C. Fox"], m23["Johnson"], m23["Martin"]) == (
-        (366, None), (366, None), (776, True), (664, True)), f"2018 R Merrimack 23: {m23}"
+        (366, True), (366, False), (776, True), (664, True)), f"2018 R Merrimack 23: {m23}"
+    assert any(n.endswith("R|H|Merrimack|23: the file's footnote '*Brassard won tie-breaker' names Brassard the "
+                          "winner of the tie for the last place, 366 votes each: Brassard nominated, C. Fox not")
+               for n in docs[2018].get("_notes") or []), "2018 R Merrimack 23's tie-breaker is not said"
     r4, _s = votes(2018, "D|H|Rockingham|4")
     assert (r4["Herman"], r4["Norman"], r4["Smiley"]) == ((892, True), (596, False), (2, False)), f"2018 D Rockingham 4: {r4}"
     c1, _s = votes(2022, "R|H|Carroll|1")
-    assert (c1["DiGregorio"], c1["Hounsell"], c1["Umberger"]) == ((445, None), (445, None), (578, True)), f"2022 R Carroll 1: {c1}"
+    assert (c1["DiGregorio"], c1["Hounsell"], c1["Umberger"]) == ((445, True), (445, False), (578, True)), f"2022 R Carroll 1: {c1}"
+    assert any("R|H|Carroll|1: the file's footnote" in n and n.endswith("DiGregorio nominated, Hounsell not")
+               for n in docs[2022].get("_notes") or []), "2022 R Carroll 1's tie-breaker is not said"
     _c, scatter = votes(2022, "R|H|Rockingham|25")
     assert scatter == 21, f"2022 R Rockingham 25's write-ins: {scatter}"
     west = [c for c in docs[2022]["races"]["D|H|Rockingham|13"]["candidates"] if c["name"] == "Jonathan AZ West"]
@@ -7504,9 +8086,9 @@ def _primary_house_files_read(P):
     assert len(coos) == 1 and "adds up to 497 and the file's Totals say 421" in coos[0]["why"] \
         and "R|H|Coos|1" not in docs[2024]["races"], f"2024's Republican Coos 1: {coos}"
     return "ok", ("the twelve files read, none refused: " + ", ".join(f"{y} {k} House races" for y, k in sorted(n.items()))
-                  + "; Belknap 3's 9, 9 and 9, Hooksett's Winterton 171, Brassard and C. Fox tied at 366, DiGregorio "
-                    "and Hounsell at 445, Salem's 21 write-ins, Jonathan AZ West (wi) 149; 2024's Republican Coos 1 "
-                    "still refused, 497 against 421")
+                  + "; Belknap 3's 9, 9 and 9, Hooksett's Winterton 171, Brassard nominated over C. Fox at 366 and "
+                    "DiGregorio over Hounsell at 445 by their files' tie-breakers, said, Salem's 21 write-ins, Jonathan "
+                    "AZ West (wi) 149; 2024's Republican Coos 1 still refused, 497 against 421")
 
 
 @check("data", "State Primary results: collected/primary_<year>.json is what the saved files say, "
@@ -7524,7 +8106,8 @@ def _primary_read_again(P):
         unsettled = 0
         for key, race in doc["races"].items():
             won = sum(c["nominated"] is True for c in race["candidates"])
-            # The at-large commissioners of 2016-2022 print no number of seats.
+            # A race at large whose number of seats neither its file nor the law on hand gives
+            # has none (parse_sos_offices.AT_LARGE).
             assert race["seats"] is None or won <= race["seats"], (
                 f"{y} {key}: {won} nominated for {race['seats']} seat(s)")
             if any(c["nominated"] is None for c in race["candidates"]):

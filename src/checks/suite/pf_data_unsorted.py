@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.10
+# GRANITE_VERSION: 2026-11-16.12
 """
 preflight's checks of data checks with no module under test, for a person to sort.
 
@@ -1520,6 +1520,15 @@ def _sponsors_on_record():
         sitting = {ln.split("|")[0].strip().lstrip("﻿")
                    for ln in lt.read_text(encoding="utf-8-sig", errors="replace").splitlines()
                    if ln.strip()}
+    # AND THE MEMBERS THE HOUSE'S OWN PAGE LISTS FOR THE TERM (22 December 2026).
+    # For weeks after Organization Day legislators.txt is short of the new
+    # members (237 rows on 19 December), and twelve sponsorships of 2027-2028
+    # by members who sit read as by people who never did.
+    seated = Path("records/house_seats.json")
+    if seated.exists():
+        page = json.loads(seated.read_text(encoding="utf-8"))
+        if page.get("term") == newest:
+            sitting |= {str(m.get("id") or "").strip() for m in page.get("members") or []} - {""}
     sat = set()
     for f in [Path("RollCallHistory.txt"),
               *(Path("records/rollcalls") / f"RollCallHistory_{y}.txt" for y in sorted(years))]:
@@ -2183,21 +2192,31 @@ def _sponsor_rows_data():
     return "ok", f"{len(rows):,} sponsor rows, every one a person or a committee; the five senators placed"
 
 
-@check("data", "past_sponsors.json gives 2023 HB 32 and 2024 HB 1713 to their prime sponsor, and every 2023-2024 bill a verdict")
+@check("data", "past_sponsors.json gives 2023 HB 32 and 2024 HB 1713 to their prime sponsor, and every 2023-2024 bill a verdict and the record's list, held to its printed line where the two disagree")
 def _past_sponsors_data():
     """The two primes the bill status page had wrong, on the file the build publishes
     from, and the 37 co-sponsorships it had left off: Steve Shurtleff (376628) on 29
     bills, Kimberly Abare (409060) on 4 and Rep. Lorrie J. Carey (377080) on 4.
 
-    COUNTED ON WHAT IS PUBLISHED, not on the record's rows: the record's list for a bill
-    that agrees with its page or has none, and the list text_sponsors.py read off the page
-    for one that differs -- the two lists merge_into gives the site and sponsors.csv. And
+    COUNTED ON WHAT IS PUBLISHED, which is the list merge_into gives the site and
+    sponsors.csv: for every bill of 2023-2024 the record's (the owner, 25 November 2026),
+    held to the bill's printed line where the two disagree (past_sponsors.listed, the rule
+    the owner's answer of 22 December 2026). HELD ON EVERY BILL OF THE TERM: the published rows of the
+    record are its live rows less the ones the file says it left out, the prime the record
+    marks, first, and the rest in the record's sequence; a row with no employee number is
+    a printed sponsor the record has no row for, as the bill's text names it, nobody's
+    prime, and is one the file says it kept; and only a bill whose page differs leaves out
+    or keeps anybody. _past_sponsors_chamber holds who is left out to the ballots. A file
+    written before 25 November holds no list for a bill whose page differs, and fails here
+    until past_sponsors.py --apply has run. NO BILL OF ANOTHER TERM carries a list to
+    publish: whether another term takes the record's is its own question. And
     pinned on two bills: CACR 9 names Shurtleff and Abare, and 2024 HB 1429 links Carey,
     whom the site named H. Robert Menear until member_corrections.json said otherwise."""
     p = Path("past_sponsors.json")
     if not p.exists():
         return "skip", "no past_sponsors.json here (python3 src/parse/past_sponsors.py --apply)"
-    t = json.loads(p.read_text(encoding="utf-8")).get("2023-2024") or {}
+    doc = json.loads(p.read_text(encoding="utf-8"))
+    t = doc.get("2023-2024") or {}
     for bid in ("HB32", "HB1713"):
         pub = (t.get(bid) or {}).get("publish") or []
         prime = [r.get("employee") for r in pub if r.get("prime")]
@@ -2205,12 +2224,48 @@ def _past_sponsors_data():
             f"2023-2024 {bid} publishes prime {prime}, first {pub[:1]}: both print Rep. "
             "Shurtleff first and the record marks him prime")
     odd = [b for b, e in t.items() if e.get("page") not in ("agrees", "differs", "no page")
-           or (e.get("page") != "differs" and not e.get("publish"))]
-    assert not odd, f"2023-2024 bills with no verdict or nothing to publish: {odd[:8]}"
-    ts = Path("text_sponsors.json")
-    text = (json.loads(ts.read_text(encoding="utf-8")).get("2023-2024") or {}) if ts.exists() else {}
-    published = {b: (e.get("publish") or (text.get(b) if e.get("page") == "differs" else None) or [])
-                 for b, e in t.items()}
+           or not e.get("publish")]
+    assert not odd, (
+        f"{len(odd)} bill(s) of 2023-2024 have no verdict or no list to publish, e.g. "
+        f"{sorted(odd)[:8]}: every bill of the term publishes a list made of the General "
+        "Court's sponsor record, whatever its page prints. A file written before 25 November "
+        "2026 holds none for a bill that differs: run python3 src/parse/past_sponsors.py --apply")
+    wrong, n_left, n_kept = [], 0, 0
+    for b, e in sorted(t.items()):
+        live = sorted(e.get("sponsors") or (),
+                      key=lambda s: (not s.get("prime"), s.get("sequence") or 0))
+        left = [x.get("employee") for x in e.get("left_out") or ()]
+        got = [(r.get("employee"), bool(r.get("prime"))) for r in e["publish"] if r.get("employee")]
+        kept = [r for r in e["publish"] if not r.get("employee")]
+        n_left, n_kept = n_left + len(left), n_kept + len(kept)
+        if got != [(s.get("employee"), bool(s.get("prime"))) for s in live
+                   if s.get("employee") not in left] or not set(left) <= {
+                       s.get("employee") for s in live}:
+            wrong.append(f"{b} publishes {[x for x, _p in got]} and says it left out {left}, "
+                         f"and the record's live rows, prime first, are "
+                         f"{[s.get('employee') for s in live]}")
+        elif [r.get("as_printed") for r in kept] != list(e.get("kept") or ()) or any(
+                r.get("prime") or r.get("source") != "bill text" for r in kept):
+            wrong.append(f"{b} publishes {[(r.get('name'), r.get('source')) for r in kept]} with "
+                         f"no row of the record, and says it kept {e.get('kept')}")
+        elif (left or kept) and e.get("page") != "differs":
+            wrong.append(f"{b} leaves out {left} and keeps {e.get('kept')}, and its page "
+                         f"{e.get('page')}")
+    assert not wrong, (
+        f"{len(wrong)} bill(s) of 2023-2024 publish another list than the General Court's "
+        f"sponsor record held to their printed line, in who, in the prime or in the order: "
+        f"{wrong[:3]}. Rebuild with python3 src/parse/past_sponsors.py --apply")
+    elsewhere = sorted(f"{term} {b}" for term, bb in doc.items() if term != "2023-2024"
+                       for b, e in bb.items() if e.get("publish") or e.get("page"))
+    assert not elsewhere, (
+        f"{len(elsewhere)} bill(s) of another term carry a verdict or a list to publish, "
+        f"e.g. {elsewhere[:5]}: the record's list is published for 2023-2024 alone")
+    published = {b: e["publish"] for b, e in t.items()}
+    double = sorted(b for b, rows in published.items() for ids in [[r["member_id"] for r in rows if r.get("member_id")]]
+                    if len(ids) != len(set(ids)))
+    assert not double, (
+        f"{len(double)} bill(s) of 2023-2024 list one member twice, e.g. {double[:5]}: a printed name "
+        "was kept beside the record's row for the same person (past_sponsors.pair, listed)")
     three = ("376628", "409060", "377080")
     restored = Counter(m for rows in published.values()
                        for m in {x for r in rows for x in (r.get("employee"), r.get("member_id"))
@@ -2231,10 +2286,15 @@ def _past_sponsors_data():
     return "ok", (f"HB 32 and HB 1713 prime Shurtleff; Shurtleff on {restored['376628']} "
                   f"published lists, Abare on {restored['409060']}, Carey on "
                   f"{restored['377080']}; {n['agrees']:,} bills agree with their page, "
-                  f"{n['differs']:,} published as printed, {n['no page']:,} have no page")
+                  f"{n['differs']:,} hold the record's list to the one their page prints, "
+                  f"{n['no page']:,} have no page; each of the {len(t):,} lists is the "
+                  f"record's live rows, its prime first, in its order, less the {n_left:,} "
+                  f"the file says it left out and with the {n_kept:,} printed name(s) it says "
+                  "it kept; no other term's bill has a list")
 
 
-@check("data", "every 2023-2024 sponsor published under a member sits in the chamber that member voted in that term")
+@check("data", "every 2023-2024 sponsor published under a member sits in the chamber that member voted in that term, "
+               "and one only the record lists is published where a ballot of the term is theirs and left out where none is")
 def _past_sponsors_chamber():
     """The bill status page files six sitting senators of 2023-2024 under the House --
     Donna Soucy, Jeb Bradley, Carrie Gendreau, Lou D'Allesandro, Shannon Chandley and
@@ -2244,14 +2304,19 @@ def _past_sponsors_chamber():
     Representatives while sponsors.csv exported them as H. Every published 2023-2024 row
     with a member id is held here to the chamber that member's ballots were cast in that
     term, read from data/member_votes.json rather than from anything past_sponsors wrote.
-    A member with no ballot that term is counted and not judged."""
+    A member with no ballot that term is counted and not judged.
+
+    AND THE RULE OF WHO IS LISTED IS HELD TO THE SAME BALLOTS (past_sponsors.listed,
+    the owner's rule): on a bill with a saved page, a row of the record the bill does not
+    print is published only where a ballot of the term was cast under that member, and
+    nobody the file says it left out has one. A member with no ballot that term is still
+    published where the bill prints the name (Rep. Cote on 2023 HB 50 and HB 61) and on a
+    bill with no saved page to hold the record to (HR 8)."""
     p, mv = Path("past_sponsors.json"), Path("data/member_votes.json")
     if not p.exists() or not mv.exists():
         return "skip", "no past_sponsors.json or data/member_votes.json here"
     term = "2023-2024"
     t = json.loads(p.read_text(encoding="utf-8")).get(term) or {}
-    ts = Path("text_sponsors.json")
-    text = (json.loads(ts.read_text(encoding="utf-8")).get(term) or {}) if ts.exists() else {}
     voted = {}
     for year, body, member in _ballot_census()["seats"]:
         y = str(year or "")
@@ -2259,11 +2324,17 @@ def _past_sponsors_chamber():
             y = int(y)
             if f"{y - (1 - y % 2)}-{y - (1 - y % 2) + 1}" == term:
                 voted.setdefault(member, set()).add(body)
-    bad, n, unvoted = [], 0, 0
+    bad, n, unvoted, rule, left, added = [], 0, 0, [], 0, 0
     for bid, e in sorted(t.items()):
-        rows = e.get("publish") or (text.get(bid) if e.get("page") == "differs" else None) or []
-        for r in rows:
+        # The list every bill of the term publishes (_past_sponsors_data).
+        for r in e.get("publish") or ():
             mid = str(r.get("member_id") or "")
+            # A row of the record the bill does not print, on a bill with a page.
+            only_record = r.get("employee") and not r.get("as_printed") and e.get("page") != "no page"
+            added += bool(only_record) and mid in voted
+            if only_record and mid not in voted:
+                rule.append(f"{bid} lists {r.get('name')}, whom it does not print and under "
+                            "whom no ballot was cast that term")
             if not mid:
                 continue
             if mid not in voted:
@@ -2273,13 +2344,24 @@ def _past_sponsors_chamber():
             if r.get("chamber") not in voted[mid]:
                 bad.append(f"{bid} {r.get('name')} ({mid}) {r.get('chamber') or 'no chamber'}, "
                            f"voted {'/'.join(sorted(voted[mid]))}")
+        for x in e.get("left_out") or ():
+            left += 1
+            if str(x.get("member_id") or "") in voted:
+                rule.append(f"{bid} leaves out {x.get('name')}, under whom a ballot was cast "
+                            "that term")
     assert n, "no published 2023-2024 row carries a member id with a ballot that term"
     assert not bad, (f"{len(bad)} published 2023-2024 sponsor row(s) sit in a chamber their "
                      f"member did not vote in that term, e.g. {bad[:6]}: rebuild with python3 "
                      "src/parse/past_sponsors.py --apply")
+    assert not rule, (f"{len(rule)} sponsor(s) of {term} listed or left out against the ballots: "
+                      f"{rule[:6]}. A name only the record has is listed where that person cast "
+                      "a ballot in the term, and only there: rebuild with python3 "
+                      "src/parse/past_sponsors.py --apply")
     return "ok", (f"{n:,} published rows with a member id, each in the chamber of that "
                   f"member's {term} ballots"
-                  + (f"; {unvoted:,} under a member with no ballot that term" if unvoted else ""))
+                  + (f"; {unvoted:,} under a member with no ballot that term" if unvoted else "")
+                  + f"; {added:,} the bill does not print are listed, each with a ballot of the "
+                    f"term, and none of the {left:,} left out has one")
 
 
 @check("data", "the Learn pages state the record's own figures, and none is left unfilled")

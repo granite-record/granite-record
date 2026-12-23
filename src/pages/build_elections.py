@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-07.29
+# GRANITE_VERSION: 2026-11-07.30
 """
 The official results of each general election on file, one page each, under
 Officials (docs/design/elections/DESIGN.md and BUILD_PLAN.md; the owner's
@@ -374,11 +374,17 @@ def candidate_rows(race, elected_names, held=frozenset(), mine=None, primary=Fal
     Elections tab is about (same_name), whose row is marked er-me.
 
     A SHARE ON EVERY ROW. One seat: of every vote cast in the race, the
-    scattered write-ins included, as it always was. More than one seat (the
-    owner, 19 November 2026, "share of all votes"): of all the votes cast for
-    the candidates listed, the scattered write-ins left out -- Strafford 21
-    of 2026, Alice Wade's 8,807 of 29,275, 30.1%. None where a winner is held
-    back: the shares would say what the hidden row holds.
+    scattered write-ins included, as it always was, and those write-ins a
+    row of their own, "Write-ins", under the candidates, so that the rows add
+    up to every vote cast (the owner, 1 December 2026: "Keep every vote
+    cast", and "Write ins can be grouped together so that the total numbers
+    match up with the actual voting record"; until then race_card's note
+    said they were not shown). More than one seat (the owner, 19 November
+    2026, "share of all votes"): of all the votes cast for the candidates
+    listed, the scattered write-ins left out and said in the note -- Strafford
+    21 of 2026, Alice Wade's 8,807 of 29,275, 30.1%. None where a winner is
+    held back: the shares would say what the hidden row holds, and the
+    write-ins are the note's.
 
     THE RESULT IS A CHECK MARK in the row's first cell (mark; the owner, 25
     November 2026, in place of the Elected and Nominated chips): a general's
@@ -409,7 +415,9 @@ def candidate_rows(race, elected_names, held=frozenset(), mine=None, primary=Fal
     shown = [c for c in race["candidates"] if same_name(c["name"]) not in held]
     cands = sorted(shown, key=lambda c: (-c["votes"], c["name"]))
     scatter = int(race.get("scatter") or 0)
-    top = max([c["votes"] for c in cands] + ([scatter] if unopposed else []), default=0) or 1
+    # The scattered write-ins' row: wherever every share counts them, unless a winner is held.
+    wirow = bool(scatter) and not held and (unopposed or race["seats"] == 1)
+    top = max([c["votes"] for c in cands] + ([scatter] if unopposed or wirow else []), default=0) or 1
     counted = sum(c["votes"] for c in race["candidates"]) + (
         scatter + int(race.get("other_votes") or 0) if race["seats"] == 1 or unopposed else 0)
     one = not held
@@ -436,7 +444,7 @@ def candidate_rows(race, elected_names, held=frozenset(), mine=None, primary=Fal
             + f'</span><span class="er-n">{c["votes"]:,}{share}</span>'
             + f'<span class="er-b" aria-hidden="true"><i class="er-{bar_cls}" '
               f'style="width:{100 * c["votes"] / top:.1f}%"></i></span></li>')
-    if unopposed and scatter and not held:
+    if wirow:
         share = f' <span>&middot; {100 * scatter / counted:.1f}%</span>' if counted else ""
         out.append('<li class="er-row er-wirow"><span class="er-ckc"></span><span class="er-who">Write-ins</span>'
                    f'<span class="er-n">{scatter:,}{share}</span>'
@@ -589,7 +597,8 @@ def race_card(key, race, me, results, tnotes, election, hand=None, h="h3", mine=
                     "the candidates listed; each bar is scaled to the most votes in the race.")
     if held:
         foot.append("A winner of this race is not shown here yet.")
-    if scatter and not unopp:
+    # A race for one seat draws its write-ins as a row (candidate_rows) where no winner is held.
+    if scatter and not unopp and (seats > 1 or held):
         foot.append(f'{scatter:,} scattered write-in vote{"s" if scatter != 1 else ""} '
                     f'{"are" if scatter != 1 else "is"} not shown.')
     other, n_other = race.get("other_votes"), race.get("other_rows") or 0

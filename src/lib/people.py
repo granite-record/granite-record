@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-30.12
+# GRANITE_VERSION: 2026-10-30.14
 """
 One entry a person, joining every number the General Court uses for them.
 
@@ -70,6 +70,10 @@ member_links.py says whose it is, as the person settled on 17 September 2026
 and Rockingham 34 from 2017. A careers group holding two numbers of one
 chamber is not joined at all, and the report names it, so that a person
 decides.
+
+But where the REGISTER gives one person two numbers of one chamber, they are
+one person: only a person writes a merge there, on the owner's word (22 December
+2026).
 
 THE REGISTER WINS. Once a number is issued it is what the night publishes,
 whatever tonight's join says: a join that now disagrees (two issued people
@@ -282,14 +286,18 @@ def build(site, data, db, careers, register, links=None, sitting=None):
         else:
             U.find("e" + e)
 
-    # careers.json's join, under the one-chamber rule.
+    # careers.json's join, under the one-chamber rule -- but two numbers the
+    # register already gives one person are one person: a merge is made there
+    # by hand, on the owner's word and no other (22 December 2026, the first
+    # of two numbers in one chamber).
+    one = [set(e.get("numbers") or []) for e in (register or {}).get("people") or []]
     for key, c in sorted((careers or {}).items()):
         emps = list(dict.fromkeys(c.get("employee_nos") or []))
         if len(emps) < 2:
             continue
         ch = [frozenset(by_emp.get(e, {}).get("chambers") or ()) for e in emps]
         clash = any(len(x) != 1 for x in ch) or len(set(ch)) != len(ch)
-        if clash:
+        if clash and not any(set(emps) <= pair for pair in one):
             report["careers_not_joined"].append({
                 "numbers": emps, "name": f'{c.get("first", "")} {c.get("last", "")}'.strip(),
                 "why": "two of its numbers voted in one chamber, which is two people "
@@ -319,7 +327,8 @@ def build(site, data, db, careers, register, links=None, sitting=None):
         for e in emps:
             for ch in by_emp.get(e, {}).get("chambers") or ():
                 seen.setdefault(ch, []).append(e)
-        twice = {ch: sorted(es) for ch, es in seen.items() if len(es) > 1}
+        twice = {ch: sorted(es) for ch, es in seen.items() if len(es) > 1
+                 and not any(set(es) <= pair for pair in one)}
         if twice:
             report["one_chamber"].append({"numbers": sorted(emps), "same_chamber": twice})
 
