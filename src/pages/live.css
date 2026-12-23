@@ -1,4 +1,4 @@
-/* GRANITE_VERSION: 2026-10-30.9 */
+/* GRANITE_VERSION: 2026-10-30.10 */
 /* LIVE NOW'S OWN RULES (/live, src/pages/live.js). Only .lv* classes, drawn in
    the site's tokens (app.css), so both themes work and nothing here reaches
    another page. The player and its stub are the site's own (.player, .pstub);
@@ -55,3 +55,68 @@ background:var(--brick);margin-right:.45em;vertical-align:.05em}
 .lv-strip-go{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--rule-2);
 border-radius:var(--r-out);padding:2px var(--sp-3,8px);cursor:pointer}
 @media (max-width:600px){.lvpage{padding:var(--sp-5) var(--sp-4)}.lv-card,.lv-session{padding:var(--sp-4) var(--sp-5)}}
+/* THE PAST RECORDINGS AND THEIR SEARCH (live_past.py, live-past.js; 23
+   December 2026). The box is the site's search box (.qbox, its Return key at
+   the right), the choices the documents page's labelled pickers (.cdf), and
+   the chips the Videos tab's: what is here is where they stand, and a row.
+   The page takes the width the other lists have, where Live Now alone kept to
+   a measure. */
+.lvpage:has(.lvp){max-width:none;padding-left:0;padding-right:0}
+.lvp-form{display:grid;gap:var(--sp-5);padding:var(--sp-6);background:var(--surface);
+border:1px solid var(--rule-2);border-radius:var(--r-out)}
+.lvp-form[hidden]{display:none}
+#lvp-q{flex:1;min-width:0;height:44px;padding:0 46px 0 var(--sp-5);font:inherit;font-size:var(--t-ui);
+color:var(--ink);background:var(--paper);border:1px solid var(--edge);border-radius:var(--r-out)}
+#lvp-q:focus{outline:2px solid var(--pine);outline-offset:1px;border-color:var(--pine)}
+#lvp-go{position:absolute;right:4px;top:5px;width:34px;height:34px;min-height:0;font-size:var(--t-ui);line-height:1;
+border:1px solid transparent;border-radius:var(--r-out);background:none;color:var(--ink-2);cursor:pointer}
+#lvp-go:hover{border-color:var(--edge);background:var(--wash);color:var(--pine)}
+.lvp-by{display:grid;grid-template-columns:minmax(8rem,1fr) minmax(0,3fr) minmax(9.5rem,1fr) minmax(9.5rem,1fr);
+gap:var(--sp-4) var(--sp-5)}
+.lvp-by input{font:inherit;font-size:var(--t-ui);color:var(--ink);width:100%;min-width:0;min-height:40px;box-sizing:border-box;
+padding:var(--sp-2) var(--sp-4);background:var(--paper);border:1px solid var(--edge);border-radius:var(--r-in)}
+.lvp-by input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
+.lvp-said{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-5);margin:var(--sp-5) 0 var(--sp-3);
+font-size:var(--t-ui);color:var(--ink-2)}
+.lvp-said p{margin:0}
+.lvp-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.lvp-list:empty{border:0}
+/* A row: the day, the recording, and the meeting's own page. */
+.lvp-row{display:grid;grid-template-columns:11rem minmax(0,1fr) auto;gap:var(--sp-1) var(--sp-6);align-items:baseline;
+padding:var(--sp-4) 0;border-bottom:1px solid var(--rule);font-size:var(--t-ui);line-height:1.45}
+.lvp-row p{margin:0}
+.lvp-d b{display:block;font-weight:600}
+.lvp-t,.lvp-s,.lvp-b{font-size:var(--t-sm);color:var(--ink-2)}
+.lvp-n a{font-weight:600}
+/* The play mark hangs, so the name stands over the bills under it. */
+.lvp-m{position:relative;padding-left:1.6rem}
+.lvp-n .icon{position:absolute;left:0;top:.2em;width:1.1rem;height:1.1rem}
+.lvp-b{margin-top:var(--sp-1)}
+.lvp-b .chip{margin-right:var(--sp-2)}
+.lvp-more{margin:var(--sp-5) 0 0}
+.lvp-more:empty{margin:0}
+.lvp-next{font:inherit;font-size:var(--t-ui);font-weight:600;min-height:40px;padding:var(--sp-3) var(--sp-6);cursor:pointer;
+color:var(--ink);background:var(--surface);border:1px solid var(--edge);border-radius:var(--r-in)}
+.lvp-next:hover{background:var(--wash)}
+.lvp-next:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
+.lvp-all{font-size:var(--t-ui)}
+.lvp-all ul{list-style:none;margin:0 0 var(--sp-5);padding:0;columns:20rem;column-gap:var(--sp-6)}
+.lvp-all li{padding:var(--sp-2,4px) 0;break-inside:avoid}
+@media (max-width:60em){
+.lvp-by{grid-template-columns:repeat(4,minmax(0,1fr))}
+.lvp-by>:nth-child(2){grid-column:span 3}
+.lvp-by>:nth-child(n+3){grid-column:span 2}
+}
+@media (max-width:43.75em){
+.lvp-form{padding:var(--sp-5)}
+.lvp-by input,.lvp-next{min-height:44px}
+.lvp-by>:nth-child(-n+2){grid-column:1/-1}
+/* The day and the meeting's page on one line, the recording under them. */
+.lvp-row{grid-template-columns:minmax(0,1fr) auto}
+.lvp-d b{display:inline}
+.lvp-m{grid-column:1/-1;grid-row:2}
+.lvp-n a,.lvp-go a{display:inline-block;padding:10px 0}
+.lvp-n .icon{top:calc(10px + .2em)}
+.lvp-next{width:100%}
+}
+@media print{.lvp-form,.lvp-more{display:none}}

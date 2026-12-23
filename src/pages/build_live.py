@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-30.15
+# GRANITE_VERSION: 2026-10-30.16
 """
 Live Now's page and its schedule (the live layer's design, sections 1.2 and
 1.4), written by the night beside the Calendar and from the Calendar's own
@@ -9,6 +9,9 @@ reading of the week:
                               with the Calendar's own card, byte for byte
     site/live.html            /live, with today's meetings already in it
     site/live.js, live.css    Live Now's script and its own rules (src/pages/)
+    site/live/past/<term>.json, live-past.js
+                              the past recordings and the search of them
+                              (live_past.py, whose section stands under today's)
 
     python3 src/pages/build_live.py --site site [--today 2027-01-07]
 
@@ -47,6 +50,7 @@ import shutil
 import build_calendar as BC
 import build_date
 import live_gen as LG
+import live_past
 import parts as P
 import shell as S
 import state_settings as ST
@@ -74,7 +78,7 @@ HOME_JS = ('<script>(function(){var p=document.currentScript.parentNode,'
            'd=new Intl.DateTimeFormat("en-CA",{timeZone:' + json.dumps(ST.TIMEZONE) + '}).format(new Date());'
            'if(p.getAttribute("data-day")!==d){var c=p.querySelector(".lv-count");if(c)c.remove();}})();'
            '</script>')
-FIND_WORDS = "live stream streaming watch video hearing now today"
+FIND_WORDS = "live stream streaming watch video videos recording recordings past hearing now today"
 SCHEDULE = Path("live") / "schedule.json"
 PAGE = "live.html"
 ADDRESS = "/live.html"
@@ -196,7 +200,7 @@ def bill_years(site, today):
     return out
 
 
-def page_body(sched, today):
+def page_body(sched, today, past=""):
     iso = today.isoformat()
     rows = sched["days"].get(iso) or []
     cards = "".join(f'<li class="lv-meet">{r["card"]}</li>' for r in rows if r["card"])
@@ -214,6 +218,7 @@ def page_body(sched, today):
                else '<p id="live-now-today" class="calempty">No meetings scheduled.</p>')
             + '<ul id="live-now-nostream" class="lv-list" hidden></ul>'
             '<h2 id="live-now-earlier-h" hidden>Earlier today</h2><ul id="live-now-earlier" class="lv-list" hidden></ul>'
+            + past
             + channels
             + f'<script type="application/json" id="live-schedule">{json.dumps(sched, ensure_ascii=False).replace("</", "<\\/")}</script>'
             '<script src="live.js" defer></script></div>')
@@ -234,10 +239,10 @@ def write(site, base, today):
     (site / SCHEDULE).parent.mkdir(parents=True, exist_ok=True)
     (site / SCHEDULE).write_text(json.dumps(sched, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     html = S.page(S.template(site), path=ADDRESS, base=base, title="Live Now | Granite Record",
-                  description="Which House and Senate meetings are streaming now, with today's calendar.",
+                  description="Which House and Senate meetings are streaming now, today's calendar, and a search of past recordings.",
                   og_title="Live Now", globals={"GR_STATIC": True}, noscript="", skip_label="Skip to the list",
                   sr_title="", og_type="website", nav_current=ADDRESS.lstrip("/"), cite=False)
-    html = html.replace('<div id="results"></div>', f'<div id="results">{page_body(sched, today)}</div>', 1)
+    html = html.replace('<div id="results"></div>', f'<div id="results">{page_body(sched, today, live_past.write(site))}</div>', 1)
     assert 'id="live-now-streams"' in html, f"{PAGE}: the template has no results slot"
     # NOT EASY TO STUMBLE ON BEFORE IT IS PUBLIC (the owner, 10 November 2026):
     # while LINKED is off the page asks not to be indexed, as the requests'
@@ -246,7 +251,7 @@ def write(site, base, today):
         html = html.replace('<link rel="canonical"', ROBOTS + '\n<link rel="canonical"', 1)
         assert ROBOTS in html, f"{PAGE}: the template has no canonical link to put noindex before"
     (site / PAGE).write_text(S.clean_links(styled(html)), encoding="utf-8")
-    for f in ("live.js", "live.css"):
+    for f in ("live.js", "live.css", live_past.SCRIPT):
         shutil.copyfile(_paths.locate(f"src/pages/{f}"), site / f)
     # IN THE SITEMAP once the owner switches it on (LINKED), as every builder
     # lists its own pages (the release session, applying PATCHES.md 1, 2
