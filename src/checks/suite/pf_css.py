@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.7
+# GRANITE_VERSION: 2026-11-16.8
 """
 preflight's checks of the stylesheet (app.css).
 
@@ -2098,13 +2098,14 @@ def _rail_names_turn(names, width, px):
     """(the narrowest gap, in px, between two names on one row; how far a
     name runs past either end of the rail, 0 where none does) for a rail
     `width` wide too narrow for its days, its names at `px` taking turns
-    under and over the line: the first from the rail's start, the rest
-    centred on their marks, each stop a share of the width."""
+    under and over the line: the first from the rail's start, the last of
+    three to its end, the rest centred on their marks, each stop a share of
+    the width."""
     slot = width / len(names)
     spans = []
     for i, name in enumerate(names):
         w = sum(_RAIL_FACE.get(c, 1000) for c in name) * px / 1000
-        left = 0.0 if i == 0 else (i + .5) * slot - w / 2
+        left = 0.0 if i == 0 else width - w if i == 2 == len(names) - 1 else (i + .5) * slot - w / 2
         spans.append((left, left + w))
     gap = min([spans[i + 2][0] - spans[i][1] for i in range(len(spans) - 2)] or [width])
     past = max(0.0, -min(a for a, _ in spans), max(b for _, b in spans) - width)
@@ -2170,6 +2171,9 @@ def _rail_large_text():
     assert rules.get(".rail.dated .stop:first-child i", {}).get("align-self") == "flex-start", (
         "the narrow rail's first name is centred on its mark, where \"Introduced\" is cut at "
         "the card's edge")
+    assert rules.get(".rail.dated .stop:nth-child(3):last-child i", {}).get("align-self") == "flex-end", (
+        "the last name of a narrow rail of three is centred on its mark, where a filed bill's "
+        "\"Introduced\" runs past the rail's end")
     assert rules.get(".rail.dated .stop", {}).get("margin-top"), (
         "the narrow rail leaves no room over the line for the names set there")
     # The room over the line holds a name's whole line: a name taller than
@@ -2189,7 +2193,7 @@ def _rail_large_text():
         "a 360px phone at the browser's 16px loses its rail's days")
     shapes = {tuple(_rail_names(r)): n for n, r in _RAIL_WORST + _RAIL_UNDATED}
     shapes.update({("Introduced", "House"): "a resolution", ("Introduced", "Senate", "House"):
-                   "a resolution of two chambers"})
+                   "a resolution of two chambers", ("Requested", "Filed", "Introduced"): "a filed bill"})
     bad = [(round(g, 1), round(past, 1), w, std, who) for names, who in shapes.items()
            for w, std, rw in views for g, past in [_rail_names_turn(names, rw, 13 * std / 16)]
            if g < _RAIL_GAP or past > 0]

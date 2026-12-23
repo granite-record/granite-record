@@ -1,4 +1,4 @@
-/* GRANITE_VERSION: 2026-09-07.436 */
+/* GRANITE_VERSION: 2026-09-07.437 */
 /* ONE STYLESHEET FOR EVERY PAGE (23 October 2026). Every page of the site
    links this file, /app.css: the record pages shell.page() makes from
    bills.html, and the five build_pages.py writes -- the home page, Officials,
@@ -2773,7 +2773,9 @@ padding-inline:var(--sp-2)}
    and fifth name sit under the line and the second and fourth over it, each
    with two stops' room on its row; and the first is set from the rail's
    start, where "Introduced" centred on its mark would be cut at the card's
-   edge. The last stop's name is short ("Law", "Voters") and stays centred.
+   edge. The last stop's name is short ("Law", "Voters") and stays centred,
+   but on a rail of three it can be "Introduced" (a filed bill's, 23 December
+   2026), which ran 3.5px past a 320px phone's rail at 24px: set to its end.
    The names take the phone card's 13px (--t-rail) on a bill's own page
    too: at its 14px a 320px phone set "Introduced" 2px into "Senate" at a
    24px setting, where the card's size leaves 8px between them (Chrome).
@@ -2789,6 +2791,7 @@ padding-inline:var(--sp-2)}
   .rail.dated .stop:nth-child(even) i{position:absolute;bottom:100%;left:50%;
   transform:translateX(-50%)}
   .rail.dated .stop:first-child i{align-self:flex-start}
+  .rail.dated .stop:nth-child(3):last-child i{align-self:flex-end}
 }
 /* IN FORCED COLOURS THE RING IS DRAWN ROUND THE GLYPH IN THE SAME INK, so the
    check needs the room its 13px takes: a 17px ring where the others draw 15,
