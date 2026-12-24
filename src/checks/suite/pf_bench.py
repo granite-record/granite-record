@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.24
+# GRANITE_VERSION: 2026-11-16.25
 """
 preflight's checks of the bench: the ledger a person's judgments are kept in
 (review/checked.jsonl) and every reader of it (src/lib/bench_ledger.py,
@@ -2415,6 +2415,8 @@ BENCH_COLUMNS = {
     "watch_flips": ["check_key", "at", "up"],
     "watch_nights": ["run_id", "title", "event", "branch", "status", "conclusion", "started_at", "updated_at"],
     "watch_days": ["day", "visits", "views", "followers", "read_at"],
+    # A day's totals by the site a visit came from and by the page viewed (the owner, 23 December 2026).
+    "watch_reads": ["day", "kind", "item", "visits", "views"],
     "watch_tasks": ["task", "at", "ok", "said", "ok_at"],
 }
 _PERSON = re.compile(r"(^|_)(ip|email|e_?mail|mail|address|addr|cookie|agent|device|browser|referr?er|"

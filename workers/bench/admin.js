@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-05.3
+// GRANITE_VERSION: 2026-12-05.4
 /*
  * The admin dashboard's database calls (schema.sql, THE ADMIN DASHBOARD of
  * 5 December 2026), on BENCH_DB: what her own link's five tabs read
@@ -390,6 +390,50 @@ export function followTrend(days, today) {
 
 const all = async stmt => (await stmt.all()).results || [];
 
+// A SOURCE'S NAME IN WORDS: a site's many hosts under one name, so that Google's is one row.
+const KNOWN = [[/^google(\.[a-z]{2,3}){1,2}$/, "Google"], [/(^|\.)bing\.com$/, "Bing"], [/^duckduckgo\.com$/, "DuckDuckGo"],
+  [/(^|\.)search\.yahoo\.com$/, "Yahoo"], [/^mail\.google\.com$/, "Gmail"], [/(^|\.)facebook\.com$/, "Facebook"],
+  [/(^|\.)instagram\.com$/, "Instagram"], [/^(t\.co|x\.com|(mobile\.)?twitter\.com)$/, "X (Twitter)"],
+  [/(^|\.)reddit\.com$/, "Reddit"], [/(^|\.)linkedin\.com$|^lnkd\.in$/, "LinkedIn"], [/^bsky\.app$|^go\.bsky\.app$/, "Bluesky"],
+  [/(^|\.)gc\.nh\.gov$|(^|\.)gencourt\.state\.nh\.us$/, "The General Court's site"]];
+export function sourceLabel(name) {
+  if (name === "direct") return "Typed in, bookmarked or not named";
+  if (name === "other") return "Other";
+  const k = KNOWN.find(([re]) => re.test(name));
+  return k ? k[1] : name;
+}
+
+// WHERE READERS CAME FROM AND WHAT THEY READ, over the last 7 and 30 days counted: the ten
+// sources of the most visits, and the ten pages and ten bills most viewed. null until the
+// watch has written a day, and on a database made before the table.
+const READS_SHOWN = 10, BILL_PATH = /^\/bill\/(\d{4})\/([a-z]+)(\d+)$/;
+export async function readsView(db) {
+  return await orNone(async () => {
+    const through = await db.prepare("SELECT MAX(day) AS day FROM watch_reads").first("day");
+    if (!through) return null;
+    const from = addDays(through, -30), week = addDays(through, -7);
+    const days = Number(await db.prepare("SELECT COUNT(DISTINCT day) AS n FROM watch_reads WHERE day > ?1").bind(from).first("n"));
+    const rows = await all(db.prepare("SELECT kind, item AS name, SUM(CASE WHEN kind = 'source' THEN visits ELSE views END) AS n30, " +
+      "SUM(CASE WHEN day <= ?2 THEN 0 WHEN kind = 'source' THEN visits ELSE views END) AS n7 " +
+      "FROM watch_reads WHERE day > ?1 GROUP BY kind, item").bind(from, week));
+    const top = L => L.filter(r => r.n30 > 0).sort((a, b) => b.n7 - a.n7 || b.n30 - a.n30 || (a.name < b.name ? -1 : 1))
+      .slice(0, READS_SHOWN);
+    const by = new Map();
+    for (const r of rows.filter(r => r.kind === "source")) {
+      const name = sourceLabel(r.name), t = by.get(name) || { name, n7: 0, n30: 0 };
+      t.n7 += Number(r.n7); t.n30 += Number(r.n30);
+      by.set(name, t);
+    }
+    const pages = rows.filter(r => r.kind === "page").map(r => ({ name: r.name, n7: Number(r.n7), n30: Number(r.n30) }));
+    return { through, days, sources: top([...by.values()]),
+             pages: top(pages.filter(p => p.name !== "other" && !BILL_PATH.test(p.name))),
+             bills: top(pages.filter(p => BILL_PATH.test(p.name))).map(p => {
+               const [, year, kind, n] = BILL_PATH.exec(p.name);
+               return { ...p, path: p.name, name: `${kind.toUpperCase()} ${n} (${year})` };
+             }) };
+  }, null);
+}
+
 // WHAT THE WATCH MEASURED, as Home reads it -- its last look, the build published and since
 // when, the last night on main, and the days' visits and followers -- and Site besides (site
 // true): uptime over 30 and 90 days, the health checks and their down periods, the last runs
@@ -436,6 +480,7 @@ export async function watchView(db, now, { site = false } = {}) {
     return {
       ...out,
       to: iso(now), from,
+      reads: await readsView(db),
       uptime: Number(d90.looks) ? {
         d30: { looks: Number(d30.looks), up: Number(d30.up) }, d90: { looks: Number(d90.looks), up: Number(d90.up) },
         first, down: down ? { at: down.at, status: down.home_status } : null } : null,

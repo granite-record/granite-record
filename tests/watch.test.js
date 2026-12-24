@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-05.3
+// GRANITE_VERSION: 2026-12-05.4
 // The watch (workers/watch/index.js; the design's D5), on the bench's own schema in the
 // follow tests' fake D1, against an internet that is a function: the site, Healthchecks,
 // GitHub and Cloudflare each answering in the shape its documentation gives. What it looks
@@ -11,7 +11,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { FakeD1 } from "./follow/fake_d1.js";
-import watch, { BODY_MOST, HOSTS, VISITS_QUERY, buildNamed, dayStarts, due, flipsOf, line, pingAddress, run }
+import watch, { BODY_MOST, HOSTS, READS_QUERY, VISITS_QUERY, buildNamed, dayStarts, due, flipsOf, line, pageOf,
+              pingAddress, run, sourceOf }
   from "../workers/watch/index.js";
 
 // No test reaches the network: every run is handed a fetch of its own, and the global one fails.
@@ -44,6 +45,17 @@ const RUNS = [
     head_branch: "main", status: "completed", conclusion: "failure", run_started_at: "2026-12-04T08:17:02Z",
     created_at: "2026-12-04T08:17:01Z", updated_at: "2026-12-04T09:02:00Z" }];
 
+// Cloudflare's day by the host a visit came from and by the page viewed; a private link's
+// address among the pages, and this site among the hosts.
+const group = (dimensions, visits, count) => ({ count, sum: { visits }, dimensions });
+const SOURCES = [group({ refererHost: "www.google.com" }, 120, 150), group({ refererHost: "" }, 90, 200),
+  group({ refererHost: "graniterecord.org" }, 0, 800), group({ refererHost: "dry-run.graniterecord.pages.dev" }, 2, 3),
+  group({ refererHost: "google.com" }, 5, 5), group({ refererHost: "owner@example.test" }, 1, 1),
+  group({ refererHost: "example.org" }, 0, 4)];
+const PAGES = [group({ requestPath: "/" }, 200, 260), group({ requestPath: "/bill/2027/hb118" }, 30, 45),
+  group({ requestPath: "/bill/2027/HB118.html" }, 1, 2), group({ requestPath: "/bills/" }, 10, 90),
+  group({ requestPath: "/bench/PRIVATELINKWATCH" }, 3, 9), group({ requestPath: "/wp-login.php" }, 1, 1)];
+
 const ok = body => [200, typeof body === "string" ? body : JSON.stringify(body)];
 // The fake D1 gives a table's rows in the order they were written; a day's row is written by
 // whichever read reaches it first, so the days are put in order before they are compared.
@@ -57,6 +69,7 @@ const ANSWERS = {
   runs: () => ok({ total_count: RUNS.length, workflow_runs: RUNS }),
   graphql: () => ok({ data: { viewer: { accounts: [{ rumPageloadEventsAdaptiveGroups: [{ count: 1234, sum: { visits: 456 } }] }] } },
                       errors: null }),
+  reads: () => ok({ data: { viewer: { accounts: [{ sources: SOURCES, pages: PAGES }] } }, errors: null }),
   ping: () => ok("OK"),
 };
 
@@ -71,7 +84,8 @@ function world({ env = SECRETS, answers = {} } = {}) {
     const route = u.hostname === "graniterecord.org"
       ? { "/": "home", "/build.json": "build", "/api/follow/count": "count" }[u.pathname]
       : u.hostname === "healthchecks.io" ? (u.pathname === "/api/v3/checks/" ? "checks" : flips ? "flips" : null)
-      : u.hostname === "api.github.com" ? "runs" : u.hostname === "api.cloudflare.com" ? "graphql"
+      : u.hostname === "api.github.com" ? "runs" : u.hostname === "api.cloudflare.com"
+        ? (String(init.body).includes("query Reads") ? "reads" : "graphql")
       : u.hostname === "hc-ping.com" ? "ping" : null;
     const a = route ? A[route](flips ? flips[1] : u, init) : [404, "no"];
     if (a === "hang")
@@ -272,7 +286,8 @@ test("visits: yesterday by New Hampshire's date, read after six in the morning t
   await w.go("2026-12-05T10:30:00Z");
   assert.equal(w.n("api.cloudflare.com"), 0, "5:30 in the morning in New Hampshire");
   await w.go("2026-12-05T11:05:00Z");
-  const asked = w.asked.filter(a => a.host === "api.cloudflare.com");
+  const visits = () => w.asked.filter(a => a.host === "api.cloudflare.com" && a.body.includes("query Visits"));
+  const asked = visits();
   assert.equal(asked.length, 1);
   assert.equal(asked[0].url, "https://api.cloudflare.com/client/v4/graphql");
   assert.deepEqual([asked[0].method, asked[0].headers.Authorization], ["POST", "Bearer CFTOKENWATCH"]);
@@ -283,20 +298,64 @@ test("visits: yesterday by New Hampshire's date, read after six in the morning t
   assert.deepEqual(byDay(w.d1.rows("watch_days")).map(d => [d.day, d.visits, d.views]),
                    [["2026-12-04", 456, 1234], ["2026-12-05", null, null]]);
   await w.go("2026-12-05T13:05:00Z");
-  assert.equal(w.n("api.cloudflare.com"), 1, "once a day");
+  assert.equal(visits().length, 1, "once a day");
   w.A.graphql = () => ok({ data: null, errors: [{ message: "not authorized" }] });
   await w.go("2026-12-06T11:05:00Z");
   assert.deepEqual([w.task("visits").ok, w.task("visits").said], [0, "query-refused"]);
   await w.go("2026-12-06T11:50:00Z");
-  assert.equal(w.n("api.cloudflare.com"), 2, "not again within the hour");
+  assert.equal(visits().length, 2, "not again within the hour");
   w.A.graphql = () => ok({ data: { viewer: { accounts: [{ rumPageloadEventsAdaptiveGroups: [] }] } } });
   await w.go("2026-12-06T12:05:00Z");
-  assert.equal(w.n("api.cloudflare.com"), 3);
+  assert.equal(visits().length, 3);
   assert.deepEqual(w.d1.rows("watch_days").find(d => d.day === "2026-12-05"), { day: "2026-12-05", visits: 0, views: 0,
     followers: 41, read_at: "2026-12-06T12:05:00.000Z" }, "a day nobody visited is nought, not unknown");
   // Days begin at New Hampshire's midnight, on either side of a change of the clock.
   assert.deepEqual([dayStarts("2027-03-14"), dayStarts("2027-03-15"), dayStarts("2026-11-01"), dayStarts("2026-11-02")],
     ["2027-03-14T05:00:00.000Z", "2027-03-15T04:00:00.000Z", "2026-11-01T04:00:00.000Z", "2026-11-02T05:00:00.000Z"]);
+});
+
+test("sources and pages: the day's totals by host and by public page, a private address never kept, and the visits' count apart from it", async () => {
+  const w = world();
+  await w.go("2026-12-05T10:30:00Z");
+  assert.equal(w.n("api.cloudflare.com"), 0, "5:30 in the morning in New Hampshire");
+  await w.go("2026-12-05T11:05:00Z");
+  const asked = w.asked.filter(a => a.host === "api.cloudflare.com" && a.body.includes("query Reads"));
+  assert.equal(asked.length, 1);
+  assert.equal(JSON.parse(asked[0].body).query, READS_QUERY);
+  const rows = () => w.d1.rows("watch_reads").map(r => [r.day, r.kind, r.item, r.visits, r.views].join(" ")).sort();
+  const day = ["2026-12-04 page / 200 260", "2026-12-04 page /bill/2027/hb118 31 47", "2026-12-04 page /bills 10 90",
+               "2026-12-04 page other 4 10", "2026-12-04 source direct 90 200", "2026-12-04 source google.com 125 155",
+               "2026-12-04 source other 1 1"];
+  assert.deepEqual(rows(), day, "one name a page and a host; the site's own links, and a host no visit came from, no source");
+  for (const s of ["PRIVATELINKWATCH", "privatelinkwatch", "/bench", "wp-login", "owner@example.test"])
+    assert.ok(!w.d1.everyCell().some(c => String(c).includes(s)), `a row keeps ${s}`);
+  assert.deepEqual([w.task("reads").ok, w.task("reads").said], [1, "ok 7"]);
+  // Refused, or an answer of another shape: said, the day before kept, and the visits counted all the same.
+  w.A.reads = () => ok({ data: null, errors: [{ message: "unknown field refererHost" }] });
+  await w.go("2026-12-06T11:05:00Z");
+  assert.deepEqual([w.task("reads").ok, w.task("reads").said, w.task("visits").said], [0, "query-refused", "ok"]);
+  w.A.reads = () => ok({ data: { viewer: { accounts: [{ sources: [{ count: 1 }], pages: [] }] } } });
+  await w.go("2026-12-06T12:05:00Z");
+  assert.equal(w.task("reads").said, "unreadable");
+  assert.deepEqual(rows(), day);
+  // Read again, a day is written afresh and never added to.
+  w.A.reads = ANSWERS.reads;
+  await w.go("2026-12-06T13:05:00Z");
+  w.d1.sql.prepare("UPDATE watch_tasks SET ok_at = NULL WHERE task = 'reads'").run();
+  await w.go("2026-12-06T14:05:00Z");
+  assert.equal(rows().length, 14);
+  assert.equal(w.d1.rows("watch_reads").find(r => r.day === "2026-12-05" && r.item === "/").views, 260);
+});
+
+test("a source's name and a page's, as they are kept", () => {
+  assert.deepEqual(["", null, "WWW.Bing.com", "graniterecord.org", "www.graniterecord.org", "nightly.graniterecord.pages.dev",
+                    "notgraniterecord.org", "localhost", "a b.com", "x".repeat(120) + ".com"].map(sourceOf),
+                   ["direct", "direct", "bing.com", null, null, null, "notgraniterecord.org", "other", "other", "other"]);
+  assert.deepEqual(["/", "", "/index.html", "/bills.html", "/committee/H07", "/directory/legislators", "/legislator/ann-lee-merr-6",
+                    "/es/", "/follow/confirm", "/bench/abc", "/api/report", "/bills/../bench/x", "/bill/2027/hb1?x=1", "/a".repeat(300)]
+                     .map(pageOf),
+                   ["/", "/", "/", "/bills", "/committee/h07", "/directory/legislators", "/legislator/ann-lee-merr-6", "/es",
+                    "other", "other", "other", "other", "other", "other"]);
 });
 
 test("followers: the one figure /api/follow/count publishes, once a day, in that day's row", async () => {
@@ -319,22 +378,26 @@ test("what is past its keeping goes: looks, flips and nights after 90 days, days
         "'main', 'completed', ?, ?)", Date.parse(at) / 1000, at, at);
   }
   for (const day of ["2025-10-30", "2025-10-31"]) put("INSERT INTO watch_days (day, visits, read_at) VALUES (?, 1, ?)", day, day);
+  for (const day of ["2025-10-30", "2025-10-31"])
+    put("INSERT INTO watch_reads (day, kind, item, visits, views) VALUES (?, 'page', '/', 1, 1)", day);
   await w.go("2026-12-05T14:00:00Z");
+  assert.deepEqual([...new Set(w.d1.rows("watch_reads").map(r => r.day))].sort(), ["2025-10-31", "2026-12-04"]);
   assert.deepEqual(w.d1.rows("watch_probes").map(r => r.at), ["2026-09-06T14:05:00.000Z", "2026-12-05T14:00:00.000Z"]);
   assert.ok(w.d1.rows("watch_flips").every(f => f.at >= "2026-09-06T14:00:00.000Z"));
   assert.deepEqual(w.d1.rows("watch_nights").filter(r => r.title === "n").map(r => r.started_at), ["2026-09-06T14:05:00.000Z"]);
   assert.deepEqual(byDay(w.d1.rows("watch_days")).map(d => d.day), ["2025-10-31", "2026-12-04", "2026-12-05"]);
-  assert.deepEqual([w.task("prune").ok, w.task("prune").said], [1, "ok 4"]);
+  assert.deepEqual([w.task("prune").ok, w.task("prune").said], [1, "ok 5"]);
 });
 
 test("no secret, address or answer's words in its log line, its rows or its ping", async () => {
   const w = world({ answers: {
     graphql: () => ok({ errors: [{ message: "cfaccount0001 is not open to owner@example.test" }] }),
+    reads: () => ok({ errors: [{ message: "cfaccount0001 is not open to owner@example.test" }] }),
     runs: () => [401, '{"message":"Bad credentials GHTOKENWATCH"}'],
     count: () => [500, "owner@example.test"] } });
   const out = await w.go("2026-12-05T14:00:00Z");
   const said = line(out);
-  assert.match(said, /^watch home 200 \| build 200 \| checks ok 2 \| nights http-401 \| visits query-refused \| followers http-500 \| prune ok 0$/);
+  assert.match(said, /^watch home 200 \| build 200 \| checks ok 2 \| nights http-401 \| visits query-refused \| reads query-refused \| followers http-500 \| prune ok 0$/);
   const ping = w.asked.find(a => a.host === "hc-ping.com");
   const words = [...Object.values(SECRETS), "PINGKEYWATCH", "hc-ping", "owner@example.test", "Bad credentials", "not open"];
   for (const s of words) {
@@ -362,7 +425,7 @@ test("without its secrets it reads what it can, asks nothing else, and says whic
   const out = await w.go("2026-12-05T14:00:00Z");
   assert.deepEqual([...new Set(w.asked.map(a => a.path))], ["/", "/build.json", "/api/follow/count"]);
   assert.deepEqual(Object.fromEntries(w.d1.rows("watch_tasks").map(t => [t.task, [t.ok, t.said]])), {
-    checks: [0, "no-key"], nights: [0, "no-token"], visits: [0, "no-token"], followers: [1, "ok"], prune: [1, "ok 0"] });
+    checks: [0, "no-key"], nights: [0, "no-token"], visits: [0, "no-token"], reads: [0, "no-token"], followers: [1, "ok"], prune: [1, "ok 0"] });
   assert.equal(w.d1.rows("watch_probes").length, 1);
   assert.equal(out.codes.at(-1), "ping-none");
 });

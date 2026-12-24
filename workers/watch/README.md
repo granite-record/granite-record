@@ -12,13 +12,17 @@ dashboard's Home and Site tabs read it (`workers/bench/admin.js`, `watchView`).
 | every hour | Healthchecks' checks, and each one's flips between up and down | `HC_READ_KEY`, a read-only key | each check's name and state, and its flips |
 | every hour | the nightly's runs on GitHub (`nightly.yml`) | `GITHUB_TOKEN`, Actions read alone | each run's name, branch, state and outcome, and when it started |
 | every morning, after 6:00 in New Hampshire | yesterday's visits and page views, from Cloudflare Web Analytics | `CF_API_TOKEN`, `CF_ACCOUNT_ID`, `CF_SITE_TAG` | two counts for the day |
+| every morning, in a request of its own | the same day's totals by the site a visit came from, and by the page viewed | the same three | a row for each: the referring site's host, "direct" or "other"; a public page's address, or "other" |
 | every day | how many people follow bills, the one figure `/api/follow/count` publishes | nothing | one count for the day |
 
 A read that fails is asked again an hour later (a daily one until it works that day),
 and each read's last run, and whether it worked, is shown on her Site tab, with a word
-for what went wrong. Looks, flips and nights are deleted after 90 days, days after 400.
+for what went wrong. Looks, flips and nights are deleted after 90 days, days and their sources and pages after 400.
 
-**Of readers, counts alone**: visits and page views a day, and how many follow bills.
+**Of readers, counts alone**: visits and page views a day, those totals by source and by
+page, and how many follow bills. A source is a host and never an address; a page is kept
+by name only where it is in one of the site's public sections (`PUBLIC` in `index.js`),
+so a private link's address is never written; and no two rows can be tied to one reader.
 It is bound to the bench's database and no other (never the follow database), keeps
 of each request it made only the status and the time, and its own requests are not
 counted as visits (Cloudflare counts a page view from the page's script, which the
@@ -44,8 +48,8 @@ wrangler asks whether to create the Worker `graniterecord-watch` to hold the fir
 secret, say yes: the deploy at the end fills it in.
 
 1. **The bench's tables.** The watch writes to tables of the bench's schema. Loading it
-   again makes them and changes nothing else (skip this if it was loaded for the admin
-   sign-in already):
+   again makes them and changes nothing else (skip this if it was loaded since
+   24 December 2026, when the sources and pages, `watch_reads`, were added):
 
    ```
    npx.cmd wrangler d1 execute graniterecord-bench --remote --file workers/bench/schema.sql
@@ -116,11 +120,11 @@ said:
 | `no-database` | no `BENCH_DB` bound: the ping is `/fail` |
 | `tasks-unread <error>` | when each read last ran could not be read, so no read ran this time |
 | `checks unrecorded` (or `nights`, `visits` ...) | the read ran and when it ran could not be written: it runs again next time |
-| `checks ok 5`, `nights ok 30`, `visits ok`, `followers ok`, `prune ok 12` | a read that worked (how many checks, runs or rows) |
+| `checks ok 5`, `nights ok 30`, `visits ok`, `reads ok 210`, `followers ok`, `prune ok 12` | a read that worked (how many checks, runs or rows) |
 | `no-key`, `no-token` | the read's secret is not set |
 | `key-not-read-only` | the Healthchecks key can change checks: give it a read-only one |
 | `flips-unread 2` | the checks were read, and the flips of two could not be |
-| `query-refused` | Cloudflare refused the visits query |
+| `query-refused` | Cloudflare refused the query: the visits' or the sources and pages' (`reads`), each asked apart |
 | `bad-id` | `CF_ACCOUNT_ID` or `CF_SITE_TAG` is not an id |
 | `http-401`, `unreadable` | the service answered with that status, or with something that was not its answer |
 | `error <kind>` | the read stopped on an error of its own, named by its kind alone |

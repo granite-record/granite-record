@@ -367,6 +367,14 @@ white-space:nowrap;background:var(--wash);color:var(--ink-2);vertical-align:2px}
 .tv th,.tv td{padding:4px 16px 4px 0;text-align:right;border-bottom:1px solid var(--rule)}
 .tv th{font:600 13px/1.3 var(--sans);color:var(--ink-2)}
 .tv th:first-child,.tv td:first-child{text-align:left}
+.reads{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:6px 34px;margin:10px 0 0}
+.reads h3{margin:8px 0 2px;font:600 15px/1.4 var(--sans)}
+.reads table{width:100%}
+.reads th{white-space:nowrap}
+.reads th:last-child,.reads td:last-child{padding-right:0}
+.reads td{overflow-wrap:anywhere}
+.reads td+td{white-space:nowrap}
+.reads a{color:var(--pine)}
 .hc{list-style:none;margin:0;padding:0;display:grid;gap:16px}
 .hc .small{margin:6px 0 0}
 .strip{display:block;width:100%;height:10px;margin:8px 0 0}
@@ -1051,11 +1059,23 @@ function trend(T){if(!T)return none();var d=T.now-T.then;
 return esc((d>0?"Up "+num(d):d<0?"Down "+num(-d):"Level")+" since "+day(T.since));}
 function numbersTile(X){var W=X.watch,V=W&&W.visits,by=V?" <small>"+esc(upTo(V))+"</small>":"";
 return '<h2>Numbers</h2><dl class="rows">'+row("Visits a day",V?esc(num(V.avg))+by:none())+
-row("Page views a day",V?esc(num(V.views))+by:none())+row("Most-read pages this week",none())+
+row("Page views a day",V?esc(num(V.views))+by:none())+
 row("People following bills",follows(X.followers))+row("Change in 30 days",trend(W&&W.follow30))+
 row("Reader reports waiting",none())+row("Files deployed, of the 100,000 allowed",none())+"</dl>";}
+// READERS: where they came from, and the pages and bills most viewed, the last 7 and 30 days
+// counted. Totals alone, as the watch keeps them.
+function readsTable(title,first,L,link){return '<div class="tv"><h3>'+esc(title)+"</h3>"+(L&&L.length?
+'<table><thead><tr><th scope="col">'+esc(first)+'</th><th scope="col">7 days</th><th scope="col">30 days</th></tr></thead><tbody>'+
+L.map(function(r){var p=link?r.path||r.name:"",t=r.name==="/"?"Home page":r.name;
+return "<tr><td>"+(p?'<a href="'+esc("https://graniterecord.org"+p)+'" target="_blank" rel="noopener noreferrer">'+esc(t)+"</a>":esc(t))+
+"</td><td>"+esc(num(r.n7))+"</td><td>"+esc(num(r.n30))+"</td></tr>";}).join("")+"</tbody></table>":
+'<p class="none">None counted yet</p>')+"</div>";}
+function readsTile(R){if(!R)return '<h2>Readers</h2><p class="none">${UNMEASURED}</p><p class="small">Where readers come from, and the pages and bills most viewed, once the watch Worker counts them each morning.</p>';
+return '<h2>Readers</h2><p class="small">'+esc("Totals to "+day(R.through)+(R.days<30?", from "+R.days+(R.days===1?" day":" days")+" counted so far":"")+
+". Nobody is followed from one page to the next.")+"</p>"+'<div class="reads">'+readsTable("Where visits came from","Source",R.sources,false)+
+readsTable("Most-viewed pages","Page",R.pages,true)+readsTable("Most-viewed bills","Bill",R.bills,true)+"</div>";}
 // THE WATCH ITSELF: its last look, and when each of its reads last ran, or why it did not.
-var TASKS=[["checks","Health checks, hourly"],["nights","Nights, hourly"],["visits","Visits, each morning"],
+var TASKS=[["checks","Health checks, hourly"],["nights","Nights, hourly"],["visits","Visits, each morning"],["reads","Sources and pages, each morning"],
 ["followers","Followers, daily"],["prune","Old rows cleared, daily"]];
 function taskWords(s){s=String(s||"");var m=/^flips-unread (\d+)$/.exec(s),h=/^http-(\d+)$/.exec(s);
 return s==="no-key"?"its key is not set":s==="no-token"?"its token is not set":
@@ -1140,6 +1160,7 @@ b.innerHTML='<section class="tile">'+uptimeTile(W&&W.uptime)+"</section>"+
 '<section class="tile">'+checksTile(W&&W.checks,W&&W.from,W&&W.to)+"</section>"+
 '<section class="tile">'+nightsTile(W&&W.nights&&W.nights.last?W.nights:null)+"</section>"+
 '<section class="tile">'+numbersTile(X)+"</section>"+'<section class="tile">'+watchTile(W)+"</section>"+
+'<section class="tile wide">'+readsTile(W&&W.reads)+"</section>"+
 '<section class="tile wide"><h2>Issues</h2>'+(I.length?I.map(issueHtml).join(""):'<p class="none">None recorded yet</p>')+"</section>";}
 
 // ACTIVITY: every change, hers and Claude's, newest first: what and which, never the words.

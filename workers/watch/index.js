@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-05.3
+// GRANITE_VERSION: 2026-12-05.4
 /*
  * THE WATCH (the design's D5; the owner approved it on 5 December 2026). A Worker with no
  * address whose cron, every five minutes, looks at graniterecord.org and writes what it saw
@@ -18,12 +18,16 @@
  * else.
  *
  * EVERY DAY: after 06:00 by New Hampshire's clock, yesterday's visits and page views there,
- * from Cloudflare Web Analytics (a token that reads Account Analytics); and how many people
+ * from Cloudflare Web Analytics (a token that reads Account Analytics); and, in a request of
+ * its own, the day's totals for each site that sent readers here and each page of the site
+ * read (the owner, 23 December 2026); and how many people
  * follow bills, the one figure /api/follow/count publishes. A daily read that fails is asked
  * again an hour later, until it works that day. And what is past its keeping is deleted:
  * looks, flips and nights after 90 days, days after 400.
  *
- * OF READERS, COUNTS ALONE: visits and page views a day, and how many follow bills. It is
+ * OF READERS, COUNTS ALONE: visits and page views a day, those totals by the site a visit
+ * came from (its host, never its address) and by the site's own public page (PUBLIC; any
+ * other address is counted as "other" and not kept), and how many follow bills. It is
  * given no database but the bench's -- never the follow database -- and keeps of a request
  * it made nothing but its status and how long it took. Its own requests are not visits:
  * Cloudflare counts a page view from the page's script, which nothing here runs.
@@ -82,6 +86,22 @@ export const VISITS_QUERY = "query Visits($account: string!, $site: string!, $fr
   "viewer { accounts(filter: { accountTag: $account }) { rumPageloadEventsAdaptiveGroups(limit: 1, " +
   "filter: { AND: [{ siteTag: $site }, { datetime_geq: $from }, { datetime_lt: $to }] }) " +
   "{ count sum { visits } } } } }";
+
+// The same day by the host a visit came from, and by the page viewed: two lists of totals in
+// one request. Not in Cloudflare's own documentation: the two dimensions' names are from
+// published queries of the same dataset, so it is asked apart from VISITS_QUERY, whose counts
+// stand whatever becomes of this one.
+const READS_OF = "filter: { AND: [{ siteTag: $site }, { datetime_geq: $from }, { datetime_lt: $to }] }) " +
+  "{ count sum { visits } dimensions ";
+export const READS_QUERY = "query Reads($account: string!, $site: string!, $from: Time!, $to: Time!) { " +
+  "viewer { accounts(filter: { accountTag: $account }) { " +
+  "sources: rumPageloadEventsAdaptiveGroups(limit: 200, orderBy: [sum_visits_DESC], " + READS_OF + "{ refererHost } } " +
+  "pages: rumPageloadEventsAdaptiveGroups(limit: 1000, orderBy: [count_DESC], " + READS_OF + "{ requestPath } } } } }";
+// The site's public sections, by the first part of an address; "" is the home page.
+export const PUBLIC = ["", "about", "bill", "bills", "calendar", "changes", "committee", "committees", "data", "directory",
+  "elections", "es", "guides", "laws", "learn", "legislator", "legislators", "live", "officials", "request", "resources",
+  "search", "session", "sponsors", "town", "votes"];
+const HOST = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
 
 const iso = d => d.toISOString();
 const parse = s => { try { return JSON.parse(s); } catch { return null; } };
@@ -267,20 +287,28 @@ export function dayStarts(day) {
   throw new Error("no midnight");
 }
 
-export async function readVisits(env, db, now, net) {
+// Yesterday, asked of Cloudflare Web Analytics with `query`: {day, account}, the account's part
+// of its answer, or {said}, the code of why there is none.
+async function analytics(env, now, net, query) {
   const token = String(env.CF_API_TOKEN || "").trim(), account = String(env.CF_ACCOUNT_ID || "").trim();
   const site = String(env.CF_SITE_TAG || "").trim();
-  if (!token || !account || !site) return { ok: false, said: "no-token" };
-  if (!/^[A-Za-z0-9_-]{6,64}$/.test(account) || !/^[A-Za-z0-9_-]{6,64}$/.test(site)) return { ok: false, said: "bad-id" };
+  if (!token || !account || !site) return { said: "no-token" };
+  if (!/^[A-Za-z0-9_-]{6,64}$/.test(account) || !/^[A-Za-z0-9_-]{6,64}$/.test(site)) return { said: "bad-id" };
   const day = addDays(nhClock(now).date, -1);
   const { d, failed } = answerOf(await ask(net, CF_GRAPHQL, { method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ query: VISITS_QUERY,
+    body: JSON.stringify({ query,
                            variables: { account, site, from: dayStarts(day), to: dayStarts(addDays(day, 1)) } }) }));
-  if (failed) return { ok: false, said: failed };
-  if (Array.isArray(d.errors) && d.errors.length) return { ok: false, said: "query-refused" };
+  if (failed) return { said: failed };
+  if (Array.isArray(d.errors) && d.errors.length) return { said: "query-refused" };
   const accounts = d.data && d.data.viewer && d.data.viewer.accounts;
-  const groups = Array.isArray(accounts) && accounts[0] && accounts[0].rumPageloadEventsAdaptiveGroups;
+  return Array.isArray(accounts) && accounts[0] ? { day, account: accounts[0] } : { said: "unreadable" };
+}
+
+export async function readVisits(env, db, now, net) {
+  const a = await analytics(env, now, net, VISITS_QUERY);
+  if (a.said) return { ok: false, said: a.said };
+  const day = a.day, groups = a.account.rumPageloadEventsAdaptiveGroups;
   if (!Array.isArray(groups)) return { ok: false, said: "unreadable" };
   // A day nobody visited has no group: its counts are nought.
   const g = groups[0] || { count: 0, sum: { visits: 0 } };
@@ -289,6 +317,58 @@ export async function readVisits(env, db, now, net) {
   await db.prepare("INSERT INTO watch_days (day, visits, views, read_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(day) DO UPDATE " +
     "SET visits = excluded.visits, views = excluded.views, read_at = excluded.read_at").bind(day, visits, views, iso(now)).run();
   return { ok: true, said: "ok" };
+}
+
+// The name a source is kept under: "direct" where the browser named none, its host without
+// "www.", null for this site itself, whose own links are no source, and "other" for the rest.
+export function sourceOf(host) {
+  const h = String(host ?? "").trim().toLowerCase().replace(/^www\./, "");
+  if (!h) return "direct";
+  if (h === "graniterecord.org" || h.endsWith(".graniterecord.org") || h === "graniterecord.pages.dev"
+      || h.endsWith(".graniterecord.pages.dev")) return null;
+  return h.length <= 100 && HOST.test(h) ? h : "other";
+}
+
+// The name a page is kept under: its address in lower case, without ".html" or a last slash,
+// where it is in a public section of the site (PUBLIC) and shaped as the site writes one;
+// "other" for anything else, a private link's address among them, which is not kept.
+export function pageOf(path) {
+  const p = String(path ?? "").toLowerCase().replace(/\/index(\.html)?$/, "/").replace(/\.html$/, "").replace(/\/+$/, "") || "/";
+  if (p === "/") return p;
+  return /^(\/[a-z0-9][a-z0-9._-]{0,79}){1,4}$/.test(p) && PUBLIC.includes(p.split("/")[1]) ? p : "other";
+}
+
+// One list's rows, added up under the names kept: [kind, name, visits, views], or null where a
+// count could not be read.
+function totals(kind, groups, dimension, nameOf) {
+  const by = new Map();
+  for (const g of groups) {
+    const views = count(g && g.count), visits = count(g && g.sum && g.sum.visits);
+    if (views === null || visits === null || !g.dimensions) return null;
+    const name = nameOf(g.dimensions[dimension]);
+    if (name === null) continue;
+    const t = by.get(name) || [0, 0];
+    by.set(name, [t[0] + visits, t[1] + views]);
+  }
+  return [...by].map(([name, [visits, views]]) => [kind, name, visits, views]);
+}
+
+export async function readReads(env, db, now, net) {
+  const a = await analytics(env, now, net, READS_QUERY);
+  if (a.said) return { ok: false, said: a.said };
+  if (!Array.isArray(a.account.sources) || !Array.isArray(a.account.pages)) return { ok: false, said: "unreadable" };
+  const sources = totals("source", a.account.sources, "refererHost", sourceOf);
+  const pages = totals("page", a.account.pages, "requestPath", pageOf);
+  if (!sources || !pages) return { ok: false, said: "unreadable" };
+  // A source nobody came from that day (a page view that began no visit) is no row.
+  const rows = [...sources.filter(r => r[2] > 0), ...pages];
+  await db.batch([
+    db.prepare("DELETE FROM watch_reads WHERE day = ?1").bind(a.day),
+    db.prepare("INSERT INTO watch_reads (day, kind, item, visits, views) SELECT ?1, json_extract(value, '$[0]'), " +
+      "json_extract(value, '$[1]'), json_extract(value, '$[2]'), json_extract(value, '$[3]') FROM json_each(?2)")
+      .bind(a.day, JSON.stringify(rows)),
+  ]);
+  return { ok: true, said: `ok ${rows.length}` };
 }
 
 export async function readFollowers(env, db, now, net) {
@@ -307,6 +387,7 @@ export async function prune(db, now) {
     db.prepare("DELETE FROM watch_flips WHERE at < ?1").bind(cut),
     db.prepare("DELETE FROM watch_nights WHERE started_at < ?1").bind(cut),
     db.prepare("DELETE FROM watch_days WHERE day < ?1").bind(addDays(nhClock(now).date, -DAYS_KEPT)),
+    db.prepare("DELETE FROM watch_reads WHERE day < ?1").bind(addDays(nhClock(now).date, -DAYS_KEPT)),
   ]);
   return { ok: true, said: `ok ${done.reduce((n, r) => n + (Number(r && r.meta && r.meta.changes) || 0), 0)}` };
 }
@@ -392,6 +473,7 @@ export async function run(env, { now = new Date(), fetchImpl = fetch, tick = Dat
       ["checks", due(tasks.checks, now), () => readChecks(env, db, now, net)],
       ["nights", due(tasks.nights, now), () => readNights(env, db, now, net)],
       ["visits", morning && due(tasks.visits, now, true), () => readVisits(env, db, now, net)],
+      ["reads", morning && due(tasks.reads, now, true), () => readReads(env, db, now, net)],
       ["followers", due(tasks.followers, now, true), () => readFollowers(env, db, now, net)],
       ["prune", due(tasks.prune, now, true), () => prune(db, now)],
     ]) {

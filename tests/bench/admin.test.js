@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-05.3
+// GRANITE_VERSION: 2026-12-05.4
 // Her dashboard's reads (functions/api/bench/admin.js, workers/bench/admin.js), on the fake D1:
 // her own link's alone; Home's what waits and the first three, Claude's last read from the
 // receipts, followers as two counts and nothing else, the open issues, the latest update and
@@ -226,6 +226,13 @@ function watched(d1) {
         i <= 12 ? 80 : 100, T0);
   put("UPDATE watch_days SET followers = 30 WHERE day = '2026-11-06'");
   put("INSERT INTO watch_days (day, followers, read_at) VALUES ('2026-11-20', 41, ?)", T0);
+  for (const [day, kind, name, visits, views] of [
+    ["2026-10-01", "page", "/old", 9, 99], ["2026-10-01", "source", "old.example", 99, 99],
+    ["2026-11-01", "source", "google.com", 20, 25], ["2026-11-01", "page", "/", 20, 50], ["2026-11-01", "page", "/calendar", 2, 6],
+    ["2026-11-18", "source", "google.co.uk", 4, 4], ["2026-11-18", "page", "/bill/2027/hb118", 2, 8],
+    ["2026-11-19", "source", "google.com", 10, 12], ["2026-11-19", "source", "direct", 3, 9], ["2026-11-19", "page", "/", 30, 40],
+    ["2026-11-19", "page", "other", 5, 50]])
+    put("INSERT INTO watch_reads (day, kind, item, visits, views) VALUES (?, ?, ?, ?, ?)", day, kind, name, visits, views);
   for (const [id, title, branch, status, conclusion, started, updated] of [
     [800, "nightly (scheduled)", "main", "completed", "failure", "2026-11-19T08:17:00.000Z", "2026-11-19T08:40:00.000Z"],
     [900, "nightly (scheduled, by the timer)", "main", "completed", "success", "2026-11-20T08:17:03.000Z",
@@ -252,8 +259,8 @@ test("what the watch measured: nothing until it writes, then Home's look, build,
     let home = (await w.admin("home")).data.watch, site = (await w.admin("site")).data;
     assert.deepEqual(home, { look: null, published: null, nights: null, visits: null, days: null, follow30: null },
                      "a table loaded and empty is not measured yet: no number stands in");
-    assert.deepEqual([site.watch.uptime, site.watch.checks, site.watch.nights, site.watch.tasks, site.watch.visits],
-                     [null, null, null, null, null]);
+    assert.deepEqual([site.watch.uptime, site.watch.checks, site.watch.nights, site.watch.tasks, site.watch.visits, site.watch.reads],
+                     [null, null, null, null, null, null]);
     assert.equal(site.now, T0);
     watched(w.d1);
     home = (await w.admin("home")).data.watch;
@@ -268,7 +275,14 @@ test("what the watch measured: nothing until it writes, then Home's look, build,
       { day: "2026-11-20", visits: null, views: null, followers: 41 }]);
     assert.deepEqual(home.follow30, { now: 41, then: 30, since: "2026-11-06" });
     assert.equal(home.uptime, undefined, "uptime, the checks and the runs are Site's");
+    assert.equal(home.reads, undefined, "and so are the sources and the pages");
     site = (await w.admin("site")).data.watch;
+    // The last 7 and 30 days counted, to 19 November: Google's hosts one row; a page or source
+    // older than 30 days, and the addresses not kept, on no list; bills by their numbers.
+    assert.deepEqual(site.reads, { through: "2026-11-19", days: 3,
+      sources: [{ name: "Google", n7: 14, n30: 34 }, { name: "Typed in, bookmarked or not named", n7: 3, n30: 3 }],
+      pages: [{ name: "/", n7: 40, n30: 90 }, { name: "/calendar", n7: 0, n30: 6 }],
+      bills: [{ name: "HB 118 (2027)", path: "/bill/2027/hb118", n7: 8, n30: 8 }] });
     assert.deepEqual(site.uptime, { d30: { looks: 2, up: 1 }, d90: { looks: 3, up: 2 }, first: "2026-08-01T00:00:00.000Z",
                                     down: { at: "2026-11-20T14:55:00.000Z", status: 503 } });
     assert.deepEqual([site.from, site.to], ["2026-08-22T15:00:00.000Z", T0]);

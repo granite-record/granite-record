@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-05.5
+// GRANITE_VERSION: 2026-12-05.6
 // Her admin dashboard, on the page (workers/bench/page.js; the owner, 5 December 2026): the
 // page's own script run in a context of its own, on a stub of its elements and of fetch, as
 // input_page.test.js runs it. Her link lands on Home, with five tabs and a menu of four; a
@@ -107,6 +107,9 @@ const WATCH = {
   nights: { main: NIGHT }, visits: { avg: 96, views: 300, days: 7, through: "2026-12-04", before: 90 }, days: DAYS,
   follow30: { now: 41, then: 35, since: "2026-11-21" } };
 const WATCH_SITE = { ...WATCH, from: "2026-09-06T06:10:00.000Z", to: NOW,
+  reads: { through: "2026-12-04", days: 12, sources: [{ name: "Google", n7: 1240, n30: 2100 }, { name: "exa<b>mple", n7: 3, n30: 3 }],
+           pages: [{ name: "/", n7: 900, n30: 1500 }, { name: "/calendar", n7: 40, n30: 66 }],
+           bills: [{ name: "HB 118 (2027)", path: "/bill/2027/hb118", n7: 12, n30: 12 }] },
   uptime: { d30: { looks: 8640, up: 8637 }, d90: { looks: 25920, up: 25900 }, first: "2026-09-01T00:00:00.000Z",
             down: { at: "2026-12-04T03:05:00.000Z", status: 0 } },
   checks: [
@@ -263,7 +266,7 @@ test("Home: what nothing measures yet says so, never a number; Claude's last rea
   }
   assert.match(site, /<h2>Uptime<\/h2><p class="none">Not measured yet<\/p>/);
   assert.match(site, /<h2>Health checks<\/h2><p class="none">Not measured yet<\/p>/);
-  for (const what of ["Visits a day", "Page views a day", "Most-read pages this week", "Reader reports waiting"])
+  for (const what of ["Visits a day", "Page views a day", "Reader reports waiting"])
     assert.match(site, new RegExp(`<dt>${what}</dt><dd><span class="none">Not measured yet</span></dd>`), what);
   // The first three open their entry on Your input.
   p.click({ goask: "nav-rows" });
@@ -436,8 +439,14 @@ test("what the watch measured: Home's look, publish, night and visits; Site's up
   assert.match(s, /<dt>Visits a day<\/dt><dd>96 <small>7-day average to 4 Dec<\/small><\/dd>/);
   assert.match(s, /<dt>Page views a day<\/dt><dd>300 <small>7-day average to 4 Dec<\/small><\/dd>/);
   assert.match(s, /<dt>Change in 30 days<\/dt><dd>Up 6 since 21 Nov<\/dd>/);
-  for (const what of ["Most-read pages this week", "Reader reports waiting", "Files deployed, of the 100,000 allowed"])
+  for (const what of ["Reader reports waiting", "Files deployed, of the 100,000 allowed"])
     assert.match(s, new RegExp(`<dt>${what}</dt><dd><span class="none">Not measured yet</span></dd>`), `${what}: nothing measures it`);
+  assert.match(s, /<h2>Readers<\/h2><p class="small">Totals to 4 Dec, from 12 days counted so far\. Nobody is followed from one page to the next\.<\/p><div class="reads"><div class="tv"><h3>Where visits came from<\/h3>/);
+  assert.match(s, /<tr><td>Google<\/td><td>1,240<\/td><td>2,100<\/td><\/tr><tr><td>exa&lt;b&gt;mple<\/td>/);
+  assert.match(s, /<td><a href="https:\/\/graniterecord\.org\/" target="_blank" rel="noopener noreferrer">Home page<\/a><\/td><td>900<\/td><td>1,500<\/td>/);
+  assert.match(s, /<h3>Most-viewed bills<\/h3>[^]*<a href="https:\/\/graniterecord\.org\/bill\/2027\/hb118"[^>]*>HB 118 \(2027\)<\/a><\/td><td>12<\/td>/);
+  const uncounted = (await at("site", { data: { site: { ...SITE, watch: { ...WATCH_SITE, reads: null } } } })).els.sitebody.innerHTML;
+  assert.match(uncounted, /<h2>Readers<\/h2><p class="none">Not measured yet<\/p>/);
   assert.match(s, /<h2>The watch<\/h2><dl class="rows"><div><dt>Last look<\/dt><dd>5 min ago<\/dd><\/div><div><dt>Health checks, hourly<\/dt><dd>30 min ago<\/dd>/);
   assert.match(s, /<dt>Nights, hourly<\/dt><dd><span class="flag amber">Not read<\/span> <small>refused \(401\); last read 25 hours ago<\/small><\/dd>/);
   assert.match(s, /<dt>Visits, each morning<\/dt><dd><span class="flag amber">Not read<\/span> <small>its token is not set<\/small><\/dd>/);
