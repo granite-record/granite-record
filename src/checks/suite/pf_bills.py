@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.80
+# GRANITE_VERSION: 2026-11-16.81
 """
 preflight's checks of the bill pages, versions, requests and topics (build_site_v2.py).
 
@@ -1655,7 +1655,7 @@ def _request_pages():
         L.FILING_COMPLETE.update(old)
     # The links, and New Hampshire kept out of the page writer.
     assert 'const to=b.moved_to||b.address||"request/"' in _source("src/pages/find.js") \
-        and '<a href="${esc(b.moved_to||b.address)}">${esc(b.n)}</a>' in _source("src/pages/app.js"), (
+        and '<a href="${esc(b.moved_to||b.address)}">${esc(n)}</a>' in _source("src/pages/app.js"), (
         "the header search's request row or the request card does not link the request's page")
     src = _source("src/pages/build_request_pages.py")
     assert not re.search(r"LSR|gc\.nh\.gov|\\d\{4\}-\\d", src), (
@@ -11605,6 +11605,7 @@ def _request_cards_like_bills(build_lsrs):
         RP.write(site, "https://x")
         page = (site / "request" / "2027-0001.html").read_text(encoding="utf-8")
         plain = (site / "request" / "2027-0002.html").read_text(encoding="utf-8")
+        filed = (site / "request" / "2027-0004.html").read_text(encoding="utf-8")
     # The co-sponsors open the Summary, as a bill's sponsors do (24 November 2026): no Sponsors tab.
     for want in ('<h1 class="rh1"><span data-term="LSR">LSR</span> 2027-0001',
                  '<section class="w4" id="sponsors">', 'id="tab_LSR20270001_7"', 'href="bill/2024/hb7"', ">Died</span>",
@@ -11631,13 +11632,28 @@ def _request_cards_like_bills(build_lsrs):
           + "}}); const r = " + json.dumps(by["LSR 2027-0001"]) + "; const plain = "
           + json.dumps(by["LSR 2027-0002"]) + "; const gone = " + json.dumps(by["LSR 2027-0003"])
           + "; const billed = " + json.dumps(by["LSR 2027-0004"]) + "; const shut = scope.lsrCardHtml(r); "
-          "scope.openCards.add(r.id); scope.openTab[r.id] = '7'; return {shut, open: scope.lsrCardHtml(r), "
+          "scope.setIdx([plain, billed]); const found = (q, t) => { scope.setAsked(q, t); "
+          "return scope.scopeRows().map(b => b.id); }; "
+          "const byBill = [found('HB 5', '2027-requests'), found('hb6', '2027-requests')]; "
+          "scope.openCards.add(r.id); scope.openTab[r.id] = '7'; return {byBill, shut, open: scope.lsrCardHtml(r), "
           "plain: scope.lsrCardHtml(plain), gone: scope.lsrCardHtml(gone), billed: scope.lsrCardHtml(billed), "
           "bare: scope.lsrCardHtml(Object.assign({}, plain, {rail: []}))}; })()")
-    got = _app_js(js, names=("lsrCardHtml", "openCards", "openTab", "setMeta: x => (META = x)"))
+    got = _app_js(js, names=("lsrCardHtml", "openCards", "openTab", "setMeta: x => (META = x)",
+                             "setIdx: x => (IDX = x)", "setAsked: (q, t) => { query = q; term = t; }",
+                             "scopeRows: () => IDX.filter(b => matches(b))"))
     if got is None:
         return "skip", "node, app.js or the stub is not here"
     shut, op, pl = got["shut"], got["open"], got["plain"]
+    # BOTH NUMBERS, ONCE FILED (the owner, 23 December 2026: "LSR 2027-0684 (HB 85) ... until bills are
+    # introduced"): the card and the page say them, one still requested its own alone, and the bill's
+    # number finds the request in the requests' list.
+    assert '<a href="request/2027-0004">LSR 2027-0004 (HB 5)</a></span>' in got["billed"], got["billed"][:500]
+    assert got["byBill"] == [[by["LSR 2027-0004"]["id"]], []], got["byBill"]
+    assert RP.number_of(by["LSR 2027-0004"]) == "LSR 2027-0004 (HB 5)" \
+        and RP.number_of(by["LSR 2027-0001"]) == "LSR 2027-0001" \
+        and RP.number_of({**by["LSR 2027-0004"], "moved_to": "bill/2027/hb5"}) == "LSR 2027-0004" \
+        and "b.introduced&&!b.withdrawn&&!b.moved_to?` (${b.introduced})`" in _source("src/pages/find.js") \
+        and '<li aria-current="page">LSR 2027-0004 (HB 5)</li>' in filed and "<title>LSR 2027-0004 (HB 5): y" in filed
     # NO FOLLOW ON THE CARD, AND THE RAIL A BILL'S CARD HAS (the owner, 15
     # November 2026: "removing the follow button on the unexpanded cards,
     # adding the rail on the card"): the row's three stops in the card's head,

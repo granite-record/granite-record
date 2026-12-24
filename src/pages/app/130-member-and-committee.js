@@ -303,6 +303,10 @@ function lsrBody(b){
   // (lsrTabs), so always a choice to make.
   return recordTabs(b.id,tabs,t)+tabs.map(pane).join("");
 }
+// A REQUEST FILED AS A BILL SAYS BOTH NUMBERS until the bill is introduced (the
+// owner, 23 December 2026: "something like LSR 2027-0684 (HB 85) ... until bills
+// are introduced on January 6th"), as its own page does (build_request_pages.number_of).
+const reqNumber=b=>b.n+(b.introduced&&!b.withdrawn&&!b.moved_to?` (${b.introduced})`:"");
 // `cls`: a class beside "card lsr" (a paged list's "unshown").
 //
 // A REQUEST'S CARD IS A BILL'S (the owner, 13 November 2026: "update LSR
@@ -322,7 +326,8 @@ function lsrCardHtml(b,cls){
   // ones; a day where the record gives one. A row with no stops draws none,
   // never a bill's four.
   const st=b.rail||[];
-  const card=billCard({id:b.id,href:"",n:b.n,year:"",word:chipOf(b),cls:chipCls(b),title:b.title,
+  const n=reqNumber(b);
+  const card=billCard({id:b.id,href:"",n,year:"",word:chipOf(b),cls:chipCls(b),title:b.title,
     byline:billByline(cardSponsor(b),[],kind),rail:st.length?railHtml(st,false):"",
     open:openCards.has(b.id),body:lsrBody(b),card:"lsr"+(cls?" "+esc(cls):"")});
   // ITS OWN PAGE, or where it went (Alice, 8 November 2026): the address
@@ -331,9 +336,9 @@ function lsrCardHtml(b,cls){
   // what LSR stands for is the request's own page's to say, not a tooltip on
   // the card's link (the owner, 14 November 2026).
   const numHtml=b.address
-    ?`<span class="cnum" translate="no"><a href="${esc(b.moved_to||b.address)}">${esc(b.n)}</a></span>`
-    :`<span class="cnum" translate="no">${esc(b.n)}</span>`;
-  return card.replace(`<span class="cnum" translate="no">${esc(b.n)}</span>`,()=>numHtml);
+    ?`<span class="cnum" translate="no"><a href="${esc(b.moved_to||b.address)}">${esc(n)}</a></span>`
+    :`<span class="cnum" translate="no">${esc(n)}</span>`;
+  return card.replace(`<span class="cnum" translate="no">${esc(n)}</span>`,()=>numHtml);
 }
 
 // ONE card, drawn by the search list and by both record pages.

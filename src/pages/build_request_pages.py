@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-08.31
+# GRANITE_VERSION: 2026-11-08.32
 """
 A page for each bill request of the session the site lists, so a request can
 be shared by its own address rather than by the search.
@@ -95,6 +95,15 @@ def filed_as(r):
     """What explain's `filed` is of a request's row: the bill's number, True
     for one filed whose number the row does not have, "" for any other."""
     return "" if r.get("withdrawn") else r.get("introduced") or bool(r.get("filed")) or ""
+
+
+def number_of(r):
+    """The number a request's page and card say: its own, and in brackets the bill it was filed
+    as, "LSR 2027-0684 (HB 85)", until that bill is introduced (the owner, 23 December 2026;
+    app.js's reqNumber)."""
+    n = str(r.get("n") or "")
+    filed = r.get("introduced") if not r.get("withdrawn") and not r.get("moved_to") else ""
+    return f"{n} ({filed})" if n and filed else n
 
 
 def term_html(text, abbr):
@@ -331,15 +340,15 @@ def head(r, req, who_of, path, base):
     # does not print, as a bill's page does not print the topic model's.
     if r.get("topic") and r["topic"] != MISC:
         facts.append(["Subject", E(r["topic"])])
-    cite = S.cite_block(path, f"{r.get('n')}: {r.get('title') or ''} | Granite Record", base,
+    cite = S.cite_block(path, f"{number_of(r)}: {r.get('title') or ''} | Granite Record", base,
                         S.cited())
     assert cite.endswith("</div>"), "the citation block no longer ends its row"
     chips = C.WORDBOOK.get("chips", {}).get("request", {})
     page = C.record_head({
         "trail": [["Bills", "bills"],
                   [req.get("label") or "Bill Requests", f"bills?term={req['term']}"],
-                  [r.get("n") or "", ""]],
-        "title": term_html(r.get("n"), req.get("abbr")),
+                  [number_of(r), ""]],
+        "title": term_html(number_of(r), req.get("abbr")),
         "chip": C.chip(word, "cstat " + chips.get(word, ""), "m"),
         "line": f'<span translate="no">{E(r.get("title") or "")}</span>',
         "facts": facts, "rail": rail_of(r),
@@ -536,7 +545,7 @@ def write(site, base):
         dest = site / f"{addr}.html"
         dest.parent.mkdir(parents=True, exist_ok=True)
         out_dirs.add(dest.parent)
-        title = f"{r.get('n')}: {r.get('title') or ''}".strip()
+        title = f"{number_of(r)}: {r.get('title') or ''}".strip()
         num = addr.rsplit("/", 1)[-1]
         # GR_REQUEST says whose page it is, which keeps the bill search's box on it
         # as a bill's page has it (shell.page); GR_FOLLOW names the key Follow
@@ -548,9 +557,9 @@ def write(site, base):
         if not r.get("withdrawn"):
             g["GR_FOLLOW"] = follow_key(r, num)
         page = S.page(t, path=path, base=base, title=f"{title} | Granite Record",
-                      og_title=r.get("n") or "", og_image="og-bill.png",
+                      og_title=number_of(r), og_image="og-bill.png",
                       og_alt="Granite Record: the New Hampshire General Court's bills",
-                      description=f"{r.get('n')}, a request for a bill: {r.get('title') or ''}",
+                      description=f"{number_of(r)}, a request for a bill: {r.get('title') or ''}",
                       globals=g, noscript="", cite=False,
                       skip_label="Skip to the request", nav_current="bills.html", sr_title="")
         page = page.replace('<div id="results"></div>',

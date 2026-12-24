@@ -10,7 +10,10 @@ function matches(b,ignore){
   // of unhelpful. When nothing matches in this term, the page says whether the
   // number exists in another rather than just showing nothing.
   const ids=billNumbers(query);
-  if(ids)return ids.includes(b.id.toUpperCase())&&inTermOf(b);
+  // Among the requests, the number of the bill one was filed as finds it, since
+  // its card says it (reqNumber); on All Terms the bill itself is the answer.
+  if(ids)return (ids.includes(b.id.toUpperCase())||(!!b.introduced&&isReqTerm(term)
+    &&ids.includes(String(b.introduced).replace(/\s+/g,"").toUpperCase())))&&inTermOf(b);
 
   if(!inTermOf(b))return false;
   for(const k of["committee","topic","sponsor","status","type","party"])

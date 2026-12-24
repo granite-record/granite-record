@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-09-16.82
+// GRANITE_VERSION: 2026-09-16.83
 /* FIND ANYTHING, FROM THE HEADER (16 September, asked for in these words:
    "a search icon in the header that lets you search for anything including
    legislators, committees, towns, and bills ... searching Litchfield would
@@ -1023,10 +1023,12 @@ function findRequestRow(b,term,q,go){
   // Every request has its page (/request/2027-0002); its number is the
   // address where an older index names none.
   const to=b.moved_to||b.address||"request/"+String(b.n||b.id).replace(/^LSR\s*/i,"");
-  // Its sponsor beside the title, as a card on /bills has it.
+  // Its sponsor beside the title, as a card on /bills has it. And the bill it
+  // was filed as beside its number, as the card has that (app.js reqNumber).
   const who=String(b.sponsor_label||b.sponsor||"");
+  const num=(b.n||b.id)+(b.introduced&&!b.withdrawn&&!b.moved_to?` (${b.introduced})`:"");
   return `<a href="/${_fesc(to)}"${_fgoAttr(go)}>
-    <span class="fl1"><span class="fname">${_fesc(b.n||b.id)}</span>
+    <span class="fl1"><span class="fname">${_fesc(num)}</span>
     ${chip(tr("find.kind.request","Bill Request"),"fkind")}</span>
     ${t?`<span class="fwhat">${_fmark(t,q)}${cut?"&hellip;":""}</span>`:""}
     ${who?`<span class="fwhy">${tr("find.request_by","Requested by {who}",{who:_fesc(who)})}</span>`:""}</a>`;
