@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.344
+# GRANITE_VERSION: 2026-09-05.345
 """
 Generate the faceted site from real General Court data.
 
@@ -3100,6 +3100,16 @@ def turned_page_addresses(term_rosters, legs, former, votes_by_member, links, bi
     # address of their former member's page (former_rows_had), answered the same.
     froze = {str(k) for r in term_rosters.values() for k in r}
     back = sorted(k for k in legs if term_rosters and k not in froze and votes_by_member.get(k))
+    # AND THE FORMER MEMBER'S PAGE OF A NUMBER JOINED TO A SITTING MEMBER (23
+    # December 2026): the General Court gives a member who comes back a new
+    # number, and the eight the owner confirmed on that day had a page under the
+    # old one, whose address nothing answered once their record moved. Never a
+    # number whose NAME the owner put right (spellings.renamed): that address is
+    # worked out and answered in _redirects alone (build_pages.renamed_members),
+    # and is said in no file and on no line here.
+    unsaid = {r["id"] for r in spellings.renamed()}
+    back += sorted({str(x) for k in legs for x in links.get(k, []) if term_rosters
+                    and str(x) not in froze and str(x) not in unsaid and votes_by_member.get(str(x))} - set(back))
     had = (former_rows_had(back, legs, former, votes_by_member, links,
                            load("former_members.json", {}), max(bills) if bills else "",
                            district_lines, quiet=True) if back else {})

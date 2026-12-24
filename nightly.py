@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.122
+# GRANITE_VERSION: 2026-09-04.123
 """
 The nightly run. Fetch the day's bulk files, rebuild, check, compile what
 readers reported and what changed -- and publish only if told to.
@@ -862,6 +862,11 @@ KIND_DOC_FILES = "the calendars and journals themselves: "
 # the night could first read one, and more come every day to the session's
 # opening. At fifteen seconds apart they are about a quarter of an hour.
 LSR_TEXTS_MOST = 60
+# AND ONE NIGHT TAKES THEM ALL (the owner, 23 December 2026, asked whether
+# "tonight's update" should ask for all of them, about 178, instead: "All
+# tonight"): the night of that day alone, at the same fifteen seconds apart,
+# about three quarters of an hour. Every other night takes LSR_TEXTS_MOST.
+LSR_TEXTS_ONCE = {"2026-12-24": 300}
 LSR_TEXTS_DRY_MOST = 2
 KIND_LSR_TEXTS = "next session's bill requests' texts: "
 
@@ -4904,7 +4909,8 @@ def take_lsr_texts(dry_run=False):
     if not ET.pdftotext():
         return done(f"not asked for: {len(want)} wait, and this machine has no pdftotext to read "
                     "them with", warn=True)
-    most = LSR_TEXTS_DRY_MOST if dry_run else LSR_TEXTS_MOST
+    most = LSR_TEXTS_DRY_MOST if dry_run else LSR_TEXTS_ONCE.get(
+        datetime.now().strftime("%Y-%m-%d"), LSR_TEXTS_MOST)
     was = FL.load_state()
     tried = {n: int((was.get(n) or {}).get("attempts") or 0)
              if (was.get(n) or {}).get("url") == u else 0 for n, u in want}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.36
+# GRANITE_VERSION: 2026-11-16.37
 """
 preflight's checks of the night, the week and what runs them (nightly.py, build_all.py, handoff, the gate).
 
@@ -6706,9 +6706,12 @@ def _lsr_texts_night(NI, FL, ET):
     says a fetch that stopped, a refusal, a text not served, one that could not be fetched and one
     that could not be read, the warning in the night's warnings and the line on the run's page."""
     import types
+    from datetime import timedelta
     import refusal
     here = os.getcwd()
-    saved = (NI.run, NI.say, refusal.MARK, ET.pdftotext, dict(NI.EXITS))
+    saved = (NI.run, NI.say, refusal.MARK, ET.pdftotext, dict(NI.EXITS), NI.LSR_TEXTS_ONCE)
+    # No day of its own while the rest is held, so that this passes on that day too.
+    NI.LSR_TEXTS_ONCE = {}
     tmp = Path(tempfile.mkdtemp(prefix="gr-lsrtexts-night-"))
     calls, knob = [], {}
 
@@ -6791,6 +6794,14 @@ def _lsr_texts_night(NI, FL, ET):
         again = NI.take_lsr_texts()
         assert not calls and again["said"] == (f"none waits: every one of the {most + 2} the list links is on "
                                                "this disk"), again
+        # The one night that takes them all (LSR_TEXTS_ONCE), by its day; a dry run of it does not.
+        NI.LSR_TEXTS_ONCE = {f"{NI.datetime.now() + timedelta(days=d):%Y-%m-%d}": most + 40 for d in (0, 1)}
+        got = take(most + 2)
+        assert calls[0][-1] == str(most + 40) and got["remain"] == 0, (calls, got)
+        NI.LSR_TEXTS_ONCE = {"2000-01-01": most + 40}
+        got = take(most + 2)
+        assert calls[0][-1] == str(most) and got["remain"] == 2, (calls, got)
+        NI.LSR_TEXTS_ONCE = {f"{NI.datetime.now() + timedelta(days=d):%Y-%m-%d}": most + 40 for d in (0, 1)}
         got = take(3, dry=True)
         assert calls[0][-1] == str(NI.LSR_TEXTS_DRY_MOST) and got["said"] == (
             f"{NI.LSR_TEXTS_DRY_MOST} fetched, at most {NI.LSR_TEXTS_DRY_MOST} on a dry run, whose "
@@ -6814,7 +6825,7 @@ def _lsr_texts_night(NI, FL, ET):
             "the run's page no longer says what came of the request texts"
     finally:
         os.chdir(here)
-        (NI.run, NI.say, refusal.MARK, ET.pdftotext, exits) = saved
+        (NI.run, NI.say, refusal.MARK, ET.pdftotext, exits, NI.LSR_TEXTS_ONCE) = saved
         NI.EXITS.clear()
         NI.EXITS.update(exits)
         shutil.rmtree(tmp, ignore_errors=True)

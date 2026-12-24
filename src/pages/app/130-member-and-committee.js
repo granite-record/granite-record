@@ -263,9 +263,13 @@ function lsrTextPane(b){
 // request's year, and what the number's abbreviation stands for from
 // meta.requests's abbr -- with no id, since a list opens many cards.
 function lsrAbout(b){
-  const year=String(b.year||reqYear()),abbr=(META.requests||{}).abbr||{};
+  const year=String(b.year||reqYear()),abbr=(META.requests||{}).abbr||{},
+    said=Object.entries(abbr).map(([k,v])=>` ${esc(k)} stands for ${esc(v)}.`).join("");
+  // One filed as a bill is told so (explain's `filed`, filed_as).
+  if(!b.withdrawn&&(b.introduced||b.filed))return section("About Requests",`<p class="lsrnote"><b>Filed as a bill.</b> This began as a member&rsquo;s request to have a bill drafted: a title and its sponsors, nothing more. It has been filed${
+    b.introduced?` as ${esc(String(b.introduced))}`:""}, and its text is public.${said}</p>`);
   return section("About Requests",`<p class="lsrnote"><b>Requests, not bills yet.</b> Each is a member&rsquo;s request to have a bill drafted: a title and its sponsors, nothing more, until it is filed as a numbered ${
-    esc(year)} bill. Some are withdrawn first.${Object.entries(abbr).map(([k,v])=>` ${esc(k)} stands for ${esc(v)}.`).join("")}</p>`);
+    esc(year)} bill. Some are withdrawn first.${said}</p>`);
 }
 function lsrPane(b,t){
   const cos=b.cosponsors||[],hist=b.history||[];

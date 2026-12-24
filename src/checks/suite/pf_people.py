@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.31
+# GRANITE_VERSION: 2026-11-16.32
 """
 preflight's checks of sponsors, members and officials.
 
@@ -2270,6 +2270,59 @@ def _turned_roster_built(B, BP, FT):
                   "Vose one Senate page with his House vote, Rock 5 a 301, no Former page; Newell's "
                   "page, email, seat and committee, and on Commerce with no seat row; Altschiller "
                   "where she was")
+
+
+@check("code", "the page a former member had under a number since joined to the one they sit under "
+               "answers with a 301 to the page they have now, with every address recorded for it, and "
+               "never one of a number whose name the owner put right, which no line names",
+       needs=("build_site_v2",))
+def _joined_number_address_answers(B):
+    """23 December 2026: the General Court gives a member who comes back a new number, and the owner
+    confirmed eight such pairs; the page under the old number went, and nothing answered its
+    address. Held on turned_page_addresses, with every roster and ballot given here, in a folder of
+    its own: Lou Reed, a former member as 11 (Rockingham 3, one address recorded for that page),
+    sits as 12 for Rockingham 5; Ann Hale, 21 and 22, for the same seat as before, so her page
+    never moved; and 31 and 32, a pair whose name was put right (spellings.renamed): their old
+    address is _redirects' alone (build_pages.renamed_members), so neither the map nor a line says
+    it. The joins themselves are left as they were."""
+    import contextlib
+    import io
+    here, tmp = os.getcwd(), Path(tempfile.mkdtemp(prefix="gr-joined-"))
+    was = B.spellings.renamed
+
+    def leg(mid, name, dist):
+        return {"id": mid, "name": name, "chamber": "H", "party": "Democrat", "party_code": "D",
+                "county": "Rockingham", "county_abbr": "Rock", "district": dist}
+
+    def vote(mid, name, dist):
+        return {"member_id": mid, "name": name, "party": "D", "label": f"{name}(D) Rockingham {dist}",
+                "year": "2008", "body": "H", "vote_number": "1", "bill": "HB1", "date": "3/6/2008", "vote": "Yea"}
+    legs = {m["id"]: m for m in (leg("12", "Reed, Lou", "5"), leg("22", "Hale, Ann", "7"),
+                                 leg("32", "Roe, Sam", "9"), leg("40", "Dow, Kim", "2"))}
+    votes = {"11": [vote("11", "Reed, Lou", 3)], "21": [vote("21", "Hale, Ann", 7)],
+             "31": [vote("31", "Roe, Pat", 8)]}
+    links = {"12": ["11"], "22": ["21"], "32": ["31"]}
+    try:
+        os.chdir(tmp)
+        Path("generated").mkdir()
+        Path("generated/moved_addresses.json").write_text(
+            json.dumps({"/legislator/lou-reed-rock-4": "11"}), encoding="utf-8")
+        B.spellings.renamed = lambda *a, **k: [{"id": "31", "chamber": "H", "was": "Roe, Pat", "now": "Roe, Sam",
+                                                "row": {}}]
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            got = B.turned_page_addresses({"2025-2026": {"40": legs["40"]}}, legs, {}, votes, links, {}, None)
+            none = B.turned_page_addresses({}, legs, {}, votes, links, {}, None)
+        assert got == {"12": ["/legislator/lou-reed-rock-3", "/legislator/lou-reed-rock-4"]}, got
+        assert none == {}, f"addresses moved while no roster is frozen: {none}"
+        assert links == {"12": ["11"], "22": ["21"], "32": ["31"]}, f"the joins were changed: {links}"
+        assert "Roe" not in out.getvalue() and "roe" not in out.getvalue(), out.getvalue()
+    finally:
+        os.chdir(here)
+        B.spellings.renamed = was
+        shutil.rmtree(tmp, ignore_errors=True)
+    return "ok", ("Reed's page as 11 and the address recorded for it answer at the page he has as 12; Hale's "
+                  "address is her own still; the pair whose name was put right is in no map and on no line")
 
 
 # THE ELECTION OF THE SWITCH'S FIXTURE (25 November 2026), made up over the fixture's own districts

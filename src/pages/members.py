@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-20.13
+# GRANITE_VERSION: 2026-11-20.14
 """
 A member of the General Court as the site has them: how a member is named,
 the roll calls and the floor as a member's record reads them, and the
@@ -1136,12 +1136,17 @@ def former_rows_had(ids, legs, former, votes_by_member, links, former_file, curr
     one address. The row a member not returning has from the day after
     Organization Day (seat_switched), and the one a former member the roster
     seats again had until it did (turned_addresses' `had`). A line
-    date_former_seats says of one of them is said again, unless `quiet`."""
+    date_former_seats says of one of them is said again, unless `quiet`.
+
+    AND A NUMBER JOINED TO A SITTING MEMBER'S PAGE (23 December 2026) may be in
+    `ids`: its row is the former member's page it had before it was joined."""
     import contextlib
     import io
-    ids = {str(k) for k in ids or ()} & set(legs)
+    folded = {str(x) for v in (links or {}).values() for x in v}
+    ids = {str(k) for k in ids or ()} & (set(legs) | folded)
     if not ids:
         return {}
+    links = {k: [x for x in v if str(x) not in ids] for k, v in (links or {}).items()}
     rest = {k: v for k, v in legs.items() if k not in ids}
     gone = former_roster(rest, votes_by_member, links, former_file, current_term)
     both = {**(former or {}), **{k: v for k, v in gone.items() if k in ids}}
@@ -1191,7 +1196,10 @@ def turned_addresses(term_rosters, legs, former, links=None, had=None):
     seat they last held, until the roster seated them at the one they won --
     Benjamin Baroody's /legislator/benjamin-baroody-hills-39 is
     /legislator/benjamin-baroody-hills-16 from then. That address, and every
-    earlier one the row answered, answers with a 301 to the page they have."""
+    earlier one the row answered, answers with a 301 to the page they have.
+    `had` may hold a number JOINED to a sitting member's page too (23 December
+    2026: Larry Brown, a former member as 376650, is seated as 7099): its
+    addresses answer at the page it is joined to."""
     on_page = {str(x): str(k) for k, v in (links or {}).items() for x in v}
     live = ({_member_address(m) for m in legs.values() if m.get("name")}
             | {_member_address(m) for m in former.values()}
@@ -1216,11 +1224,12 @@ def turned_addresses(term_rosters, legs, former, links=None, had=None):
                 continue
             live.add(was)
     for mid, row in sorted((had or {}).items()):
-        if str(mid) not in legs:
+        page = str(mid) if str(mid) in legs else on_page.get(str(mid), "")
+        if page not in legs:
             continue
         for was in [_member_address(row), *(row.get("moved_from") or [])]:
             if was not in live:
-                sitting.setdefault(str(mid), []).append(was)
+                sitting.setdefault(page, []).append(was)
                 live.add(was)
     return sitting, n_former
 

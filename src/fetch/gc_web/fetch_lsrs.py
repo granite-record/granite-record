@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-18.17
+# GRANITE_VERSION: 2026-09-18.18
 """
 Next session's bill requests, before any of them is a bill.
 
@@ -734,7 +734,7 @@ def drain_texts(a, held):
     todo = texts_wanted(load_rows(), state)
     n = min(len(todo), a.budget)
     print(f"{len(todo):,} request text(s) wanted, taking {n:,} this run about {a.delay:g}s apart")
-    got = fail = run = dropped = 0
+    got = fail = run = dropped = odd = 0
     try:
         for i, (num, url) in enumerate(todo[:a.budget], 1):
             if a.night or i > 1:
@@ -789,6 +789,20 @@ def drain_texts(a, held):
                     s["state"] = "gone"
                     continue
                 s["state"] = "failed" if s["attempts"] >= 3 else "wanted"
+                # A PAGE OF THE GENERAL COURT'S OWN THAT IS NOT THE TEXT (23
+                # December 2026) is the document's trouble and not the server's,
+                # which answered as it always does: the next is asked for, where
+                # two in a row ended the night's asking. Five in a row is every
+                # page changed, and ends it. A page of any other shape -- no
+                # <main> on it, which every page of theirs has -- may be
+                # somebody's gate, and still counts as a failure, below.
+                if page and re.search(rb"<main\b", blob, re.I):
+                    run, odd = 0, odd + 1
+                    if odd >= 5:
+                        stopped = "five unread in a row"
+                        print("\nFive pages in a row that are not a request's text. Stopping.")
+                        break
+                    continue
                 run += 1
                 if kind == "dropped":
                     dropped += 1
@@ -804,7 +818,7 @@ def drain_texts(a, held):
                     break
                 time.sleep(GC.pause(120 if kind == "dropped" else a.delay * 3))
                 continue
-            run = 0
+            run = odd = 0
             TEXTS.mkdir(parents=True, exist_ok=True)
             doc = TEXTS / f"{num}{'.html' if page else '.pdf'}"
             # A part file, then a rename; and an earlier address's document of

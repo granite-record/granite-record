@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.78
+# GRANITE_VERSION: 2026-11-16.79
 """
 preflight's checks of the bill pages, versions, requests and topics (build_site_v2.py).
 
@@ -1807,10 +1807,18 @@ def _request_card_summary_explains(build_lsrs):
         (site / "idx" / "2027-requests.json").write_text(json.dumps(rows), encoding="utf-8")
         RP.write(site, "https://x")
         pages = {n: (site / "request" / f"{n}.html").read_text(encoding="utf-8") for n in by}
-    words = f'<p class="lsrnote">{RP.explain(2027, L.ABBR)}</p>'
-    assert "LSR stands for Legislative Service Request." in words, words
-    about, on_page = C.section("About Requests", words), C.section("About Requests", words, "about")
+    # One filed says so and names its bill; no other says it of itself (23 December 2026).
+    assert [RP.filed_as(by[n]) for n in sorted(by)] == ["", "", "HB 5"] and RP.filed_as({"filed": True}) is True
+    said_of = {n: RP.explain(2027, L.ABBR, RP.filed_as(r)) for n, r in by.items()}
+    by["2027-0004"] = dict(by["2027-0003"], id="LSR20270004", n="LSR 2027-0004", introduced="", bill_at="")
+    said_of["2027-0004"] = RP.explain(2027, L.ABBR, True)
+    for n, t in said_of.items():
+        assert "LSR stands for Legislative Service Request." in t \
+            and ("not bills yet" in t) == (n < "2027-0003") and ("its text is public" in t) == (n > "2027-0002") \
+            and ("filed as HB 5," in t) == (n == "2027-0003"), (n, t)
+    say = lambda n, at="": C.section("About Requests", f'<p class="lsrnote">{said_of[n]}</p>', *([at] if at else []))
     for n, page in pages.items():
+        on_page = say(n, "about")
         summary = page[page.index(f'id="pane_{by[n]["id"]}_0"'):]
         nxt = summary.find('<div class="pane sspane"')
         assert on_page in (summary[:nxt] if nxt >= 0 else summary), (
@@ -1822,6 +1830,7 @@ def _request_card_summary_explains(build_lsrs):
     if got is None:
         return "skip", "the pages carry About Requests; node, app.js or the stub is not here for the card"
     for n, card in zip(sorted(by), got):
+        about = say(n)
         start = re.search(r'<div class="pane"[^>]*data-t="0"[^>]*>', card)
         assert start and 'aria-expanded="true"' in card, f"{n}'s card did not open onto a Summary: {card[:400]!r}"
         pane = card[start.end():]
@@ -2091,7 +2100,7 @@ def _request_page_summary(build_lsrs):
             and page.count('<h2 class="ssph">') == len(tabs), (
             f"/request/{n}'s panes are not each on the page under a heading of its own: {panes}")
         own = {re.search(r'data-t="(\d)"', s).group(1): s for s in page.split('<div class="pane sspane"')[1:]}
-        about = C.section("About Requests", f'<p class="lsrnote">{RP.explain(2027, L.ABBR)}</p>', "about")
+        about = C.section("About Requests", f'<p class="lsrnote">{RP.explain(2027, L.ABBR, RP.filed_as(r))}</p>', "about")
         assert own["0"].endswith(f'<h2 class="ssph">Summary</h2>{about}</div>'), (
             f"/request/{n}'s Summary is not About Requests alone: {own['0'][:600]!r}")
         want = {"2027-0001": drafting, "2027-0002": drafting, "2027-0003": gone, "2027-0004": None}[n]
@@ -4004,7 +4013,7 @@ def _filed_text_is_a_page(FL, BT, BP):
             rc = FL.drain_texts(types.SimpleNamespace(budget=4, delay=15, night=False),
                                 types.SimpleNamespace(still=lambda: True))
         st = FL.load_state()
-        assert [st[n]["state"] for n in nums] == ["held", "held", "wanted", "wanted"] and rc == 1, (rc, st)
+        assert [st[n]["state"] for n in nums] == ["held", "held", "wanted", "wanted"] and rc == 0, (rc, st)
         assert "number" in st[nums[2]]["error"] and "no bill" in st[nums[3]]["error"], st
         assert sorted(f.name for f in FL.TEXTS.iterdir()) == ["2027-0089.html", "2027-0090.pdf"], \
             sorted(f.name for f in FL.TEXTS.iterdir())
@@ -4146,6 +4155,17 @@ def _lsr_text_drain(FL, ET):
         assert st["2027-0002"]["state"] == "failed" and st["2027-0002"]["attempts"] == 3, st
         rc, asked, st = run([])
         assert not asked, f"a text left after three attempts, or one not served, was asked again: {asked}"
+        # The General Court's own page with no text on it is the document's trouble: the next is
+        # asked for, and only five in a row end the run. A page of another shape ends it at two.
+        own = b"<html><main><p>Search again</p></main></html>"
+        for what, answers, n, end in (("two pages with no bill", [own, own, PDF, own], 4, 0),
+                                      ("five with no bill", [own] * 5 + [PDF], 5, 1),
+                                      ("two pages of no shape of theirs", [b"<html>a page</html>"] * 2 + [PDF], 2, 1)):
+            shutil.rmtree("archive/lsr_text", ignore_errors=True)
+            Path(FL.TEXT_STATE).unlink(missing_ok=True)
+            lsrs(max(n, 3) + (end and 1))
+            rc, asked, st = run(answers, budget=9 if end else 4)
+            assert rc == end and len(asked) == n and not refusal.MARK.exists(), (what, rc, asked)
         # The refusals, and somebody else's lock.
         for what, answers, n in (
                 ("a 403", [urllib.error.HTTPError("u", 403, "Forbidden", http.client.HTTPMessage(),

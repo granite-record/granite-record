@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-08.29
+# GRANITE_VERSION: 2026-11-08.30
 """
 A page for each bill request of the session the site lists, so a request can
 be shared by its own address rather than by the search.
@@ -66,7 +66,7 @@ ROBOTS = '<meta name="robots" content="noindex,follow">'
 MISC = "Miscellaneous"
 
 
-def explain(year, abbr=None):
+def explain(year, abbr=None, filed=""):
     """The requests' explanation, the bill search's own words
     (fix/search-polish, 8 November 2026), and what the number's abbreviation
     stands for (the owner, 13 November 2026), said in words beside the
@@ -75,11 +75,26 @@ def explain(year, abbr=None):
     same on its Summary, in these words (app.js lsrAbout; the owner, 17
     November 2026). "A title and its sponsors", since a request names its
     co-sponsors (the owner, 1 December 2026: "Yes, change it", where it said
-    "a title and a sponsor")."""
+    "a title and a sponsor").
+
+    ONE FILED AS A BILL IS TOLD SO (23 December 2026): `filed` is the bill's
+    number, or True where its text is public and no number is known yet, and
+    "Requests, not bills yet" stood under a request whose head read Filed,
+    over "Filed As: HB 97"."""
     said = "".join(f" {E(k)} stands for {E(v)}." for k, v in (abbr or {}).items())
+    if filed:
+        return ("<b>Filed as a bill.</b> This began as a member&rsquo;s request to have a bill "
+                "drafted: a title and its sponsors, nothing more. It has been filed"
+                f"{'' if filed is True else ' as ' + E(str(filed))}, and its text is public." + said)
     return ("<b>Requests, not bills yet.</b> Each is a member&rsquo;s request to have a bill "
             "drafted: a title and its sponsors, nothing more, until it is filed as a numbered "
             f"{E(str(year))} bill. Some are withdrawn first." + said)
+
+
+def filed_as(r):
+    """What explain's `filed` is of a request's row: the bill's number, True
+    for one filed whose number the row does not have, "" for any other."""
+    return "" if r.get("withdrawn") else r.get("introduced") or bool(r.get("filed")) or ""
 
 
 def term_html(text, abbr):
@@ -404,7 +419,7 @@ def summary(r, req, who_of=None):
     not said twice (the owner, 14 November 2026: "just let the pages speak
     for themselves")."""
     year = r.get("year") or req.get("year")
-    about = C.section("About Requests", f'<p class="lsrnote">{explain(year, req.get("abbr"))}</p>', "about")
+    about = C.section("About Requests", f'<p class="lsrnote">{explain(year, req.get("abbr"), filed_as(r))}</p>', "about")
     if not r.get("cosponsors"):
         return about
     return C.section(i18n.say(LANG, "req.sponsors", "Sponsors"), sponsors_section(r, who_of or {}),
