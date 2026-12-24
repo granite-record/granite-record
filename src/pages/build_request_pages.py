@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-08.33
+# GRANITE_VERSION: 2026-11-08.34
 """
 A page for each bill request of the session the site lists, so a request can
 be shared by its own address rather than by the search.
@@ -412,7 +412,7 @@ def text_pane(r, year):
     text = build_lsrs.request_text(num)
     pdf = (f'<p class="src"><a href="{E(r["text_pdf"])}" target="_blank" rel="noopener">The text '
            "at the General Court</a></p>") if r.get("text_pdf") else ""
-    return ('<p class="btwhat">The text as the General Court publishes it with this request, read '
+    return ('<p class="btwhat">The text as the General Court publishes it, read '
             "by machine: the General Court&rsquo;s copy is the document.</p>"
             f'<pre class="vtext" translate="no">{E(text)}</pre>{pdf}')
 

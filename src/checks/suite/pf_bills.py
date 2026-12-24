@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.82
+# GRANITE_VERSION: 2026-11-16.83
 """
 preflight's checks of the bill pages, versions, requests and topics (build_site_v2.py).
 
@@ -1893,6 +1893,7 @@ def _filed_request_says_how_it_got_here(L, RP, FL):
                               None, {})
         by = {r["n"][4:]: r for r in rows}
         by["2027-0003"]["moved_to"] = "bill/2027/hb9"
+        by["2027-0002"]["filed"] = "2026-12-09"
         entered = L.docket_days(rows, dk)
         assert entered == {"HB5": "2026-12-17"}, f"the docket's first line of the bill's session gives {entered}"
         L.with_steps(rows, {"HB5": {"rail": [["Rp"], ["Fp"], ["I-", "", "To be introduced on January 6, 2027"]],
@@ -1908,7 +1909,7 @@ def _filed_request_says_how_it_got_here(L, RP, FL):
                        "2027-01-06")],
         "2027-0002": [("p", "Requested", "Ann Lee asked for the bill, and its title was made public by "
                        "December 1, 2026", None),
-                      ("p", "Filed", "Numbered SB 7, with its text public by December 10, 2026", None)],
+                      ("p", "Filed", "Numbered SB 7, with its text public by December 10, 2026", "2026-12-09")],
         "2027-0003": [], "2027-0004": []}, said
     req = {"term": "2027-requests", "label": "2027 Bill Requests", "year": 2027, "abbr": L.ABBR}
     five = RP.summary(by["2027-0001"], req)
@@ -1928,6 +1929,57 @@ def _filed_request_says_how_it_got_here(L, RP, FL):
     assert flat(how) in flat(got) and '<h2 class="w4h">Sponsors</h2>' in got, (
         f"the card does not say how the request got here as its page does: {flat(how)!r} in {flat(got)[-2600:]!r}")
     return "ok", "a filed request's sponsors and three dated lines, the page's and the card's alike; none elsewhere"
+
+
+@check("build", "a request filed as a bill has the bill's text where the General Court's database gave it, and the "
+                "night asks its website for no such text", needs=("build_lsrs", "bill_text_from_db", "fetch_lsrs"))
+def _request_text_from_its_bill(L, BT, FL):
+    """24 December 2026: the General Court's database turned to 2027-2028 and gave 178 filed bills their
+    printing, on the bills' pages, while 178 requests' pages still said the text had not been added
+    and would have been fetched a page at a time over three nights. Held on three requests in a folder
+    of their own: 2027-0004 (HB 118, printed in the database, no page read) has the bill's words under
+    the heading, title and sponsors it prints; 2027-0089 (a page read) keeps that page's words;
+    2027-0005 (HB 119, a heading and no words) has none; and a bill of the term before with the same
+    number gives nothing. The night wants only the text neither has."""
+    tmp = Path(tempfile.mkdtemp(prefix="gr-req-dbtext-"))
+    here, keep = os.getcwd(), FL.OUT
+    cols = {"Legislation": ["sessionyear", "lsr", "CondensedBillNo", "legislationID"],
+            "LegislationText": ["LegislationID", "HTMLText", "DocumentVersion", "DateTimeStamp"]}
+    try:
+        os.chdir(tmp)
+        for d in ("data", "db", "archive/lsr_text"):
+            Path(d).mkdir(parents=True)
+        Path("data/bills.json").write_text(json.dumps({
+            "2025-2026": {"HB118": {"lsr": "2025-0004", "designation": "HB 118"}},
+            "2027-2028": {"HB118": {"lsr": "2027-0004", "designation": "HB 118-FN"},
+                          "HB119": {"lsr": "2027-0005"}, "HB89": {"lsr": "2027-0089"}}}), encoding="utf-8")
+        rec = {"version": "AS INTRODUCED", "title": "AN ACT relative to dunes.", "sponsors_raw": "Rep. Lee, Merr. 6",
+               "committee": "Ways and Means", "text": "ANALYSIS\nThis bill moves dunes.\n1 Dunes. Amend.", "source": "database"}
+        Path("bill_text.json").write_text(json.dumps({
+            "2025-2026": {"HB118": {**rec, "text": "An older bill."}},
+            "2027-2028": {"HB118": rec, "HB119": {**rec, "heading_only": True}, "HB89": rec}}), encoding="utf-8")
+        Path("archive/lsr_text/2027-0089.txt").write_text("HB 89 - AS INTRODUCED\nIts own page.\n", encoding="utf-8")
+        L.bill_texts.cache_clear()
+        got = {n: L.request_text(n) for n in ("2027-0004", "2027-0089", "2027-0005", "2025-0004")}
+        assert got == {"2027-0004": "HB 118-FN - AS INTRODUCED\nAN ACT relative to dunes.\nSPONSORS: Rep. Lee, Merr. 6\n"
+                                    "COMMITTEE: Ways and Means\n\nANALYSIS\nThis bill moves dunes.\n1 Dunes. Amend.",
+                       "2027-0089": "HB 89 - AS INTRODUCED\nIts own page.", "2027-0005": "", "2025-0004": ""}, got
+        assert BT.requests_printed() == set(), "with no dump on the disk something is said to be printed"
+        Path("db/_columns.json").write_text(json.dumps(cols), encoding="utf-8")
+        Path("db/Legislation.psv").write_text("2027|0004|HB118|9\n2027|0005|HB119|10\n", encoding="utf-8")
+        Path("db/LegislationText.psv").write_text("9|<p>HB 118 - AS INTRODUCED</p>|As Introduced|12/07/2026 10:00:00\n",
+                                                  encoding="utf-8")
+        assert BT.requests_printed() == {"2027-0004"}, BT.requests_printed()
+        want = FL.texts_wanted([{"lsr": n, "text_pdf": f"https://example.org/{n}"}
+                                for n in ("2027-0004", "2027-0005", "2027-0089")], {})
+        assert [n for n, _u in want] == ["2027-0005", "2027-0089"], (
+            f"the night asks the website for {want}, the database's own included or another left out")
+    finally:
+        os.chdir(here)
+        L.bill_texts.cache_clear()
+        FL.OUT = keep
+        shutil.rmtree(tmp, ignore_errors=True)
+    return "ok", "one text from the bill's printing, one from its own page, none from a heading or an older term"
 
 
 @check("build", "wherever the site says what a request is, it is 'a title and its sponsors': a request's "

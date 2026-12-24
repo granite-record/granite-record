@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.14
+# GRANITE_VERSION: 2026-11-16.15
 """
 preflight's checks of data checks with no module under test, for a person to sort.
 
@@ -1381,6 +1381,21 @@ def _duty_is_a_duty():
     assert not bad, (f"{len(bad)} of {n} stated purposes are not just the "
                      f"rule's text: {'; '.join(bad[:3])}")
     return "ok", f"{n} committees quote a rule, and only the rule"
+
+
+@check("parse", "a number the sponsor file names before any bill has it is left out of the sitting term's sponsors, "
+                "and of no other term's", needs=("build_data",))
+def _sponsors_of_no_bill_yet(build_data):
+    """The night of 24 December 2026: the General Court's sponsor file named HB 100, CACR 4 and CACR 5
+    before its docket did, and every request with no number as HB 0, and the check below held the
+    update. They are left out of the sitting term, and a stray of an older term stays for that check."""
+    sp = {"2025-2026": {"HB1": [1], "HB9999": [1]}, "2027-2028": {"HB0": [1, 2], "HB100": [1], "HB118": [1]}}
+    got = build_data.only_bills_sponsors(sp, {"2025-2026": {"HB1": {}}, "2027-2028": {"HB118": {}, "HB2": {}}},
+                                         "2027-2028")
+    assert got == ["HB0", "HB100"] and sp == {"2025-2026": {"HB1": [1], "HB9999": [1]},
+                                              "2027-2028": {"HB118": [1]}}, (got, sp)
+    assert build_data.only_bills_sponsors({}, {}, "2027-2028") == []
+    return "ok", "HB 0 and HB 100 left out until a bill has the number; an older term untouched"
 
 
 @check("data", "a term's sponsors came from that term's own files")

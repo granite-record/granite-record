@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.80
+# GRANITE_VERSION: 2026-09-04.81
 """
 Turn the General Court's bulk files into the data the site runs on.
 
@@ -2329,6 +2329,21 @@ def session_bills(d, sd, frozen, sess, subjects, committees, gone_years, left_ou
     return bills, by_lsr
 
 
+def only_bills_sponsors(sponsors, bills, term):
+    """The sitting term's sponsors, less those of a number no bill of the term has yet: taken out of
+    `sponsors` ({term: {bill: [row]}}) in place, and the numbers returned in order. The General
+    Court's sponsor file names a request's number before the docket and LSRs.txt hold the bill, and
+    since 24 December 2026 it writes a request with no number as bill 0 ("HB0"), every one of them
+    under the same key. Neither is a bill of this site until the term's files hold it. An older
+    term is left as it is: a stray there is sponsors filed under the wrong term, which preflight
+    stops on."""
+    own = sponsors.get(term) or {}
+    early = sorted(set(own) - set(bills.get(term) or {}))
+    for b in early:
+        del own[b]
+    return early
+
+
 def sponsors_from_files(d, sd, md, sess, freeze_term, bills, by_lsr, term_legs, gone_years,
                         left_out, report):
     """The session's sponsors, {bill: [row]}: LsrsOnly.txt's rows, which name the
@@ -3821,6 +3836,10 @@ def main():
         json.dumps(dict(by_term), indent=2), encoding="utf-8")
     for t in sorted(by_term):
         print(f"  bills.json {t}: {len(by_term[t]):,}")
+    _early = only_bills_sponsors(sp_by_term, by_term, current_term)
+    if _early:
+        print(f"  sponsors.json {current_term}: {len(_early):,} number(s) the sponsor file names and no "
+              f"bill has yet, left out: {', '.join(_early[:6])}{' ...' if len(_early) > 6 else ''}")
     (out / "sponsors.json").write_text(
         json.dumps(sp_by_term, indent=2), encoding="utf-8")
     for t in sorted(sp_by_term):

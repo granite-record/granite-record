@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-16.5
+# GRANITE_VERSION: 2026-10-16.6
 """
 The text of a bill the web fetch has not read yet, from the General Court's
 database: each bill's current printing, for the bills bill_text.json lacks.
@@ -204,6 +204,23 @@ def printings(root="."):
             out.setdefault(P.term_of(year), {})[bill] = (year, r)
     return out, {"odd lines": odd_l + odd_t, "bills": len(by_id),
                  "with a printing": sum(len(v) for v in out.values()), "none yet": none}
+
+
+def requests_printed(root="."):
+    """{"2027-0004"}: the requests whose bill the database holds a printing of, by the request's
+    number as the General Court writes it, so that fetch_lsrs asks its website for no text the
+    build has from here. Empty where the dump is not on this disk or its shape moved."""
+    root = Path(root)
+    try:
+        found, _ = printings(root)
+        cols = json.loads((root / COLUMNS).read_text(encoding="utf-8"))
+        leg, _odd = rows(root / LEGISLATION, cols["Legislation"])
+    except (OSError, ValueError, KeyError, SystemExit):
+        return set()
+    have = {(year, bill) for bills in found.values() for bill, (year, _r) in bills.items()}
+    return {f"{r['sessionyear'].strip()}-{int(r['lsr']):04d}" for r in leg
+            if (r.get("sessionyear", "").strip(), r.get("CondensedBillNo", "").replace(" ", "").upper()) in have
+            and r.get("lsr", "").strip().isdigit()}
 
 
 def heading_bill(html):

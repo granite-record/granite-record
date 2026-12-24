@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.111
+# GRANITE_VERSION: 2026-09-05.112
 """
 Run the whole pipeline in the right order.
 
@@ -1068,7 +1068,7 @@ def plan(a):
              # missing key would otherwise show only as the picker quietly
              # lacking an option. It writes site/idx/<year>-requests.json, the
              # year the requests' own (18 October 2026), so no one file is named.
-             needs=["site/meta.json"], produces=["site/idx"],
+             needs=["site/meta.json", "data/bills.json", "bill_text.json"], produces=["site/idx"],
              note="what the next session will be about, months before a bill "
                   "of it exists: title and prime sponsor and nothing else, "
                   "which is all an LSR has"),
@@ -1113,7 +1113,7 @@ def plan(a):
         # requests that moved, from the same list.
         Step("a page for every bill request of the next session",
              ["build_request_pages.py", "--site", "site", "--base", a.base],
-             needs=["site/meta.json"],
+             needs=["site/meta.json", "bill_text.json"],
              produces=["site/request"], sometimes=["site/request"],
              note="a request's own address to share; noindex, and forwarding to its bill "
                   "once it is introduced"),

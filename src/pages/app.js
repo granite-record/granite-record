@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-09-07.397
+// GRANITE_VERSION: 2026-09-07.398
 // esc, dateWords and dateSpan, clock, cmteLink and pchip are components.js's,
 // which every page loads before this file (the component plan's C1 and C2),
 // and so is WORDBOOK, the words of src/pages/words/ that the build writes into
@@ -8961,7 +8961,7 @@ function lsrTextPane(b){
   if(!b.text_on_file)return `<p>${lsrTextNote(b)}</p>`;
   const num=String(b.address||"").split("/").pop(),got=LSRTEXT.get(num);
   const pdf=b.text_pdf?`<p class="src"><a href="${esc(b.text_pdf)}" target="_blank" rel="noopener">The text at the General Court</a></p>`:"";
-  const head=`<p class="btwhat">The text as the General Court publishes it with this request, read by machine: the General Court&rsquo;s copy is the document.</p>`;
+  const head=`<p class="btwhat">The text as the General Court publishes it, read by machine: the General Court&rsquo;s copy is the document.</p>`;
   if(typeof got==="string")return head+(got?`<pre class="vtext" translate="no">${esc(got)}</pre>`
     :`<p class="note">The text could not be loaded here.</p>`)+pdf;
   const m=/^(\d{4})-(\d+)$/.exec(num);

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-18.19
+# GRANITE_VERSION: 2026-09-18.20
 """
 Next session's bill requests, before any of them is a bill.
 
@@ -717,13 +717,17 @@ def texts_wanted(rows=None, state=None):
     settled: never asked for, or asked for at another address (a new link is
     a new document), or still to be asked again. A text fetched (held), not
     served (gone) or asked for three times (failed) at the address the list
-    gives now is not asked for again."""
+    gives now is not asked for again. Nor is one the General Court's database
+    has given us (24 December 2026: bill_text_from_db.requests_printed), since
+    the site shows that copy (build_lsrs.bill_texts)."""
+    import bill_text_from_db
     rows = load_rows() if rows is None else rows
     state = load_state() if state is None else state
+    printed = bill_text_from_db.requests_printed()
     out = []
     for r in rows:
         num, url = str(r.get("lsr") or ""), str(r.get("text_pdf") or "")
-        if not (LSR_NO.match(num) and url):
+        if not (LSR_NO.match(num) and url) or num in printed:
             continue
         s = state.get(num) or {}
         if (s.get("url") == url and s.get("state") in ("held", "gone", "failed")

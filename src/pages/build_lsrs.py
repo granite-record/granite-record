@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-18.47
+# GRANITE_VERSION: 2026-09-18.48
 """
 Next session's bill requests, as a term the bill search can open.
 
@@ -85,6 +85,7 @@ import _paths  # noqa: E402,F401
 
 import argparse
 import datetime
+import functools
 import json
 import re
 import unicodedata
@@ -873,16 +874,44 @@ REQUESTED, FILED, INTRODUCED, WITHDRAWN = "Requested", "Filed", "Introduced", "W
 REQUEST_TEXTS = Path("archive/lsr_text")
 
 
+@functools.lru_cache(maxsize=2)
+def bill_texts(root="."):
+    """{request number: text} of the requests that are bills of the newest term and whose bill has a
+    text in bill_text.json, set as the request's own page sets it: the heading, title, sponsors and
+    committee it prints, then its analysis and clauses. From 24 December 2026 the General Court's
+    database holds the new term's printings (bill_text_from_db.py), so a request filed as a bill
+    has its text here the night its bill does, with no page asked for. {} where a file is missing."""
+    try:
+        bills = json.loads((Path(root) / "data" / "bills.json").read_text(encoding="utf-8"))
+        texts = json.loads((Path(root) / "bill_text.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    terms = [t for t in bills if re.fullmatch(r"\d{4}-\d{4}", str(t))] if isinstance(bills, dict) else []
+    term = max(terms, default=None)
+    out = {}
+    for bid, b in (bills.get(term) or {}).items() if term else ():
+        rec = ((texts.get(term) or {}) if isinstance(texts, dict) else {}).get(bid) or {}
+        if not (b.get("lsr") and rec.get("text")) or rec.get("heading_only"):
+            continue
+        top = [f"{b.get('designation') or bid} - {rec['version']}" if rec.get("version") else "",
+               rec.get("title") or "",
+               f"SPONSORS: {rec['sponsors_raw']}" if rec.get("sponsors_raw") else "",
+               f"COMMITTEE: {rec['committee']}" if rec.get("committee") else ""]
+        out[str(b["lsr"])] = "\n".join([x for x in top if x] + ["", str(rec["text"]).strip()])
+    return out
+
+
 def request_text(num, folder=None):
-    """The text the night read off request `num`'s page or PDF ("2027-0001"),
+    """The text of request `num` ("2027-0001"): what the night read off its page or PDF,
     a PDF's as pdftotext -layout set it, with the margin every line shares taken off,
-    trailing spaces and page breaks gone and no two blank lines in a row; ""
-    where none is on file. Read by machine: the General Court's copy is the document."""
+    trailing spaces and page breaks gone and no two blank lines in a row; else the text
+    of the bill it was filed as (bill_texts); "" where there is neither. Read by
+    machine: the General Court's copy is the document."""
     try:
         raw = (Path(folder or REQUEST_TEXTS) / f"{num}.txt").read_text(encoding="utf-8",
                                                                         errors="replace")
     except OSError:
-        return ""
+        return "" if folder else bill_texts().get(str(num), "")
     lines = [ln.rstrip() for ln in raw.replace("\f", "\n").splitlines()]
     pad = min((len(ln) - len(ln.lstrip()) for ln in lines if ln.strip()), default=0)
     out = []
@@ -1457,9 +1486,12 @@ def with_steps(rows, filed, entered, lsrs=()):
         steps = [{"mark": "p", "body": REQUESTED, "text":
                   (f"{who} asked for the bill" if who else "A member asked for the bill")
                   + ", and its title was made public" + by(r, "listed_on")}]
-        day = (entered or {}).get(bid) or ""
+        # The rail's own day for Filed, the day the request was made a bill, where the
+        # record gives it (filed_days); else the day the docket entered it, said as that.
+        made = str(r.get("filed") or "") if ISO_DAY.match(str(r.get("filed") or "")) else ""
+        day = made or (entered or {}).get(bid) or ""
         steps.append({"mark": "p", "body": FILED, "text": f"Numbered {r['introduced']}, with its text public" + by(r, "text_on")
-                      + ("; entered on the docket" if day else ""), **({"date": day} if day else {})})
+                      + ("; entered on the docket" if day and not made else ""), **({"date": day} if day else {})})
         b = (filed or {}).get(bid) or {}
         plan = next((re.match(r"To be introduced on ([A-Z][a-z]+ \d{1,2}, \d{4})$", str(s[2]))
                      for s in b.get("rail") or [] if len(s) > 2 and s[0] == "I-"), None)
