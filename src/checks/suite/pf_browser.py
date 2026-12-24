@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.42
+# GRANITE_VERSION: 2026-11-16.43
 """
 preflight's checks of the browser's scripts (app.js, find.js, components.js, map.js).
 
@@ -143,6 +143,11 @@ def _class_collisions():
         # page, and build_request_pages.tag_foot for a request filed as a bill,
         # which has its bill's tags (23 December 2026) -- the same section.
         "tagfoot", "tagfh", "taglinks",
+        # HOW IT GOT HERE, a filed request's as a bill's (the owner, 23 December
+        # 2026): app.js's journeyList, which draws the request's card from the
+        # same steps, and build_request_pages.steps_list its page. jl-req gives
+        # "Requested" its width in both.
+        "jl", "jl-req", "jg", "jb", "jt", "jd",
         # THE SPONSORS, a request's as a bill's: the top of the Summary, a
         # bill's since 19 November 2026 and a request's since 24 November
         # (until then a Sponsors tab, whose headings were .sech and .spgrp):
