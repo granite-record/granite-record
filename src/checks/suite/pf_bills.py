@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.79
+# GRANITE_VERSION: 2026-11-16.80
 """
 preflight's checks of the bill pages, versions, requests and topics (build_site_v2.py).
 
@@ -12925,6 +12925,31 @@ def _requests_party_and_topic():
     assert by["d"] == ("Miscellaneous", "title"), (
         f"a title the model has never seen got {by['d']}: Miscellaneous, from the title")
     assert by["e"] == ("Kept", ""), "a request already a bill had its topic taken"
+    # FILED AS A BILL (the owner, 23 December 2026: "verify if the initial guess ... or to adjust and
+    # add tags as necessary"): its bill's own topic and tags, from the site's index of its term; its
+    # title's where the bill has none, never nothing; and one still a request keeps what it had.
+    filed = [{"title": "relative to business tax rate revenue.", "n": "g", "introduced": "HB 5", "year": 2027,
+              "bill_at": "bill/2027/hb5", "topic": "", "topic_by": ""},
+             {"title": "relative to voter ballot election procedures.", "n": "h", "introduced": "SB 6", "year": 2027,
+              "bill_at": "bill/2027/sb6", "topic": "", "topic_by": ""},
+             {"title": "relative to quartz flamingo xylophone.", "n": "i", "introduced": "HB 7", "year": 2027,
+              "bill_at": "bill/2027/hb7", "topic": "", "topic_by": ""},
+             {"title": "t", "n": "j", "topic": "Elections", "topic_by": "title", "year": 2027}]
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d) / "idx").mkdir()
+        assert L.filed_bills(d, filed) == {}, "a site with no such term yet"
+        (Path(d) / "idx" / "2027-2028.json").write_text(json.dumps([
+            {"id": "HB5", "topic": "Taxes - Local", "topic_by": "general court", "tags": [2, 0]},
+            {"id": "SB6", "topic": ""}]), encoding="utf-8")
+        assert RT.from_bills(filed, L.filed_bills(d, filed), model, fake) == (1, 1), filed
+    assert [(r["n"], r["topic"], r["topic_by"], r.get("tags")) for r in filed] == [
+        ("g", "Taxes - Local", "general court", [2, 0]), ("h", "Elections", "title", None),
+        ("i", "Miscellaneous", "title", None), ("j", "Elections", "title", None)], filed
+    import build_request_pages as RP
+    tags = [{"id": x, "name": x.title(), "definition": f"Bills about {x}."} for x in ("sports", "dogs", "gas-tax")]
+    foot = RP.tag_foot(filed[0], tags)
+    assert foot.count("<li>") == 2 and 'href="bills?term=all&amp;tag=gas-tax"' in foot \
+        and "Related searches" in foot and RP.tag_foot(filed[3], tags) == RP.tag_foot(filed[0], []) == "", foot
     bare = [{"title": "relative to voter ballot election procedures.", "n": "a"},
             {"title": "establishing a commission to study the use of drones.", "n": "c"}]
     RT.assign(bare, None, fake)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-07.80
+# GRANITE_VERSION: 2026-09-07.81
 """
 A page's worth of data for every committee.
 
@@ -780,6 +780,7 @@ def who_sits(site, data):
         ch = (lg.get("chamber") or "")[:1].upper()
         assigned[mid] = {code_of(re.sub(r"\s+-\s+Division\s+[IVX]+$", "", nm), ch)
                          for nm in names_} - {None}
+    senate_list_turned(prior, lead, legs, assigned, codes, retired)
     # AND A MEMBER THE SEAT TABLE HAS NO ROW FOR YET (25 November 2026, for
     # Organization Day). The table is the database's, taken on Sundays, and a
     # member the General Court numbers at the turn has no row in it for weeks
@@ -836,33 +837,66 @@ def who_sits(site, data):
     chairs = {str(v.get("name") or ""): str(v.get("chair") or "") for c, v in lead.items()
               if c[:1].upper() == "H"}
     officers = {} if not cal or HC.web_turned(cal, chairs) else calendar_officers(cal, legs, code_of)
-    senate_officers_turned(prior, lead, legs)
+    unled = senate_officers_turned(prior, lead, legs)
     return types.SimpleNamespace(web=web, seats=seats, codes=codes, retired=retired,
                                  legs=legs, by_name=by_name, bare=bare, code_of=code_of,
                                  lead=lead, on_it_today=on_it_today, prior=prior, named=named,
-                                 officers=officers)
+                                 officers=officers, senate_unled=unled)
 
 
 def _ch(m):
     return str((m or {}).get("chamber") or "")[:1].upper()
 
 
+def senate_list_turned(prior, lead, legs, assigned, codes, retired, today=None):
+    """The Senate's committees of today, once the new term's assignments are announced, as its
+    members' own rows name them (23 December 2026), until the weekly web list does: a committee
+    they name and the list does not yet is one of today's (Housing and Childcare, six senators),
+    and one the list still has and none of them is on is of the term before (Children and Family
+    Law). Only where most of the Senate's rows name a committee: a file without them says nothing."""
+    if prior.get("S") or not P.assignments_begun(today or build_date.today()):
+        return
+    here = [assigned.get(i) or set() for i, m in legs.items() if _ch(m) == "S"]
+    if sum(bool(on) for on in here) * 2 <= max(len(here), 23):
+        return
+    on = {c for mine in here for c in mine}
+    new = sorted(c for c in on if c not in lead and c in codes and c not in retired)
+    old = sorted(c for c in lead if c[:1].upper() == "S" and c not in on)
+    for c in new:
+        lead[c] = {"name": codes[c].get("name") or "", "chamber": "S"}
+    for c in old:
+        del lead[c]
+    if new or old:
+        name = lambda c: codes.get(c, {}).get("name") or c                          # noqa: E731
+        print(f"  committees: the Senate's members name {', '.join(map(name, new)) or 'none'} beyond the "
+              f"web list, and nobody sits on {', '.join(map(name, old)) or 'none'} of it")
+
+
 def senate_officers_turned(prior, lead, legs, today=None):
     """No officer of a Senate committee, once the new term's assignments are announced, until the
     weekly web list names the new term's: every chair it gives sits in the Senate today. It named
-    2025-2026's until then, six of them senators who had left, and Members.txt names no chair."""
+    2025-2026's until then, six of them senators who had left, and Members.txt names no chair.
+    Whether it left them out, which the page's note says (senate_note)."""
     if prior.get("S") or not P.assignments_begun(today or build_date.today()):
-        return
+        return False
     here = {plain_name(m.get("name") or "") for m in legs.values() if _ch(m) == "S"}
     mine = {c: v for c, v in lead.items() if c[:1].upper() == "S"}
     chairs = [str(v.get("chair") or "").strip() for v in mine.values() if str(v.get("chair") or "").strip()]
     if chairs and all(n in here for n in chairs):
-        return
+        return False
     for c, v in mine.items():
         lead[c] = {**v, "chair": "", "vice_chair": "", "clerk": ""}
     if chairs:
         print(f"  committees: the Senate's chairs are left out: the web list still names "
               f"{sum(n not in here for n in chairs)} who no longer sit in the Senate")
+    return True
+
+
+def senate_note(today=None):
+    """Over a Senate committee's members while their list is the General Court's member file's and
+    nobody has named its chairs: where it is from, as a House committee's note says of its own."""
+    return (f"Committee assignments for the {C.term_words(_day_term(today))} term, from the General "
+            "Court's list of members, which does not name the chairs.")
 
 
 def calendar_officers(cal, legs, code_of):
@@ -1735,6 +1769,7 @@ def main():
             **({"roster_of": R.prior[chamber], "roster_note": roster_note(R.prior[chamber], chamber=chamber)}
                if R.prior.get(chamber) and members else {}),
             **({"roster_note": cal["note"], "named_source": cal["source"]} if cal and members else {}),
+            **({"roster_note": senate_note()} if chamber == "S" and members and R.senate_unled else {}),
             **({"roster_note": named_note(named), "named_source": {"title": named["title"],
                                                                   "url": named["url"]}}
                if named else {}),

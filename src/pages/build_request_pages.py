@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-08.30
+# GRANITE_VERSION: 2026-11-08.31
 """
 A page for each bill request of the session the site lists, so a request can
 be shared by its own address rather than by the search.
@@ -467,7 +467,21 @@ def tabs(rid, path, panes):
         for i, (k, word, _n, body) in enumerate(panes))
 
 
-def body(r, req, who_of, path, base):
+def tag_foot(r, tags):
+    """RELATED SEARCHES, AT THE FOOT, as a bill's page has them (app.js tagFoot, the owner, 17
+    November 2026), for a request filed as a bill, whose row has its bill's tags (23 December
+    2026): each by the registry's name and its definition, to the bill search on All Terms with
+    the tag ticked. `tags` is meta.json's list, which the row's places are places in."""
+    mine = [tags[i] for i in r.get("tags") or [] if isinstance(i, int) and 0 <= i < len(tags or [])]
+    if not mine:
+        return ""
+    return ('<section class="tagfoot" aria-label="Related searches"><h2 class="tagfh">Related searches</h2>'
+            '<ul class="taglinks">' + "".join(
+                f'<li><a href="bills?term=all&amp;tag={E(t["id"])}" title="{E(t["definition"])}">'
+                f'{E(t["name"])}</a></li>' for t in mine) + "</ul></section>")
+
+
+def body(r, req, who_of, path, base, tags=()):
     """One request's page: a bill's, with what a request has drawn and the
     rest left quiet."""
     # Bill Text second, as on a bill's page, and on every request (text_pane);
@@ -476,7 +490,7 @@ def body(r, req, who_of, path, base):
              ("6", "Bill Text", text_count(r), text_pane(r, r.get("year") or req.get("year")))]
     if r.get("history"):
         panes.append(("7", "History", len(r["history"]), history_pane(r)))
-    return head(r, req, who_of, path, base) + tabs(r.get("id") or "", path, panes)
+    return head(r, req, who_of, path, base) + tabs(r.get("id") or "", path, panes) + tag_foot(r, tags)
 
 
 def text_address(r):
@@ -540,7 +554,7 @@ def write(site, base):
                       globals=g, noscript="", cite=False,
                       skip_label="Skip to the request", nav_current="bills.html", sr_title="")
         page = page.replace('<div id="results"></div>',
-                            f'<div id="results">{body(r, req, who_of, path, base)}</div>', 1)
+                            f'<div id="results">{body(r, req, who_of, path, base, meta.get("tags") or [])}</div>', 1)
         page = page.replace('<link rel="canonical"', ROBOTS + '\n<link rel="canonical"', 1)
         assert ROBOTS in page, f"{path}: the template has no canonical link to put noindex before"
         dest.write_text(S.clean_links(page), encoding="utf-8")

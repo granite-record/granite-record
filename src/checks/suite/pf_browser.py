@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.41
+# GRANITE_VERSION: 2026-11-16.42
 """
 preflight's checks of the browser's scripts (app.js, find.js, components.js, map.js).
 
@@ -139,6 +139,10 @@ def _class_collisions():
         # the request's page (components.term_mark, glossary.json) since the
         # owner's word of 15 November 2026, no class of its own.
         "lsrhist",
+        # RELATED SEARCHES, the tags at the foot: app.js's tagFoot for a bill's
+        # page, and build_request_pages.tag_foot for a request filed as a bill,
+        # which has its bill's tags (23 December 2026) -- the same section.
+        "tagfoot", "tagfh", "taglinks",
         # THE SPONSORS, a request's as a bill's: the top of the Summary, a
         # bill's since 19 November 2026 and a request's since 24 November
         # (until then a Sponsors tab, whose headings were .sech and .spgrp):

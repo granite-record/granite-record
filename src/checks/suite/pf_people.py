@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.32
+# GRANITE_VERSION: 2026-11-16.33
 """
 preflight's checks of sponsors, members and officials.
 
@@ -6439,6 +6439,60 @@ def _seats_from_the_members_page(BH, HS, P):
     floor = {str(s) for s in seating.all_seats()} | {str(seating.SPEAKER_SEAT)}
     assert {r["seat"] for r in rows} <= floor, f"{HS.FILE}: a seat the chamber does not have"
     return "ok", f"by number and by one name; the roster first once it has the seats; {len(rows)} seats on record"
+
+
+@check("people", "once the Senate's assignments are announced, its committees of today are the ones its "
+                 "members' own rows name, a new one the web list lacks among them and one nobody sits on "
+                 "gone, with no chair of the term before and a note that says where the list is from",
+       needs=("build_committees", "proceedings"))
+def _senate_committees_of_its_members(BC, P):
+    """The owner, 23 December 2026: "I want to get ... the committee rosters updated", and of
+    Housing and Childcare and Education Finance, "new Senate committees recently added through a
+    Senate rules amendment". The web list, read on Sundays, still had the term before's names and
+    chairs. Held on build_committees.senate_list_turned and senate_officers_turned: a committee the
+    senators' rows name joins the list, one of theirs none names leaves it, the House's stay as
+    they are; nothing moves while the Senate waits, before Organization Day, or where most rows
+    name no committee; the chairs go until every one the list names sits today. And the day on
+    file: the Senate's committees are no longer pending, and its rules' own list, where it is on
+    file, is the fourteen the owner's word was given for."""
+    import copy
+    codes = {"S07": {"name": "Finance"}, "S41": {"name": "Children and Family Law"},
+             "S43": {"name": "Housing and Childcare"}, "S01": {"name": "Banks"}, "H34": {"name": "Finance"}}
+    lead0 = {"S07": {"name": "Finance", "chair": "Ann Gone"}, "S41": {"name": "Children and Family Law", "chair": ""},
+             "H34": {"name": "Finance", "chair": "Bo Hall"}}
+    legs = {str(i): {"id": str(i), "chamber": "S", "name": f"Last{i}, First"} for i in range(24)}
+    legs["99"] = {"id": "99", "chamber": "H", "name": "Hall, Bo"}
+    full = {i: {"S07", "S43", "S01"} for i in legs if i != "99"}
+
+    def ran(prior, day, assigned):
+        lead = copy.deepcopy(lead0)
+        BC.senate_list_turned({"S": prior}, lead, legs, assigned, codes, {"S01": "Banks"}, today=day)
+        return lead
+    got = ran("", "2026-12-23", full)
+    assert sorted(got) == ["H34", "S07", "S43"] and got["S43"] == {"name": "Housing and Childcare", "chamber": "S"}, got
+    for prior, day, on in (("2025-2026", "2026-12-23", full), ("", "2026-12-02", full), ("", "2026-12-23", {}),
+                           ("", "2026-12-23", {str(i): {"S43"} for i in range(9)})):
+        assert ran(prior, day, on) == lead0, f"the list moved: {prior!r}, {day}, {len(on)} rows"
+    lead = ran("", "2026-12-23", full)
+    assert BC.senate_officers_turned({"S": ""}, lead, legs, today="2026-12-23") is True and \
+        lead["S07"]["chair"] == "" and lead["H34"]["chair"] == "Bo Hall", lead
+    lead["S07"]["chair"] = "First Last3"
+    assert BC.senate_officers_turned({"S": ""}, lead, legs, today="2026-12-23") is False and \
+        lead["S07"]["chair"] == "First Last3", "a chair who sits today was taken off"
+    assert BC.senate_officers_turned({"S": "2025-2026"}, lead, legs, today="2026-12-23") is False
+    note = BC.senate_note("2026-12-23")
+    assert "2027" in note and "list of members" in note and "does not name the chairs" in note, note
+    assert P.committees_pending("2026-12-23") == {"H": "", "S": ""}, P.committees_pending("2026-12-23")
+    f = _paths.ROOT / "collected" / "chamber_rules.json"
+    if f.is_file():
+        said = f.read_text(encoding="utf-8")
+        i = said.find("The standing committees of the Senate shall be as follows")
+        mine = re.findall(r"the Committee on ((?:[A-Z][a-z]+|and|,(?= [A-Z][a-z]+,? and)| )+)", said[i:i + 900])
+        assert i >= 0 and len(mine) == 14 and {"Housing and Childcare", "Education Finance"} <= {
+            m.strip() for m in mine}, mine
+    return "ok", ("a new committee six senators' rows name is listed and one nobody sits on is not; nothing moves "
+                  "while the Senate waits or its rows are blank; the old chairs go, a sitting one stays; the note "
+                  "says where the list is from; the Senate's rules name fourteen")
 
 
 @check("people", "the House's committees come from the calendar that announced them, on their day, over a "

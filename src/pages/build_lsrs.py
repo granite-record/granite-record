@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-18.45
+# GRANITE_VERSION: 2026-09-18.46
 """
 Next session's bill requests, as a term the bill search can open.
 
@@ -63,7 +63,8 @@ app.js's REQ_STATUS takes as a category. Every request not yet a bill carries
 a topic (`topic_by` "title", with_topics below): the one request_topics reads
 from its title, or Miscellaneous where the title does not say enough (the
 owner, 14 November 2026), which the Topic facet lists and a card does not
-print.
+print. One filed as a bill carries its bill's, the General Court's own code,
+and its bill's tags (request_topics.from_bills, 23 December 2026).
 
 A REQUEST STAYS A REQUEST UNTIL IT IS INTRODUCED (the owner, 17 November 2026:
 "Officially LSRs do not become bills until the first session in January when
@@ -1400,13 +1401,26 @@ def unreturned_of(requests, site, collected="collected", year=None):
     return [r for r in requests if "LSR " + str(r.get("lsr") or "").strip() in ids], why
 
 
-def with_topics(rows, bills):
+def filed_bills(site, rows):
+    """{bill id: its row in the site's index of its term} for the bills `rows` were filed as,
+    which build_site_v2 wrote before this step; {} where the site has no such term yet."""
+    import proceedings as P
+    out = {}
+    for year in sorted({int(r["year"]) for r in rows if r.get("introduced") and r.get("year")}):
+        f = Path(site) / "idx" / f"{P.term_of_year(year)}.json"
+        for b in json.loads(f.read_text(encoding="utf-8")) if f.is_file() else []:
+            out[str(b.get("id") or "").upper()] = b
+    return out
+
+
+def with_topics(rows, bills, filed=None):
     """Each request's initial topic, from its title (request_topics.py: the
     classifier the archived bills' topics came from, its title half only, learned
     from every term's official code), and Miscellaneous where the title gives
     none. Returns how many the title placed. Where there are no labelled bills
     to learn from, only the study and housing rules place one, and it is said;
-    so is a night with no past tables, whose model knows the current term alone."""
+    so is a night with no past tables, whose model knows the current term alone.
+    A request filed as a bill takes its bill's topic and tags (`filed`, filed_bills')."""
     import request_topics
     model = request_topics.train_on(bills)
     if model is None:
@@ -1425,6 +1439,11 @@ def with_topics(rows, bills):
     if mine:
         print(f"  {mine} request topic{'s are' if mine != 1 else ' is'} the owner's, "
               "as she judged them on the bench")
+    took, tagged = request_topics.from_bills(rows, filed, model)
+    asked = sum(1 for r in rows if r.get("introduced"))
+    if asked:
+        print(f"  {took} of the {asked} requests filed as a bill have their bill's own topic, "
+              f"and {tagged} its tags" + ("" if took == asked else "; the rest their title's"))
     return sum(n for t, n in got.items() if t != request_topics.MISC)
 
 
@@ -1493,7 +1512,7 @@ def main():
                                 name_forms())
     assert rows, "no request survived shaping, though the source had some"
     with_sponsor_names(rows, page_names(site))
-    with_topics(rows, bills)
+    with_topics(rows, bills, filed_bills(site, rows))
     _r, turned, _t, why = election_races(site, a.collected)
     if why:
         print(f"  {why}")

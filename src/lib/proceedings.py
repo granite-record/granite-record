@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.24
+# GRANITE_VERSION: 2026-09-05.25
 """
 Read proceedings.csv. Every tool that needs to know what happened on which
 recording imports this and nothing else.
@@ -276,7 +276,10 @@ def switch_day(year):
 # The House's committees of 2027-2028: the owner, 23 December 2026, "House calendar 5 has released
 # the committee roster as well" (records/house_committees.json, house_committees.py). "committees" is
 # the House's; the Senate's are announced apart and have a day of their own.
-ANNOUNCED = {"2027-2028": {"committees": "2026-12-23", "senate committees": "", "seats": "2026-12-22"}}
+# THE SENATE'S (the owner, 23 December 2026: "I want to get ... the committee rosters updated"):
+# every senator's row in the General Court's daily member file names their committees of the new
+# term, the fourteen its rules of 2027-2028 list (Standing Committees), two of them new names.
+ANNOUNCED = {"2027-2028": {"committees": "2026-12-23", "senate committees": "2026-12-23", "seats": "2026-12-22"}}
 
 
 def assignments_begun(today):

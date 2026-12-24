@@ -3354,6 +3354,9 @@ which a bill's statutes and title decide, a request's title decides alone; and
 Cannabis (`topic_model.cannabis_topic`, 17 November 2026), which a bill's or a
 request's title decides whatever name the model or the General Court gave it,
 but a constitutional amendment's or a study's.
+A request filed as a bill has its bill's topic instead, the General Court's own
+code, and its bill's tags (`request_topics.from_bills`, 23 December 2026), from
+the site's index of the term, so a guess lasts only until the bill is numbered.
 
 The list the night fetches is the General Court's CSV and, after it, each
 request the page of every request lists and the CSV does not
