@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.83
+# GRANITE_VERSION: 2026-11-16.84
 """
 preflight's checks of the bill pages, versions, requests and topics (build_site_v2.py).
 
@@ -2330,6 +2330,10 @@ def _request_bill_text_tab(build_lsrs):
     assert '<pre class="vtext" translate="no">HB 5 - AS INTRODUCED\n\nAN ACT relative to capes.</pre>' in bodies["2027-0003"] \
         and "read by machine" in bodies["2027-0003"] and f'href="{pdf % 3}"' in bodies["2027-0003"] \
         and "Not public yet" not in pages["2027-0003"], "the request whose text is read does not show it"
+    # What the brackets in it mean, as a bill's own page says (24 December 2026: "[ 39 ] 59 percent").
+    marks = "Text in [brackets] is being removed from current law; text being added is not marked here."
+    assert marks in bodies["2027-0003"] and marks in _source("src/pages/app.js"), (
+        "a request's text, on its page or its card, does not say what its brackets mean")
     assert f'href="{pdf % 4}"' in bodies["2027-0004"], "the filed request's tab does not link its PDF"
     # THE CARD, in node: the same strip and, for the three with no text here, the page's pane.
     js = ("(() => { globalThis.fetch = () => new Promise(() => {}); scope.setMeta({requests: " + json.dumps(req)
