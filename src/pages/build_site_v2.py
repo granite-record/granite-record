@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.345
+# GRANITE_VERSION: 2026-09-05.346
 """
 Generate the faceted site from real General Court data.
 
@@ -2820,6 +2820,10 @@ def citations_and_signins():
     # Every calendar the drain fetched, under its own year, where the files
     # above have no key for that year. What calendars.json already says wins.
     for _k, _u in calendar_keys_from_queue().items():
+        sources.setdefault(_k, _u)
+    # And every journal it fetched of the term that opened in December 2026, whose first journals
+    # are Organization Day's (narrative.cited_year); journals.json is the laptop's and has none.
+    for _k, (_u, _day) in journal_keys_from_queue(since=2027).items():
         sources.setdefault(_k, _u)
     # Sign-in counts, attached to the hearing they were filed for.
     #

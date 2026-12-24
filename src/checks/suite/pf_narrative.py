@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.17
+# GRANITE_VERSION: 2026-11-16.18
 """
 preflight's checks of a bill's history as the site tells it (narrative.py).
 
@@ -13764,6 +13764,44 @@ def _report_rec():
         f"only {voted:,} of {sum(recs.values()):,} report lines yield a vote")
     return "ok", (f"{sum(recs.values()):,} report lines, {len(recs)} distinct "
                   f"recommendations, {voted:,} with a vote, in {which}")
+
+
+@check("narrative", "a journal or calendar cited in December before a term opens is the new term's volume, not the "
+                    "old term's of the same number", needs=("narrative",))
+def _cite_of_a_new_terms_december(narrative):
+    """HR 1 of 2027, adopted on Organization Day, 2 December 2026, cites "HJ 1  P. 9": the first journal of
+    the 2027 session, which the General Court files under 2027. Its page linked House Journal 1 of 7
+    January 2026, and the other nine resolutions of that day the like, until 23 December 2026. Held on
+    that row and three beside it: a calendar cited in that December for a hearing in January is the new
+    session's too; a bill of a term's second year, entered in the odd December before it, cites that
+    December's own volume; and the same row a term earlier has the year it opened."""
+    from datetime import datetime as _dt
+    from build_site_v2 import _cite
+    N = narrative
+
+    def year(bill, session, line, created, body="H"):
+        rows = [{"lsr": "", "session": session, "body": body, "desc": line, "created": created, "flags": []}]
+        keep = N.TERM
+        try:
+            N.TERM = N.P.term_of(session)
+            e = N.build(bill, rows)["events"][0]
+        finally:
+            N.TERM = keep
+        return e, e.get("cite"), e.get("cite_year") or e["date"][:4]
+    hr1 = "Introduced and Adopted VV 12/02/2026  HJ 1  P. 9"
+    got = [year("HR1", "2027", hr1, _dt(2026, 12, 7, 9, 2))[1:],
+           year("HB90", "2027", "Public Hearing: 01/12/2027 10:00 am GP 159  HC 5", _dt(2026, 12, 23, 9, 0))[1:],
+           year("SB429", "2026", "Hearing: 01/13/2026, Map Room, SL, 09:00 am;  SC 45",
+                _dt(2025, 12, 4, 9, 0), "S")[1:],
+           year("HR1", "2025", "Introduced and Adopted VV 12/04/2024  HJ 1", _dt(2024, 12, 5, 9, 0))[1:]]
+    assert got == [("HJ 1", "2027"), ("HC 5", "2027"), ("SC 45", "2025"), ("HJ 1", "2025")], got
+    e, _key, y = year("HR1", "2027", hr1, _dt(2026, 12, 7, 9, 2))
+    old = {"HJ 1 2026": "https://example.org/2026/HJ%2001%20January%207%2C%202026.pdf",
+           "HJ 1": "https://example.org/2026/HJ%2001%20January%207%2C%202026.pdf"}
+    assert _cite(e, old, y) == {"cite": "HJ 1, page 9"}, "HR 1 of 2027 links last January's journal"
+    new = {**old, "HJ 1 2027": "https://example.org/2027/HJ%201.pdf"}
+    assert _cite(e, new, y).get("cite_url") == new["HJ 1 2027"], "HR 1 of 2027 does not link its own journal"
+    return "ok", "HR 1 of 2027 links HJ 1 of 2027 where it is on hand, and nothing where it is not"
 
 
 @check("data", "the volume a docket line cites is kept, not cleaned away")

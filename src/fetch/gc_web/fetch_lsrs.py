@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-18.18
+# GRANITE_VERSION: 2026-09-18.19
 """
 Next session's bill requests, before any of them is a bill.
 
@@ -143,6 +143,7 @@ sys.path += [str(p) for p in Path(__file__).resolve().parents if (p / "_paths.py
 import _paths  # noqa: E402,F401
 
 import argparse
+import build_date
 import csv
 import html as _html
 import io
@@ -596,8 +597,16 @@ def merge(new, page_read=True, said=None):
     requests tonight's page listed (with_page_rows), whose co-sponsors are
     the page's word, none included. Any other request whose row tonight
     names no co-sponsor keeps those it had.
+
+    AND THE DAY EACH WAS FIRST SEEN (the owner, 23 December 2026: a request's page should say
+    "when the bill title was publicly requested and when the bill was filed with the text
+    public"). The list gives neither day, so the night keeps its own from then on: "listed_on",
+    the day a request the earlier list did not have was first on it, and "text_on", the day the
+    list first linked a text for one that had none. A request that was on the list before this
+    was kept carries no day, and with no earlier list to compare against nothing does.
     """
     said = set(said or ())
+    today = build_date.today().isoformat()
     old = {}
     if OUT.exists():
         try:
@@ -618,6 +627,10 @@ def merge(new, page_read=True, said=None):
         had = (old.get(r["lsr"]) or {}).get("cosponsors")
         if had and r["lsr"] not in said and not r.get("cosponsors"):
             merged[r["lsr"]]["cosponsors"] = list(had)
+        if old and r["lsr"] not in old:
+            merged[r["lsr"]]["listed_on"] = today
+        if old and r.get("text_pdf") and not (old.get(r["lsr"]) or {}).get("text_pdf"):
+            merged[r["lsr"]]["text_on"] = today
     return [merged[k] for k in sorted(merged)], gone
 
 

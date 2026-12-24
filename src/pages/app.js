@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-09-07.396
+// GRANITE_VERSION: 2026-09-07.397
 // esc, dateWords and dateSpan, clock, cmteLink and pchip are components.js's,
 // which every page loads before this file (the component plan's C1 and C2),
 // and so is WORDBOOK, the words of src/pages/words/ that the build writes into
@@ -9007,7 +9007,11 @@ function lsrPane(b,t){
   // And the bill it was filed as, while it is still a request (the owner, 17
   // November 2026: "Drafted and filed as HB123 sounds fine"). Then what a
   // request is, as its own page's Summary says it (lsrAbout).
-  return `${cos.length?section("Sponsors",renderSponsors(b,{sponsors:lsrSponsors(b)})):""}
+  // One filed as a bill shows its sponsors with or without co-sponsors, and how it
+  // got here, as its page does (build_request_pages.summary; the owner, 23 December 2026).
+  const st=(b.steps||[]).length?journeyList(b,{journey:{steps:b.steps}}).replace('class="jl"','class="jl jl-req"'):"";
+  return `${cos.length||(st&&(b.sponsor||b.sponsor_label))?section("Sponsors",renderSponsors(b,{sponsors:lsrSponsors(b)})):""}
+    ${st?section("How It Got Here",st):""}
     ${b.introduced&&!b.moved_to?`<p><b>Filed As:</b> ${b.bill_at?`<a href="${esc(b.bill_at)}">${esc(b.introduced)}</a>`:esc(b.introduced)}</p>`:""}
     ${lsrAbout(b)}
     ${b.address?`<p><a href="${esc(b.moved_to||b.address)}">${b.moved_to?"Read the bill":"Open the request’s own page"}</a></p>`:""}`;

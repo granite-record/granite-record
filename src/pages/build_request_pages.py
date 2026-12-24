@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-08.32
+# GRANITE_VERSION: 2026-11-08.33
 """
 A page for each bill request of the session the site lists, so a request can
 be shared by its own address rather than by the search.
@@ -99,7 +99,7 @@ def filed_as(r):
 
 def number_of(r):
     """The number a request's page and card say: its own, and in brackets the bill it was filed
-    as, "LSR 2027-0684 (HB 85)", until that bill is introduced (the owner, 23 December 2026;
+    as, "2027-0684 (HB 85)", until that bill is introduced (the owner, 23 December 2026;
     app.js's reqNumber)."""
     n = str(r.get("n") or "")
     filed = r.get("introduced") if not r.get("withdrawn") and not r.get("moved_to") else ""
@@ -417,6 +417,18 @@ def text_pane(r, year):
             f'<pre class="vtext" translate="no">{E(text)}</pre>{pdf}')
 
 
+def steps_list(r):
+    """HOW IT GOT HERE, for a request filed as a bill (the row's `steps`, which the source's
+    reader writes: build_lsrs.with_steps), in a bill's own lines (app.js journeyList, which
+    draws the card's from the same steps). "" for a request with none."""
+    li = "".join(
+        f'<li class="j-{E(s["mark"])}"><span class="jg" aria-hidden="true">{"✓" if s["mark"] == "p" else ""}</span>'
+        f'<span class="jb">{E(s["body"])}</span><span class="jt">{E(s["text"])}</span>'
+        f'<span class="jd">{E(C.date_words(s["date"])) if s.get("date") else ""}</span></li>'
+        for s in r.get("steps") or [])
+    return f'<ul class="jl jl-req">{li}</ul>' if li else ""
+
+
 def summary(r, req, who_of=None):
     """The Summary tab: the requests' explanation, About Requests (the owner,
     17 November 2026: "leave the summary as the about section"); and above
@@ -429,10 +441,14 @@ def summary(r, req, who_of=None):
     for themselves")."""
     year = r.get("year") or req.get("year")
     about = C.section("About Requests", f'<p class="lsrnote">{explain(year, req.get("abbr"), filed_as(r))}</p>', "about")
-    if not r.get("cosponsors"):
+    # A request filed as a bill shows its sponsors whether or not it has co-sponsors, as the bill's
+    # own page does, and how it got here (the owner, 23 December 2026: "Sponsors can also be listed on
+    # the summary page if available for filed bills like they are on regular bills").
+    steps = steps_list(r)
+    if not r.get("cosponsors") and not (steps and (r.get("sponsor") or r.get("sponsor_label"))):
         return about
-    return C.section(i18n.say(LANG, "req.sponsors", "Sponsors"), sponsors_section(r, who_of or {}),
-                     "sponsors") + about
+    return (C.section(i18n.say(LANG, "req.sponsors", "Sponsors"), sponsors_section(r, who_of or {}), "sponsors")
+            + (C.section("How It Got Here", steps, "journey") if steps else "") + about)
 
 
 def history_pane(r):

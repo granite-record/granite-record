@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-18.46
+# GRANITE_VERSION: 2026-09-18.47
 """
 Next session's bill requests, as a term the bill search can open.
 
@@ -1413,6 +1413,65 @@ def filed_bills(site, rows):
     return out
 
 
+def docket_days(rows, path="Docket.txt"):
+    """{bill id: "YYYY-MM-DD"}: the day the General Court entered the first line of the docket of
+    each bill `rows` were filed as (Docket.txt's third field, when the line was entered). Not the
+    day it was filed: on 1,340 of the 2,233 bills of 2025-2026 the line came one to three days
+    after the day the database gives, and up to two weeks after on 683 -- so it is said as what
+    it is, the day the bill was entered on the docket."""
+    want = {(str(r.get("year")), str(r["introduced"]).replace(" ", "")) for r in rows if r.get("introduced")}
+    out = {}
+    f = Path(path)
+    for line in f.read_text(encoding="utf-8-sig", errors="replace").splitlines() if want and f.is_file() else []:
+        p = [x.strip() for x in line.split("|")]
+        if len(p) < 6 or (p[0], p[3]) not in want:
+            continue
+        m = re.match(r"(\d{1,2})/(\d{1,2})/(\d{4})\b", p[2])
+        if m:
+            day = f"{m.group(3)}-{int(m.group(1)):02d}-{int(m.group(2)):02d}"
+            out[p[3]] = min(day, out.get(p[3], day))
+    return out
+
+
+def with_steps(rows, filed, entered, lsrs=()):
+    """HOW A FILED REQUEST GOT HERE (the owner, 23 December 2026: "possibly with a summary format
+    saying when the bill title was publicly requested and when the bill was filed with the text
+    public"): `steps` on each request filed as a bill and not introduced yet, a bill's How It Got
+    Here lines ({mark, body, text, date}; app.js journeyList) -- it was asked for; it was numbered
+    and entered on the docket (`entered`, docket_days); and the day and committee its bill is to be
+    introduced to, from the bill's own row (`filed`, filed_bills), where the docket plans it. The
+    list gives no day a request or its text was made public: where the night saw either appear
+    (`lsrs`, fetch_lsrs.merge's "listed_on" and "text_on") the line says public by that day, and
+    elsewhere it says no day."""
+    import components as C
+    days = {str(x.get("lsr")): x for x in lsrs or () if isinstance(x, dict)}
+
+    def by(r, key):
+        d = str((days.get(str(r.get("address") or "").rsplit("/", 1)[-1]) or {}).get(key) or "")
+        return " by " + C.date_words(d, "full") if ISO_DAY.match(d) else ""
+    for r in rows:
+        if not r.get("introduced") or r.get("moved_to") or r.get("withdrawn"):
+            continue
+        bid = str(r["introduced"]).replace(" ", "")
+        who = str(r.get("sponsor_label") or r.get("sponsor") or "").strip()
+        steps = [{"mark": "p", "body": REQUESTED, "text":
+                  (f"{who} asked for the bill" if who else "A member asked for the bill")
+                  + ", and its title was made public" + by(r, "listed_on")}]
+        day = (entered or {}).get(bid) or ""
+        steps.append({"mark": "p", "body": FILED, "text": f"Numbered {r['introduced']}, with its text public" + by(r, "text_on")
+                      + ("; entered on the docket" if day else ""), **({"date": day} if day else {})})
+        b = (filed or {}).get(bid) or {}
+        plan = next((re.match(r"To be introduced on ([A-Z][a-z]+ \d{1,2}, \d{4})$", str(s[2]))
+                     for s in b.get("rail") or [] if len(s) > 2 and s[0] == "I-"), None)
+        if plan:
+            to = str(b.get("committee") or "")
+            at = datetime.datetime.strptime(plan.group(1), "%B %d, %Y").date().isoformat()
+            steps.append({"mark": "-", "body": {"H": "House", "S": "Senate"}.get(to[:1], "Next"),
+                          "text": "To be introduced" + (f" and referred to the {to} committee" if to else ""),
+                          "date": at})
+        r["steps"] = steps
+
+
 def with_topics(rows, bills, filed=None):
     """Each request's initial topic, from its title (request_topics.py: the
     classifier the archived bills' topics came from, its title half only, learned
@@ -1512,7 +1571,9 @@ def main():
                                 name_forms())
     assert rows, "no request survived shaping, though the source had some"
     with_sponsor_names(rows, page_names(site))
-    with_topics(rows, bills, filed_bills(site, rows))
+    numbered = filed_bills(site, rows)
+    with_topics(rows, bills, numbered)
+    with_steps(rows, numbered, docket_days(rows), lsrs)
     _r, turned, _t, why = election_races(site, a.collected)
     if why:
         print(f"  {why}")

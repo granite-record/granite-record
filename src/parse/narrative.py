@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.125
+# GRANITE_VERSION: 2026-09-04.126
 """
 Turn a bill's docket entries into a plain-language history.
 
@@ -5723,6 +5723,20 @@ def votes_and_meetings_said(evs, stages, recorded_votes, unrecorded_votes):
     return vote_note, staged, voided, no_sitting
 
 
+def cited_year(e, term):
+    """The year of the volume an event's citation names, where it is not the year of the event's
+    date, or "": the year stated_day kept; and for a row of a year before its bill's term began,
+    the term's first year. Organization Day of an even December opens the next year's numbering
+    and the General Court files its volumes under that year ("HJ 01 December 4, 2024" is in
+    journals/2025), so HR 1 of 2027's "HJ 1", of 2 December 2026, is not House Journal 1 of
+    January 2026, which its page linked until 23 December 2026."""
+    said = str(e.get("cite_year") or "")
+    first = term[:4] if TERM_RE.match(str(term or "")) else ""
+    if e.get("cite") and first and (said or f"{e['when'].year:04d}") < first:
+        return first
+    return said
+
+
 def build(bill, rows, introduction=None):
     rows = sorted(stamps_in_reach(rows), key=lambda r: r["created"])
     if CORRECTIONS:
@@ -5789,8 +5803,8 @@ def build(bill, rows, introduction=None):
                     # floor vote the journal page that recorded it.
                     "cite": e.get("cite", ""), "cite_page": e.get("cite_page", ""),
                     # The year of the volume cited, where it is not the year
-                    # of the date above (stated_day).
-                    **({"cite_year": e["cite_year"]} if e.get("cite_year") else {}),
+                    # of the date above (stated_day, cited_year).
+                    **({"cite_year": cited_year(e, term)} if cited_year(e, term) else {}),
                     # Where a person corrected the date (docket_corrections
                     # .json), the date the docket itself gives, and why.
                     **({"date_as_recorded": e["date_as_recorded"],

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.81
+# GRANITE_VERSION: 2026-11-16.82
 """
 preflight's checks of the bill pages, versions, requests and topics (build_site_v2.py).
 
@@ -1848,6 +1848,86 @@ def _request_card_summary_explains(build_lsrs):
     return "ok", ("three requests' pages (requested with a co-sponsor, withdrawn, filed as HB 5) carry About "
                   "Requests in their Summary, and each one's opened card the same section in its Summary, "
                   "byte for byte, after the sponsors and Filed As and before the link to the page")
+
+
+@check("build", "a request filed as a bill shows its sponsors, one alone or with others, and How It Got Here on its "
+                "page and its card alike: the docket's day, the day each list was first seen to have it, and a day "
+                "for nothing else", needs=("build_lsrs", "build_request_pages", "fetch_lsrs"))
+def _filed_request_says_how_it_got_here(L, RP, FL):
+    """The owner, 23 December 2026: "Sponsors can also be listed on the summary page if available for
+    filed bills like they are on regular bills, possibly with a summary format saying when the bill
+    title was publicly requested and when the bill was filed with the text public." Held on four
+    requests: HB 5 (one sponsor, on the docket since 17 December, planned for 6 January), SB 7 (its
+    request and its text each first seen by the night), HB 9 (introduced: none, its address forwards)
+    and one withdrawn (none). The days are the docket's first line for the bill (build_lsrs.docket_days,
+    of the bill's own session) and fetch_lsrs.merge's own, which marks what the earlier list did not
+    have and nothing on a first list."""
+    import build_date
+    import components as C
+    tmp = Path(tempfile.mkdtemp(prefix="gr-req-steps-"))
+    keep = FL.OUT
+    try:
+        FL.OUT = tmp / "lsrs.json"
+
+        def row(n, **k):
+            return {"lsr": f"2027-{n:04d}", "session": 2027, "body": "HB", "title": f"relative to {n}.",
+                    "sponsor": "Ann Lee", "cosponsors": [], "withdrawn": False, **k}
+        first, _ = FL.merge([row(1), row(2, body="SB"), row(3), row(4)])
+        assert not any("listed_on" in r or "text_on" in r for r in first), "a first list dates what it holds"
+        FL.OUT.write_text(json.dumps(first[:1] + first[2:]), encoding="utf-8")
+        new = [row(1), row(2, body="SB"), row(3), row(4, withdrawn=True)]
+        FL.OUT.write_text(json.dumps(FL.merge(new)[0]), encoding="utf-8")
+        new[1]["text_pdf"] = "https://example.org/2027-0002"
+        FL.OUT.write_text(json.dumps(FL.merge(new)[0]), encoding="utf-8")
+        lsrs, _ = FL.merge(new)
+        today = build_date.today().isoformat()
+        assert [(r.get("listed_on"), r.get("text_on")) for r in lsrs] == [
+            (None, None), (today, today), (None, None), (None, None)], (
+            f"the night's own days are {[(r.get('listed_on'), r.get('text_on')) for r in lsrs]}")
+        lsrs[1].update(listed_on="2026-12-01", text_on="2026-12-10")
+        dk = tmp / "Docket.txt"
+        dk.write_text("2025|0001|1/8/2025 9:00:00 AM|HB5|H|Introduced|1/8/2025 9:00:00 AM\n"
+                      "2027|0001|12/18/2026 9:00:00 AM|HB5|H|Another|x\n"
+                      "2027|0001|12/17/2026 10:08:44 AM|HB5|H|To Be Introduced 01/06/2027|x\n", encoding="utf-8")
+        rows, _ = L.rows_from(lsrs, {}, {"2027-0001": "HB 5", "2027-0002": "SB 7", "2027-0003": "HB 9"}, 2027,
+                              None, {})
+        by = {r["n"][4:]: r for r in rows}
+        by["2027-0003"]["moved_to"] = "bill/2027/hb9"
+        entered = L.docket_days(rows, dk)
+        assert entered == {"HB5": "2026-12-17"}, f"the docket's first line of the bill's session gives {entered}"
+        L.with_steps(rows, {"HB5": {"rail": [["Rp"], ["Fp"], ["I-", "", "To be introduced on January 6, 2027"]],
+                                    "committee": "House Ways and Means"}}, entered, lsrs)
+    finally:
+        FL.OUT = keep
+        shutil.rmtree(tmp, ignore_errors=True)
+    said = {n: [(s["mark"], s["body"], s["text"], s.get("date")) for s in r.get("steps") or []] for n, r in by.items()}
+    assert said == {
+        "2027-0001": [("p", "Requested", "Ann Lee asked for the bill, and its title was made public", None),
+                      ("p", "Filed", "Numbered HB 5, with its text public; entered on the docket", "2026-12-17"),
+                      ("-", "House", "To be introduced and referred to the House Ways and Means committee",
+                       "2027-01-06")],
+        "2027-0002": [("p", "Requested", "Ann Lee asked for the bill, and its title was made public by "
+                       "December 1, 2026", None),
+                      ("p", "Filed", "Numbered SB 7, with its text public by December 10, 2026", None)],
+        "2027-0003": [], "2027-0004": []}, said
+    req = {"term": "2027-requests", "label": "2027 Bill Requests", "year": 2027, "abbr": L.ABBR}
+    five = RP.summary(by["2027-0001"], req)
+    heads = re.findall(r'<h2 class="w4h">([^<]*)</h2>', five)
+    assert heads == ["Sponsors", "How It Got Here", "About Requests"] and "1 Sponsor" in five, (
+        f"a filed request's Summary is {heads}")
+    assert re.findall(r'<h2 class="w4h">([^<]*)</h2>', RP.summary(by["2027-0004"], req)) == ["About Requests"]
+    how = C.section("How It Got Here", RP.steps_list(by["2027-0001"]))
+    got = _app_js("(() => { scope.setMeta({requests: " + json.dumps(req) + "}); const r = "
+                  + json.dumps(by["2027-0001"]) + "; scope.openCards.add(r.id); return scope.lsrCardHtml(r, ''); })()",
+                  names=("lsrCardHtml", "openCards", "setMeta: x => (META = x)"))
+    if got is None:
+        return "skip", "the page's Summary is right; node, app.js or the stub is not here for the card"
+
+    def flat(h):
+        return re.sub(r"\s+>", ">", re.sub(r"\s+", " ", re.sub(r">\s+<", "><", h)))
+    assert flat(how) in flat(got) and '<h2 class="w4h">Sponsors</h2>' in got, (
+        f"the card does not say how the request got here as its page does: {flat(how)!r} in {flat(got)[-2600:]!r}")
+    return "ok", "a filed request's sponsors and three dated lines, the page's and the card's alike; none elsewhere"
 
 
 @check("build", "wherever the site says what a request is, it is 'a title and its sponsors': a request's "
