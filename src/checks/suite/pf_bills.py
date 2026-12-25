@@ -13105,6 +13105,27 @@ def _requests_party_and_topic():
         ("g", "Taxes - Local", "general court", [2, 0]), ("h", "Elections", "title", None),
         ("i", "Miscellaneous", "title", None), ("j", "Elections", "title", None)], filed
     import build_request_pages as RP
+    # AND ITS BILL'S COMMITTEE (the owner, 25 December 2026), on the row the list filters by and the
+    # card names, and on the page: none for one not filed, withdrawn, or whose bill has none yet.
+    here = {"HB5": {"committee": "House Finance", "committees": ["House Finance"]}, "SB6": {"committees": []},
+            "HB8": {"committee": "House Judiciary", "committees": ["House Judiciary"]}}
+    gone = {"n": "k", "introduced": "HB 8", "withdrawn": True}
+    assert L.with_committees([*filed, gone], here) == 1 and "committees" not in gone
+    assert [r.get("committees") for r in filed] == [["House Finance"], None, None, None] \
+        and filed[0]["committee"] == "House Finance", filed
+    at = lambda r: RP.head({"id": "LSR1", "address": "request/2027-0001", "rail": [], "status": "Filed", **r},
+                           {"term": "2027-requests", "label": "2027 requests", "year": 2027}, {}, "/request/2027-0001", "https://graniterecord.org", {"House Finance": "H34"})
+    assert '<a href="committee/H34">House Finance</a>' in at(filed[0]) and "committee/" not in at(filed[3]), at(filed[0])
+    card = lambda r, i: json.dumps({"id": f"LSR{i}", "n": f"LSR 2027-000{i}", "lsr": True, "status": "Requested",
+                                    "term": "2027-requests", "body_label": "House bill request", "rail": [], **r})
+    drawn = _app_js("(() => { scope.setMeta({committee_codes: {'House Finance': 'H34'}, requests: {term: '2027-requests', "
+                    "year: 2027, abbr: {}}}); return [" + card(filed[0], 1) + "," + card(filed[3], 2)
+                    + "].map(r => (/<div class=\"cmeta\">.*?<\\/div>/.exec(scope.lsrCardHtml(r, '')) || [''])[0]); })()",
+                    names=("lsrCardHtml", "setMeta: x => (META = x)"))
+    if drawn is not None:
+        assert '<a href="committee/H34">House Finance</a>' in drawn[0] and "Taxes - Local" in drawn[0] \
+            and "House bill request" not in drawn[0], drawn[0]
+        assert "House bill request" in drawn[1] and "committee/" not in drawn[1], drawn[1]
     tags = [{"id": x, "name": x.title(), "definition": f"Bills about {x}."} for x in ("sports", "dogs", "gas-tax")]
     foot = RP.tag_foot(filed[0], tags)
     assert foot.count("<li>") == 2 and 'href="bills?term=all&amp;tag=gas-tax"' in foot \
