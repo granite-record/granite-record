@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-09-12.20
+// GRANITE_VERSION: 2026-09-12.21
 /*
  * POST /api/report -- a reader says something on a page is wrong.
  *
@@ -52,6 +52,8 @@
  * the invisible-character list missed direction marks, variation selectors and
  * fillers; and every old production deployment address kept taking reports.
  */
+
+import { nhClock } from "../../workers/follow/common.js";
 
 export const FIELDS = new Set(["date", "status", "sponsor", "vote", "hearing",
   "committee", "text", "link", "chapter", "veto", "topic", "fiscal", "other"]);
@@ -287,7 +289,7 @@ const FULL_DAY = () => new Response(null, { status: 429 });
 // and never to the reader, who would send it again.
 async function countSubject(db, r, now) {
   try {
-    const month = now.toLocaleDateString("en-CA", { timeZone: "America/New_York" }).slice(0, 7);
+    const month = nhClock(now).date.slice(0, 7);
     await db.prepare("INSERT INTO report_subjects (month, kind, field, n) VALUES (?1, ?2, ?3, 1) " +
       "ON CONFLICT (month, kind, field) DO UPDATE SET n = n + 1").bind(month, r.kind, r.field).run();
   } catch (e) {
