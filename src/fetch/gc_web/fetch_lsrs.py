@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-18.20
+# GRANITE_VERSION: 2026-09-18.21
 """
 Next session's bill requests, before any of them is a bill.
 
@@ -824,7 +824,7 @@ def drain_texts(a, held):
                 if kind == "dropped":
                     dropped += 1
                     if dropped >= 2:
-                        refusal.note("fetch_lsrs", s["error"])
+                        refusal.note("fetch_lsrs", s["error"], kind="dropped")
                         stopped = "refused"
                         print("\nTwo dropped connections this run. Stopping and not coming "
                               "back today.")

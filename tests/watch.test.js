@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-05.5
+// GRANITE_VERSION: 2026-12-05.6
 // The watch (workers/watch/index.js; the design's D5), on the bench's own schema in the
 // follow tests' fake D1, against an internet that is a function: the site, Healthchecks,
 // GitHub and Cloudflare each answering in the shape its documentation gives. What it looks
@@ -365,6 +365,15 @@ test("sources and pages: the day's totals by host and by public page, a private 
   for (const s of ["PRIVATELINKWATCH", "privatelinkwatch", "/bench", "wp-login", "owner@example.test"])
     assert.ok(!w.d1.everyCell().some(c => String(c).includes(s)), `a row keeps ${s}`);
   assert.deepEqual([w.task("reads").ok, w.task("reads").said], [1, "ok 7"]);
+  // A total Cloudflare sampled down to nothing takes the sources' sum; one that is larger stands.
+  const visits = () => w.d1.rows("watch_days").find(d => d.day === "2026-12-04").visits;
+  for (const [was, is] of [[0, 216], [900, 900]]) {
+    w.d1.sql.prepare("UPDATE watch_days SET visits = ? WHERE day = '2026-12-04'").run(was);
+    w.d1.sql.prepare("DELETE FROM watch_reads").run();
+    w.d1.sql.prepare("UPDATE watch_tasks SET at = '2026-12-01T00:00:00.000Z', ok_at = '2026-12-01T00:00:00.000Z' WHERE task = 'reads'").run();
+    await w.go("2026-12-05T11:06:00Z");
+    assert.equal(visits(), is);
+  }
   // Refused, or an answer of another shape: said, the day before kept, and the visits counted all the same.
   w.A.reads = () => ok({ data: null, errors: [{ message: "unknown field refererHost" }] });
   await w.go("2026-12-06T11:05:00Z");

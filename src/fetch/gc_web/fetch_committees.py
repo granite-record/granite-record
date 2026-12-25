@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.14
+# GRANITE_VERSION: 2026-09-04.15
 """
 Every standing committee, from the two pages that list them.
 
@@ -238,7 +238,7 @@ def main():
             kind = refusal.classify(e)
             dropped += kind == "dropped"
             if kind == "refused" or dropped >= 2:
-                refusal.note("fetch_committees", f"{type(e).__name__}: {e}")
+                refusal.note("fetch_committees", f"{type(e).__name__}: {e}", kind=kind)
                 print("  Refused. Recorded in the refusal file; nothing more is "
                       "asked, and every fetch now waits for a person.")
                 sys.exit(2)

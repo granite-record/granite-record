@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-05.5
+// GRANITE_VERSION: 2026-12-05.6
 /*
  * THE WATCH (the design's D5; the owner approved it on 5 December 2026). A Worker with no
  * address whose cron, every five minutes, looks at graniterecord.org and writes what it saw
@@ -398,6 +398,10 @@ export async function readReads(env, db, now, net) {
       db.prepare("INSERT INTO watch_reads (day, kind, item, visits, views) SELECT ?1, json_extract(value, '$[0]'), " +
         "json_extract(value, '$[1]'), json_extract(value, '$[2]'), json_extract(value, '$[3]') FROM json_each(?2)")
         .bind(day, JSON.stringify(rows)),
+      // On a busy day Cloudflare answers the day's one total from a sample, which gave 0 visits
+      // for 21 and 22 December 2026 beside 374 and 345 by source. The larger of the two stands.
+      db.prepare("UPDATE watch_days SET visits = ?2 WHERE day = ?1 AND visits < ?2")
+        .bind(day, sources.reduce((n, r) => n + r[2], 0)),
     ]);
     return `ok ${rows.length}`;
   });

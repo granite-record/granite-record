@@ -339,7 +339,11 @@ turns at once to the SQL host the General Court publishes credentials for:
 `src/parse/dayfiles_from_db.py` rebuilds the seven day files that change and
 guards them against the installed ones, and they go in through
 `snapshot_gencourt.install()`, shrink rule and all -- every one of them or
-none. It does not happen with a refusal on file, with a hold on the SQL host
+none. Since 24 December 2026 a dropped connection takes the same way: the night
+asks the website nothing more, builds from the database, moves the record to
+`archive/dropped.json` (`refusal.set_aside()`), and the next night asks the
+website again. A second before the website has answered is a refusal.
+None of it happens with a refusal on file, with a hold on the SQL host
 (`archive/sql-held.json`), without installed files to take the years and the
 row order from, or on a New term run. When the database cannot be used the
 export is asked once more, half an hour later. The verdict says where the

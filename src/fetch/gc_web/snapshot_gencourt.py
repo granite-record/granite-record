@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.19
+# GRANITE_VERSION: 2026-09-04.20
 """
 Daily snapshot of the NH General Court bulk data files.
 
@@ -636,7 +636,7 @@ def run(a, held):
             if kind == "dropped":
                 dropped += 1
                 if dropped >= 2:
-                    refusal.note("snapshot_gencourt", why)
+                    refusal.note("snapshot_gencourt", why, kind="dropped")
                     stopped = "refused"
                     break
                 # Once, after a pause: a lost day cannot be fetched later, and
