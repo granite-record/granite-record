@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-18.50
+# GRANITE_VERSION: 2026-09-18.51
 """
 Next session's bill requests, as a term the bill search can open.
 
@@ -1464,6 +1464,25 @@ def docket_days(rows, path="Docket.txt"):
     return out
 
 
+def with_bill_sponsors(rows, filed):
+    """A FILED REQUEST WHOSE SPONSOR MATCHED NOBODY takes its own bill's, where the two give one name
+    (25 December 2026: CACR 1 and 2 and CACR 6 of 2027, two new senators' constitutional amendment
+    requests, linked nobody, since such a request names no chamber and each has an earlier House
+    seat; their bills' pages named the senator). The label is a request's, the party with no seat.
+    How many did."""
+    n = 0
+    for r in rows:
+        b = (filed or {}).get(str(r.get("introduced") or "").replace(" ", "")) or {}
+        if r.get("sponsor_slug") or not b.get("sponsor_slug") or _fold(r.get("sponsor") or "") != _fold(b.get("sponsor") or ""):
+            continue
+        r["sponsor_slug"] = b["sponsor_slug"]
+        r["sponsor_label"] = re.sub(r"\(([A-Z]) - [^()]*\)$", r"(\1)", b.get("sponsor_label") or r["sponsor"])
+        if b.get("sponsor_party"):
+            r["sponsor_party"] = b["sponsor_party"]
+        n += 1
+    return n
+
+
 def with_committees(rows, filed):
     """THE COMMITTEE A FILED REQUEST'S BILL IS ASSIGNED TO (the owner, 25 December 2026: "LSRs can
     now be filtered by committee for those that are filed since they already have their
@@ -1625,8 +1644,11 @@ def main():
                                 earlier_bills(site, meta0.get("terms")), days, intro, texts,
                                 name_forms())
     assert rows, "no request survived shaping, though the source had some"
-    with_sponsor_names(rows, page_names(site))
     numbered = filed_bills(site, rows)
+    took = with_bill_sponsors(rows, numbered)
+    if took:
+        print(f"  {took} filed requests whose sponsor matched nobody take their bill's")
+    with_sponsor_names(rows, page_names(site))
     with_topics(rows, bills, numbered, [t["id"] for t in meta0.get("tags") or []])
     print(f"  {with_committees(rows, numbered)} of the filed requests name the committee their bill is assigned to")
     with_steps(rows, numbered, docket_days(rows), lsrs)

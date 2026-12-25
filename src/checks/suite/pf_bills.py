@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.86
+# GRANITE_VERSION: 2026-11-16.87
 """
 preflight's checks of the bill pages, versions, requests and topics (build_site_v2.py).
 
@@ -13084,6 +13084,15 @@ def _requests_party_and_topic():
     assert by["d"] == ("Miscellaneous", "title"), (
         f"a title the model has never seen got {by['d']}: Miscellaneous, from the title")
     assert by["e"] == ("Kept", ""), "a request already a bill had its topic taken"
+    # A FILED ONE'S SPONSOR, where its own name matched nobody, is its bill's (25 December 2026): the
+    # label with no seat, and nothing where the bill names somebody else or the request has its own.
+    own = {"CACR1": {"sponsor": "Daryl Abbas", "sponsor_label": "Sen. Daryl Abbas (R - SD22)", "sponsor_party": "R",
+                     "sponsor_slug": "daryl-abbas-sd-22"}}
+    ask = lambda name, slug="": {"sponsor": name, "sponsor_label": name, "sponsor_slug": slug, "introduced": "CACR 1"}
+    one, other, has = ask("Daryl Abbas"), ask("Ann Lee"), ask("Daryl Abbas", "kept")
+    assert L.with_bill_sponsors([one, other, has, {"sponsor": "Daryl Abbas"}], own) == 1 and (
+        one["sponsor_label"], one["sponsor_slug"], one["sponsor_party"], other["sponsor_slug"], has["sponsor_slug"]) == (
+        "Sen. Daryl Abbas (R)", "daryl-abbas-sd-22", "R", "", "kept"), (one, other, has)
     # FILED AS A BILL (the owner, 23 December 2026: "verify if the initial guess ... or to adjust and
     # add tags as necessary"): its bill's own topic and tags, from the site's index of its term; its
     # title's where the bill has none, never nothing; and one still a request keeps what it had.
