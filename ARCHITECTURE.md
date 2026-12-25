@@ -3357,6 +3357,8 @@ but a constitutional amendment's or a study's.
 A request filed as a bill has its bill's topic instead, the General Court's own
 code, and its bill's tags (`request_topics.from_bills`, 23 December 2026), from
 the site's index of the term, so a guess lasts only until the bill is numbered.
+Until then it has the tags its title alone gives by the registry's title rules
+(`request_topics.title_tags`, 24 December 2026), which its text later adds to.
 
 The list the night fetches is the General Court's CSV and, after it, each
 request the page of every request lists and the CSV does not

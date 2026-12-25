@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-18.48
+# GRANITE_VERSION: 2026-09-18.49
 """
 Next session's bill requests, as a term the bill search can open.
 
@@ -64,7 +64,8 @@ a topic (`topic_by` "title", with_topics below): the one request_topics reads
 from its title, or Miscellaneous where the title does not say enough (the
 owner, 14 November 2026), which the Topic facet lists and a card does not
 print. One filed as a bill carries its bill's, the General Court's own code,
-and its bill's tags (request_topics.from_bills, 23 December 2026).
+and its bill's tags (request_topics.from_bills, 23 December 2026); one not yet
+filed, the tags its title alone gives (request_topics.title_tags, 24 December).
 
 A REQUEST STAYS A REQUEST UNTIL IT IS INTRODUCED (the owner, 17 November 2026:
 "Officially LSRs do not become bills until the first session in January when
@@ -1504,14 +1505,15 @@ def with_steps(rows, filed, entered, lsrs=()):
         r["steps"] = steps
 
 
-def with_topics(rows, bills, filed=None):
+def with_topics(rows, bills, filed=None, listed=()):
     """Each request's initial topic, from its title (request_topics.py: the
     classifier the archived bills' topics came from, its title half only, learned
     from every term's official code), and Miscellaneous where the title gives
     none. Returns how many the title placed. Where there are no labelled bills
     to learn from, only the study and housing rules place one, and it is said;
     so is a night with no past tables, whose model knows the current term alone.
-    A request filed as a bill takes its bill's topic and tags (`filed`, filed_bills')."""
+    A request filed as a bill takes its bill's topic and tags (`filed`, filed_bills'); any other
+    the tags its title gives (`listed`, the ids of meta.json's tags in order)."""
     import request_topics
     model = request_topics.train_on(bills)
     if model is None:
@@ -1535,6 +1537,11 @@ def with_topics(rows, bills, filed=None):
     if asked:
         print(f"  {took} of the {asked} requests filed as a bill have their bill's own topic, "
               f"and {tagged} its tags" + ("" if took == asked else "; the rest their title's"))
+    # After the topics, since a tag that would only repeat a request's topic is not given.
+    if listed:
+        import tag_rules
+        print(f"  {request_topics.title_tags(rows, tag_rules.in_force(), list(listed))} of the "
+              f"{len(rows) - asked} not yet filed have tags, from the title alone")
     return sum(n for t, n in got.items() if t != request_topics.MISC)
 
 
@@ -1604,7 +1611,7 @@ def main():
     assert rows, "no request survived shaping, though the source had some"
     with_sponsor_names(rows, page_names(site))
     numbered = filed_bills(site, rows)
-    with_topics(rows, bills, numbered)
+    with_topics(rows, bills, numbered, [t["id"] for t in meta0.get("tags") or []])
     with_steps(rows, numbered, docket_days(rows), lsrs)
     _r, turned, _t, why = election_races(site, a.collected)
     if why:
