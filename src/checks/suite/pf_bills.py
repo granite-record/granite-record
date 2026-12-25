@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.84
+# GRANITE_VERSION: 2026-11-16.85
 """
 preflight's checks of the bill pages, versions, requests and topics (build_site_v2.py).
 
@@ -13102,6 +13102,25 @@ def _requests_party_and_topic():
     foot = RP.tag_foot(filed[0], tags)
     assert foot.count("<li>") == 2 and 'href="bills?term=all&amp;tag=gas-tax"' in foot \
         and "Related searches" in foot and RP.tag_foot(filed[3], tags) == RP.tag_foot(filed[0], []) == "", foot
+    # NOT YET FILED: THE TAGS ITS TITLE GIVES (the owner, 24 December 2026), by the registry's title
+    # rules alone, as places in the site's list: none for a tag the list lacks or one that repeats the
+    # request's topic, and one filed keeps its bill's.
+    rule = lambda *w: {"title": list(w), "analysis": list(w)}
+    doc = {"tags": {"gas-tax": {"name": "Gas tax", "definition": "d", "rule": rule("gas tax")},
+                    "dogs": {"name": "Dogs", "definition": "d", "rule": rule("dog", "dogs")},
+                    "sports": {"name": "Sports", "definition": "d", "rule": rule("sports"),
+                               "same_as_topic": ["Recreation"]},
+                    "cats": {"name": "Cats", "definition": "d", "rule": rule("cats")}}}
+    ask = [{"title": "relative to dogs and the gas tax.", "n": "k", "year": 2027, "topic": "Animals"},
+           {"title": "relative to youth sports.", "n": "l", "year": 2027, "topic": "Recreation"},
+           {"title": "relative to youth sports and cats.", "n": "m", "year": 2027, "topic": "Miscellaneous"},
+           {"title": "relative to dogs.", "n": "o", "year": 2027, "introduced": "HB 5", "tags": [0]},
+           {"title": "relative to nothing here.", "n": "p", "year": 2027, "topic": "Animals"}]
+    assert RT.title_tags(ask, doc, ["sports", "dogs", "gas-tax"]) == 2, ask
+    assert {r["n"]: sorted(r.get("tags") or []) for r in ask} == {
+        "k": [1, 2], "l": [], "m": [0], "o": [0], "p": []}, ask
+    assert RP.tag_foot(ask[0], tags).count("<li>") == 2, "a request's title tags are not at its page's foot"
+    assert RT.title_tags(ask, None, ["dogs"]) == RT.title_tags(ask, doc, []) == 0, "no registry or no list"
     bare = [{"title": "relative to voter ballot election procedures.", "n": "a"},
             {"title": "establishing a commission to study the use of drones.", "n": "c"}]
     RT.assign(bare, None, fake)

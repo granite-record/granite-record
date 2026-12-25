@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-08.35
+# GRANITE_VERSION: 2026-11-08.36
 """
 A page for each bill request of the session the site lists, so a request can
 be shared by its own address rather than by the search.
@@ -495,8 +495,8 @@ def tabs(rid, path, panes):
 
 def tag_foot(r, tags):
     """RELATED SEARCHES, AT THE FOOT, as a bill's page has them (app.js tagFoot, the owner, 17
-    November 2026), for a request filed as a bill, whose row has its bill's tags (23 December
-    2026): each by the registry's name and its definition, to the bill search on All Terms with
+    November 2026): a request filed as a bill has its bill's tags (23 December 2026), any other
+    those its title gives (request_topics.title_tags, 24 December 2026): each by the registry's name and its definition, to the bill search on All Terms with
     the tag ticked. `tags` is meta.json's list, which the row's places are places in."""
     mine = [tags[i] for i in r.get("tags") or [] if isinstance(i, int) and 0 <= i < len(tags or [])]
     if not mine:

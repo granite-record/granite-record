@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.43
+# GRANITE_VERSION: 2026-11-16.44
 """
 preflight's checks of the browser's scripts (app.js, find.js, components.js, map.js).
 
@@ -140,8 +140,8 @@ def _class_collisions():
         # owner's word of 15 November 2026, no class of its own.
         "lsrhist",
         # RELATED SEARCHES, the tags at the foot: app.js's tagFoot for a bill's
-        # page, and build_request_pages.tag_foot for a request filed as a bill,
-        # which has its bill's tags (23 December 2026) -- the same section.
+        # page, and build_request_pages.tag_foot for a request's, its bill's tags
+        # once filed and its title's before (December 2026) -- the same section.
         "tagfoot", "tagfh", "taglinks",
         # HOW IT GOT HERE, a filed request's as a bill's (the owner, 23 December
         # 2026): app.js's journeyList, which draws the request's card from the
