@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.26
+# GRANITE_VERSION: 2026-11-16.27
 """
 preflight's checks of the bench: the ledger a person's judgments are kept in
 (review/checked.jsonl) and every reader of it (src/lib/bench_ledger.py,
@@ -1990,6 +1990,8 @@ DASHBOARD_HOLDS = (
     ("the dashboard's route is her own link's alone", "admin.test.js", "her dashboard's route is her own link's alone"),
     ("readers' reports are her own link's alone, read and never written or copied", "admin.test.js",
      "are read from their own database, for her own link alone, and copied nowhere"),
+    ("the count that outlives a report holds neither its page nor its words, and never costs one", "admin.test.js",
+     "subject is counted once when it is kept, outlives it, and holds neither its page nor its words"),
     ("a reader's report is drawn as text, and nothing in it is a link", "dashboard_page.test.js",
      "report is drawn as text beside the page it names, links nothing it says"),
 )

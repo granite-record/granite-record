@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-09-12.19
+// GRANITE_VERSION: 2026-09-12.20
 /*
  * POST /api/report -- a reader says something on a page is wrong.
  *
@@ -14,6 +14,8 @@
  * own path, which tab was open (one of the tabs the pages render), what kind of
  * thing is wrong (from a list), the reader's sentence, and the build the page
  * came from. No IP address, no cookie, no identifier, no referrer, no email.
+ * A compile deletes it after a week; what stays is a number, how many reports a
+ * month had of each kind of page and each kind of thing wrong (countSubject).
  * Volume is limited by a Cloudflare rate rule in front of this path and a daily
  * ceiling below, neither of which needs to know who anyone is. The rate rule
  * lives on the graniterecord.org zone and sees only the site's own names, so
@@ -279,6 +281,20 @@ const NOT_KEPT = () => new Response(null, { status: 503 });
 // for the same reason: the reader is offered the email address, not thanks.
 const FULL_DAY = () => new Response(null, { status: 429 });
 
+// ONE MORE OF ITS SUBJECT, in the count that outlives the report (reports/schema.sql
+// report_subjects): the month in New Hampshire, the kind of page and what was wrong, and
+// nothing else of it. The report is stored by now, so a count that fails is said in the log
+// and never to the reader, who would send it again.
+async function countSubject(db, r, now) {
+  try {
+    const month = now.toLocaleDateString("en-CA", { timeZone: "America/New_York" }).slice(0, 7);
+    await db.prepare("INSERT INTO report_subjects (month, kind, field, n) VALUES (?1, ?2, ?3, 1) " +
+      "ON CONFLICT (month, kind, field) DO UPDATE SET n = n + 1").bind(month, r.kind, r.field).run();
+  } catch (e) {
+    console.log("report stored, its subject not counted:", e && e.message);
+  }
+}
+
 export async function onRequest(context) {
   const { request, env } = context;
   if (request.method !== "POST") {
@@ -337,13 +353,15 @@ export async function onRequest(context) {
     // is what "reported again after being marked fixed" needs to see.
     const dedup = await digest([day, r.record, r.field,
       r.note.toLowerCase().replace(/\s+/g, " ")].join("|"));
-    await env.DB.prepare(
+    const now = new Date();
+    const kept = await env.DB.prepare(
       "INSERT OR IGNORE INTO reports " +
       "(at, record, kind, url, tab, field, note, build, hidden, dedup) " +
       "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)")
-      .bind(new Date().toISOString(), r.record, r.kind, r.url, r.tab, r.field,
+      .bind(now.toISOString(), r.record, r.kind, r.url, r.tab, r.field,
             r.note, r.build, r.hidden, dedup)
       .run();
+    if (kept && kept.meta && kept.meta.changes > 0) await countSubject(env.DB, r, now);
   } catch (e) {
     // The message stays in the Function's own log, because an error message is
     // information. The answer depends on where it was thrown: before the

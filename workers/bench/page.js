@@ -1158,15 +1158,23 @@ return '<article class="rec"><div class="recrow"><h3>'+esc(x.title)+"</h3>"+flag
 (x.check_added?"<dt>The check added so it cannot happen again</dt><dd>"+esc(x.check_added)+"</dd>":"")+"</dl>"+
 (C.length?'<p class="small">Explains the down periods of: '+C.map(function(s){return esc(s);}).join(", ")+"</p>":"")+"</article>";}
 // READERS' REPORTS, as they were sent: what is wrong by the report box's own list, the page, and
-// the reader's words, which are text and never a link. Then what they were about, most first.
+// the reader's words, which are text and never a link. Then what they have been about, most
+// first, counted by month: the count that stays when a report is deleted.
 var WRONG={date:"A date",status:"The status",sponsor:"A sponsor",vote:"A vote or its count",hearing:"A hearing, its day or its time",
 committee:"A committee",text:"The bill text or an amendment",link:"A link",chapter:"The chapter of law",veto:"A veto message",topic:"The topic",
 fiscal:"The fiscal note",other:"Something else",translation:"A translation"},KINDS={bill:"Bills",member:"Legislators",committee:"Committees",
 session:"Session days",study:"Study committees",translation:"Pages in Spanish",town:"Towns",request:"Bill requests"};
 function reportsIn(R){return R&&R.n?num(R.n.d7)+" this week, "+num(R.n.d30)+" in 30 days":none();}
 function pageOf(x){var m=/^bill:(\d{4})\/([A-Z]+)(\d+)$/.exec(x.record||"");return m?m[2]+" "+m[3]+" ("+m[1]+")":x.url||x.record;}
-function tally(L,names){var n={};L.forEach(function(k){n[k]=(n[k]||0)+1;});
-return Object.keys(n).sort(function(a,b){return n[b]-n[a];}).map(function(k){return "<li>"+esc(names[k]||k)+": "+num(n[k])+"</li>";}).join("");}
+function tally(title,first,L,names){return '<div class="tv"><h3>'+esc(title)+'</h3><table><thead><tr><th scope="col">'+esc(first)+
+'</th><th scope="col">This month</th><th scope="col">Last month</th><th scope="col">In all</th></tr></thead><tbody>'+L.map(function(x){
+return "<tr><td>"+esc(names[x.k]||x.k)+"</td><td>"+num(x.now)+"</td><td>"+num(x.last)+"</td><td>"+num(x.total)+"</td></tr>";}).join("")+
+"</tbody></table></div>";}
+function subjects(B){if(!B)return "";var m=/^(\d{4})-(\d\d)$/.exec(B.since||"");
+return '<p class="label">By subject</p>'+(m?'<p class="small">Counted since '+esc(MONTHS[+m[2]-1]+" "+m[1])+
+". These counts stay when a report is deleted, and hold no page and none of the words.</p>"+'<div class="reads">'+
+tally("What was wrong","Subject",B.fields||[],WRONG)+tally("Where","Page",B.kinds||[],KINDS)+"</div>":
+'<p class="none">Counting begins with the next report</p>');}
 function reportsTile(R){if(!R)return "<h2>Reader reports</h2>"+'<p class="none">Not readable here</p>';
 var L=R.rows||[],n=R.n;return "<h2>Reader reports</h2>"+'<p class="small">What readers sent with the Report a problem button, in their words and not checked. '+
 "Each is deleted after a week, as the About page promises. "+(n.first?num(n.total)+" since "+esc(day(n.first))+", tests included: "+num(n.d7)+
@@ -1174,9 +1182,8 @@ var L=R.rows||[],n=R.n;return "<h2>Reader reports</h2>"+'<p class="small">What r
 return '<article class="rec"><div class="recrow"><h3>'+(/^\/[A-Za-z0-9\/-]+$/.test(x.url||"")?'<a href="'+esc(x.url)+
 '" target="_blank" rel="noopener noreferrer">'+esc(pageOf(x))+"</a>":esc(pageOf(x)))+"</h3>"+'<span class="flag">'+esc(WRONG[x.field]||x.field)+
 "</span></div>"+'<p class="small">'+esc(when(x.at))+(x.tab?", from the "+esc(x.tab)+" tab":"")+"</p>"+'<p class="rwords">'+esc(x.note)+"</p>"+
-(x.hidden?'<p class="small">Characters that do not show were taken out of it.</p>':"")+"</article>";}).join("")+(L.length>1?
-'<p class="label">What they are about</p><ul class="lines">'+tally(L.map(function(x){return x.field;}),WRONG)+"</ul>"+
-'<p class="label">Where</p><ul class="lines">'+tally(L.map(function(x){return x.kind;}),KINDS)+"</ul>":""):'<p class="none">None waiting</p>');}
+(x.hidden?'<p class="small">Characters that do not show were taken out of it.</p>':"")+"</article>";}).join(""):
+'<p class="none">None waiting</p>')+subjects(R.by);}
 function drawSite(){var X=S.admin.site,b=$("sitebody");if(!X){b.innerHTML=paneWait("site");return;}
 var I=X.issues||[],W=X.watch||null;
 b.innerHTML='<section class="tile">'+uptimeTile(W&&W.uptime)+"</section>"+

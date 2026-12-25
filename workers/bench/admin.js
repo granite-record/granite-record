@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-05.5
+// GRANITE_VERSION: 2026-12-05.6
 /*
  * The admin dashboard's database calls (schema.sql, THE ADMIN DASHBOARD of
  * 5 December 2026), on BENCH_DB: what her own link's five tabs read
@@ -339,8 +339,11 @@ export async function followers(env, now) {
 // compile has deleted them (compile_reports.py). `rows`, newest first, are what was sent, the
 // reader's words among it, which nobody has screened: the page draws them as text and links
 // nothing in them. `n` is how many came in the last 7 and 30 days and since the first, from
-// report_days, which holds a count a day and no report. null where DB is not bound or will not
-// read. `words` false leaves the rows out: Home wants the counts alone.
+// report_days, which holds a count a day and no report. `by` is what they were about and which
+// kinds of page, this month, last month and in all, from report_subjects, which outlives the
+// reports and holds no page and no words: null on a database made before that table. The whole
+// is null where DB is not bound or will not read. `words` false leaves the rows and `by` out:
+// Home wants the counts alone.
 export const REPORTS_SHOWN = 100;
 export async function reportsView(env, now, { words = false } = {}) {
   const db = env.DB;
@@ -355,10 +358,22 @@ export async function reportsView(env, now, { words = false } = {}) {
     if (!words) return { n };
     const rows = await all(db.prepare("SELECT id, at, record, kind, url, tab, field, note, hidden FROM reports " +
       "ORDER BY id DESC LIMIT ?1").bind(REPORTS_SHOWN));
-    return { n, rows: rows.map(r => ({ ...r, hidden: Number(r.hidden) === 1 })) };
+    return { n, by: await reportSubjects(db, now), rows: rows.map(r => ({ ...r, hidden: Number(r.hidden) === 1 })) };
   } catch {
     return null;
   }
+}
+
+async function reportSubjects(db, now) {
+  const month = nhClock(now).date.slice(0, 7), last = addDays(`${month}-01`, -1).slice(0, 7);
+  // `col` is one of the two names below and never a value sent here.
+  const by = async col => (await all(db.prepare(`SELECT ${col} AS k, SUM(n) AS total, ` +
+    "SUM(CASE WHEN month = ?1 THEN n ELSE 0 END) AS now, SUM(CASE WHEN month = ?2 THEN n ELSE 0 END) AS last " +
+    `FROM report_subjects GROUP BY ${col} ORDER BY total DESC, ${col}`).bind(month, last)))
+    .map(r => ({ k: r.k, now: Number(r.now), last: Number(r.last), total: Number(r.total) }));
+  return await orNone(async () => ({
+    since: await db.prepare("SELECT MIN(month) AS m FROM report_subjects").first("m") || null,
+    fields: await by("field"), kinds: await by("kind") }), null);
 }
 
 // When the next night starts: NIGHT_CRON's minute and hour, today or tomorrow (UTC).

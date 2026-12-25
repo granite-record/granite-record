@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-05.7
+// GRANITE_VERSION: 2026-12-05.8
 // Her admin dashboard, on the page (workers/bench/page.js; the owner, 5 December 2026): the
 // page's own script run in a context of its own, on a stub of its elements and of fetch, as
 // input_page.test.js runs it. Her link lands on Home, with five tabs and a menu of four; a
@@ -63,7 +63,9 @@ const SITE = { followers: { count: 41, week: 3 }, issues: [
     title: "The nightly started late", saw: "Bills a day behind.", why: "GitHub ran late.", back: "Our own timer.",
     check_added: "The night says when it began.", checks: ["graniterecord nightly"] }] };
 // Readers' reports as admin.js reportsView gives them, one with an address no page of ours has.
-const REPORTS = { n: { first: "2026-09-13", total: 5, d7: 3, d30: 4 }, rows: [
+const REPORTS = { n: { first: "2026-09-13", total: 5, d7: 3, d30: 4 },
+  by: { since: "2026-12", fields: [{ k: "vote", now: 2, last: 1, total: 1204 }, { k: "other", now: 1, last: 0, total: 1 }],
+        kinds: [{ k: "bill", now: 3, last: 1, total: 1205 }] }, rows: [
   { id: 5, at: READ, record: "bill:2026/HB100", kind: "bill", url: "/bill/2026/hb100", tab: "Votes", field: "vote",
     note: "The count is wrong.\nSee https://evil.example/x", hidden: true },
   { id: 4, at: READ, record: "member:736", kind: "member", url: "javascript:alert(1)", tab: "", field: "vote", note: "Wrong.",
@@ -541,12 +543,13 @@ test("a reader's report is drawn as text beside the page it names, links nothing
   assert.match(tile, /<p class="rwords">The count is wrong\.\nSee https:\/\/evil\.example\/x<\/p><p class="small">Characters that do not show/);
   assert.deepEqual([...tile.matchAll(/href="([^"]*)"/g)].map(m => m[1]), ["/bill/2026/hb100", "/town/concord-ward-4"],
                    "an address that is not a page's own path, and one in a reader's words, are no links");
-  assert.match(tile, /<ul class="lines"><li>A vote or its count: 2<\/li><li>Something else: 1<\/li><\/ul>/);
-  assert.match(tile, /<li>Bills: 1<\/li><li>Legislators: 1<\/li><li>Towns: 1<\/li>/);
+  assert.match(tile, /Counted since Dec(?:ember)? 2026\. These counts stay when a report is deleted/);
+  assert.match(tile, /<tr><td>A vote or its count<\/td><td>2<\/td><td>1<\/td><td>1,204<\/td><\/tr><tr><td>Something else<\/td><td>1<\/td><td>0<\/td><td>1<\/td><\/tr>/);
+  assert.match(tile, /<tr><td>Bills<\/td><td>3<\/td><td>1<\/td><td>1,205<\/td><\/tr>/);
   assert.match(s, /<dt>Reader reports<\/dt><dd>3 this week, 4 in 30 days<\/dd>/);
-  const none = (await at("site", { data: { site: { ...SITE, reports: { n: { first: null, total: 0, d7: 0, d30: 0 }, rows: [] } } } }))
-    .els.sitebody.innerHTML;
-  assert.match(none, /None has been counted yet\.<\/p><p class="none">None waiting<\/p>/);
+  const none = (await at("site", { data: { site: { ...SITE, reports: { n: { first: null, total: 0, d7: 0, d30: 0 }, rows: [],
+    by: { since: null, fields: [], kinds: [] } } } } })).els.sitebody.innerHTML;
+  assert.match(none, /None has been counted yet\.<\/p><p class="none">None waiting<\/p><p class="label">By subject<\/p><p class="none">Counting begins with the next report<\/p>/);
   assert.match((await at("site")).els.sitebody.innerHTML, /<h2>Reader reports<\/h2><p class="none">Not readable here<\/p>/);
 });
 
@@ -579,7 +582,7 @@ test("every value of the dashboard reaches the page through esc(), and its colou
                   // what the watch read from Healthchecks and GitHub
                   "c.label", "n.title", "n.branch",
                   // what a reader sent with the report box
-                  "x.field", "x.tab", "x.at"];
+                  "x.field", "x.tab", "x.at", "x.k"];
   for (const f of fields) {
     const hits = [...src.matchAll(new RegExp(`\\b${f.replace(".", "\\.")}\\b(?!\\s*[?=!&|])`, "g"))];
     assert.ok(hits.length, `${f} is drawn somewhere`);

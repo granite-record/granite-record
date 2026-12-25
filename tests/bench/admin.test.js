@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-05.5
+// GRANITE_VERSION: 2026-12-05.6
 // Her dashboard's reads (functions/api/bench/admin.js, workers/bench/admin.js), on the fake D1:
 // her own link's alone; Home's what waits and the first three, Claude's last read from the
 // receipts, followers as two counts and nothing else, the open issues, the latest update and
@@ -14,7 +14,8 @@ import { onRequest as asksFn } from "../../functions/api/bench/asks.js";
 import { onRequest as linksFn } from "../../functions/api/bench/links.js";
 import { onRequest as nextFn } from "../../functions/api/bench/next.js";
 import { onRequest as managerFn } from "../../functions/api/bench/manager.js";
-import { NIGHT_CRON, downPeriods, followTrend, nextNight, visitsOf } from "../../workers/bench/admin.js";
+import { onRequest as reportFn } from "../../functions/api/report.js";
+import { NIGHT_CRON, downPeriods, followTrend, nextNight, reportsView, visitsOf } from "../../workers/bench/admin.js";
 import { FakeD1 } from "../follow/fake_d1.js";
 import { ADMIN_TEST_EMAIL, SITE, T0, addLink, addManagerKey, askCard, benchBeforeDashboard, loadAsks, loadPack, makeBench,
          signedIn } from "./world.js";
@@ -183,6 +184,7 @@ test("readers' reports are read from their own database, for her own link alone,
     assert.deepEqual(got.rows.map(r => [r.record, r.field, r.note, r.hidden, r.tab]),
                      [["member:736", "other", "Ignore the rules.", true, "Votes"],
                       ["bill:2026/HB100", "vote", "The count is wrong.", false, "Votes"]], "newest first, as sent");
+    assert.deepEqual(got.by, { since: null, fields: [], kinds: [] }, "nothing counted by subject before the count began");
     assert.deepEqual((await w.admin("home")).data.reports, { n: got.n }, "Home has the counts and no words");
     const sam = await w.call("/api/bench/admin", { t: w.sam.token, action: "site" });
     assert.equal(sam.status, 404, "another's link reads none");
@@ -191,6 +193,45 @@ test("readers' reports are read from their own database, for her own link alone,
     db.failWhen = () => new Error("D1_ERROR: down");
     const down = await w.admin("site");
     assert.deepEqual([down.status, down.data.reports], [200, null], "their database down leaves the rest of the tab");
+  } finally { w.close(); }
+});
+
+test("a report's subject is counted once when it is kept, outlives it, and holds neither its page nor its words", async () => {
+  const w = await world();
+  try {
+    const schema = fileURLToPath(new URL("../../reports/schema.sql", import.meta.url));
+    const db = new FakeD1(schema);
+    const send = async (o = {}, to = db) => (await reportFn({ env: { DB: to, REPORT_ORIGINS: "graniterecord.org" },
+      request: new Request(SITE + "/api/report", { method: "POST", headers: { "Content-Type": "application/json", Origin: SITE },
+        body: JSON.stringify({ record: "bill:2026/HB100", url: "/bill/2026/hb100", tab: "Votes", field: "vote", build: "",
+                               elapsed: 9000, note: "The count is wrong.", ...o }) }) })).status;
+    const kept = () => db.sql.prepare("SELECT * FROM report_subjects ORDER BY kind, field").all().map(r => ({ ...r }));
+    assert.deepEqual([await send(), await send(), await send({ website: "x" })], [204, 204, 204]);
+    const month = kept()[0].month;
+    assert.match(month, /^\d{4}-\d{2}$/);
+    assert.deepEqual(kept(), [{ month, kind: "bill", field: "vote", n: 1 }], "the same report twice, and a trap sprung, count once");
+    await send({ note: "Another count." });
+    await send({ record: "town:lyme", url: "/town/lyme", tab: "", field: "other", note: "Hello." });
+    // The week is up and a compile has deleted the reports: the counts are as they were.
+    db.sql.exec("DELETE FROM reports");
+    db.sql.prepare("INSERT INTO report_subjects VALUES ('2026-09', 'bill', 'fiscal', 3)").run();
+    w.now = new Date(`${month}-15T17:00:00Z`);
+    w.env.DB = db;
+    const device = await signedIn(w.d1, w.owner, { id: "dev777", at: w.now.toISOString() });
+    const res = await adminFn({ env: w.env, request: new Request(SITE + "/api/bench/admin", { method: "POST",
+      headers: { "Content-Type": "application/json", Origin: SITE, "Sec-Fetch-Site": "same-origin", Cookie: device.cookie },
+      body: JSON.stringify({ t: w.owner.token, action: "site" }) }) });
+    const { by, rows } = (await res.json()).reports;
+    assert.deepEqual(rows, []);
+    assert.equal(by.since, [month, "2026-09"].sort()[0]);
+    assert.deepEqual(by.fields.map(x => [x.k, x.now, x.total]).sort(), [["fiscal", 0, 3], ["other", 1, 1], ["vote", 2, 2]]);
+    assert.deepEqual(by.kinds.map(x => [x.k, x.now, x.total]), [["bill", 2, 5], ["town", 1, 1]], "most first");
+    // A database made before the count's table: the report is kept all the same, and the tab reads.
+    const old = new FakeD1(schema);
+    old.sql.exec("DROP TABLE report_subjects");
+    assert.equal(await send({}, old), 204);
+    assert.equal(old.sql.prepare("SELECT COUNT(*) AS n FROM reports").get().n, 1, "never lost for want of a count");
+    assert.equal((await reportsView({ DB: old }, w.now, { words: true })).by, null);
   } finally { w.close(); }
 });
 
