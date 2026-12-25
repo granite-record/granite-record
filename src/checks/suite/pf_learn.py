@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.31
+# GRANITE_VERSION: 2026-11-16.32
 """
 preflight's checks of Learn, the guides, civics and the numbers pages.
 
@@ -2429,14 +2429,16 @@ def _constitution_history(PC, CH, CC, RSA):
     art = data["articles"]["2:11"]["proposed"]
     want = {("2003-2004", "CACR7"), ("2005-2006", "CACR6"), ("2005-2006", "CACR41"), ("2009-2010", "CACR10"),
             ("2019-2020", "CACR9"), ("2021-2022", "CACR4"), ("2023-2024", "CACR19"), ("2025-2026", "CACR2")}
-    assert {(t, b) for t, b, _v in art} == want, sorted(art)
+    # The finished terms' alone: a CACR filed in a later term joins the page's list and is no
+    # fault (CACR 5 of 2027 was the ninth, and held the night of 25 December 2026).
+    assert {(t, b) for t, b, _v in art if t <= "2025-2026"} == want, sorted(art)
     assert ["2021-2022", "CACR36", "amend"] in data["articles"]["1:11"]["proposed"], "CACR 36 is Part First's"
     assert ("2021-2022", "CACR36") not in {(t, b) for t, b, _v in art}
     # A CACR naming several articles is listed under each.
     assert ["2005-2006", "CACR5", "amend"] in data["articles"]["2:9"]["proposed"] \
         and ["2005-2006", "CACR5", "amend"] in data["articles"]["2:15"]["proposed"]
     ballots = _ballot_file()
-    won = [(t, b) for t, b, v in art if ballots.get((t, b)) and CH.ratified(ballots[(t, b)]["yes"], ballots[(t, b)]["no"])]
+    won = [(t, b) for t, b, v in art if t <= "2025-2026" and ballots.get((t, b)) and CH.ratified(ballots[(t, b)]["yes"], ballots[(t, b)]["no"])]
     assert won == [("2005-2006", "CACR41")], won
     b = ballots[("2005-2006", "CACR41")]
     assert (b["yes"], b["no"], b["election"]) == (240767, 100688, "2006-11-07")
