@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.12
+# GRANITE_VERSION: 2026-11-16.13
 """
 The runner: what `python3 preflight.py` does with its checks.
 
@@ -22,7 +22,7 @@ import traceback
 from collections import Counter
 from pathlib import Path
 
-from pf_core import (CHECKS, _OUTCOMES, _THIS_RUN, _answer, _in_order, _manifest, _manifest_text,
+from pf_core import (CHECKS, RecordFinding, _OUTCOMES, _THIS_RUN, _answer, _in_order, _manifest, _manifest_text,
                      _map_kept, _parsed, _settle, _suite_files, imp)
 from pf_fixture import (_EARLY_MAP, _EARLY_THREADS, _early_wanted, _start_early_builds)
 MAIN_REF = "refs/heads/main"
@@ -172,6 +172,9 @@ RECORD_CHECKS = {
     # roll calls (17 October 2026): what they find is the record's, or the
     # rule's, and never last night's.
     "_elect_2024_read_again", "_elect_2024_scored",
+    # The county cards' statutes against the law as last taken (25 December 2026): an amended
+    # section is a reason to read the card again, as its own words say, never to stop the site.
+    "_county_cards_statute",
     # How long the night lets the record stand still, against the export's
     # finished dockets (18 October 2026): the record's history, never the site.
     "_still_days_from_history",
@@ -1000,6 +1003,7 @@ def main():
         if rec is not None:
             rec.begin(c["fn"].__name__)
         t0 = _time.perf_counter()
+        tier = built_tier(c)
         mods = []
         missing = None
         for n in c["needs"]:
@@ -1015,6 +1019,7 @@ def main():
                 status, msg = _answer(c["fn"](*mods))
             except AssertionError as e:
                 status, msg = "FAIL", str(e) or "assertion failed"
+                tier = "warn" if isinstance(e, RecordFinding) else tier
             except Exception as e:
                 status, msg = "ERROR", f"{type(e).__name__}: {e}"
                 if a.verbose:
@@ -1027,7 +1032,7 @@ def main():
         results.append((c["group"], c["name"], status, msg))
         if a.built:
             built.append({"fn": c["fn"].__name__, "group": c["group"], "name": c["name"],
-                          "status": status, "msg": str(msg)[:600], "tier": built_tier(c),
+                          "status": status, "msg": str(msg)[:600], "tier": tier,
                           "seconds": round(took[-1][0], 2)})
         mark = {"ok": "  ok  ", "skip": " skip ", "FAIL": " FAIL ",
                 "ERROR": "ERROR ", "xfail": "xfail "}[status]

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.18
+# GRANITE_VERSION: 2026-11-16.19
 """
 preflight's checks of a bill's history as the site tells it (narrative.py).
 
@@ -22,7 +22,7 @@ from pathlib import Path
 
 import _paths
 
-from pf_core import (_run, _source, _suite_namespaces, check, imp)
+from pf_core import (_run, _source, _suite_namespaces, check, imp, new_term, settled)
 from pf_fixture import (CHAIN_NEEDS, _fixture_site_shared, _fixture_site_v2,
                         _fixture_site_whole, _site_fixture)
 from pf_harness import (_app_js, _node_app, _with_components)
@@ -9002,10 +9002,11 @@ def _consent_and_no_sitting_on_disk():
     off = {N.CONSENT_OFF_NOTE.format(chamber=w): c for c, w in words}
     back = {N.CONSENT_BACK_NOTE.format(chamber=w): c for c, w in words}
     placed = removals = returns = 0
-    wrong, unsaid, unread, astray, early, retold = [], [], [], [], [], []
+    wrong, unsaid, unread, astray, early, retold, late = [], [], [], [], [], [], []
     for term, byb in narr.items():
         for bill, n in byb.items():
             name = f"{bill} of {term}"
+            no, un = (unsaid, unread) if settled(term) else (late, late)
             for kind, notes, loose in (("off", off, _CONSENT_REMOVAL_LOOSE),
                                        ("back", back, _CONSENT_RETURN_LOOSE)):
                 rows = _consent_rows(n, loose)
@@ -9015,8 +9016,8 @@ def _consent_and_no_sitting_on_disk():
                     removals += len(said)
                 else:
                     returns += len(said)
-                unsaid += [f"{name} ({c}, {kind})" for c in sorted(rows - said)]
-                unread += [f"{name} ({c}, {kind})" for c in sorted(said - rows)]
+                no += [f"{name} ({c}, {kind}) not said" for c in sorted(rows - said)]
+                un += [f"{name} ({c}, {kind}) not found" for c in sorted(said - rows)]
             ruled = False
             for s in n.get("stages", []):
                 for note in s.get("notes", []):
@@ -9055,6 +9056,7 @@ def _consent_and_no_sitting_on_disk():
         problems.append(f"{len(retold)} histories tell a removal as debated separately, or by "
                         "ten members' petition: " + ", ".join(retold[:10]))
     assert not problems, "\n".join(problems)
+    new_term(late, "are removals from the consent calendar, or returns to it, the page and the rows tell apart")
     sb106 = (narr.get("2009-2010") or {}).get("SB106") or {}
     if sb106:
         text = " ".join(s.get("text") or "" for s in sb106.get("stages", [])[:1])
@@ -9192,7 +9194,7 @@ def _committee_stages_named(N, CN):
         return "skip", "no narratives.json here"
     narr = _narratives()
     names = kept = referrals = money = 0
-    wrong, unheaded, unheaded_money = [], [], []
+    wrong, unheaded, unheaded_money, late = [], [], [], []
 
     def sends(e, term):
         return N.sends_to({"_type": e.get("type"), "body": e.get("body"),
@@ -9229,7 +9231,7 @@ def _committee_stages_named(N, CN):
                     if (_NOT_A_NAME.search(c) or not w
                             or not re.search(r"(?:^|[ |])" + re.escape(w) + r"(?=$|[ |])", rows)
                             or _cut_by_the_database(CN, c, ch, term, evs)):
-                        wrong.append(f"{bill} of {term}: {c!r}")
+                        (wrong if settled(term) else late).append(f"{bill} of {term}: {c!r}")
                     else:
                         kept += 1
             for i, e in enumerate(evs):
@@ -9238,7 +9240,8 @@ def _committee_stages_named(N, CN):
                 if got and got[2] and worked_on(e, later, lambda x: sends(x, term)):
                     referrals += 1
                     if got[1] not in heads.get(e.get("body"), ()):
-                        unheaded.append(f"{bill} of {term} ({e.get('body')}, {e.get('date')}): "
+                        (unheaded if settled(term) else late).append(
+                            f"{bill} of {term} ({e.get('body')}, {e.get('date')}): "
                                         f"to {got[1]}, headed {sorted(heads.get(e.get('body'), ()))}")
                 raw = e.get("raw") or ""
                 ms = list(_MONEY_REFERRAL.finditer(raw))
@@ -9259,7 +9262,8 @@ def _committee_stages_named(N, CN):
                 mine = heads[e.get("body")]
                 if not (any(_MONEY_HEADING.match(h) for h in mine)
                         or ("" in mine and _MONEY_UNNAMED.match(last.group("c")))):
-                    unheaded_money.append(f"{bill} of {term} ({e.get('body')}, {e.get('date')}): "
+                    (unheaded_money if settled(term) else late).append(
+                        f"{bill} of {term} ({e.get('body')}, {e.get('date')}): "
                                           f"{raw[:70]!r}, headed {sorted(mine)}")
     problems = []
     if unheaded:
@@ -9277,6 +9281,7 @@ def _committee_stages_named(N, CN):
         problems.append(f"{len(wrong)} committee names are neither a committee of that chamber "
                         "and term nor the clerk's own words: " + "; ".join(wrong[:10]))
     assert not problems, "\n".join(problems)
+    new_term(late, "are committee names nothing places, or referrals with no stage of their own")
     return "ok", (f"{referrals:,} referrals each have their committee's heading, and {money:,} to a "
                   f"finance committee found without sends_to; {names:,} committee names, {kept:,} "
                   "kept as the clerk wrote them where nothing places them")

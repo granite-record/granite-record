@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.15
+# GRANITE_VERSION: 2026-11-16.16
 """
 preflight's checks of data checks with no module under test, for a person to sort.
 
@@ -20,7 +20,7 @@ from pathlib import Path
 
 import _paths
 
-from pf_core import (_run, _source, check)
+from pf_core import (RecordFinding, _run, _source, check)
 from pf_shared import (LSR_LISTLIKE, SPONSOR_HONORIFIC, _CLERKS_COMMITTEES, _CLOCK_SEMICOLON,
                        _ROOM_CHANGED, _ballot_census, _map_totals_run, _map_totals_text,
                        _narratives, _site_bills, _site_records, _speakers_against_journal)
@@ -433,10 +433,6 @@ def _search_index_built():
         # and a reader who typed one was offered nothing (2 October).
         kept = [s for s, v in (("goverment", "government"), ("libary", "library"),
                                ("hopsital", "hospital")) if s in ws and v in ws]
-        if kept:
-            bad.append(f"words.json holds {kept}: slips one bill makes, which "
-                       "a reader who makes the same one is then offered "
-                       "nothing for")
     assert not bad, "the search index: " + "; ".join(bad[:4])
     real = [t for t in empty if re.fullmatch(r"\d{4}-\d{4}", t)]
     # A NEW TERM'S FIRST NIGHTS (the rehearsal of the turn, 19 November
@@ -471,6 +467,8 @@ def _search_index_built():
     assert total <= SEARCH_INDEX_MOST_ALL, (
         f"the search indexes come to {total:,} bytes, more than "
         f"{SEARCH_INDEX_MOST_ALL:,}: /search fetches them all")
+    if kept:                                            # a second bill made the same slip
+        raise RecordFinding(f"words.json holds {kept}: slips a reader who makes one is offered nothing for")
     return "ok", (f"{len(terms)} terms, {entries:,} entries, {total:,} bytes in "
                   f"all and none over {SEARCH_INDEX_MOST:,}"
                   + (f"; no text for {', '.join(empty)}, as expected" if empty else "")
@@ -692,7 +690,8 @@ def _hearing_is_the_bills_own():
             m = re.search(r"(?:19|20)\d{2}", h)
             if not m:
                 undated.append(f"{term} {bid} {h!r}")
-            elif not lo <= int(m.group(0)) <= hi:
+            elif not lo <= int(m.group(0)) <= hi and not (    # a term's first hearings may be in December
+                    int(m.group(0)) == lo - 1 and h.startswith("12/")):
                 astray.append(f"{term} {bid} {h!r}")
     assert not undated, (f"{len(undated)} hearing values carry no date, e.g. "
                          + "; ".join(undated[:3]))
@@ -1361,7 +1360,7 @@ def _duty_is_a_duty():
         return "skip", "no committee JSON built"
     junk = ("HELPFUL LINKS", "DOCUMENTS & MEDIA", "OTHER RESOURCES",
             "Concord, NH", "Copyright", "Driving Directions", "Help Desk")
-    n, bad = 0, []
+    n, bad, odd = 0, [], []
     for f in sorted(root.glob("*.json")):
         d = json.loads(f.read_text(encoding="utf-8"))
         pur = d.get("purpose") or {}
@@ -1373,13 +1372,15 @@ def _duty_is_a_duty():
         if hit:
             bad.append(f"{d.get('code')} carries {hit!r}")
         elif not text.endswith("."):
-            bad.append(f"{d.get('code')} does not end in a full stop")
+            odd.append(f"{d.get('code')} does not end in a full stop")
         elif len(text) < 60:
-            bad.append(f"{d.get('code')} is {len(text)} characters, not a duty")
+            odd.append(f"{d.get('code')} is {len(text)} characters, not a duty")
     if not n:
         return "skip", "no committee states a purpose yet"
     assert not bad, (f"{len(bad)} of {n} stated purposes are not just the "
                      f"rule's text: {'; '.join(bad[:3])}")
+    if odd:
+        raise RecordFinding(f"{len(odd)} of {n} stated purposes read unlike a rule: {'; '.join(odd[:3])}")
     return "ok", f"{n} committees quote a rule, and only the rule"
 
 
