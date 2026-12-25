@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-11.11
+# GRANITE_VERSION: 2026-09-11.12
 """
 The chapter of the session laws each bill became, read out of the docket.
 
@@ -106,6 +106,12 @@ OUT = Path("chapters.json")
 # gives one number to two bills and the database tells them apart.
 PAST = Path("db/past/PastLegislation.psv")
 PAST_MAN = Path("db/past/_manifest.json")
+# The same table for a term the past one has not taken in yet: the term's own copy, frozen at its
+# end (cloud_kit.json's db/term). PastLegislation stopped at 2023-2024 when 2025-2026 closed, and
+# four laws of that term stood with no chapter (HB 1088 and HB 1268 of 2026, HB 511 and SB 62 of
+# 2025), each pair given one number by the docket. The copy agrees with the docket on the
+# term's other 642 (25 December 2026).
+CLOSED = "db/term/*/Legislation.psv"
 
 # NUMBERS A PERSON HAS CONFIRMED where the docket's own line is wrong. In each,
 # the database's ChapterNo and the bill's own final version agree with each
@@ -315,6 +321,27 @@ def apply_confirmed(out):
     return applied, stale
 
 
+def database_rows():
+    """(session year, LSR, chapter, effective day) of each row the database's own tables give, as
+    written: each closed term's copy (CLOSED), then PastLegislation, whose word is the later.
+    A closed term's copy gives no effective day: its column holds the day of signing on 88 of the
+    315 laws of 2025-2026 whose docket line states one day in effect (HB 110: 23 June, not 23
+    August 2025)."""
+    tables = [(Path(p), json.loads(Path(p).with_name("_columns.json").read_text(encoding="utf-8"))["Legislation"])
+              for p in sorted(glob.glob(CLOSED)) if Path(p).with_name("_columns.json").is_file()]
+    if PAST.exists() and PAST_MAN.exists():
+        tables.append((PAST, json.loads(PAST_MAN.read_text(encoding="utf-8"))["PastLegislation"]["columns"]))
+    for path, cols in tables:
+        low = [c.strip().lower() for c in cols]
+        iy, il, ic = low.index("sessionyear"), low.index("lsr"), low.index("chapterno")
+        ie = low.index("effectivedate") if path == PAST and "effectivedate" in low else None
+        with path.open(encoding="utf-8") as fh:
+            for line in fh:
+                f = line.rstrip("\r\n").split("|")
+                if len(f) == len(cols):
+                    yield tuple(f[i].strip() if i is not None else "" for i in (iy, il, ic, ie))
+
+
 def database_check(out, found, bills):
     """Score the docket's numbers against the database's ChapterNo, joined by
     the bill's stored LSR (lsr_year, lsr_num), never by its number: a number is
@@ -323,28 +350,18 @@ def database_check(out, found, bills):
     records the signature and gives no number, the database's fills it. And
     where the docket gave one number to two bills and both were withheld, the
     database's number fills each one it tells apart (settle_clashes).
-    None when the dump is not on this machine. Returns (agree, differ, filled,
+    None when neither table is on this machine. Returns (agree, differ, filled,
     settled, unsettled)."""
-    if not (PAST.exists() and PAST_MAN.exists()):
+    if not (PAST.exists() and PAST_MAN.exists() or glob.glob(CLOSED)):
         return None
-    cols = json.loads(PAST_MAN.read_text(encoding="utf-8"))["PastLegislation"]["columns"]
-    iy, il, ic = cols.index("SessionYear"), cols.index("LSR"), cols.index("ChapterNo")
-    ie = cols.index("EffectiveDate") if "EffectiveDate" in cols else None
     said, took_effect = {}, {}
-    with PAST.open(encoding="utf-8") as fh:
-        for line in fh:
-            f = line.rstrip("\r\n").split("|")
-            if len(f) != len(cols):
-                continue
-            n = f[ic].strip()
-            if n.isdigit() and int(n) and f[iy].strip().isdigit() and f[il].strip().isdigit():
-                said[(int(f[iy]), int(f[il]))] = int(n)
-                # "07/14/2009 00:00:00"; the database's 1900 is its blank.
-                e = (re.match(r"(\d{2})/(\d{2})/(\d{4})\b", f[ie].strip())
-                     if ie is not None else None)
-                if e and int(e.group(3)) > 1900:
-                    took_effect[(int(f[iy]), int(f[il]))] = (
-                        f"{e.group(3)}-{e.group(1)}-{e.group(2)}")
+    for y, l, n, day in database_rows():
+        if n.isdigit() and int(n) and y.isdigit() and l.isdigit():
+            said[(int(y), int(l))] = int(n)
+            # "07/14/2009 00:00:00"; the database's 1900 is its blank.
+            e = re.match(r"(\d{2})/(\d{2})/(\d{4})\b", day)
+            if e and int(e.group(3)) > 1900:
+                took_effect[(int(y), int(l))] = f"{e.group(3)}-{e.group(1)}-{e.group(2)}"
     agree, differ, filled, clash, effective = 0, [], [], {}, {}
     for term, tb in bills.items():
         for bid, b in tb.items():

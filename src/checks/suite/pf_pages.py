@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.61
+# GRANITE_VERSION: 2026-11-16.62
 """
 preflight's checks of the pages the builders write, the shell, exports, feeds and the built site read back.
 
@@ -18912,8 +18912,9 @@ def _chapters_settled_data():
     """chapters.json, where the past table is on this machine: the eight
     pairs of laws the docket numbers alike, by name, with the chapter the
     General Court's database gives each -- which is the one each bill's own
-    final version is headed with wherever that text is on disk. No number
-    stays withheld for a clash in a past term. And narratives.json tells HB
+    final version is headed with wherever that text is on disk, and the two
+    pairs of 2025-2026 by that term's own copy (db/term), 25 December 2026.
+    No number stays withheld for a clash in a term either table gives. And narratives.json tells HB
     1278 of 1992 as Chapter 232, where its docket line reads CHAP.0233.
     """
     cp = Path("chapters.json")
@@ -18930,20 +18931,23 @@ def _chapters_settled_data():
             ("2015-2016", "SB244"): 127, ("2015-2016", "SB524"): 127,
             ("2017-2018", "SB399"): 284, ("2017-2018", "SB418"): 285,
             ("2021-2022", "HB476"): 125, ("2021-2022", "HB523"): 111}
+    past, last = list(want), "2023-2024"
+    if Path("db/term/2025-2026/Legislation.psv").exists():
+        last = "2025-2026"
+        want.update({(last, "HB1088"): 290, (last, "HB1268"): 297, (last, "HB511"): 39, (last, "SB62"): 38})
     bad = [f"{b} of {t}: {((ch.get(t) or {}).get(b) or {}).get('chapter')}, not {n}"
            for (t, b), n in want.items()
            if ((ch.get(t) or {}).get(b) or {}).get("chapter") != n]
     assert not bad, "; ".join(bad)
-    # The past table ends with 2023-2024. Four bills of 2025-2026 are withheld for a clash it
-    # cannot settle, and stood behind "every term but the newest" until 2027 has its first law.
-    still = [f"{b} of {t}" for t, bb in ch.items() if t <= "2023-2024"
+    still = [f"{b} of {t}" for t, bb in ch.items() if t <= last
              for b, r in bb.items() if "also claims" in (r.get("withheld") or "")]
     assert not still, f"still withheld for a clash in a past term: {still}"
-    said = "16 chapters settled, none withheld for a clash in a past term"
+    said = f"{len(want)} chapters settled, none withheld for a clash in a past term"
     # The database's effective date beside each docket number that was the
-    # other bill's, and beside no other: seven of the sixteen.
+    # other bill's, and beside no other: seven of the past table's sixteen. A closed term's
+    # copy is not asked for a day (extract_chapters.database_rows).
     dated = sorted(k for k in want if "database_effective" in ch[k[0]][k[1]])
-    other = sorted(k for k in want if ch[k[0]][k[1]].get("docket") != ch[k[0]][k[1]]["chapter"])
+    other = sorted(k for k in past if ch[k[0]][k[1]].get("docket") != ch[k[0]][k[1]]["chapter"])
     assert dated == other and len(dated) == 7, (
         f"database_effective is on {dated}; the docket's number was another bill's on "
         f"{other}")
