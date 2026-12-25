@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.85
+# GRANITE_VERSION: 2026-11-16.86
 """
 preflight's checks of the bill pages, versions, requests and topics (build_site_v2.py).
 
@@ -21,7 +21,8 @@ from pathlib import Path
 
 import _paths
 
-from pf_core import (_in_suite, _parsed, _run, _sealed_run, _source, check, imp)
+from pf_core import (RecordFinding, _in_suite, _parsed, _run, _sealed_run, _source, check, imp, new_term,
+                     settled)
 from pf_fixture import (CHAIN_NEEDS, _fixture_site_shared, _fixture_site_v2, _site_fixture)
 from pf_harness import (_app_js, _node_app, _with_components)
 from pf_shared import (_narrated, LSR_LISTLIKE, _BALLOTPEDIA, _CHIP_FINISHED, _CHIP_LIVE,
@@ -8954,7 +8955,10 @@ def _speaker_page_built(B, OF):
     rows = json.loads(lp.read_text(encoding="utf-8"))
     rows = rows if isinstance(rows, list) else list(rows.values())
     chair = [r for r in rows if str(r.get("seat")) == str(B.SPEAKER_SEAT)]
-    assert len(chair) == 1, f"{len(chair)} sitting members are seated in the Speaker's chair"
+    assert len(chair) <= 1, f"{len(chair)} sitting members are seated in the Speaker's chair"
+    if not chair:
+        raise RecordFinding("no sitting member is seated in the Speaker's chair: a vacancy, or the "
+                            "roster without a seat number")
     offices = {}
     for r in rows:
         f = d / f"{r['id']}.json"
@@ -10633,7 +10637,7 @@ def _reports_between(build_site_v2):
 # does: CACR 9 of 1995 in the House that returned it, HB 613 and HB 614 of
 # 1993 in the Senate that killed them, HB 1371 and HB 1188 of 1992 in the
 # House they never left (_rail_against_the_record).
-# None is in the current term, which is held to none. A ceiling rather than a
+# The current term warns at one and holds past five. A ceiling rather than a
 # list, so a regression anywhere in the archive fails.
 _JOURNEY_EXPLAINED = 20
 
@@ -10703,11 +10707,11 @@ def _journey_agrees(build_site_v2):
     n, now, old = _journey_story(recs, rows, build_site_v2)
     if not (n["agree"] or n["disagree"]):
         return "skip", "no bill record carries a journey yet"
-    assert not now, (f"{len(now)} bills of the current term tell two stories: "
-                     f"{'; '.join(now[:3])!a}")
     assert len(old) <= _JOURNEY_EXPLAINED, (
         f"{len(old)} bills of the older terms disagree, and {_JOURNEY_EXPLAINED} were "
         f"explained: {'; '.join(old[:3])!a}")
+    # A row misfiled, or one source entered before the other, is one bill's; six are the reader's.
+    new_term(now, "tell two stories", most=5)
     return "ok", (f"{n['agree']:,} bills agree; {len(old)} of the older terms do not, "
                   f"each a gap, a misfiled row or a status word in the docket itself; "
                   f"{n['empty']:,} have no floor decision on record")
@@ -12430,6 +12434,9 @@ def _amend_motions_mapped():
         return "skip", "no amendment events in narratives.json"
 
     unknown = sorted(m for m in seen if m and m not in bsv.ADOPTED)
+    if unknown and all(not settled(example[m].split()[0]) for m in unknown):
+        new_term([f"{m} on {seen[m]:,} events -- {example[m]}" for m in unknown],
+                 "are motions on an amendment ADOPTED does not map, shown with no outcome")
     assert not unknown, (
         "the docket puts a motion on an amendment that build_site_v2.ADOPTED "
         "does not map, so every one of these is published with NO OUTCOME -- "

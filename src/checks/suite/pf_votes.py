@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.6
+# GRANITE_VERSION: 2026-11-16.7
 """
 preflight's checks of roll calls and the votes pages.
 
@@ -2075,8 +2075,9 @@ def _votes_data(BV):
             f"{len(got):,} rows for {len(every):,} roll calls")
         stated = sorted(x["id"] for x in got if "ys" in x)
         assert stated == sorted(f'{r["year"]}-{r["body"]}-{r["number"]}' for r in every if "yeas_stated" in r), stated
-        assert len(stated) == 14, (f"{len(stated)} roll calls where the clerk's tally differs from the ballots, "
-                                   "against the 14 known")
+        known = [x for x in stated if x[:4] <= "2026"]
+        assert len(known) == 14, (f"{len(known)} roll calls to 2026 where the clerk's tally differs from the "
+                                  "ballots, against the 14 known")
         assert not rep["unmatched"], f"{rep['unmatched']:,} ballots on a roll call with no row"
         unknown = [x["id"] for x in got if x.get("fu")]
         assert len(unknown) <= 5, f"{len(unknown)} roll calls with an unknown threshold: {unknown}"

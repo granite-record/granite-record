@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.38
+# GRANITE_VERSION: 2026-11-16.39
 """
 preflight's checks of the night, the week and what runs them (nightly.py, build_all.py, handoff, the gate).
 
@@ -22,8 +22,8 @@ from pathlib import Path
 
 import _paths
 
-from pf_core import (CHECKS, _SWITCHED, _THIS_RUN, _Seal, _in_order, _manifest, _in_suite, _parsed, _run, _sealed_run,
-                     _source, check, imp)
+from pf_core import (CHECKS, RecordFinding, SETTLED_DAY, SETTLED_TERM, _SWITCHED, _THIS_RUN, _Seal, _in_order, _manifest,
+                     _in_suite, _parsed, _run, _sealed_run, _source, check, imp, new_term, settled)
 from pf_fixture import (CHAIN_NEEDS, _built_stated, _fixture_site_shared, _fixture_site_whole)
 from pf_harness import (_app_js, _components_js, _node_file)
 from pf_runner import (BUILT_CODE, BUILT_OUT, CHECKS_REF, MAIN_REF, NOT_ON_THE_NIGHT,
@@ -14349,14 +14349,15 @@ def _every_rollcall_on_its_sitting():
         for key, rows in bills.items():
             for r in rows:
                 by_bill.setdefault((term, SD._bill_of(key), r["body"]), []).append(r)
-    blank, near, nobill, misdated, journal = [], [], [], [], []
+    blank, near, nobill, misdated, journal, late = [], [], [], [], [], []
     for (body, date), day in sorted(days.items()):
+        to = (lambda found: found) if date <= SETTLED_DAY else (lambda found: late)
         on_file = date >= SD.ROLLCALLS_FROM.get(body, "9999")
         docket = {(i.yeas, i.nays) for i in day.items
                   if i.kind == "RC" and i.counted and i.rc is None}
         for i in day.items:
             if on_file and i.kind == "RC" and not i.counted:
-                blank.append(f"{body} {date} {i.bill} {i.action!r}")
+                to(blank).append(f"{body} {date} {i.bill} {i.action!r}")
             if on_file and i.kind == "RC" and i.counted and i.rc is None:
                 # the docket's count of a vote the roll-call file holds a day
                 # or two off (HB 1599 of 2006: 211-79 on the 15th, 211-74 on
@@ -14364,24 +14365,24 @@ def _every_rollcall_on_its_sitting():
                 for r in by_bill.get((i.term, i.bill.upper(), body), ()):
                     if SD._apart(r["date"], date) <= SD.NEAR_DAYS and \
                             max(abs(r["yeas"] - i.yeas), abs(r["nays"] - i.nays)) <= 5:
-                        near.append(f"{body} {date} {i.bill} {i.yeas}-{i.nays} and #{r['number']} "
+                        to(near).append(f"{body} {date} {i.bill} {i.yeas}-{i.nays} and #{r['number']} "
                                     f"of {r['date']}")
         for i in day.others:
             if (i.yeas, i.nays) in docket:
-                nobill.append(f"{body} {date} {i.action!r} {i.yeas}-{i.nays}")
+                to(nobill).append(f"{body} {date} {i.action!r} {i.yeas}-{i.nays}")
         for i in list(day.items) + list(day.others):
             r = i.rc
             if r is not None and r["date"] != date:
                 t = i.tallies | SD._tally_set(r)
                 if SD._prints(body, r["date"], t, 0) and not SD._prints(body, date, t):
-                    misdated.append(f"{body} {date} {i.bill} #{r['number']}: the journal prints "
+                    to(misdated).append(f"{body} {date} {i.bill} #{r['number']}: the journal prints "
                                     f"it on {r['date']}")
         j = SD._journal_day(body, date) if body == "H" else None
         if j is not None:
             got = (len(day.votes("RC")), sum(j["rc"].values()))
             named = HOUSE_COUNT_NOT_THE_JOURNALS.get(date)
             if got[0] != got[1] and named is None:
-                journal.append(f"H {date}: the page counts {got[0]}, the journal prints {got[1]}")
+                to(journal).append(f"H {date}: the page counts {got[0]}, the journal prints {got[1]}")
             elif named is not None and got != named[:2]:
                 journal.append(f"H {date}: {got} where {named[:2]} is named ({named[2]})")
     assert not blank, f"{len(blank)} motion(s) drawn as a roll call with no count: " + "; ".join(blank[:5])
@@ -14967,6 +14968,18 @@ def _built_checks_night(NI):
         "nightly.py does not run the checks of its build after check_site and before the gate",
         site_at, run_at, judge_at)
     assert '"preflight.py", "--built"' in inspect.getsource(NI.built_checks)
+    # A finding in the new term's record alone warns, whatever its check's tier; one in a term
+    # the checks were written against, or past its ceiling, keeps the check's own.
+    assert settled(SETTLED_TERM) and settled("1989-1990") and not settled("2027-2028")
+    for found, most, want in ((["x"], None, RecordFinding), (["x"] * 6, 5, AssertionError), ([], 5, None)):
+        try:
+            new_term(found, "are odd", most)
+            got = None
+        except AssertionError as e:
+            got = type(e)
+        assert got is want, (found, most, got)
+    assert 'tier = "warn" if isinstance(e, RecordFinding) else tier' in inspect.getsource(main) \
+        and '"tier": tier,' in inspect.getsource(main), "main() reads no finding of the new term's as a warning"
     # What a failure does, on each tier, a missing run and none.
     ok, hold = {"ran": True, "hold": [], "warn": []}, {"ran": True, "hold": ["x"], "warn": []}
     warned_only, unrun = {"ran": True, "hold": [], "warn": ["y"]}, {"ran": False}

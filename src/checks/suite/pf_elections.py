@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.68
+# GRANITE_VERSION: 2026-11-16.69
 """
 preflight's checks of members-elect and election results.
 
@@ -7395,8 +7395,9 @@ def _specials_read_again(P):
     if not out.is_file():
         return "skip", f"{out.as_posix()} is not here"
     committed = json.loads(_source(out))
-    sp = [c for c in committed["contest"] if c["stage"] == "special"]
-    with_primary = {c["for"] for c in committed["contest"] if c.get("for")}
+    # The nineteen read and counted here; a special of the new term joins the file and no count.
+    sp = [c for c in committed["contest"] if c["stage"] == "special" and c["election"] <= "2026-11-03"]
+    with_primary = {c["for"] for c in committed["contest"] if c.get("for") and c["for"][:10] <= "2026-11-03"}
     assert (len(sp), len(with_primary), committed.get("_refused")) == (19, 15, None), (
         f"{len(sp)} specials, {len(with_primary)} with a primary, refused {committed.get('_refused')}")
     assert all(c["office"] == "house" and c["seats"] == 1 for c in sp), "a special that is not one House seat"

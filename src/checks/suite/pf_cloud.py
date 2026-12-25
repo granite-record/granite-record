@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.6
+# GRANITE_VERSION: 2026-11-16.7
 """
 preflight's checks of the bucket and the refusals (cloud.py, refusal.py).
 
@@ -1674,11 +1674,12 @@ def _cloud_dry_night(CL, BA, SG):
             f"{CL.KIT_FILE}'s dry_run sends more than the archive's copies of what the export "
             "served: a day's file, the archive's index or its day records are its branch's "
             f"code's choice ({d.get('served')}, {d.get('globs')})")
-    # A refusal, a hold, and a dry run's own verdict -- the night's or, since a
+    # A refusal, a dropped connection (refusal.dropped, 25 December 2026: the next
+    # run counts the nights in a row), a hold, and a dry run's own verdict -- the night's or, since a
     # weekly off main is one too, the week's -- and never the census, the
     # night's verdict or the week's (7 October 2026), nor the first-seen
     # ledger of what the email sender has been told is new (follow_changes.py).
-    assert set(d.get("state", [])) == {"refused.json", "sql-held.json", "last-dry-run.json",
+    assert set(d.get("state", [])) == {"refused.json", "dropped.json", "sql-held.json", "last-dry-run.json",
                                        "last-dry-weekly.json"} and \
         set(CL.DRY_NEVER) == {"census.json", "last-night.json", "last-weekly.json",
                               "first-seen.json", "api-hashes.json"}, \
