@@ -50,7 +50,7 @@ environment, and only at its own address on the site's own names:
 | `POST /api/bench/hold` | the open page's items held ten more minutes |
 | `POST /api/bench/links` | the owner's Links menu: list, make, pause, resume, take back, turn off; the manager's key paused, resumed or turned off |
 | `POST /api/bench/asks` | the owner's Your input tab: her list, her answer to one entry, a message to the manager |
-| `POST /api/bench/admin` | the owner's dashboard: Home, Updates, Roadmap, Site, Activity (reads alone) |
+| `POST /api/bench/admin` | the owner's dashboard: Home, Updates, Roadmap, Site, Activity (reads alone); readers' reports on Site, read from `functions/api/report.js`'s own database and copied nowhere |
 | `POST /api/bench/device` | the owner's device: a one-time link by email, the button that signs the device in, and her Devices menu -- a code for another device, and her passkeys (*Her device*, below) |
 | `POST /api/bench/signin` | a device signed in without her link: by one of her passkeys, or by a code (*Her device*, below) |
 | `POST /api/bench/manager` | the laptop's reader, with the manager's key: no page's route (below) |

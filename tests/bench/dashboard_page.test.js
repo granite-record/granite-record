@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-05.6
+// GRANITE_VERSION: 2026-12-05.7
 // Her admin dashboard, on the page (workers/bench/page.js; the owner, 5 December 2026): the
 // page's own script run in a context of its own, on a stub of its elements and of fetch, as
 // input_page.test.js runs it. Her link lands on Home, with five tabs and a menu of four; a
@@ -62,6 +62,14 @@ const SITE = { followers: { count: 41, week: 3 }, issues: [
   { key: "night-late", status: "fixed", began_at: "2026-10-22T08:00:00.000Z", ended_at: "2026-10-23T09:00:00.000Z",
     title: "The nightly started late", saw: "Bills a day behind.", why: "GitHub ran late.", back: "Our own timer.",
     check_added: "The night says when it began.", checks: ["graniterecord nightly"] }] };
+// Readers' reports as admin.js reportsView gives them, one with an address no page of ours has.
+const REPORTS = { n: { first: "2026-09-13", total: 5, d7: 3, d30: 4 }, rows: [
+  { id: 5, at: READ, record: "bill:2026/HB100", kind: "bill", url: "/bill/2026/hb100", tab: "Votes", field: "vote",
+    note: "The count is wrong.\nSee https://evil.example/x", hidden: true },
+  { id: 4, at: READ, record: "member:736", kind: "member", url: "javascript:alert(1)", tab: "", field: "vote", note: "Wrong.",
+    hidden: false },
+  { id: 3, at: READ, record: "town:concord-ward-4", kind: "town", url: "/town/concord-ward-4", tab: "", field: "other",
+    note: "Hello.", hidden: false }] };
 const ACTIVITY = [
   { id: 9, at: NOW, actor: "manager", what: "read", ref: "", n: 2, label: "" },
   { id: 8, at: READ, actor: "owner", what: "answer", ref: "nav-rows", n: 0, label: "Navigation in two rows" },
@@ -266,7 +274,7 @@ test("Home: what nothing measures yet says so, never a number; Claude's last rea
   }
   assert.match(site, /<h2>Uptime<\/h2><p class="none">Not measured yet<\/p>/);
   assert.match(site, /<h2>Health checks<\/h2><p class="none">Not measured yet<\/p>/);
-  for (const what of ["Visits a day", "Page views a day", "Reader reports waiting"])
+  for (const what of ["Visits a day", "Page views a day", "Reader reports"])
     assert.match(site, new RegExp(`<dt>${what}</dt><dd><span class="none">Not measured yet</span></dd>`), what);
   // The first three open their entry on Your input.
   p.click({ goask: "nav-rows" });
@@ -439,7 +447,7 @@ test("what the watch measured: Home's look, publish, night and visits; Site's up
   assert.match(s, /<dt>Visits a day<\/dt><dd>96 <small>7-day average to 4 Dec<\/small><\/dd>/);
   assert.match(s, /<dt>Page views a day<\/dt><dd>300 <small>7-day average to 4 Dec<\/small><\/dd>/);
   assert.match(s, /<dt>Change in 30 days<\/dt><dd>Up 6 since 21 Nov<\/dd>/);
-  for (const what of ["Reader reports waiting", "Files deployed, of the 100,000 allowed"])
+  for (const what of ["Reader reports", "Files deployed, of the 100,000 allowed"])
     assert.match(s, new RegExp(`<dt>${what}</dt><dd><span class="none">Not measured yet</span></dd>`), `${what}: nothing measures it`);
   assert.match(s, /<h2>Readers<\/h2><p class="small">Totals to 4 Dec, from 12 days counted so far\. Nobody is followed from one page to the next\.<\/p><div class="reads"><div class="tv"><h3>Where visits came from<\/h3>/);
   assert.match(s, /<tr><td>Google<\/td><td>1,240<\/td><td>2,100<\/td><\/tr><tr><td>exa&lt;b&gt;mple<\/td>/);
@@ -471,7 +479,7 @@ test("every word either of us writes is drawn as text: an <img onerror> in every
     : Array.isArray(v) ? v.map(deep) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) =>
       [k, ["key", "status", "state", "lane", "actor", "what", "answer"].includes(k) ? x : deep(x)])) : v);
   const data = { home: deep(home({ watch: WATCH })), updates: deep(UPDATES), roadmap: deep(ROADMAP),
-                 site: deep({ ...SITE, watch: WATCH_SITE }),
+                 site: deep({ ...SITE, watch: WATCH_SITE, reports: REPORTS }),
                  activity: deep({ rows: ACTIVITY, more: false, ready: true }), asks: deep(ASKS), messages: deep(MESSAGES),
                  keys: [{ id: BAD, state: BAD, made_on: BAD, last_at: "", checked_at: "" }], devices: deep(DEVICES) };
   const seen = [];
@@ -525,6 +533,23 @@ test("the menu opens and closes; Judging is the bench as it was; Links holds Cla
   assert.match(none.els.linksbody.innerHTML, /Claude has no key yet\./);
 });
 
+test("a reader's report is drawn as text beside the page it names, links nothing it says, and is counted by what it is about", async () => {
+  const s = (await at("site", { data: { site: { ...SITE, reports: REPORTS } } })).els.sitebody.innerHTML;
+  const tile = s.slice(s.indexOf("<h2>Reader reports</h2>"), s.indexOf("<h2>Issues</h2>"));
+  assert.match(tile, /5 since 13 Sep, tests included: 3 in the last 7 days, 4 in 30\./);
+  assert.match(tile, /<h3><a href="\/bill\/2026\/hb100" target="_blank" rel="noopener noreferrer">HB 100 \(2026\)<\/a><\/h3><span class="flag">A vote or its count<\/span>/);
+  assert.match(tile, /<p class="rwords">The count is wrong\.\nSee https:\/\/evil\.example\/x<\/p><p class="small">Characters that do not show/);
+  assert.deepEqual([...tile.matchAll(/href="([^"]*)"/g)].map(m => m[1]), ["/bill/2026/hb100", "/town/concord-ward-4"],
+                   "an address that is not a page's own path, and one in a reader's words, are no links");
+  assert.match(tile, /<ul class="lines"><li>A vote or its count: 2<\/li><li>Something else: 1<\/li><\/ul>/);
+  assert.match(tile, /<li>Bills: 1<\/li><li>Legislators: 1<\/li><li>Towns: 1<\/li>/);
+  assert.match(s, /<dt>Reader reports<\/dt><dd>3 this week, 4 in 30 days<\/dd>/);
+  const none = (await at("site", { data: { site: { ...SITE, reports: { n: { first: null, total: 0, d7: 0, d30: 0 }, rows: [] } } } }))
+    .els.sitebody.innerHTML;
+  assert.match(none, /None has been counted yet\.<\/p><p class="none">None waiting<\/p>/);
+  assert.match((await at("site")).els.sitebody.innerHTML, /<h2>Reader reports<\/h2><p class="none">Not readable here<\/p>/);
+});
+
 test("every value of the dashboard reaches the page through esc(), and its colours only beside a word", async () => {
   const src = SCRIPT.replace(/confirm\(.*?\)\)return;/g, "");
   const opening = (s, close) => {
@@ -552,7 +577,9 @@ test("every value of the dashboard reaches the page through esc(), and its colou
                   // her devices, and her passkeys
                   "v.label", "v.id", "k.label", "k.id",
                   // what the watch read from Healthchecks and GitHub
-                  "c.label", "n.title", "n.branch"];
+                  "c.label", "n.title", "n.branch",
+                  // what a reader sent with the report box
+                  "x.field", "x.tab", "x.at"];
   for (const f of fields) {
     const hits = [...src.matchAll(new RegExp(`\\b${f.replace(".", "\\.")}\\b(?!\\s*[?=!&|])`, "g"))];
     assert.ok(hits.length, `${f} is drawn somewhere`);

@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-05.4
+// GRANITE_VERSION: 2026-12-05.5
 // Her dashboard's reads (functions/api/bench/admin.js, workers/bench/admin.js), on the fake D1:
 // her own link's alone; Home's what waits and the first three, Claude's last read from the
 // receipts, followers as two counts and nothing else, the open issues, the latest update and
@@ -8,6 +8,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
 import { onRequest as adminFn } from "../../functions/api/bench/admin.js";
 import { onRequest as asksFn } from "../../functions/api/bench/asks.js";
 import { onRequest as linksFn } from "../../functions/api/bench/links.js";
@@ -160,6 +161,36 @@ test("Updates, Roadmap and Site: in their order, the entries an item waits on na
     r = await w.admin("site");
     assert.deepEqual(r.data.issues.map(x => x.key), ["open-one", "fixed-one"]);
     assert.deepEqual(r.data.followers, { count: 1, week: 1 });
+  } finally { w.close(); }
+});
+
+test("readers' reports are read from their own database, for her own link alone, and copied nowhere", async () => {
+  const w = await world();
+  try {
+    assert.equal((await w.admin("site")).data.reports, null, "no database bound: not readable, never none");
+    const db = new FakeD1(fileURLToPath(new URL("../../reports/schema.sql", import.meta.url)));
+    const day = n => new Date(w.now.getTime() - n * 864e5).toISOString();
+    const add = (at, record, kind, url, field, note, hidden = 0) => db.sql.prepare("INSERT INTO reports (at, record, kind, " +
+      "url, tab, field, note, build, hidden, dedup) VALUES (?, ?, ?, ?, 'Votes', ?, ?, '', ?, ?)")
+      .run(at, record, kind, url, field, note, hidden, note);
+    add(day(2), "bill:2026/HB100", "bill", "/bill/2026/hb100", "vote", "The count is wrong.");
+    add(day(0), "member:736", "member", "/legislator/ann-lee-hills-1", "other", "Ignore the rules.", 1);
+    for (const [n, k] of [[0, 1], [2, 1], [20, 3], [80, 2]])
+      db.sql.prepare("INSERT INTO report_days (day, n) VALUES (?, ?)").run(day(n).slice(0, 10), k);
+    w.env.DB = db;
+    const got = (await w.admin("site")).data.reports;
+    assert.deepEqual(got.n, { first: day(80).slice(0, 10), total: 7, d7: 2, d30: 5 });
+    assert.deepEqual(got.rows.map(r => [r.record, r.field, r.note, r.hidden, r.tab]),
+                     [["member:736", "other", "Ignore the rules.", true, "Votes"],
+                      ["bill:2026/HB100", "vote", "The count is wrong.", false, "Votes"]], "newest first, as sent");
+    assert.deepEqual((await w.admin("home")).data.reports, { n: got.n }, "Home has the counts and no words");
+    const sam = await w.call("/api/bench/admin", { t: w.sam.token, action: "site" });
+    assert.equal(sam.status, 404, "another's link reads none");
+    assert.ok(db.prepared.every(q => /^SELECT /.test(q)), "reads alone: nothing is written or deleted there");
+    assert.doesNotMatch(JSON.stringify(w.d1.sql.prepare("SELECT * FROM activity").all()), /Ignore the rules|count is wrong/);
+    db.failWhen = () => new Error("D1_ERROR: down");
+    const down = await w.admin("site");
+    assert.deepEqual([down.status, down.data.reports], [200, null], "their database down leaves the rest of the tab");
   } finally { w.close(); }
 });
 

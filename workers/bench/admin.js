@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-05.4
+// GRANITE_VERSION: 2026-12-05.5
 /*
  * The admin dashboard's database calls (schema.sql, THE ADMIN DASHBOARD of
  * 5 December 2026), on BENCH_DB: what her own link's five tabs read
@@ -333,6 +333,34 @@ export async function followers(env, now) {
   }
 }
 
+// READERS' REPORTS (the owner, 25 December 2026: "put reports in the bench so I can see them as
+// well and observe if there is a pattern"), read where functions/api/report.js keeps them (DB,
+// env.DB) and copied nowhere, so they go when the week the About page promises is up and a
+// compile has deleted them (compile_reports.py). `rows`, newest first, are what was sent, the
+// reader's words among it, which nobody has screened: the page draws them as text and links
+// nothing in them. `n` is how many came in the last 7 and 30 days and since the first, from
+// report_days, which holds a count a day and no report. null where DB is not bound or will not
+// read. `words` false leaves the rows out: Home wants the counts alone.
+export const REPORTS_SHOWN = 100;
+export async function reportsView(env, now, { words = false } = {}) {
+  const db = env.DB;
+  if (!db) return null;
+  try {
+    const today = now.toISOString().slice(0, 10);       // report_days counts by the UTC day
+    const c = await db.prepare("SELECT MIN(day) AS first, COALESCE(SUM(n), 0) AS total, " +
+      "COALESCE(SUM(CASE WHEN day > ?1 THEN n ELSE 0 END), 0) AS d7, " +
+      "COALESCE(SUM(CASE WHEN day > ?2 THEN n ELSE 0 END), 0) AS d30 FROM report_days")
+      .bind(addDays(today, -7), addDays(today, -30)).first();
+    const n = { first: c.first || null, total: Number(c.total), d7: Number(c.d7), d30: Number(c.d30) };
+    if (!words) return { n };
+    const rows = await all(db.prepare("SELECT id, at, record, kind, url, tab, field, note, hidden FROM reports " +
+      "ORDER BY id DESC LIMIT ?1").bind(REPORTS_SHOWN));
+    return { n, rows: rows.map(r => ({ ...r, hidden: Number(r.hidden) === 1 })) };
+  } catch {
+    return null;
+  }
+}
+
 // When the next night starts: NIGHT_CRON's minute and hour, today or tomorrow (UTC).
 export function nextNight(now) {
   const [mm, hh] = NIGHT_CRON.split(" ").map(Number);
@@ -519,6 +547,7 @@ export async function homeView(db, env, now, waiting) {
     waiting_release: held ? { key: held.key, title: held.title, preview: held.preview || "" } : null,
     night: nextNight(now),
     watch: await watchView(db, now),
+    reports: await reportsView(env, now),
   };
 }
 

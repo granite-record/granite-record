@@ -407,6 +407,9 @@ border-radius:var(--r-in);font:400 15px/1.5 var(--serif);color:var(--ink);white-
 .rec h2,.rec h3{font:600 19px/1.3 var(--serif);margin:0 0 6px}
 .rec .when{margin:0 0 4px;font:600 13px/1.3 var(--sans);color:var(--ink-2)}
 .lines{margin:0 0 10px;padding-left:20px}
+.recrow h3 a{color:var(--pine)}
+.tile>.small+.rec{margin-top:14px}
+.rwords{margin:8px 0 0;padding:2px 0 2px 12px;border-left:3px solid var(--rule);white-space:pre-line;overflow-wrap:anywhere}
 .lines li{margin:0 0 5px;overflow-wrap:anywhere}
 .rec details{margin:8px 0 0}
 .rec summary{cursor:pointer;min-height:36px;font:600 14px/2.4 var(--sans);color:var(--pine)}
@@ -1061,7 +1064,7 @@ function numbersTile(X){var W=X.watch,V=W&&W.visits,by=V?" <small>"+esc(upTo(V))
 return '<h2>Numbers</h2><dl class="rows">'+row("Visits a day",V?esc(num(V.avg))+by:none())+
 row("Page views a day",V?esc(num(V.views))+by:none())+
 row("People following bills",follows(X.followers))+row("Change in 30 days",trend(W&&W.follow30))+
-row("Reader reports waiting",none())+row("Files deployed, of the 100,000 allowed",none())+"</dl>";}
+row("Reader reports",reportsIn(X.reports))+row("Files deployed, of the 100,000 allowed",none())+"</dl>";}
 // READERS: where they came from, and the pages and bills most viewed, the last 7 and 30 days
 // counted. Totals alone, as the watch keeps them.
 function readsTable(title,first,L,link){return '<div class="tv"><h3>'+esc(title)+"</h3>"+(L&&L.length?
@@ -1093,7 +1096,7 @@ function drawHome(){var H=S.admin.home,b=$("homebody");if(!H){b.innerHTML=paneWa
 var cl=H.claude,top=H.top||[],iss=H.issues||[],rel=H.release,wr=H.waiting_release,W=H.watch||null,h="";
 h+='<section class="tile"><h2>The site</h2><dl class="rows">'+row("Up or down",upDown(W&&W.look))+
 row("Last published",published(W&&W.published))+row("Bills last refreshed",none())+row("Last night",lastNight(W&&W.nights))+
-row("Next night starts",esc(when(H.night)))+"</dl>"+'<p class="small">'+(W&&W.look?
+row("Next night starts",esc(when(H.night)))+row("Reader reports",reportsIn(H.reports))+"</dl>"+'<p class="small">'+(W&&W.look?
 "Up or down and the last publish come from the watch’s look at the site every five minutes; the bills’ refresh is not measured yet.":
 "Up or down, the last publish and the bills’ refresh come from a check of the site every five minutes, which is not running yet.")+
 "</p></section>";
@@ -1154,13 +1157,33 @@ return '<article class="rec"><div class="recrow"><h3>'+esc(x.title)+"</h3>"+flag
 (x.back?"<dt>"+(fixed?"How it came back":"How it is coming back")+"</dt><dd>"+esc(x.back)+"</dd>":"")+
 (x.check_added?"<dt>The check added so it cannot happen again</dt><dd>"+esc(x.check_added)+"</dd>":"")+"</dl>"+
 (C.length?'<p class="small">Explains the down periods of: '+C.map(function(s){return esc(s);}).join(", ")+"</p>":"")+"</article>";}
+// READERS' REPORTS, as they were sent: what is wrong by the report box's own list, the page, and
+// the reader's words, which are text and never a link. Then what they were about, most first.
+var WRONG={date:"A date",status:"The status",sponsor:"A sponsor",vote:"A vote or its count",hearing:"A hearing, its day or its time",
+committee:"A committee",text:"The bill text or an amendment",link:"A link",chapter:"The chapter of law",veto:"A veto message",topic:"The topic",
+fiscal:"The fiscal note",other:"Something else",translation:"A translation"},KINDS={bill:"Bills",member:"Legislators",committee:"Committees",
+session:"Session days",study:"Study committees",translation:"Pages in Spanish",town:"Towns",request:"Bill requests"};
+function reportsIn(R){return R&&R.n?num(R.n.d7)+" this week, "+num(R.n.d30)+" in 30 days":none();}
+function pageOf(x){var m=/^bill:(\d{4})\/([A-Z]+)(\d+)$/.exec(x.record||"");return m?m[2]+" "+m[3]+" ("+m[1]+")":x.url||x.record;}
+function tally(L,names){var n={};L.forEach(function(k){n[k]=(n[k]||0)+1;});
+return Object.keys(n).sort(function(a,b){return n[b]-n[a];}).map(function(k){return "<li>"+esc(names[k]||k)+": "+num(n[k])+"</li>";}).join("");}
+function reportsTile(R){if(!R)return "<h2>Reader reports</h2>"+'<p class="none">Not readable here</p>';
+var L=R.rows||[],n=R.n;return "<h2>Reader reports</h2>"+'<p class="small">What readers sent with the Report a problem button, in their words and not checked. '+
+"Each is deleted after a week, as the About page promises. "+(n.first?num(n.total)+" since "+esc(day(n.first))+", tests included: "+num(n.d7)+
+" in the last 7 days, "+num(n.d30)+" in 30.":"None has been counted yet.")+"</p>"+(L.length?L.map(function(x){
+return '<article class="rec"><div class="recrow"><h3>'+(/^\/[A-Za-z0-9\/-]+$/.test(x.url||"")?'<a href="'+esc(x.url)+
+'" target="_blank" rel="noopener noreferrer">'+esc(pageOf(x))+"</a>":esc(pageOf(x)))+"</h3>"+'<span class="flag">'+esc(WRONG[x.field]||x.field)+
+"</span></div>"+'<p class="small">'+esc(when(x.at))+(x.tab?", from the "+esc(x.tab)+" tab":"")+"</p>"+'<p class="rwords">'+esc(x.note)+"</p>"+
+(x.hidden?'<p class="small">Characters that do not show were taken out of it.</p>':"")+"</article>";}).join("")+(L.length>1?
+'<p class="label">What they are about</p><ul class="lines">'+tally(L.map(function(x){return x.field;}),WRONG)+"</ul>"+
+'<p class="label">Where</p><ul class="lines">'+tally(L.map(function(x){return x.kind;}),KINDS)+"</ul>":""):'<p class="none">None waiting</p>');}
 function drawSite(){var X=S.admin.site,b=$("sitebody");if(!X){b.innerHTML=paneWait("site");return;}
 var I=X.issues||[],W=X.watch||null;
 b.innerHTML='<section class="tile">'+uptimeTile(W&&W.uptime)+"</section>"+
 '<section class="tile">'+checksTile(W&&W.checks,W&&W.from,W&&W.to)+"</section>"+
 '<section class="tile">'+nightsTile(W&&W.nights&&W.nights.last?W.nights:null)+"</section>"+
 '<section class="tile">'+numbersTile(X)+"</section>"+'<section class="tile">'+watchTile(W)+"</section>"+
-'<section class="tile wide">'+readsTile(W&&W.reads)+"</section>"+
+'<section class="tile wide">'+readsTile(W&&W.reads)+"</section>"+'<section class="tile wide">'+reportsTile(X.reports)+"</section>"+
 '<section class="tile wide"><h2>Issues</h2>'+(I.length?I.map(issueHtml).join(""):'<p class="none">None recorded yet</p>')+"</section>";}
 
 // ACTIVITY: every change, hers and Claude's, newest first: what and which, never the words.
