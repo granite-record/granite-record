@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.37
+# GRANITE_VERSION: 2026-11-16.38
 """
 preflight's checks of the night, the week and what runs them (nightly.py, build_all.py, handoff, the gate).
 
@@ -10805,7 +10805,7 @@ def _nightly_falls_back(NI, DF, PD, SG):
     # What the fakes do tonight.
     knob = {"export": "empty", "left": 0, "refuse_on": 0, "db_rc": 0, "views": None,
             "entries": None, "members": None, "study": None, "page": None,
-            "some": None, "marked": False, "then": None, "raw": None}
+            "some": None, "marked": False, "then": None, "raw": None, "drop": False}
     # What the night asks the General Court for once the day's files are in.
     MORE_ASKED = ("fetch_archive_db.py", "fetch_lsrs.py", "fetch_calendar_archive.py")
     today = f"{datetime.now():%Y-%m-%d}"
@@ -10830,8 +10830,9 @@ def _nightly_falls_back(NI, DF, PD, SG):
                 if knob["page"] == "error" else {"status": "ok", "said": ""}), encoding="utf-8")
             if knob["refuse_on"] == tries:
                 refusal.MARK.parent.mkdir(exist_ok=True)
-                refusal.MARK.write_text(json.dumps({"at": "t", "epoch": 0, "where": "snapshot"}),
-                                        encoding="utf-8")
+                refusal.MARK.write_text(json.dumps(
+                    {"at": "t", "epoch": 1, "where": "snapshot", "kind": "dropped"} if knob["drop"]
+                    else {"at": "t", "epoch": 0, "where": "snapshot"}), encoding="utf-8")
                 NI.say("  (0s, exit 2)")
                 return 2
             whole = knob["export"] == "whole" or (knob["left"] and tries > knob["left"])
@@ -10949,7 +10950,7 @@ def _nightly_falls_back(NI, DF, PD, SG):
     def reset(keep=False, same_day=False, **kw):
         knob.update(export="empty", left=0, refuse_on=0, db_rc=0, views=None, entries=None,
                     members=None, study=None, page=None, some=None, marked=False, then=None,
-                    raw=None)
+                    raw=None, drop=False)
         knob.update(kw)
         if not keep:
             _dbday_install(".")
@@ -11302,6 +11303,59 @@ def _nightly_falls_back(NI, DF, PD, SG):
                                    "database", order())
         hold = {"held": True, "kind": "connection", "nights": 1, "at": "2026-10-01T04:50:00",
                 "until_at": "later", "until": __import__("time").time() + 3600}
+        # A DROPPED CONNECTION (24 December 2026, the owner's word): the first
+        # goes to the database, publishes, asks the website nothing more and
+        # leaves nothing on file that stops the next night. A second in a row is
+        # a refusal, and so is a page that said no the first time.
+        aside = refusal.drops_file()
+        web = ("fetch_lsrs.py", "fetch_calendar_archive.py")
+        reset(refuse_on=1, drop=True)
+        code, _ = night("--runner", run_id="311c")
+        v = verdict()
+        assert code == 0 and v["clean"] and v["files_from"] == NI.DB_SOURCE and \
+            order() == [SNAP, DBASK] and not slept and v["fetch"].startswith("dropped: ") and \
+            v["dropped"]["where"] == "snapshot", (
+                "a night whose connection was dropped once did not carry on from the "
+                "database", code, order(), v.get("fetch"), v.get("not_clean"))
+        assert _dbday_calls_named(calls, "fetch_archive_db.py") and \
+            not [n for n in web if _dbday_calls_named(calls, n)], (
+                "after a dropped connection the night asked the website for more, or did not "
+                "ask the database for the rest")
+        assert not refusal.MARK.exists() and refusal.unanswered_drop() and not NI.alerts_of(v), (
+            "a first dropped connection left the next night stopped, or left no record of itself")
+        kinds = NI.Night.warned(types.SimpleNamespace(v=v, a=types.SimpleNamespace(
+            new_term=False, no_fetch=False, dry_run=False)))
+        said = [w for _k, w in kinds if NI.DROPPED in w]
+        assert len(said) == 1 and not [r for r in NI.warning_reasons(
+            [k for k in kinds if NI.DROPPED in k[1]], served=[], recent=())], (
+                "the page does not say once why the database was used, or that holds the night", said)
+        reset(refuse_on=1, drop=True)
+        code, _ = night("--runner", run_id="311d")
+        v = verdict()
+        assert code == 1 and v["fetch"] == "refused" and order() == [SNAP] and \
+            refusal.MARK.exists() and "two nights running" in NI.alerts_of(v)[0], (
+                "a second dropped connection in a row did not stop for a person", order())
+        reset(export="whole")
+        code, _ = night("--runner", run_id="311e")
+        assert code == 0 and aside.exists() and not refusal.unanswered_drop(), (
+            "the website answered, and the dropped connection before it still counts")
+        reset(refuse_on=1, drop=True)
+        PD.HELD.write_text(json.dumps(hold), encoding="utf-8")
+        code, _ = night("--runner", run_id="311f")
+        v = verdict()
+        assert code == 1 and order() == [SNAP] and not slept and not refusal.MARK.exists() and \
+            NI.plain_why(v).startswith(NI.DROPPED[0].upper() + NI.DROPPED[1:]) and \
+            "asked again tomorrow night" in NI.plain_why(v), (
+                "a dropped connection with the database held", order(), NI.plain_why(v))
+        aside.unlink()
+        reset()
+        refusal.note("t", "RemoteDisconnected", kind="dropped")
+        assert NI.drop_said(3) == NI.DROPPED + " after 3 were fetched: asked again tomorrow night" \
+            and NI.source_outcome(NI.drop_said()) != "refused" and not NI.web_said_no()
+        refusal.note("t", "HTTP Error 403")
+        assert NI.web_said_no() and not refusal.set_aside() and refusal.MARK.exists() and \
+            "refused a request" in NI.drop_said(3), "a page that said no was read as a drop"
+        refusal.MARK.unlink()
         reset(refuse_on=2)
         PD.HELD.write_text(json.dumps(hold), encoding="utf-8")
         code, _ = night("--runner", run_id="311b")
@@ -11971,7 +12025,7 @@ def _nightly_falls_back(NI, DF, PD, SG):
             loop.group(2).count("time.sleep(") == 1, \
             "the database is no longer asked inside the night's loop of tries, once"
         assert re.search(
-            r"if \(not a\.runner or not got\.startswith\(\"empty\"\)\s+"
+            r"if not drop and \(not a\.runner or not got\.startswith\(\"empty\"\)\s+"
             r"or refusal\.MARK\.exists\(\)\):\s+break\n"
             r"(?:\s+#[^\n]*\n)*"
             r"\s+if night and not db_asked and tries >= DB_AFTER_TRIES:\s+"
@@ -11981,7 +12035,7 @@ def _nightly_falls_back(NI, DF, PD, SG):
             r"if db_looked_wrong\(night\.v\):.{0,900}?\n\s+break\n"
             r"\s+if not a\.new_term:\n(?:\s+#[^\n]*\n)*"
             r"\s+last = min\(EMPTY_TRIES, tries \+ TRIES_AFTER_DB\)\n"
-            r"\s+if tries >= last:\s+break\n"
+            r"\s+if drop or tries >= last:\s+break\n"
             r".{0,500}?time\.sleep\(EMPTY_WAIT \* 60\)", loop.group(2), re.S) and \
             loop.group(2).count("last = ") == 1 and \
             len(re.findall(r"^ +last = EMPTY_TRIES\b", src, re.M)) == 1, \
@@ -15763,7 +15817,7 @@ def _night_term_data(NI):
     term_at = src.find('night.v["term_data"] = take_term_data(')
     assert -1 < study_at < term_at, "nightly.py does not take the term's data after the study views"
     between = src[study_at:term_at]
-    assert "if a.new_term:" in between and "elif not refusal.MARK.exists():" in between, \
+    assert "if a.new_term:" in between and "elif not web_said_no():" in between, \
         "the term's data is not left alone on a New term run"
     v = {"term_data": {"senate_reports.json": "installed, 1,254 (was 1,254)",
                        "LegislationText": "not taken: 10 rows against 90,000 installed"}}

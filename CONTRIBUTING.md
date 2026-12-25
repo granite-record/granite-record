@@ -50,7 +50,10 @@ Three things follow, and they are not negotiable:
    And each records a refusal it meets. One refusal, a second dropped
    connection, or the firewall's block page served as a 200 -- as
    `refusal.classify()` reads them -- goes on file with `refusal.note()`, and
-   the run stops with status 2, so every other fetch stops too. Fifteen
+   the run stops with status 2, so every other fetch stops too. A fetcher that
+   stopped for dropped connections alone says so (`kind="dropped"`): GitHub's
+   night carries on from the database after the first, and stops for a person
+   at a second in a row. Fifteen
    scripts consulted a refusal and recorded none until 7 October 2026, and
    `preflight` fails a script that calls `refusal.check()` and never
    `refusal.note()`.

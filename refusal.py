@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-09.20
+# GRANITE_VERSION: 2026-09-09.21
 """
 One refusal stops the fetch lane, not just the run that was refused.
 
@@ -85,6 +85,20 @@ So on a stood-down laptop, and only there:
     refusal or a person lifts it here. note() itself never fails for it: the
     refusal is on file here first.
 
+A DROPPED CONNECTION IS NOT A PAGE THAT SAID NO (24 December 2026, the owner's
+word: "Let it carry on"). On 21 December the General Court's website closed two
+requests without an answer; it was recorded as a refusal, and the site fetched
+and published nothing for two nights until a person cleared it. The run that
+meets it still stops asking at once, by the same record. But where the fetcher
+says the record is of dropped connections alone (note(kind="dropped")), and no
+earlier one is still unanswered, GitHub's night builds from the General Court's
+database instead and then moves the record aside (set_aside) to
+archive/dropped.json, so the next night asks the website again. A night the
+website answers writes that down (answered). A second in a row stays a refusal
+and waits for a person, as a 403, a 429, a 503 or the firewall's page does the
+first time. Only nightly.py's runs on GitHub's machine move one aside; a fetch
+started by hand meets the rule as it always was.
+
 Exit 4, not 2: 2 is "refused", and the lane and every fetcher read it as the
 address saying no. Waiting for the other machine's turn is the stand-down's
 arrangement, so it takes the stand-down's status.
@@ -110,8 +124,12 @@ QUIET_HOURS = 24
 CLOUD_BUCKET = None
 
 
-def note(where, why):
+def note(where, why, kind=None):
     """Record that this address was refused. Called as a run gives up.
+
+    `kind` is "dropped" where the run gave up on dropped connections alone, and
+    is left out where any answer said no: a caller that does not say is taken
+    as the second (first_drop).
 
     On a stood-down laptop the refusal also goes to the bucket, so GitHub's
     night stops at it too -- after it is on file here, and without ever
@@ -122,9 +140,60 @@ def note(where, why):
         "epoch": time.time(),
         "where": where,
         "why": str(why)[:300],
+        **({"kind": "dropped"} if kind == "dropped" else {}),
     }, indent=1), encoding="utf-8")
     if _governing() is not None:
         tell_the_bucket()
+
+
+def _doc(path):
+    try:
+        d = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (ValueError, OSError):
+        return None
+    return d if isinstance(d, dict) else None
+
+
+def drops_file():
+    """archive/dropped.json, beside the refusal record: the last dropped
+    connection a night carried on after, and when the website next answered."""
+    return MARK.with_name("dropped.json")
+
+
+def unanswered_drop():
+    """The dropped connection set aside by an earlier run that no answer has
+    followed, or None."""
+    d = _doc(drops_file())
+    return d if d and d.get("epoch") and not d.get("answered") else None
+
+
+def first_drop():
+    """The record on file, where it is of dropped connections alone and no
+    earlier one is unanswered; None for anything else, a record that cannot be
+    read among them."""
+    d = _doc(MARK)
+    return d if d and d.get("kind") == "dropped" and d.get("epoch") and not unanswered_drop() else None
+
+
+def set_aside():
+    """Move a first drop's record to drops_file(), so that the next night asks
+    the website again. The record, or None where there is none to move: a
+    refusal, and a second drop running, stay for a person."""
+    d = first_drop()
+    if d:
+        drops_file().write_text(json.dumps(d, indent=1), encoding="utf-8")
+        MARK.unlink()
+    return d
+
+
+def answered():
+    """Write down that the website answered since the last drop. True where one
+    was waiting for that."""
+    d = unanswered_drop()
+    if d:
+        d["answered"] = time.strftime("%Y-%m-%dT%H:%M:%S")
+        drops_file().write_text(json.dumps(d, indent=1), encoding="utf-8")
+    return bool(d)
 
 
 def unsent_marker():
