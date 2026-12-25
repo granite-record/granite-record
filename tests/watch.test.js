@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-05.4
+// GRANITE_VERSION: 2026-12-05.5
 // The watch (workers/watch/index.js; the design's D5), on the bench's own schema in the
 // follow tests' fake D1, against an internet that is a function: the site, Healthchecks,
 // GitHub and Cloudflare each answering in the shape its documentation gives. What it looks
@@ -312,6 +312,41 @@ test("visits: yesterday by New Hampshire's date, read after six in the morning t
   // Days begin at New Hampshire's midnight, on either side of a change of the clock.
   assert.deepEqual([dayStarts("2027-03-14"), dayStarts("2027-03-15"), dayStarts("2026-11-01"), dayStarts("2026-11-02")],
     ["2027-03-14T05:00:00.000Z", "2027-03-15T04:00:00.000Z", "2026-11-01T04:00:00.000Z", "2026-11-02T05:00:00.000Z"]);
+});
+
+test("the counter that counts readers: the automatic one, which reports only wrong addresses, is left out, and so are the test copies", () => {
+  for (const q of [VISITS_QUERY, READS_QUERY]) {
+    const filters = q.match(/filter: \{ AND: \[.*?\] \}/g);
+    assert.equal(filters.length, q === READS_QUERY ? 2 : 1);
+    for (const f of filters) {
+      assert.match(f, /\{ siteTag_neq: \$site \}, \{ requestHost: "graniterecord\.org" \}/);
+      assert.doesNotMatch(f, /siteTag:/, "CF_SITE_TAG is the automatic counter's");
+    }
+  }
+});
+
+test("a day the watch ran and holds no count for is asked for on a later morning, a few at a time, and one it cannot have stops the rest", async () => {
+  const w = world();
+  const put = (day, visits) => w.d1.sql.prepare("INSERT INTO watch_days (day, visits, views, read_at) VALUES (?, ?, ?, ?)")
+    .run(day, visits, visits, "2026-12-01T00:00:00.000Z");
+  for (let d = 1; d <= 9; d++) put(`2026-12-${String(d + 9)}`, null);   // 10 to 18 December, cleared
+  put("2026-12-09", 77);
+  put("2026-11-01", null);                                              // past BACK_DAYS
+  await w.go("2026-12-20T11:05:00Z");
+  const held = () => w.d1.rows("watch_days").filter(d => d.visits !== null).map(d => d.day).sort();
+  assert.deepEqual(held(), ["2026-12-09", "2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14", "2026-12-15", "2026-12-16",
+                            "2026-12-17", "2026-12-18", "2026-12-19"], "yesterday and eight more, the newest first");
+  assert.equal(w.d1.rows("watch_days").find(d => d.day === "2026-12-09").visits, 77, "a day counted is not asked again");
+  assert.equal(w.task("visits").said, "ok back 8 of 8");
+  await w.go("2026-12-21T11:05:00Z");
+  assert.ok(held().includes("2026-12-10") && !held().includes("2026-11-01"));
+  // Yesterday is had, an older day refused: the read worked, and says how far it got.
+  const asked = [];
+  w.d1.sql.prepare("UPDATE watch_days SET visits = NULL, views = NULL WHERE day IN ('2026-12-12', '2026-12-13')").run();
+  w.A.graphql = init => { asked.push(1); return asked.length === 1 ? ANSWERS.graphql() : ok({ data: null, errors: [{}] }); };
+  await w.go("2026-12-22T11:05:00Z");
+  assert.deepEqual([w.task("visits").ok, w.task("visits").said, asked.length], [1, "ok back 0 of 2", 2]);
+  assert.ok(!held().includes("2026-12-13"), "a day refused stays unknown, never nought");
 });
 
 test("sources and pages: the day's totals by host and by public page, a private address never kept, and the visits' count apart from it", async () => {

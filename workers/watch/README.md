@@ -85,7 +85,10 @@ secret, say yes: the deploy at the end fills it in.
    (on the Workers & Pages overview, "Account ID") and the site's tag in Web Analytics
    (open graniterecord.org's Web Analytics: the address in the browser carries it after
    `siteTag~in=`; this is how the dashboard showed it when this was written, and is the
-   one step here not tried):
+   one step here not tried). **That tag is the counter left out, not the one read.** Every
+   page carries two: the one Pages adds, which readers' views go to, and the zone's automatic
+   one, which reports only from addresses that are no page. The queries leave out
+   `CF_SITE_TAG` and keep to graniterecord.org, so the test copies are not counted either:
 
    ```
    npx.cmd wrangler secret put CF_API_TOKEN --config workers/watch/wrangler.toml
