@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-08.36
+# GRANITE_VERSION: 2026-11-08.37
 """
 A page for each bill request of the session the site lists, so a request can
 be shared by its own address rather than by the search.
@@ -307,7 +307,7 @@ def rail_of(r):
     return C.rail_html(r.get("rail") or [])
 
 
-def head(r, req, who_of, path, base):
+def head(r, req, who_of, path, base, codes=None):
     """The bill page's head (components.record_head, as app.js's billHead
     draws a bill's): the trail, the number with the status chip, the title, the
     field grid, the rail, and the action column -- Cite this page, Share and
@@ -315,7 +315,8 @@ def head(r, req, who_of, path, base):
     after Cite where a request can be followed (GR_REQUEST). No Testify, no
     Print: there is no hearing to sign in to and no record to print yet.
     A field the request has no value for is left out, as the bill page leaves
-    its own out: no Committee until it is referred. The co-sponsors are the
+    its own out: no Committee until its bill is assigned one (`codes` is
+    meta.json's committee_codes, which link it). The co-sponsors are the
     Summary's, as a bill's are (sponsors_section), not the head's."""
     word = state_of(r)
     slug = r.get("sponsor_slug")
@@ -325,6 +326,10 @@ def head(r, req, who_of, path, base):
         facts.append(["Prime Sponsor", person_chip(who_of, slug, name, r.get("sponsor_party") or "")])
     elif name:
         facts.append(["Prime Sponsor", E(name)])
+    to = r.get("committees") or []
+    if to:
+        facts.append(["Committees" if len(to) > 1 else "Committee", " &middot; ".join(
+            C.cmte_link(c, "", codes) for c in to)])
     if r.get("body_label"):
         facts.append(["Kind", E(r["body_label"])])
     # THE BILL IT WAS FILED AS (the owner, 17 November 2026: "Drafted and filed
@@ -496,8 +501,8 @@ def tabs(rid, path, panes):
 def tag_foot(r, tags):
     """RELATED SEARCHES, AT THE FOOT, as a bill's page has them (app.js tagFoot, the owner, 17
     November 2026): a request filed as a bill has its bill's tags (23 December 2026), any other
-    those its title gives (request_topics.title_tags, 24 December 2026): each by the registry's name and its definition, to the bill search on All Terms with
-    the tag ticked. `tags` is meta.json's list, which the row's places are places in."""
+    those its title gives (request_topics.title_tags, 24 December 2026): each by the registry's
+    name and its definition, to the bill search on All Terms with the tag ticked. `tags` is meta.json's list, which the row's places are places in."""
     mine = [tags[i] for i in r.get("tags") or [] if isinstance(i, int) and 0 <= i < len(tags or [])]
     if not mine:
         return ""
@@ -507,7 +512,7 @@ def tag_foot(r, tags):
                 f'{E(t["name"])}</a></li>' for t in mine) + "</ul></section>")
 
 
-def body(r, req, who_of, path, base, tags=()):
+def body(r, req, who_of, path, base, tags=(), codes=None):
     """One request's page: a bill's, with what a request has drawn and the
     rest left quiet."""
     # Bill Text second, as on a bill's page, and on every request (text_pane);
@@ -516,7 +521,7 @@ def body(r, req, who_of, path, base, tags=()):
              ("6", "Bill Text", text_count(r), text_pane(r, r.get("year") or req.get("year")))]
     if r.get("history"):
         panes.append(("7", "History", len(r["history"]), history_pane(r)))
-    return head(r, req, who_of, path, base) + tabs(r.get("id") or "", path, panes) + tag_foot(r, tags)
+    return head(r, req, who_of, path, base, codes) + tabs(r.get("id") or "", path, panes) + tag_foot(r, tags)
 
 
 def text_address(r):
@@ -580,7 +585,7 @@ def write(site, base):
                       globals=g, noscript="", cite=False,
                       skip_label="Skip to the request", nav_current="bills.html", sr_title="")
         page = page.replace('<div id="results"></div>',
-                            f'<div id="results">{body(r, req, who_of, path, base, meta.get("tags") or [])}</div>', 1)
+                            f'<div id="results">{body(r, req, who_of, path, base, meta.get("tags") or [], meta.get("committee_codes"))}</div>', 1)
         page = page.replace('<link rel="canonical"', ROBOTS + '\n<link rel="canonical"', 1)
         assert ROBOTS in page, f"{path}: the template has no canonical link to put noindex before"
         dest.write_text(S.clean_links(page), encoding="utf-8")
