@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-18.49
+# GRANITE_VERSION: 2026-09-18.50
 """
 Next session's bill requests, as a term the bill search can open.
 
@@ -55,8 +55,9 @@ the one that writes the file. build_all.py orders it; the assert below is what
 catches the day somebody reorders them, because a silently missing key would
 show as the option simply not being there.
 
-The rows carry no committee and no status kind, because an LSR has neither,
-so the Committee facet is correct to show nothing for this term. The Status
+The rows carry no status kind, because an LSR has none, and a committee only
+once filed: the one its bill is assigned to (with_committees), which is when
+the Committee facet has something to list for this term. The Status
 facet is not empty: a request's status is its own word (Requested, Filed,
 Introduced or Withdrawn, REQUESTED/FILED/INTRODUCED/WITHDRAWN below), which
 app.js's REQ_STATUS takes as a category. Every request not yet a bill carries
@@ -1463,6 +1464,21 @@ def docket_days(rows, path="Docket.txt"):
     return out
 
 
+def with_committees(rows, filed):
+    """THE COMMITTEE A FILED REQUEST'S BILL IS ASSIGNED TO (the owner, 25 December 2026: "LSRs can
+    now be filtered by committee for those that are filed since they already have their
+    assignments"), as its bill's own row names it (`filed`, filed_bills), so that the list's
+    Committee filter, the card and the page name it as they name a bill's. How many have one."""
+    n = 0
+    for r in rows:
+        b = (filed or {}).get(str(r.get("introduced") or "").replace(" ", "")) or {}
+        to = [c for c in b.get("committees") or [b.get("committee")] if c]
+        if to and not r.get("withdrawn"):
+            r["committee"], r["committees"] = b.get("committee") or to[0], to
+            n += 1
+    return n
+
+
 def with_steps(rows, filed, entered, lsrs=()):
     """HOW A FILED REQUEST GOT HERE (the owner, 23 December 2026: "possibly with a summary format
     saying when the bill title was publicly requested and when the bill was filed with the text
@@ -1612,6 +1628,7 @@ def main():
     with_sponsor_names(rows, page_names(site))
     numbered = filed_bills(site, rows)
     with_topics(rows, bills, numbered, [t["id"] for t in meta0.get("tags") or []])
+    print(f"  {with_committees(rows, numbered)} of the filed requests name the committee their bill is assigned to")
     with_steps(rows, numbered, docket_days(rows), lsrs)
     _r, turned, _t, why = election_races(site, a.collected)
     if why:

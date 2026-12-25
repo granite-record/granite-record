@@ -323,7 +323,11 @@ function lsrCardHtml(b,cls){
   // the topic from title label"): the name alone, and nothing for the
   // Miscellaneous of a request request_topics could not place -- the Topic
   // filter lists it, and a card does not print the site's own (cardTopic).
-  const kind=[b.body_label,cardTopic(b)].filter(Boolean).join(" · ");
+  // ONE FILED NAMES ITS BILL'S COMMITTEE WHERE A BILL'S CARD DOES (the owner, 25 December 2026:
+  // "labeled in the same format it is on previous year's bills"): sponsor, committee, topic. One
+  // not filed has none, and says what kind of measure was asked for in its place.
+  const to=(b.committees||[]).filter(Boolean);
+  const kind=[to.length?"":b.body_label,cardTopic(b)].filter(Boolean).join(" · ");
   // THE RAIL, AS A BILL'S CARD HAS ONE (the owner, 15 November 2026: "adding
   // the rail on the card"): the row's own three stops (build_lsrs.rail_stops),
   // drawn by the bill's rail component, the request's page drawing the same
@@ -332,7 +336,7 @@ function lsrCardHtml(b,cls){
   const st=b.rail||[];
   const n=reqNumber(b);
   const card=billCard({id:b.id,href:"",n,year:"",word:chipOf(b),cls:chipCls(b),title:b.title,
-    byline:billByline(cardSponsor(b),[],kind),rail:st.length?railHtml(st,false):"",
+    byline:billByline(cardSponsor(b),to,kind,"",META.committee_codes),rail:st.length?railHtml(st,false):"",
     open:openCards.has(b.id),body:lsrBody(b),card:"lsr"+(cls?" "+esc(cls):"")});
   // ITS OWN PAGE, or where it went (Alice, 8 November 2026): the address
   // build_lsrs gives it, or the bill's page it became. An anchor inside the
