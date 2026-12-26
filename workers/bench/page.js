@@ -37,8 +37,9 @@
  * of the list in anything the bench tells it.
  *
  * HER LINK OPENS THE ADMIN DASHBOARD (the owner, 5 December 2026; the design
- * of that day, ADMIN_DASHBOARD.md, approved): five tabs -- Home, Your input,
- * Updates, Roadmap and Site -- in a bar along the foot of a phone's screen and
+ * of that day, ADMIN_DASHBOARD.md, approved): six tabs -- Home, Your input,
+ * Updates, Roadmap, Visitors (the owner, 26 December 2026: "Could the visitor
+ * analytics be moved to its own tab") and Site -- in a bar along the foot of a phone's screen and
  * a rail down the left of a computer's, where Home is a grid; and a menu at the
  * top right holding Judging (the bench's queues, as they were), Links (with
  * the manager's key and its switch), Devices (below) and Activity. The page lands on Home, the
@@ -302,7 +303,7 @@ border-radius:var(--r-out);box-shadow:0 8px 22px rgba(0,0,0,.2);padding:6px;disp
 .menu button{min-height:46px;text-align:left;padding:0 12px;border:0;background:none;border-radius:var(--r-in);
 font:600 15px/1.2 var(--sans);color:var(--ink)}
 .menu button[aria-current]{color:var(--pine);background:var(--pine-soft)}
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:9;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:9;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
 background:var(--surface);border-top:1px solid var(--rule);padding-bottom:env(safe-area-inset-bottom)}
 .tabs button{min-height:58px;border:0;background:none;color:var(--ink-2);font:600 11.5px/1.15 var(--sans);display:flex;
 flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 2px}
@@ -333,7 +334,7 @@ main.own.judging{padding-bottom:150px}
 .toast.own,.toast.own.judging{left:calc(50% + 106px);bottom:94px}}
 .grid{display:grid;gap:12px;align-items:start}
 @media (min-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (min-width:1260px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:1260px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.tile.two{grid-column:span 2}}
 .tile{background:var(--surface);border:1px solid var(--rule);border-radius:var(--r-out);padding:14px 16px;min-width:0}
 .tile.wide{grid-column:1/-1}
 .tile h2{font:600 19px/1.3 var(--serif);margin:0 0 10px}
@@ -361,12 +362,21 @@ white-space:nowrap;background:var(--wash);color:var(--ink-2);vertical-align:2px}
 .spark .hit{fill:transparent}
 .spark .hit:hover{fill:var(--wash)}
 .axis{display:flex;justify-content:space-between;max-width:520px;margin:2px 0 0;font:500 12px/1.3 var(--sans);color:var(--ink-2)}
+#visitorsbody .spark,#visitorsbody .axis{max-width:none}
 .tv{margin:8px 0 0}
 .tv summary{cursor:pointer;min-height:36px;font:600 14px/2.4 var(--sans);color:var(--pine)}
 .tv table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 .tv th,.tv td{padding:4px 16px 4px 0;text-align:right;border-bottom:1px solid var(--rule)}
 .tv th{font:600 13px/1.3 var(--sans);color:var(--ink-2)}
 .tv th:first-child,.tv td:first-child{text-align:left}
+.reads{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:6px 34px;margin:10px 0 0}
+.reads h3{margin:8px 0 2px;font:600 15px/1.4 var(--sans)}
+.reads table{width:100%}
+.reads th{white-space:nowrap}
+.reads th:last-child,.reads td:last-child{padding-right:0}
+.reads td{overflow-wrap:anywhere}
+.reads td+td{white-space:nowrap}
+.reads a{color:var(--pine)}
 .hc{list-style:none;margin:0;padding:0;display:grid;gap:16px}
 .hc .small{margin:6px 0 0}
 .strip{display:block;width:100%;height:10px;margin:8px 0 0}
@@ -399,6 +409,9 @@ border-radius:var(--r-in);font:400 15px/1.5 var(--serif);color:var(--ink);white-
 .rec h2,.rec h3{font:600 19px/1.3 var(--serif);margin:0 0 6px}
 .rec .when{margin:0 0 4px;font:600 13px/1.3 var(--sans);color:var(--ink-2)}
 .lines{margin:0 0 10px;padding-left:20px}
+.recrow h3 a{color:var(--pine)}
+.tile>.small+.rec{margin-top:14px}
+.rwords{margin:8px 0 0;padding:2px 0 2px 12px;border-left:3px solid var(--rule);white-space:pre-line;overflow-wrap:anywhere}
 .lines li{margin:0 0 5px;overflow-wrap:anywhere}
 .rec details{margin:8px 0 0}
 .rec summary{cursor:pointer;min-height:36px;font:600 14px/2.4 var(--sans);color:var(--pine)}
@@ -569,9 +582,9 @@ tab:"judge",links:null,made:null,open:{},label:"",saved:null,toastT:0,
 asks:null,ask:null,pick:"",drafts:{},
 land:true,menu:false,admin:{},failed:{},skew:0,filter:"",msgs:[],allmsgs:false,claude:null,keys:null,goto:"",
 devs:null,signin:"",devsaid:"",pks:false,code:null};
-// The dashboard's panes: her five tabs, and the menu's four (judge is the bench itself).
-var FIVE=["home","input","updates","roadmap","site"],MENU=["judge","links","devices","activity"],
-PANES=["home","input","updates","roadmap","site","links","devices","activity"],ADMIN=["home","updates","roadmap","site","activity"];
+// The dashboard's panes: her six tabs, and the menu's four (judge is the bench itself).
+var BAR=["home","input","updates","roadmap","visitors","site"],MENU=["judge","links","devices","activity"],
+PANES=BAR.concat(["links","devices","activity"]),ADMIN=["home","updates","roadmap","visitors","site","activity"];
 var TOAST_MS=6000,HOLD_EVERY=120000,LEAD=8,SWIPE=80,NOTE_MOST=2000,NOTE_NEAR=300,TOKEN=/^[A-Za-z0-9_-]{43}$/;
 // HER PASSKEYS (6 December 2026): whether this browser has WebAuthn at all; where it has not,
 // no passkey button is drawn. A challenge, and what the browser signs or makes, travel as base64url.
@@ -616,13 +629,13 @@ function step(){var c=S.item&&S.item.card;return c&&c.type==="moment"?c.steps[S.
 function words(s,at,bold){var t=esc(hms(at));return esc(s||"").replace("{t}",bold?"<b>"+t+"</b>":t);}
 function drawTop(){var v=S.view||{},owner=v.role==="owner",judging=S.tab==="judge";
 $("tabs").hidden=!owner;$("top").className="top"+(owner?" own":"");
-// Her link's dashboard: the five tabs, the menu, and room kept at the foot for the bar.
+// Her link's dashboard: the six tabs, the menu, and room kept at the foot for the bar.
 $("main").className=owner?"own"+(judging?" judging":""):"";$("answers").className="answers"+(owner?" own":"");
 $("toast").className="toast"+(owner?" own"+(judging?" judging":""):"");$("menubtn").hidden=!owner;
 $("brandword").textContent=owner?"Admin":"Bench";if(!owner&&S.menu)menu(false);
 // What is kept: hers names her devices besides.
 $("kept").textContent=owner?"${KEPT_OWNER}":"${KEPT}";
-FIVE.concat(MENU).forEach(function(t){var b=$(t+"tab");b.toggleAttribute("aria-current",S.tab===t);
+BAR.concat(MENU).forEach(function(t){var b=$(t+"tab");b.toggleAttribute("aria-current",S.tab===t);
 if(S.tab===t)b.setAttribute("aria-current","page");});
 // The owner's Your input tab: how many entries wait on her word, beside its name.
 var w=owner?Number(v.asks)||0:0;$("inputn").textContent=w?num(w):"";$("inputn").hidden=!w;
@@ -912,9 +925,9 @@ if(S.signin==="device"&&!S.busy)start();});
 window.addEventListener("hashchange",function(){if(location.hash)location.reload();});
 
 // ---- her dashboard: the tabs and the menu ------------------------------------------
-// Five tabs (FIVE) and the menu's four (MENU): Judging (the bench, as it was), Links, Devices and
+// Six tabs (BAR) and the menu's four (MENU): Judging (the bench, as it was), Links, Devices and
 // Activity.
-function tab(t){if(FIVE.concat(MENU).indexOf(t)<0)return;
+function tab(t){if(BAR.concat(MENU).indexOf(t)<0)return;
 // A contributor's page has no dashboard to go to, and never asks for one.
 if(t!=="judge"&&!(S.view&&S.view.role==="owner"))return;menu(false);
 var open=S.tab==="input"&&S.ask;if(open)askKeep();var was=S.tab;S.tab=t;if(t==="input")S.ask=null;if(open)histBack();
@@ -937,7 +950,7 @@ if(what==="activity"&&before&&S.admin.activity){var A=S.admin.activity;A.rows=A.
 else S.admin[what]=r.data;
 if(what==="home"&&S.view&&r.data.waiting!==undefined){S.view.asks=r.data.waiting;drawTop();}drawPane(what);});}
 function older(){var A=S.admin.activity;if(A&&A.rows&&A.rows.length)admin("activity",A.rows[A.rows.length-1].id);}
-function drawPane(what){var f={home:drawHome,updates:drawUpdates,roadmap:drawRoadmap,site:drawSite,activity:drawActivity}[what];
+function drawPane(what){var f={home:drawHome,updates:drawUpdates,roadmap:drawRoadmap,visitors:drawVisitors,site:drawSite,activity:drawActivity}[what];
 if(f)f();}
 function paneWait(what){return S.failed[what]?'<p class="lede">This cannot be read just now. Try again in a minute.</p>'+
 '<p><button type="button" class="btn" data-do="adminretry">Try again</button></p>':'<p class="lede">Reading&hellip;</p>';}
@@ -1007,7 +1020,8 @@ function daysTable(D){var L=(D||[]).filter(function(d){return d.visits!=null;}).
 return '<details class="tv"><summary>Each day</summary><table><thead><tr><th scope="col">Day</th><th scope="col">Visits</th>'+
 '<th scope="col">Page views</th></tr></thead><tbody>'+L.map(function(d){return "<tr><td>"+esc(day(d.day))+"</td><td>"+
 esc(num(d.visits))+"</td><td>"+esc(num(d.views))+"</td></tr>";}).join("")+"</tbody></table></details>";}
-function visitsTile(W,F){var V=W&&W.visits,f='<dl class="rows">'+row("People following bills",F)+"</dl>";
+function visitsTile(W,F){var V=W&&W.visits,f=F?'<dl class="rows">'+row("People following bills",F)+"</dl>"+
+'<p><button type="button" class="goask" data-tab="visitors">Every visitor number</button></p>':"";
 if(!V)return '<h2>Visits a day</h2><p class="none">${UNMEASURED}</p><p class="small">The 7-day average and its 90-day line come from Cloudflare’s count of visits once the watch Worker runs.</p>'+f;
 var d=delta(V);return '<h2>Visits a day</h2><p class="big">'+esc(num(V.avg))+"<small>"+esc(upTo(V))+"</small></p>"+
 (d?'<p class="small delta">'+esc(d)+"</p>":"")+spark(W.days,V.through)+daysTable(W.days)+f;}
@@ -1049,13 +1063,41 @@ esc(when(n.started_at))+(n.status==="completed"?", "+esc(dur(n.started_at,n.upda
 // How many follow bills, against 30 days before.
 function trend(T){if(!T)return none();var d=T.now-T.then;
 return esc((d>0?"Up "+num(d):d<0?"Down "+num(-d):"Level")+" since "+day(T.since));}
-function numbersTile(X){var W=X.watch,V=W&&W.visits,by=V?" <small>"+esc(upTo(V))+"</small>":"";
-return '<h2>Numbers</h2><dl class="rows">'+row("Visits a day",V?esc(num(V.avg))+by:none())+
-row("Page views a day",V?esc(num(V.views))+by:none())+row("Most-read pages this week",none())+
-row("People following bills",follows(X.followers))+row("Change in 30 days",trend(W&&W.follow30))+
-row("Reader reports waiting",none())+row("Files deployed, of the 100,000 allowed",none())+"</dl>";}
+function numbersTile(X){return '<h2>Numbers</h2><dl class="rows">'+
+row("Reader reports",reportsIn(X.reports))+row("Files deployed, of the 100,000 allowed",none())+"</dl>";}
+// VISITORS' NUMBERS: the 7 days' averages, the busiest of the 90 days, and who follows bills.
+function visitorsTile(X){var W=X.watch,V=W&&W.visits,by=V?" <small>"+esc(upTo(V))+"</small>":"",top=null;
+((W&&W.days)||[]).forEach(function(d){if(d.visits!=null&&(!top||d.visits>top.visits))top=d;});
+return '<h2>In numbers</h2><dl class="rows">'+row("Visits a day",V?esc(num(V.avg))+by:none())+
+row("Page views a day",V?esc(num(V.views))+by:none())+
+row("Pages viewed a visit",V&&V.avg?esc((V.views/V.avg).toFixed(1))+by:none())+
+row("Busiest day in 90",top?esc(day(top.day))+" <small>"+esc(num(top.visits)+" visits")+"</small>":none())+
+row("People following bills",follows(X.followers))+row("Change in 30 days",trend(W&&W.follow30))+"</dl>";}
+// BY WEEK: the counted days in sevens, back from the last one counted, so that the first row is the
+// 7 days the average is of. A week with a day not counted says how many are; one with none is left out.
+var WEEKS=12;
+function weeksTile(W){var D=((W&&W.days)||[]).filter(function(d){return d.visits!=null;}),V=W&&W.visits;
+if(!V||!D.length)return '<h2>By week</h2><p class="none">${UNMEASURED}</p>';
+var last=dayNo(V.through),by={};D.forEach(function(d){var k=Math.floor((last-dayNo(d.day))/7);if(!(k>=0&&k<WEEKS))return;
+var w=by[k]=by[k]||{n:0,visits:0,views:0};w.n++;w.visits+=d.visits;w.views+=d.views||0;});
+return '<h2>By week</h2><div class="tv"><table><thead><tr><th scope="col">7 days to</th><th scope="col">Visits</th>'+
+'<th scope="col">Page views</th></tr></thead><tbody>'+Object.keys(by).map(Number).sort(function(a,b){return a-b;}).map(function(k){
+var w=by[k];return "<tr><td>"+esc(day(isoDay(last-7*k)))+(w.n<7?" <small>"+esc(w.n+" of 7 days counted")+"</small>":"")+"</td><td>"+
+esc(num(w.visits))+"</td><td>"+esc(num(w.views))+"</td></tr>";}).join("")+"</tbody></table></div>";}
+// READERS: where they came from, and the pages and bills most viewed, the last 7 and 30 days
+// counted. Totals alone, as the watch keeps them.
+function readsTable(title,first,L,link){return '<div class="tv"><h3>'+esc(title)+"</h3>"+(L&&L.length?
+'<table><thead><tr><th scope="col">'+esc(first)+'</th><th scope="col">7 days</th><th scope="col">30 days</th></tr></thead><tbody>'+
+L.map(function(r){var p=link?r.path||r.name:"",t=r.name==="/"?"Home page":r.name;
+return "<tr><td>"+(p?'<a href="'+esc("https://graniterecord.org"+p)+'" target="_blank" rel="noopener noreferrer">'+esc(t)+"</a>":esc(t))+
+"</td><td>"+esc(num(r.n7))+"</td><td>"+esc(num(r.n30))+"</td></tr>";}).join("")+"</tbody></table>":
+'<p class="none">None counted yet</p>')+"</div>";}
+function readsTile(R){if(!R)return '<h2>Readers</h2><p class="none">${UNMEASURED}</p><p class="small">Where readers come from, and the pages and bills most viewed, once the watch Worker counts them each morning.</p>';
+return '<h2>Readers</h2><p class="small">'+esc("Totals to "+day(R.through)+(R.days<30?", from "+R.days+(R.days===1?" day":" days")+" counted so far":"")+
+". Nobody is followed from one page to the next.")+"</p>"+'<div class="reads">'+readsTable("Where visits came from","Source",R.sources,false)+
+readsTable("Most-viewed pages","Page",R.pages,true)+readsTable("Most-viewed bills","Bill",R.bills,true)+"</div>";}
 // THE WATCH ITSELF: its last look, and when each of its reads last ran, or why it did not.
-var TASKS=[["checks","Health checks, hourly"],["nights","Nights, hourly"],["visits","Visits, each morning"],
+var TASKS=[["checks","Health checks, hourly"],["nights","Nights, hourly"],["visits","Visits, each morning"],["reads","Sources and pages, each morning"],
 ["followers","Followers, daily"],["prune","Old rows cleared, daily"]];
 function taskWords(s){s=String(s||"");var m=/^flips-unread (\d+)$/.exec(s),h=/^http-(\d+)$/.exec(s);
 return s==="no-key"?"its key is not set":s==="no-token"?"its token is not set":
@@ -1073,7 +1115,7 @@ function drawHome(){var H=S.admin.home,b=$("homebody");if(!H){b.innerHTML=paneWa
 var cl=H.claude,top=H.top||[],iss=H.issues||[],rel=H.release,wr=H.waiting_release,W=H.watch||null,h="";
 h+='<section class="tile"><h2>The site</h2><dl class="rows">'+row("Up or down",upDown(W&&W.look))+
 row("Last published",published(W&&W.published))+row("Bills last refreshed",none())+row("Last night",lastNight(W&&W.nights))+
-row("Next night starts",esc(when(H.night)))+"</dl>"+'<p class="small">'+(W&&W.look?
+row("Next night starts",esc(when(H.night)))+row("Reader reports",reportsIn(H.reports))+"</dl>"+'<p class="small">'+(W&&W.look?
 "Up or down and the last publish come from the watch’s look at the site every five minutes; the bills’ refresh is not measured yet.":
 "Up or down, the last publish and the bills’ refresh come from a check of the site every five minutes, which is not running yet.")+
 "</p></section>";
@@ -1134,12 +1176,44 @@ return '<article class="rec"><div class="recrow"><h3>'+esc(x.title)+"</h3>"+flag
 (x.back?"<dt>"+(fixed?"How it came back":"How it is coming back")+"</dt><dd>"+esc(x.back)+"</dd>":"")+
 (x.check_added?"<dt>The check added so it cannot happen again</dt><dd>"+esc(x.check_added)+"</dd>":"")+"</dl>"+
 (C.length?'<p class="small">Explains the down periods of: '+C.map(function(s){return esc(s);}).join(", ")+"</p>":"")+"</article>";}
+// READERS' REPORTS, as they were sent: what is wrong by the report box's own list, the page, and
+// the reader's words, which are text and never a link. Then what they have been about, most
+// first, counted by month: the count that stays when a report is deleted.
+var WRONG={date:"A date",status:"The status",sponsor:"A sponsor",vote:"A vote or its count",hearing:"A hearing, its day or its time",
+committee:"A committee",text:"The bill text or an amendment",link:"A link",chapter:"The chapter of law",veto:"A veto message",topic:"The topic",
+fiscal:"The fiscal note",other:"Something else",translation:"A translation"},KINDS={bill:"Bills",member:"Legislators",committee:"Committees",
+session:"Session days",study:"Study committees",translation:"Pages in Spanish",town:"Towns",request:"Bill requests"};
+function reportsIn(R){return R&&R.n?num(R.n.d7)+" this week, "+num(R.n.d30)+" in 30 days":none();}
+function pageOf(x){var m=/^bill:(\d{4})\/([A-Z]+)(\d+)$/.exec(x.record||"");return m?m[2]+" "+m[3]+" ("+m[1]+")":x.url||x.record;}
+function tally(title,first,L,names){return '<div class="tv"><h3>'+esc(title)+'</h3><table><thead><tr><th scope="col">'+esc(first)+
+'</th><th scope="col">This month</th><th scope="col">Last month</th><th scope="col">In all</th></tr></thead><tbody>'+L.map(function(x){
+return "<tr><td>"+esc(names[x.k]||x.k)+"</td><td>"+num(x.now)+"</td><td>"+num(x.last)+"</td><td>"+num(x.total)+"</td></tr>";}).join("")+
+"</tbody></table></div>";}
+function subjects(B){if(!B)return "";var m=/^(\d{4})-(\d\d)$/.exec(B.since||"");
+return '<p class="label">By subject</p>'+(m?'<p class="small">Counted since '+esc(MONTHS[+m[2]-1]+" "+m[1])+
+". These counts stay when a report is deleted, and hold no page and none of the words.</p>"+'<div class="reads">'+
+tally("What was wrong","Subject",B.fields||[],WRONG)+tally("Where","Page",B.kinds||[],KINDS)+"</div>":
+'<p class="none">Counting begins with the next report</p>');}
+function reportsTile(R){if(!R)return "<h2>Reader reports</h2>"+'<p class="none">Not readable here</p>';
+var L=R.rows||[],n=R.n;return "<h2>Reader reports</h2>"+'<p class="small">What readers sent with the Report a problem button, in their words and not checked. '+
+"Each is deleted after a week, as the About page promises. "+(n.first?num(n.total)+" since "+esc(day(n.first))+", tests included: "+num(n.d7)+
+" in the last 7 days, "+num(n.d30)+" in 30.":"None has been counted yet.")+"</p>"+(L.length?L.map(function(x){
+return '<article class="rec"><div class="recrow"><h3>'+(/^\/[A-Za-z0-9\/-]+$/.test(x.url||"")?'<a href="'+esc(x.url)+
+'" target="_blank" rel="noopener noreferrer">'+esc(pageOf(x))+"</a>":esc(pageOf(x)))+"</h3>"+'<span class="flag">'+esc(WRONG[x.field]||x.field)+
+"</span></div>"+'<p class="small">'+esc(when(x.at))+(x.tab?", from the "+esc(x.tab)+" tab":"")+"</p>"+'<p class="rwords">'+esc(x.note)+"</p>"+
+(x.hidden?'<p class="small">Characters that do not show were taken out of it.</p>':"")+"</article>";}).join(""):
+'<p class="none">None waiting</p>')+subjects(R.by);}
+// VISITORS: how many come, by day and by week, where from, and what they read. Totals alone.
+function drawVisitors(){var X=S.admin.visitors,b=$("visitorsbody");if(!X){b.innerHTML=paneWait("visitors");return;}
+var W=X.watch||null;b.innerHTML='<section class="tile wide">'+visitsTile(W)+"</section>"+'<section class="tile">'+visitorsTile(X)+"</section>"+
+'<section class="tile two">'+weeksTile(W)+"</section>"+'<section class="tile wide">'+readsTile(W&&W.reads)+"</section>";}
 function drawSite(){var X=S.admin.site,b=$("sitebody");if(!X){b.innerHTML=paneWait("site");return;}
 var I=X.issues||[],W=X.watch||null;
 b.innerHTML='<section class="tile">'+uptimeTile(W&&W.uptime)+"</section>"+
 '<section class="tile">'+checksTile(W&&W.checks,W&&W.from,W&&W.to)+"</section>"+
 '<section class="tile">'+nightsTile(W&&W.nights&&W.nights.last?W.nights:null)+"</section>"+
 '<section class="tile">'+numbersTile(X)+"</section>"+'<section class="tile">'+watchTile(W)+"</section>"+
+'<section class="tile wide">'+reportsTile(X.reports)+"</section>"+
 '<section class="tile wide"><h2>Issues</h2>'+(I.length?I.map(issueHtml).join(""):'<p class="none">None recorded yet</p>')+"</section>";}
 
 // ACTIVITY: every change, hers and Claude's, newest first: what and which, never the words.
@@ -1430,7 +1504,7 @@ document.addEventListener("input",function(e){if(e.target&&e.target.id==="asknot
 if(e.target&&e.target.id==="msgnote")msgCount();});
 start();})();`;
 
-// HER FIVE TABS, each with its icon (the mock-up she saw on 5 December 2026): a bar along the foot
+// HER SIX TABS, each with its icon (the mock-up she saw on 5 December 2026): a bar along the foot
 // of a phone's screen, a rail down the left of a computer's. Your input carries how many entries
 // wait on her word, which the script writes. And the menu's button, at the top right.
 const ICONS = {
@@ -1438,9 +1512,11 @@ const ICONS = {
   input: '<path d="M4 5h16v11H8l-4 4z"/>',
   updates: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/>',
   roadmap: '<path d="M4 6h10M4 12h16M4 18h7"/><circle cx="17" cy="6" r="2"/><circle cx="14" cy="18" r="2"/>',
+  visitors: '<path d="M3 20h18M6 20v-7M12 20V5M18 20v-10"/>',
   site: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
 };
-const TABS = [["home", "Home"], ["input", "Your input"], ["updates", "Updates"], ["roadmap", "Roadmap"], ["site", "Site"]]
+const TABS = [["home", "Home"], ["input", "Your input"], ["updates", "Updates"], ["roadmap", "Roadmap"],
+  ["visitors", "Visitors"], ["site", "Site"]]
   .map(([t, words]) => `<button type="button" id="${t}tab" data-tab="${t}"><span class="ic">` +
        `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[t]}</svg>` +
        (t === "input" ? '<span class="n" id="inputn" aria-hidden="true" hidden></span>' : "") +
@@ -1495,6 +1571,9 @@ ${TABS}</nav>
 <div id="roadmap" hidden><h1 class="page">Roadmap</h1>
 <p class="lede">What is being worked on now, next and later, and the ideas parked at the foot.</p>
 <div id="roadmapbody"></div></div>
+<div id="visitors" hidden><h1 class="page">Visitors</h1>
+<p class="lede">How many people come, where from and what they read. Totals only: nobody is followed.</p>
+<div class="grid" id="visitorsbody"></div></div>
 <div id="site" hidden><h1 class="page">Site</h1><div class="grid" id="sitebody"></div></div>
 <div id="links" hidden><h1 class="page">Links</h1>
 <p class="lede">One link for each person you invite. Only this page, opened with your own link, shows them.</p>

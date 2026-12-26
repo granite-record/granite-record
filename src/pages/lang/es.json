@@ -23757,6 +23757,146 @@
    "es": "Ver en YouTube",
    "state": "draft"
   },
+  "live.past_again": {
+   "en": "Try again",
+   "es": "Intentar de nuevo",
+   "state": "draft"
+  },
+  "live.past_all": {
+   "en": "{n} recordings, newest first",
+   "es": "{n} grabaciones, las más recientes primero",
+   "state": "draft"
+  },
+  "live.past_any": {
+   "en": "Any",
+   "es": "Cualquiera",
+   "state": "draft"
+  },
+  "live.past_back": {
+   "en": "Look further back, in {term}",
+   "es": "Buscar más atrás, en {term}",
+   "state": "draft"
+  },
+  "live.past_begin": {
+   "en": "The recordings begin on {day}.",
+   "es": "Las grabaciones comienzan el {day}.",
+   "state": "draft"
+  },
+  "live.past_bills_more": {
+   "en": "and {n} more",
+   "es": "y {n} más",
+   "state": "draft"
+  },
+  "live.past_chamber": {
+   "en": "Chamber",
+   "es": "Cámara",
+   "state": "draft"
+  },
+  "live.past_clear": {
+   "en": "Clear",
+   "es": "Borrar",
+   "state": "draft"
+  },
+  "live.past_committee": {
+   "en": "Committee",
+   "es": "Comité",
+   "state": "draft"
+  },
+  "live.past_day": {
+   "en": "The session day",
+   "es": "El día de sesión",
+   "state": "draft"
+  },
+  "live.past_failed": {
+   "en": "The list of recordings could not be read.",
+   "es": "No se pudo leer la lista de grabaciones.",
+   "state": "draft"
+  },
+  "live.past_from": {
+   "en": "From",
+   "es": "Desde",
+   "state": "draft"
+  },
+  "live.past_go": {
+   "en": "Search",
+   "es": "Buscar",
+   "state": "draft"
+  },
+  "live.past_h": {
+   "en": "Past recordings",
+   "es": "Grabaciones anteriores",
+   "state": "draft"
+  },
+  "live.past_joint": {
+   "en": "Joint and study",
+   "es": "Conjuntos y de estudio",
+   "state": "draft"
+  },
+  "live.past_meeting": {
+   "en": "The meeting",
+   "es": "La reunión",
+   "state": "draft"
+  },
+  "live.past_more": {
+   "en": "Show {n} more",
+   "es": "Mostrar {n} más",
+   "state": "draft"
+  },
+  "live.past_n": {
+   "en": "{n} recordings found",
+   "es": "{n} grabaciones encontradas",
+   "state": "draft"
+  },
+  "live.past_n_since": {
+   "en": "{n} recordings found since {day}",
+   "es": "{n} grabaciones encontradas desde el {day}",
+   "state": "draft"
+  },
+  "live.past_none": {
+   "en": "No recording matches.",
+   "es": "Ninguna grabación coincide.",
+   "state": "draft"
+  },
+  "live.past_of": {
+   "en": "recording of {day}",
+   "es": "grabación del {day}",
+   "state": "draft"
+  },
+  "live.past_one": {
+   "en": "1 recording found",
+   "es": "1 grabación encontrada",
+   "state": "draft"
+  },
+  "live.past_one_since": {
+   "en": "1 recording found since {day}",
+   "es": "1 grabación encontrada desde el {day}",
+   "state": "draft"
+  },
+  "live.past_q": {
+   "en": "Committee name or bill number",
+   "es": "Nombre del comité o número del proyecto",
+   "state": "draft"
+  },
+  "live.past_reading": {
+   "en": "Reading the list…",
+   "es": "Leyendo la lista…",
+   "state": "draft"
+  },
+  "live.past_search": {
+   "en": "Search past recordings",
+   "es": "Buscar grabaciones anteriores",
+   "state": "draft"
+  },
+  "live.past_to": {
+   "en": "To",
+   "es": "Hasta",
+   "state": "draft"
+  },
+  "live.past_undated": {
+   "en": "Date not on record",
+   "es": "Fecha no registrada",
+   "state": "draft"
+  },
   "live.play": {
    "en": "Play the live stream",
    "es": "Reproducir la transmisión en vivo",
@@ -24313,6 +24453,16 @@
    "es": "Constitución",
    "state": "draft"
   },
+  "nav.row.laws.house-rules": {
+   "en": "House Rules",
+   "es": "Reglamento de la Cámara",
+   "state": "draft"
+  },
+  "nav.row.laws.senate-rules": {
+   "en": "Senate Rules",
+   "es": "Reglamento del Senado",
+   "state": "draft"
+  },
   "nav.row.laws.statutes": {
    "en": "Statutes (RSA)",
    "es": "Leyes (RSA)",
@@ -24338,14 +24488,14 @@
    "es": "Federal",
    "state": "draft"
   },
-  "nav.row.officials.former": {
-   "en": "Former members",
-   "es": "Exmiembros",
-   "state": "draft"
-  },
   "nav.row.officials.judicial": {
    "en": "Judicial",
    "es": "Judicial",
+   "state": "draft"
+  },
+  "nav.row.officials.members": {
+   "en": "All members",
+   "es": "Todos los miembros",
    "state": "draft"
   },
   "nav.row.officials.legislators": {
@@ -25361,6 +25511,11 @@
   "of.ov.all_legislators": {
    "en": "All {n} legislators",
    "es": "Los {n} legisladores",
+   "state": "draft"
+  },
+  "of.ov.all_members": {
+   "en": "Current and former members",
+   "es": "Miembros actuales y anteriores",
    "state": "draft"
   },
   "of.ov.both_parties": {
@@ -26916,8 +27071,8 @@
    "state": "draft"
   },
   "roster.hint": {
-   "en": "Scroll or pinch to zoom, drag to move about the floor.",
-   "es": "Desplace o pellizque para acercar; arrastre para moverse por el salón.",
+   "en": "1 to 5 are the House’s divisions. Scroll or pinch to zoom, drag to move about the floor.",
+   "es": "Del 1 al 5 son las divisiones de la Cámara. Desplace o pellizque para acercar; arrastre para moverse por el salón.",
    "state": "draft"
   },
   "roster.rostrum": {

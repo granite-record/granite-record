@@ -17,6 +17,12 @@ and the diff is the review.
   pages saved in `records/sources/constitution/`
   (`src/parse/parse_constitution.py`). The Laws page's Constitution tab is
   drawn from it, and a CACR's page links the articles it would change.
+- `chamber_rules.json` -- the House's rules and the Senate's, rule by rule
+  and as printed, read from the PDF each chamber publishes, saved in
+  `records/sources/chamber_rules/` (`src/parse/parse_chamber_rules.py`,
+  which counts every word against the PDF before it writes). The Laws page's
+  House Rules and Senate Rules tabs are drawn from it. When a chamber adopts
+  new rules, a person saves its PDF there and runs the parser.
 - `sos_archives.json` -- where each bill's committee files are: the
   Secretary of State's archive page the General Court's own docket and status
   pages link, read from `docket_pages/` and `status_pages/`

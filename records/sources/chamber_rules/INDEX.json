@@ -1,0 +1,15 @@
+{
+ "about": "The rules of the House and of the Senate, each as the chamber publishes it: a PDF the person saved from the General Court's website in a browser. 'saved' is the day the browser wrote it and 'address' where the browser says it came from. The PDFs are byte for byte; sha256 is of the file. Read by src/parse/parse_chamber_rules.py into collected/chamber_rules.json. When a chamber adopts new rules, save its PDF here under a name of its own, change its entry to it, and run the parser.",
+ "house": {
+  "file": "house-rules-2025-2026.pdf",
+  "address": "https://gc.nh.gov/house/aboutthehouse/houseRules.pdf",
+  "saved": "2026-12-23",
+  "sha256": "ab4b76c86f7ac284adaad965bfc2a13b37b0296bf535401758a7ac632d781e70"
+ },
+ "senate": {
+  "file": "senate-rules-2027-2028.pdf",
+  "address": "https://gc.nh.gov/senate/about_senate/senate_rules.pdf",
+  "saved": "2026-12-23",
+  "sha256": "d030d189b6589e3aada64775ccfc7418774614e06a1a833f89c8c5425b833b44"
+ }
+}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.57
+# GRANITE_VERSION: 2026-11-16.63
 """
 preflight's checks of the pages the builders write, the shell, exports, feeds and the built site read back.
 
@@ -6374,6 +6374,14 @@ def _person_merge():
         said = [PE.build(d / "site", d / "data", d / "db", both, reg)[1] for reg in (None, merged)]
         assert said[0]["careers_not_joined"] and said[0]["one_chamber"], said[0]
         assert not said[1]["careers_not_joined"] and not said[1]["one_chamber"], said[1]
+        # And so where the register retired the PersonID the later number is paired with, before
+        # it held that number (23 December 2026, members back under new numbers).
+        back = {"format": 1, "people": [{"person": "376682", "numbers": ["376682"]},
+                                        {"person": "44", "replaced_by": "376682"}]}
+        got, rep_b = PE.build(d / "site", d / "data", d / "db", both, back)
+        assert not PE.check_register(back) and not rep_b["one_chamber"] and not rep_b["careers_not_joined"], rep_b
+        assert [(p["person"], p.get("replaced_by"), p.get("employee_numbers")) for p in got] == [
+            ("44", "376682", None), ("376682", None, ["376682", "209092"])], got
     by = {p["person"]: p for p in people}
     assert set(by) == {"44", "376682"} and by["376682"] == {"person": "376682", "replaced_by": "44"}, people
     p = by["44"]
@@ -8903,7 +8911,7 @@ def _review_of_audit_fixes(BP):
     wh = got.get("seatWheel") or {}
     zoomed = str(wh.get("zoomed") or "")
     if wh.get("down") != 0 or wh.get("fitted") is not None or wh.get("up") != 1 \
-            or not zoomed.endswith("%") or float(zoomed[:-1] or 0) <= 100:
+            or not re.fullmatch(r"calc\((?:1\.(?!0+ )|[2-6]\.)\d+ \* var\(--seatfit, 100%\)\)", zoomed):
         bad.append("a wheel turned down over the fitted chart keeps the page from scrolling, or turned up "
                    f"does not zoom the chart in: {wh}")
     hid = got.get("seatHidden") or {}
@@ -10265,6 +10273,286 @@ def _drawn_pages():
                   "part of themselves")
 
 
+# THE PAST RECORDINGS ON /live (23 December 2026; live_past.py, live-past.js).
+# The page's own start(), given a document of its elements and no more. A raw
+# string.
+_PAST_HARNESS = r"""
+require("./stub.js");
+const fs = require("fs"), at = process.argv[2];
+// In one text, as a page's scripts share their names. The stub has an element
+// for every id, so the script would start on it.
+(0, eval)(fs.readFileSync("./page.js", "utf8") + ";document.getElementById = () => null;\n"
+  + fs.readFileSync(process.argv[3], "utf8"));
+const P = GRPAST, asked = [], out = {};
+const page = JSON.parse(fs.readFileSync(at + "/page.json", "utf8"));
+P.words.get = f => { asked.push(f.slice(10, 19));
+  return fs.existsSync(at + "/site/" + f) ? Promise.resolve(JSON.parse(fs.readFileSync(at + "/site/" + f, "utf8")))
+    : Promise.reject(new Error(f)); };
+const node = (o) => Object.assign({value: "", hidden: false, textContent: "", on: {}, kids: [], attrs: {},
+  addEventListener(t, f) { (this.on[t] = this.on[t] || []).push(f); },
+  fire(t, e) { (this.on[t] || []).forEach(f => f(Object.assign({target: this, preventDefault() {}}, e))); },
+  getAttribute(k) { return this.attrs[k] ?? null; }, querySelectorAll() { return []; },
+  querySelector() { return null; }, focus() { doc.activeElement = this; }, scrollIntoView() { this.seen = true; }}, o);
+const doc = {activeElement: null, getElementById: id => els[id] || null};
+let html = "";
+const list = Object.defineProperties(node({}), {innerHTML: {get: () => html, set: v => { html = v; }},
+  children: {get: () => html.split("<li ").slice(1).map((_h, i) => ({
+    querySelector: () => ({focus() { doc.activeElement = "row " + i; }})}))}});
+const pick = node({options: page.options.map(([value, ch]) => node({value, attrs: {"data-ch": ch}}))});
+const els = {"lvp-form": node({hidden: true}), "lvp-list": list, "lvp-index": node({textContent: page.index}),
+  "lvp-committee": pick, "live-now-past": node({})};
+for (const k of ["q", "body", "from", "to", "count", "more", "back", "clear"]) els["lvp-" + k] = node({});
+const stack = [{state: null, search: page.search}]; let cur = 0;
+const win = {on: {}, scrollY: 0, setTimeout: f => { f(); return 0; }, clearTimeout() {},
+  addEventListener(t, f) { this.on[t] = f; },
+  location: {pathname: "/live", get search() { return stack[cur].search; }, get href() { return "/live" + stack[cur].search; }},
+  history: {get state() { return stack[cur].state; },
+    pushState(s, _t, u) { stack.length = ++cur; stack.push({state: s, search: u.slice(5)}); },
+    replaceState(s, _t, u) { stack[cur] = {state: s, search: u.slice(5)}; }}};
+const settle = async () => { for (let i = 0; i < 6; i++) await new Promise(r => setImmediate(r)); };
+const ids = () => [...html.matchAll(/(?:#v-|watch\?v=)([\w-]+)"/g)].map(m => m[1]);
+const now = () => ({rows: ids(), count: els["lvp-count"].textContent, more: els["lvp-more"].innerHTML.replace(/<[^>]*>/g, ""),
+  back: els["lvp-back"].hidden ? "" : els["lvp-back"].textContent, clear: !els["lvp-clear"].hidden,
+  search: stack[cur].search, entries: stack.length, read: asked.slice()});
+const type = async v => { els["lvp-q"].value = v; els["lvp-q"].fire("input"); await settle(); return now(); };
+const set = async (k, v) => { els["lvp-" + k].value = v; els["lvp-" + k].fire("change"); await settle(); return now(); };
+const press = async (id) => { els[id].fire("click", {target: {closest: () => true}}); await settle(); return now(); };
+const go = async d => { cur += d; win.on.popstate(); await settle(); return now(); };
+(async () => {
+  P.start(doc, win); await settle();
+  out.start = now(); out.formShown = !els["lvp-form"].hidden; out.html = html;
+  out.typed = [await type("fin"), await type("finance")];
+  out.senate = await set("body", "S");
+  out.off = pick.options.filter(o => o.disabled).map(o => o.value);
+  out.committee = (await set("body", ""), await set("committee", "S07"));
+  out.dropped = await set("body", "H");
+  out.back = await go(-1); out.held = pick.value;
+  out.cleared = await press("lvp-clear"); out.focus = doc.activeElement === els["lvp-q"];
+  out.more = await press("lvp-more"); out.moved = doc.activeElement;
+  out.dates = (await set("from", "2023-02-01"), await set("to", "2023-02-03"));
+  await press("lvp-clear");
+  for (const q of ["hb 1", "HB1", "ways hb2", "1/3/2025", "house session", "fish", "ponds", "zzz", "f<b>"]) out[q] = await type(q);
+  await press("lvp-clear"); out.none = await set("to", "2001-01-01");
+  await press("lvp-clear"); await type("finance"); out.further = await press("lvp-back");
+  out.addresses = ["?q=a&body=X&committee=nope&from=2023&to=2023-02-03", "?committee=S07&body=H", "?utm=1"]
+    .map(s => P.write(P.read(s, {S07: "S", H34: "H"})));
+  process.stdout.write("\n@@" + JSON.stringify(out));
+})();
+"""
+
+
+def _past_site(root):
+    """A site of the few files live_past reads, in root/site, with the table's
+    rows and the channels' index beside it: ([rows], {recording: facts})."""
+    site = root / "site"
+    put = lambda rel, d: (_mk(site / rel).write_text(d if isinstance(d, str) else json.dumps(d), encoding="utf-8"))
+    old = [f"2023-02-{d:02d}" for d in range(1, 29)]
+    put("committees.json", [{"code": "H34", "terms": ["2023-2024", "2025-2026"]}, {"code": "S07", "terms": ["2025-2026"]},
+                            {"code": "H08", "terms": ["2007-2008"]}])
+    put("committee/H34.json", {
+        "code": "H34", "chamber": "H", "name": "Finance",
+        "recordings": [{"id": "hf1", "date": "2025-02-04", "term": "2025-2026", "began": "10:01", "seconds": 3660,
+                        "label": "Division II"}]
+        + [{"id": f"old{d[-2:]}", "date": d, "term": "2023-2024"} for d in old],
+        "sessions": [{"date": "2025-02-04", "items": [{"bill": b, "kind": "public hearing", "video_id": "hf1"}
+                                                       for b in ("HB1", "HB2", "HB3", "HB4", "HB10")]},
+                     {"date": "2027-01-05", "ahead": True, "items": []}]})
+    put("committee/S07.json", {"code": "S07", "chamber": "S", "name": "Finance", "sessions": [], "recordings": [
+        {"id": "sf1", "date": "2025-02-05", "term": "2025-2026"}]})
+    put("committee/H08.json", {"code": "H08", "chamber": "H", "name": "Fish and Game", "archived": True,
+                               "sessions": [], "recordings": []})
+    put("committee/ss57.html", '<h1>Committee to Study Ponds</h1><section id="day-2025-10-01"></section>'
+        '<script type="application/json" id="gr-videos">{"rows":[{"id":"po1","date":"2025-10-01"}]}</script>')
+    put("session/H/2025-2026.json", {"days": [{"date": "2025-01-08", "recordings": [{"id": "fl1"}]}]})
+    put("idx/2025-2026.json", [{"id": "HB1", "year": 2025}])
+    fact = lambda title, date="", ch="H", **k: dict({"title": title, "date": date, "chamber": ch, "began": "",
+                                                    "seconds": 0, "streamed": True}, **k)
+    facts = {"hf1": fact("House Finance - Division II (2/4/25)", "2025-02-04"),
+             "sf1": fact("Senate Finance 2/5/25", "2025-02-05", "S"),
+             "fl1": fact("House Session 1/8/25", "2025-01-08"), "po1": fact("Pond Study 10/1/25", "2025-10-01"),
+             "po2": fact("Pond Study (3/1/25)", "2025-03-01"),
+             "un1": fact("Senate Finance Committee Budget Briefing (1/3/25)", "2025-01-03", "S"),
+             "cc1": fact("Committee of Conference on HB 1", "2025-06-10"),
+             "fg1": fact("Fish and Game Orientation 1/5/25", "2025-01-05"),
+             "wm1": fact("<b>House Ways</b> & Means HB 2 1/6/25", "2025-01-06"),
+             "soon": fact("House Finance 1/5/27", "2027-01-05", streamed=False), "tour": fact("State House Tour")}
+    facts.update({f"old{d[-2:]}": fact("House Finance", d) for d in old})
+    row = lambda v, b, kind: {"video_id": v, "bill": b, "kind": kind, "term": "2025-2026"}
+    return [row("cc1", "HB1", "committee of conference"), row("wm1", "HB2", "work session"),
+            row("fl1", "HB4", "floor"), row("", "HB9", "floor")], facts
+
+
+@check("frontend", "the Videos page's search finds a past recording by committee, chamber, bill, "
+                   "day and words, reads an older term only when it is needed, and keeps its address")
+def _past_recordings_search():
+    """/live's past recordings (23 December 2026), whole: live_past.py writes a
+    small site's list and live-past.js, in node, searches it.
+
+    What each half can get wrong and no reader could see: a recording no page
+    lists put under a committee its title does not name, or left out with no
+    word; an older term's file read by everyone (the newest is 53 kB, all five
+    145 kB) or, worse, never, so that a search says nothing was found of what
+    is there; a count of what has been read said as if it were all; a choice
+    that Back does not undo; and a title off YouTube written into the page as
+    HTML. The script runs as written and as published (strip_js)."""
+    import contextlib
+    import io
+    import live_past as LP
+    import strip_js
+    node = shutil.which("node") or shutil.which("node.exe")
+    if not node:
+        assert not os.environ.get("GITHUB_ACTIONS"), "node is not on PATH on the nightly, which installs it"
+        return "skip", "node is not on PATH"
+    root = Path(tempfile.mkdtemp())
+    try:
+        rows, facts = _past_site(root)
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            section = LP.write(root / "site", rows, facts)
+        assert "1 still to come and 1 with no day" in said.getvalue(), f"the run says: {said.getvalue()!r}"
+        options = re.findall(r'<option value="([^"]+)" data-ch="(\w)"', section)
+        assert dict(options) == {"session-H": "H", "H34": "H", "S07": "S", "ss57": "J", "conference": "J"}, options
+        assert re.search(r'<form[^>]* id="lvp-form"[^>]* hidden>', section), "the form shows with no script to run it"
+        plain = section[section.index("<noscript>"):section.index("</noscript>")]
+        assert all(f'href="{h}"' in plain for h in ("/committee/H34/videos", "/committee/S07/videos",
+                                                    "/committee/ss57/videos", "/session/house/videos")), plain
+        index = re.search(r'id="lvp-index">(.*?)</script>', section).group(1)
+        assert json.loads(index)["terms"] == [["2025-2026", 9, "2025-01-03", "2025-10-01"],
+                                              ["2023-2024", 28, "2023-02-01", "2023-02-28"]], index
+        (root / "page.json").write_text(json.dumps({"options": options, "index": index, "search": "?utm_source=x"}),
+                                        encoding="utf-8")
+        js = _source("src/pages/live-past.js")
+        got, published = (_node_app(_PAST_HARNESS, args=(str(root), f), files={
+            "past.js": js, "past_out.js": strip_js.strip(js)}) for f in ("./past.js", "./past_out.js"))
+        if got is None:
+            return "skip", "app.js or dom_stub.js is not here"
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    assert got == published, "live-past.js does not do as published what it does as written"
+    new = ["po1", "cc1", "po2", "sf1", "hf1", "fl1", "wm1", "fg1", "un1"]
+    old = [f"old{d:02d}" for d in range(28, 0, -1)]
+    def is_(what, *want):
+        g = got[what]
+        for k, v in zip(("rows", "count", "more", "back"), want):
+            assert g[k] == v, f"{what}: {k} is {g[k]!r}, not {v!r}"
+        return g
+
+    # Come upon with no search: the newest first, and the count of all of them.
+    s = is_("start", (new + old)[:25], "37 recordings, newest first", "Show 12 more", "")
+    assert got["formShown"] and not s["clear"] and s["entries"] == 1, s
+    html = got["html"]
+    for want in ('href="/committee/H34/videos#v-hf1"', 'href="/committee/H34/sessions#day-2025-02-04"', "Division II",
+                 "HB 1, HB 2, HB 3 and 2 more", 'href="/session/house/videos?term=2025-2026#v-fl1"',
+                 'href="/session/H/2025-01-08"', 'href="/committee/ss57#day-2025-10-01"', "10:01", "Public Hearing",
+                 'href="https://www.youtube.com/watch?v=un1" class="out" target="_blank" rel="noopener"',
+                 "Senate Finance Committee Budget Briefing<", '<a href="/bill/2025/hb1">HB 1</a>',
+                 "&lt;b&gt;House Ways&lt;/b&gt; &amp; Means HB 2"):
+        assert want in html, f"the list lacks {want}"
+    assert "<b>House Ways" not in html, "a title is written into the page as HTML"
+    # Typing: one entry however many letters, and the older term read only
+    # because the newest does not fill the list.
+    a, b = got["typed"]
+    assert (a["entries"], b["entries"], b["search"]) == (2, 2, "?q=finance"), (a, b)
+    is_("senate", ["sf1", "un1"], "2 recordings found", "", "")
+    assert sorted(got["off"]) == ["H34", "conference", "session-H", "ss57"], got["off"]
+    is_("committee", ["sf1", "un1"], "2 recordings found")
+    assert got["dropped"]["search"] == "?q=finance&body=H", "a chamber chosen keeps another's committee"
+    assert got["back"]["search"] == "?q=finance&committee=S07" and got["held"] == "S07", got["back"]
+    is_("cleared", (new + old)[:25], "37 recordings, newest first")
+    assert got["focus"] and got["cleared"]["search"] == "", "Clear leaves the address or the keyboard behind"
+    is_("more", new + old, "37 recordings, newest first", "")
+    assert got["moved"] == "row 25", f"Show more left the keyboard on {got['moved']}"
+    is_("dates", ["old03", "old02", "old01"], "3 recordings found")
+    is_("hb 1", ["cc1", "hf1"], "2 recordings found")
+    assert got["HB1"]["rows"] == ["cc1", "hf1"], "HB1 finds what HB 1 does not, or HB 10"
+    is_("ways hb2", ["wm1"], "1 recording found")
+    is_("1/3/2025", ["un1"], "1 recording found")
+    is_("house session", ["fl1"], "1 recording found")
+    is_("fish", ["fg1"], "1 recording found")
+    is_("ponds", ["po1", "po2"], "2 recordings found")
+    is_("zzz", [], "No recording matches.", "", "")
+    is_("none", [], "No recording matches. The recordings begin on Feb 1, 2023.", "", "")
+    assert got["addresses"] == ["q=a&to=2023-02-03", "committee=S07", ""], got["addresses"]
+    # Which files were read: the newest alone where it answers.
+    P = r"""
+require("./stub.js");
+const fs = require("fs");
+(0, eval)(fs.readFileSync("./page.js", "utf8") + ";document.getElementById = () => null;\n" + fs.readFileSync("./past.js", "utf8"));
+const T = [["2025-2026", 90, "2025-01-03", "2026-10-01"], ["2023-2024", 28, "2023-02-01", "2024-02-28"]];
+const row = i => ({who: {name: "House Finance", key: "H34", how: "c"}, ch: "H", date: "2025-02-04", bills: [], kinds: [], words: "", id: "r" + i});
+const F = {"2025-2026": Array.from({length: 90}, (_, i) => row(i))};
+const say = (st, want, deep) => { st = Object.assign(GRPAST.blank(), st); const f = GRPAST.find(T, F, st, want, deep);
+  return [f.next, f.needed, GRPAST.count(f, st, T), GRPAST.more(f, want), GRPAST.back(f)]; };
+process.stdout.write("\n@@" + JSON.stringify([say({}, 25), say({q: "finance"}, 25), say({q: "finance"}, 25, 2),
+  say({q: "finance"}, 100), say({q: "finance", from: "2025-01-01"}, 100), say({to: "2024-12-31"}, 25)]));
+"""
+    said = _node_app(P, files={"past.js": js})
+    look, since = "Look further back, in 2023–2024", "90 recordings found since Jan 3, 2025"
+    assert said == [["2023-2024", False, "118 recordings, newest first", "Show 25 more", look],
+                    ["2023-2024", False, since, "Show 25 more", look],
+                    ["2023-2024", True, since, "Show 25 more", look],
+                    ["2023-2024", True, since, look, look],
+                    ["", False, "90 recordings found", "", ""],
+                    ["2023-2024", True, "0 recordings found since ", look, look]], said
+    return "ok", (f"{len(new) + len(old)} recordings of a small site searched in node by typing, chamber, committee, "
+                  "days and bill, with Back, Clear and Show more; the script as written and as published")
+
+
+@check("data", "every recording on record is in the Videos page's list, once, on its own day, and "
+               "each the list calls a committee's is one that committee's page plays")
+def _past_recordings_complete():
+    """site/live/past/<term>.json against proceedings.csv, the index of the two
+    channels and the committees' own pages (23 December 2026).
+
+    The list is made of three kinds of page and the index, so one that a page
+    stopped listing, or a term whose file was not written, would be missing
+    with nothing said: a search that finds nothing reads as nothing held. What
+    may be left out is a stream that has not run and a video with no day on
+    record that no row names, and the count of the second is said."""
+    import proceedings as PR
+    page, folder = Path("site/live.html"), Path("site/live/past")
+    if not page.exists() or 'id="live-now-past"' not in page.read_text(encoding="utf-8"):
+        return "skip", "site/ has no Videos page with a search built here"
+    rows, facts = PR.load(), PR.video_facts()
+    if not rows or not facts:
+        return "skip", "proceedings.csv or the index of recordings is not here"
+    here, twice, told = {}, [], []
+    for f in sorted(folder.glob("*.json")):
+        d = json.loads(f.read_text(encoding="utf-8"))
+        told.append([d["term"], len(d["recordings"])])
+        for r in d["recordings"]:
+            if r[0] in here:
+                twice.append(r[0])
+            r = r + [0] * (10 - len(r))
+            here[r[0]] = {"date": r[1], "term": f.stem, "listed": bool(r[7] & 1),
+                          "who": d["who"][r[4]][0] if len(r) > 4 and isinstance(r[4], int) and r[4] >= 0 else ""}
+    assert not twice, f"{len(twice)} recordings are in the list twice: {twice[:4]}"
+    index = json.loads(re.search(r'id="lvp-index">(.*?)</script>', page.read_text(encoding="utf-8")).group(1))["terms"]
+    assert sorted(t[:2] for t in index) == told, f"the page tells of {sorted(t[:2] for t in index)}, the files hold {told}"
+    named = {r["video_id"] for r in rows if r["video_id"]}
+    streamed = {v for v, f in facts.items() if f.get("streamed")}
+    lost = sorted((named & streamed | {v for v in streamed if facts[v]["date"]}) - set(here))
+    assert not lost, f"{len(lost)} recordings on record are not in the list: {lost[:5]}"
+    ahead = sorted(set(here) - streamed)
+    assert not ahead, f"{len(ahead)} in the list are not a recording that has run: {ahead[:5]}"
+    off = [v for v, r in here.items() if r["date"] and facts[v]["date"] and r["date"] != facts[v]["date"] and not r["listed"]]
+    assert not off, f"{len(off)} recordings are on another day than the index's: {off[:5]}"
+    # A committee's page and the list say the same recordings of it.
+    pages = {}
+    for f in Path("site/committee").glob("*.json"):
+        d = json.loads(f.read_text(encoding="utf-8"))
+        for r in (d.get("recordings") or []) if isinstance(d, dict) else []:
+            pages[r["id"]] = (str(d.get("code") or f.stem), r["date"])
+    odd = [v for v, (code, day) in pages.items()
+           if v not in here or (here[v]["who"], here[v]["date"], here[v]["listed"]) != (code, day, True)]
+    assert not odd, f"{len(odd)} recordings a committee's page plays are said otherwise in the list: {odd[:5]}"
+    size = max((f.stat().st_size, f.name) for f in folder.glob("*.json"))
+    assert size[0] < 300_000, f"{size[1]} is {size[0]:,} bytes: the newest is read by everyone who comes to the list"
+    return "ok", (f"{len(here):,} of {len(streamed):,} recordings that have run, in {len(told)} files; "
+                  f"{len(streamed - set(here))} with no day on record that no row names; {len(pages):,} as their "
+                  f"committee's page has them; the largest file {size[0] // 1000} kB")
+
+
 @check("frontend", "a committee page carrying Live Now's hook is drawn to its end on a Saturday "
                    "and on a Sunday, when the hook asks nothing, as on a weekday")
 def _drawn_on_a_weekend():
@@ -11333,8 +11621,9 @@ async function send(words, quote) {
     querySelector: s => (s === ".trstate" ? st : btn) };
   T += 9000;
   mine("submit").forEach(f => f({ target: form, preventDefault() {} }));
-  // Until the send is done: the button is given back when it is.
-  for (let i = 0; i < 2000 && btn.disabled; i++) await tick();
+  // Until the send is done: the button is given back when it is. By the clock, not by a count
+  // of turns, which a busy machine ran out of with the send still going (23 December 2026).
+  for (const t0 = performance.now(); btn.disabled && performance.now() - t0 < 20000;) await tick();
   await tick();
   return { st, left: form.elements.note.value };
 }
@@ -15219,7 +15508,7 @@ def _officials_overview_switch(OV):
     legs = [{"chamber": "H"}] * 3
 
     def leg(today, elect):
-        return OV.legislature(_OV_COMP, elect, [], legs, today, "en", {"former": True})
+        return OV.legislature(_OV_COMP, elect, [], legs, today, "en")
 
     def text(h):
         import html as _h
@@ -16170,7 +16459,7 @@ def _frame_written_once():
 # A row item whose heading the fixture cannot build, and why: it is built on
 # every real night, and on site/, where one is built, every row link must
 # resolve with no exceptions. (A row item whose PAGE a build may not write --
-# the elections, the former members, the calendars and journals, Live now --
+# the elections, the calendars and journals, Live now --
 # is drawn only where it is written: chrome.row_facts, _row_comes_and_goes.)
 ROW_NEEDS_DATA = {
     "committees#archived": "a former committee, and the fixture has none",
@@ -16234,7 +16523,7 @@ ROW_PLACES = {("/bill/2026/hb1.html", None): ("bills.html", "search"),
               ("/directory/bills-2025-2026.html", None): ("bills.html", "terms"),
               ("/laws/91-a.html", None): ("laws.html", "statutes"),
               ("/legislator/x.html", None): ("officials.html", "legislators"),
-              ("/legislator/x.html", "GR_FORMER"): ("officials.html", "former"),
+              ("/legislator/x.html", "GR_FORMER"): ("officials.html", "members"),
               ("/elections/index.html", None): ("officials.html", "elections"),
               ("/elections/2026-11-03-general.html", None): ("officials.html", "elections"),
               ("/town/concord.html", None): ("officials.html", "overview"),
@@ -16455,22 +16744,38 @@ def _row_tab_addresses():
     js = _source("src/pages/find.js")
     assert re.search(r"\nrowMount\(\);", js) and "data-pane" in js, (
         "find.js no longer runs rowMount, so the row would not follow the hub's open tab")
+    # AND THE MARKED ONE IS IN SIGHT (23 December 2026): a row longer than a phone moves by as
+    # much as brings the marked item inside it, and one that fits does not move.
+    fn = re.search(r"\nfunction rowShow\(\)\{.*?\n\}\n", js, re.S)
+    assert fn and js.count("rowShow();") == 2, "find.js no longer brings the marked item of a long row into view"
+    out = _node_file(shutil.which("node"), fn.group(0) + """
+const run=(left,wide,room,at)=>{
+  const row={scrollWidth:wide,clientWidth:room,scrollLeft:at,getBoundingClientRect:()=>({left:0,right:room})};
+  const a={closest:()=>row,getBoundingClientRect:()=>({left:left-row.scrollLeft,right:left+110-row.scrollLeft})};
+  globalThis.document={querySelector:()=>a};rowShow();return [row.scrollLeft,left-row.scrollLeft];};
+console.log(JSON.stringify([run(408,560,375,0),run(60,560,375,185),run(100,560,375,0),run(408,560,1180,0)]));""",
+                     capture_output=True, text=True, timeout=60) \
+        if shutil.which("node") else None
+    if out is not None:
+        assert out.returncode == 0, out.stderr[-600:]
+        got = json.loads(out.stdout)
+        assert got == [[175, 233], [28, 32], [0, 100], [0, 408]], f"the marked item of a long row: {got}"
     assert not bad, "; ".join(bad)
     return "ok", ("Laws, Officials and Resources each keep the script and a tab and panel for "
                   "every item of their row, at the addresses they had; only their own strips "
-                  "are hidden; find.js follows the open tab")
+                  "are hidden; find.js follows the open tab and keeps it in sight on a phone")
 
 
 @check("frontend", "the row's items that come and go -- the bill requests, the members-elect, the "
-                   "elections, the former members, Live now, the calendars and journals -- are drawn "
+                   "elections, Live now, the calendars and journals -- are drawn "
                    "only while their page is written, and Live now only while build_live.LINKED is on")
 def _row_comes_and_goes():
-    """Six of the row's items are drawn only where the run writes their page
+    """Five of the row's items are drawn only where the run writes their page
     (chrome.row_facts): the bill requests, named for their year (and not on
     the days the bill search opens on them, _row_requests_follow_the_search); the
     members-elect, who carry the day they take office (data-until) so a page
     read after it hides them, as the hub's own tab does; the elections, while
-    there are results to build them from; the former members' list; the
+    there are results to build them from; the
     calendars and journals; and Live now, only while the owner's switch is on
     (build_live.LINKED; the owner, 20 November 2026: "drawn only while
     LINKED is on"). Each is judged from a file every page builder runs after,
@@ -16485,7 +16790,7 @@ def _row_comes_and_goes():
     import i18n
     none = {k: None for k in set(CH.COMES_AND_GOES.values())}
     some = {"requests": {"term": "2027-requests", "year": "2027"}, "elect_until": "2099-12-01",
-            "elections": True, "former": True, "documents": True, "live": True}
+            "elections": True, "documents": True, "live": True}
     # Each section's header draws its own row (the phone's menu, which drew
     # every section's, holds the six sections alone since 4 December 2026),
     # and the footer's map every section's.
@@ -16494,7 +16799,6 @@ def _row_comes_and_goes():
     for href, words in (("bills.html?term=2027-requests", "2027 bill requests"),
                         ("officials.html#members-elect", "Members-elect"),
                         ("elections/index.html", "Elections"),
-                        ("directory/former-legislators.html", "Former members"),
                         ("live.html", "Live now"),
                         ("calendar/documents.html", "Calendars and journals")):
         assert f'href="{href}"' not in off, f"{words} is drawn with no page for it"
@@ -16537,7 +16841,7 @@ def _row_comes_and_goes():
     assert not missing, f"lang/es.json has no draft for {missing}"
     assert len(keys) == sum(len(v) for v in CH.ROWS.values()), (
         "chrome.row_words does not name every item of chrome.ROWS")
-    return "ok", (f"the six come and go with their pages, in the rows and the footer's map; LINKED is "
+    return "ok", (f"the five come and go with their pages, in the rows and the footer's map; LINKED is "
                   f"{'on' if build_live.LINKED else 'off'} and {len(live)} fixture pages link Live now; "
                   f"all {len(keys)} row labels have a Spanish draft")
 
@@ -16624,7 +16928,7 @@ def _row_requests_follow_the_search(CH):
             f"row_facts gives the row the requests {drawn}: on 3 November 2026 and 8 January 2027 "
             "they should have their item, on 4 November and 10 December none")
     # A REQUEST'S PAGE on a day the row has none: Search bills marked.
-    facts = {"requests": None, "elect_until": None, "elections": True, "former": True, "documents": True,
+    facts = {"requests": None, "elect_until": None, "elections": True, "documents": True,
              "live": False}
     off = CH.nav("bills.html", item="requests", facts=facts)
     on = CH.nav("bills.html", item="requests",
@@ -16660,7 +16964,7 @@ def _row_marks_english():
     import chrome as CH
     import i18n
     some = {"requests": {"term": "2027-requests", "year": "2027"}, "elect_until": "2099-12-01",
-            "elections": True, "former": True, "documents": True, "live": True}
+            "elections": True, "documents": True, "live": True}
     word = "(" + i18n.say("es", "guides.in_english", "in English") + ")"
     assert word == "(en inglés)", f"the catalog says {word}"
 
@@ -16702,7 +17006,7 @@ def _row_marks_english():
 
 @check("frontend", "the footer's map of the site is chrome.ROWS, as the header's row is: every "
                    "section, every page of its row but the ones the table marks as left out of the "
-                   "footer (Former members), in the row's order and words")
+                   "footer (All members), in the row's order and words")
 def _footer_map_one_table():
     """The owner, 20 November 2026 (navigation option A, answer 4): a footer
     site map on every page, drawn from the same table as the rows, so the
@@ -16723,23 +17027,23 @@ def _footer_map_one_table():
     marked as the page a reader is on, so the footer is one on every page;
     and the map sits above the footer's three columns. The mark names only
     items the table has, so a renamed item cannot quietly come back; and
-    Former members is marked: with its page written, the footer links it in
+    All members is marked: with its page written, the footer links it in
     neither language, and the Officials row links it in both. Fails if
-    Former members comes back to the footer, or leaves the row, or the
+    All members comes back to the footer, or leaves the row, or the
     footer drops anything the table does not mark. (The phone's menu listed
     every item too until 4 December 2026, and holds the six sections alone
     now: _phone_menu_is_the_sections.)"""
     import chrome as CH
     some = {"requests": {"term": "2027-requests", "year": "2027"}, "elect_until": "2099-12-01",
-            "elections": True, "former": True, "documents": True, "live": True}
+            "elections": True, "documents": True, "live": True}
     none = {k: None for k in set(CH.COMES_AND_GOES.values())}
     out = CH.FOOTER_LEAVES_OUT
     named = {(sec, iid) for sec, items in CH.ROWS.items() for iid, _a in items}
     assert set(out) <= named, (
         f"chrome.FOOTER_LEAVES_OUT names {sorted(set(out) - named)}, which chrome.ROWS does not have: "
         "the footer would draw the item it means to leave out")
-    assert ("officials.html", "former") in out, (
-        "chrome.FOOTER_LEAVES_OUT no longer marks Former members, which the owner took out of the "
+    assert ("officials.html", "members") in out, (
+        "chrome.FOOTER_LEAVES_OUT no longer marks All members, which the owner took out of the "
         "footer's map on 25 November 2026")
     n = left = 0
     for lang in ("en", "es"):
@@ -16774,20 +17078,20 @@ def _footer_map_one_table():
                 n += len(want)
                 left += len(every) - len(kept)
             assert 'aria-current' not in smap.group(0), "the footer's map marks a page as the one a reader is on"
-    # FORMER MEMBERS, BY ITS ADDRESS, with its page written: not in the
+    # ALL MEMBERS, BY ITS ADDRESS, with its page written: not in the
     # footer, and in the Officials row, in each language.
     for lang in ("en", "es"):
         smap = re.search(r'<nav class="smap"[^>]*>.*?</nav>', CH.footer_html(lang, facts=some), re.S).group(0)
         assert not [h for h in re.findall(r'<a href="([^"]*)"', smap)
-                    if _row_key(h) == "directory/former-legislators"], (
-            f"the {lang} footer's map still links Former members")
+                    if _row_key(h) == "directory/members"], (
+            f"the {lang} footer's map still links All members")
         _lit, items, _s = _row_read(CH.nav("officials.html", lang=lang, facts=some))
-        assert [h for h, _a, _lab, _on in (items or []) if _row_key(h) == "directory/former-legislators"], (
-            f"the {lang} Officials row no longer links Former members: it left the footer only")
+        assert [h for h, _a, _lab, _on in (items or []) if _row_key(h) == "directory/members"], (
+            f"the {lang} Officials row no longer links All members: it left the footer only")
     assert left, "no item was left out of the footer where every page that comes and goes is written"
     return "ok", (f"the footer's map is chrome.ROWS less the items the table marks, and the row all of "
                   f"it, in both languages, with and without the pages that come and go: {n} footer "
-                  f"links compared, none marked current; Former members ({left} times) in the row and "
+                  f"links compared, none marked current; All members ({left} times) in the row and "
                   "not in the footer")
 
 
@@ -16810,7 +17114,7 @@ def _phone_menu_is_the_sections():
     import chrome as CH
     import i18n
     some = {"requests": {"term": "2027-requests", "year": "2027"}, "elect_until": "2099-12-01",
-            "elections": True, "former": True, "documents": True, "live": True}
+            "elections": True, "documents": True, "live": True}
     six = [h for h, _l, _g in CH.NAV_TABS]
 
     def panel(t):
@@ -16863,7 +17167,7 @@ def _elections_votes_one_click():
     languages; and on site/, where a build has written the elections pages,
     on every page of it."""
     import chrome as CH
-    some = {"requests": None, "elect_until": None, "elections": True, "former": True,
+    some = {"requests": None, "elect_until": None, "elections": True,
             "documents": True, "live": False}
     for lang in ("en", "es"):
         foot = CH.footer_html(lang, facts=some)
@@ -18607,8 +18911,9 @@ def _chapters_settled_data():
     """chapters.json, where the past table is on this machine: the eight
     pairs of laws the docket numbers alike, by name, with the chapter the
     General Court's database gives each -- which is the one each bill's own
-    final version is headed with wherever that text is on disk. No number
-    stays withheld for a clash in a past term. And narratives.json tells HB
+    final version is headed with wherever that text is on disk, and the two
+    pairs of 2025-2026 by that term's own copy (db/term), 25 December 2026.
+    No number stays withheld for a clash in a term either table gives. And narratives.json tells HB
     1278 of 1992 as Chapter 232, where its docket line reads CHAP.0233.
     """
     cp = Path("chapters.json")
@@ -18625,19 +18930,23 @@ def _chapters_settled_data():
             ("2015-2016", "SB244"): 127, ("2015-2016", "SB524"): 127,
             ("2017-2018", "SB399"): 284, ("2017-2018", "SB418"): 285,
             ("2021-2022", "HB476"): 125, ("2021-2022", "HB523"): 111}
+    past, last = list(want), "2023-2024"
+    if Path("db/term/2025-2026/Legislation.psv").exists():
+        last = "2025-2026"
+        want.update({(last, "HB1088"): 290, (last, "HB1268"): 297, (last, "HB511"): 39, (last, "SB62"): 38})
     bad = [f"{b} of {t}: {((ch.get(t) or {}).get(b) or {}).get('chapter')}, not {n}"
            for (t, b), n in want.items()
            if ((ch.get(t) or {}).get(b) or {}).get("chapter") != n]
     assert not bad, "; ".join(bad)
-    current = max(ch)
-    still = [f"{b} of {t}" for t, bb in ch.items() if t != current
+    still = [f"{b} of {t}" for t, bb in ch.items() if t <= last
              for b, r in bb.items() if "also claims" in (r.get("withheld") or "")]
     assert not still, f"still withheld for a clash in a past term: {still}"
-    said = "16 chapters settled, none withheld for a clash in a past term"
+    said = f"{len(want)} chapters settled, none withheld for a clash in a past term"
     # The database's effective date beside each docket number that was the
-    # other bill's, and beside no other: seven of the sixteen.
+    # other bill's, and beside no other: seven of the past table's sixteen. A closed term's
+    # copy is not asked for a day (extract_chapters.database_rows).
     dated = sorted(k for k in want if "database_effective" in ch[k[0]][k[1]])
-    other = sorted(k for k in want if ch[k[0]][k[1]].get("docket") != ch[k[0]][k[1]]["chapter"])
+    other = sorted(k for k in past if ch[k[0]][k[1]].get("docket") != ch[k[0]][k[1]]["chapter"])
     assert dated == other and len(dated) == 7, (
         f"database_effective is on {dated}; the docket's number was another bill's on "
         f"{other}")

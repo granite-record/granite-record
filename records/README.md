@@ -45,6 +45,12 @@ edited by hand or rewritten by a build; a correction goes in `corrections/`.
   and the sha256 of what follows. Read by `src/parse/parse_constitution.py`
   into `collected/constitution.json`; saved again by a person when an
   amendment is ratified.
+- `sources/chamber_rules/` -- the rules of the House and of the Senate, each
+  the PDF the chamber publishes, byte for byte as a person saved it on 23
+  December 2026: the House's of 2025-2026, as of December 17, 2025, and the
+  Senate's of 2027-2028, dated 12/02/2026. `INDEX.json` gives each one's
+  address, the day it was saved and its sha256. Read by
+  `src/parse/parse_chamber_rules.py` into `collected/chamber_rules.json`.
 - `docket_abbrev.json` -- the General Court's own key to its docket's
   abbreviations, copied verbatim; read by `src/parse/referrals.py`.
 

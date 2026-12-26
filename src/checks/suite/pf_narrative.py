@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.17
+# GRANITE_VERSION: 2026-11-16.20
 """
 preflight's checks of a bill's history as the site tells it (narrative.py).
 
@@ -22,7 +22,7 @@ from pathlib import Path
 
 import _paths
 
-from pf_core import (_run, _source, _suite_namespaces, check, imp)
+from pf_core import (_run, _source, _suite_namespaces, check, imp, new_term, settled)
 from pf_fixture import (CHAIN_NEEDS, _fixture_site_shared, _fixture_site_v2,
                         _fixture_site_whole, _site_fixture)
 from pf_harness import (_app_js, _node_app, _with_components)
@@ -9002,10 +9002,11 @@ def _consent_and_no_sitting_on_disk():
     off = {N.CONSENT_OFF_NOTE.format(chamber=w): c for c, w in words}
     back = {N.CONSENT_BACK_NOTE.format(chamber=w): c for c, w in words}
     placed = removals = returns = 0
-    wrong, unsaid, unread, astray, early, retold = [], [], [], [], [], []
+    wrong, unsaid, unread, astray, early, retold, late = [], [], [], [], [], [], []
     for term, byb in narr.items():
         for bill, n in byb.items():
             name = f"{bill} of {term}"
+            no, un = (unsaid, unread) if settled(term) else (late, late)
             for kind, notes, loose in (("off", off, _CONSENT_REMOVAL_LOOSE),
                                        ("back", back, _CONSENT_RETURN_LOOSE)):
                 rows = _consent_rows(n, loose)
@@ -9015,8 +9016,8 @@ def _consent_and_no_sitting_on_disk():
                     removals += len(said)
                 else:
                     returns += len(said)
-                unsaid += [f"{name} ({c}, {kind})" for c in sorted(rows - said)]
-                unread += [f"{name} ({c}, {kind})" for c in sorted(said - rows)]
+                no += [f"{name} ({c}, {kind}) not said" for c in sorted(rows - said)]
+                un += [f"{name} ({c}, {kind}) not found" for c in sorted(said - rows)]
             ruled = False
             for s in n.get("stages", []):
                 for note in s.get("notes", []):
@@ -9055,6 +9056,7 @@ def _consent_and_no_sitting_on_disk():
         problems.append(f"{len(retold)} histories tell a removal as debated separately, or by "
                         "ten members' petition: " + ", ".join(retold[:10]))
     assert not problems, "\n".join(problems)
+    new_term(late, "are removals from the consent calendar, or returns to it, the page and the rows tell apart")
     sb106 = (narr.get("2009-2010") or {}).get("SB106") or {}
     if sb106:
         text = " ".join(s.get("text") or "" for s in sb106.get("stages", [])[:1])
@@ -9192,7 +9194,7 @@ def _committee_stages_named(N, CN):
         return "skip", "no narratives.json here"
     narr = _narratives()
     names = kept = referrals = money = 0
-    wrong, unheaded, unheaded_money = [], [], []
+    wrong, unheaded, unheaded_money, late = [], [], [], []
 
     def sends(e, term):
         return N.sends_to({"_type": e.get("type"), "body": e.get("body"),
@@ -9229,7 +9231,7 @@ def _committee_stages_named(N, CN):
                     if (_NOT_A_NAME.search(c) or not w
                             or not re.search(r"(?:^|[ |])" + re.escape(w) + r"(?=$|[ |])", rows)
                             or _cut_by_the_database(CN, c, ch, term, evs)):
-                        wrong.append(f"{bill} of {term}: {c!r}")
+                        (wrong if settled(term) else late).append(f"{bill} of {term}: {c!r}")
                     else:
                         kept += 1
             for i, e in enumerate(evs):
@@ -9238,7 +9240,8 @@ def _committee_stages_named(N, CN):
                 if got and got[2] and worked_on(e, later, lambda x: sends(x, term)):
                     referrals += 1
                     if got[1] not in heads.get(e.get("body"), ()):
-                        unheaded.append(f"{bill} of {term} ({e.get('body')}, {e.get('date')}): "
+                        (unheaded if settled(term) else late).append(
+                            f"{bill} of {term} ({e.get('body')}, {e.get('date')}): "
                                         f"to {got[1]}, headed {sorted(heads.get(e.get('body'), ()))}")
                 raw = e.get("raw") or ""
                 ms = list(_MONEY_REFERRAL.finditer(raw))
@@ -9259,7 +9262,8 @@ def _committee_stages_named(N, CN):
                 mine = heads[e.get("body")]
                 if not (any(_MONEY_HEADING.match(h) for h in mine)
                         or ("" in mine and _MONEY_UNNAMED.match(last.group("c")))):
-                    unheaded_money.append(f"{bill} of {term} ({e.get('body')}, {e.get('date')}): "
+                    (unheaded_money if settled(term) else late).append(
+                        f"{bill} of {term} ({e.get('body')}, {e.get('date')}): "
                                           f"{raw[:70]!r}, headed {sorted(mine)}")
     problems = []
     if unheaded:
@@ -9277,6 +9281,7 @@ def _committee_stages_named(N, CN):
         problems.append(f"{len(wrong)} committee names are neither a committee of that chamber "
                         "and term nor the clerk's own words: " + "; ".join(wrong[:10]))
     assert not problems, "\n".join(problems)
+    new_term(late, "are committee names nothing places, or referrals with no stage of their own")
     return "ok", (f"{referrals:,} referrals each have their committee's heading, and {money:,} to a "
                   f"finance committee found without sends_to; {names:,} committee names, {kept:,} "
                   "kept as the clerk wrote them where nothing places them")
@@ -13766,6 +13771,44 @@ def _report_rec():
                   f"recommendations, {voted:,} with a vote, in {which}")
 
 
+@check("narrative", "a journal or calendar cited in December before a term opens is the new term's volume, not the "
+                    "old term's of the same number", needs=("narrative",))
+def _cite_of_a_new_terms_december(narrative):
+    """HR 1 of 2027, adopted on Organization Day, 2 December 2026, cites "HJ 1  P. 9": the first journal of
+    the 2027 session, which the General Court files under 2027. Its page linked House Journal 1 of 7
+    January 2026, and the other nine resolutions of that day the like, until 23 December 2026. Held on
+    that row and three beside it: a calendar cited in that December for a hearing in January is the new
+    session's too; a bill of a term's second year, entered in the odd December before it, cites that
+    December's own volume; and the same row a term earlier has the year it opened."""
+    from datetime import datetime as _dt
+    from build_site_v2 import _cite
+    N = narrative
+
+    def year(bill, session, line, created, body="H"):
+        rows = [{"lsr": "", "session": session, "body": body, "desc": line, "created": created, "flags": []}]
+        keep = N.TERM
+        try:
+            N.TERM = N.P.term_of(session)
+            e = N.build(bill, rows)["events"][0]
+        finally:
+            N.TERM = keep
+        return e, e.get("cite"), e.get("cite_year") or e["date"][:4]
+    hr1 = "Introduced and Adopted VV 12/02/2026  HJ 1  P. 9"
+    got = [year("HR1", "2027", hr1, _dt(2026, 12, 7, 9, 2))[1:],
+           year("HB90", "2027", "Public Hearing: 01/12/2027 10:00 am GP 159  HC 5", _dt(2026, 12, 23, 9, 0))[1:],
+           year("SB429", "2026", "Hearing: 01/13/2026, Map Room, SL, 09:00 am;  SC 45",
+                _dt(2025, 12, 4, 9, 0), "S")[1:],
+           year("HR1", "2025", "Introduced and Adopted VV 12/04/2024  HJ 1", _dt(2024, 12, 5, 9, 0))[1:]]
+    assert got == [("HJ 1", "2027"), ("HC 5", "2027"), ("SC 45", "2025"), ("HJ 1", "2025")], got
+    e, _key, y = year("HR1", "2027", hr1, _dt(2026, 12, 7, 9, 2))
+    old = {"HJ 1 2026": "https://example.org/2026/HJ%2001%20January%207%2C%202026.pdf",
+           "HJ 1": "https://example.org/2026/HJ%2001%20January%207%2C%202026.pdf"}
+    assert _cite(e, old, y) == {"cite": "HJ 1, page 9"}, "HR 1 of 2027 links last January's journal"
+    new = {**old, "HJ 1 2027": "https://example.org/2027/HJ%201.pdf"}
+    assert _cite(e, new, y).get("cite_url") == new["HJ 1 2027"], "HR 1 of 2027 does not link its own journal"
+    return "ok", "HR 1 of 2027 links HJ 1 of 2027 where it is on hand, and nothing where it is not"
+
+
 @check("data", "the volume a docket line cites is kept, not cleaned away")
 def _cite_survives():
     if not _paths.locate("narrative.py").exists():
@@ -14361,8 +14404,8 @@ def _primary_2028_not_september(KD, BT):
 @check("frontend", "the next election's filing period, primary and general are on every week of the Calendar and at "
                    "the top of the elections page, each with its law, on a build dated 19 November 2026: "
                    "March 3-10, June 13 and November 7, 2028",
-       needs=("key_dates", "build_calendar", "build_elections"))
-def _election_dates_on_calendar_and_hub(KD, BC, BE):
+       needs=("key_dates", "build_calendar", "build_elections", "elections_search"))
+def _election_dates_on_calendar_and_hub(KD, BC, BE, ES):
     """The owner, 19 November 2026: "The general info on upcoming election deadlines should be
     included on the calendar and on the elections page." key_dates.election_dates gives the next
     state general election's dates still ahead -- its primary's filing period, the primary and the
@@ -14376,8 +14419,9 @@ def _election_dates_on_calendar_and_hub(KD, BC, BE):
       list below the week's schedule, after the rule under its days (the owner, 25 November 2026;
       under the week's arrows in its head until then), in Spanish on the Spanish week, each row
       with its RSA citation and retiring the day after its last;
-    - the elections page (build_elections.index_body): the list under its heading, above the
-      results, with no candidate and no special election."""
+    - the elections page (elections_search.body): under its heading and above the search, the days
+      of the elections on one line, which opens onto the list, with no candidate and no special
+      election."""
     import contextlib
     import io
     from datetime import date
@@ -14458,11 +14502,14 @@ def _election_dates_on_calendar_and_hub(KD, BC, BE):
         if not head or 'class="kdnext"' in head.group(1) or not (
                 0 <= main.find('<hr class="calend">') < main.find('class="kdnext"')):
             bad.append(f"the Calendar ({lang}): the list is not below the week's schedule")
-    hub = BE.index_body([("2026-11-03", None)], "2026-11-19")
+    hub = ES.body(BE, [("2026-11-03", None)], "2026-11-19")
     holds(hub, "the elections page")
-    if not (hub.find("<h1>Elections</h1>") < hub.find('class="kdnext"') < hub.find('class="lead"')
-            < hub.find('class="er-index"')):
+    if not 0 <= hub.find("<h1>Elections</h1>") < hub.find('class="kdnext"') < hub.find('id="cs"'):
         bad.append("the elections page: the list is not at the top, above the results")
+    line = re.search(r'<details class="cs-next"><summary>(.*?)</summary>', hub)
+    if not line or flat(line.group(1)) != ("Next elections: State primary, June 13, 2028; "
+                                           "General election, November 7, 2028"):
+        bad.append(f"the elections page's one line says {line and flat(line.group(1))!r}")
     assert not bad, "; ".join(bad[:6])
     return "ok", (f"on 19 November 2026: March 3-10, June 13 and November 7, 2028, each with its RSA section, "
                   f"on the Calendar's week {k} in English and Spanish and at the top of the elections page; "

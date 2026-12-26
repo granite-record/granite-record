@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-18.44
+# GRANITE_VERSION: 2026-09-18.51
 """
 Next session's bill requests, as a term the bill search can open.
 
@@ -55,15 +55,18 @@ the one that writes the file. build_all.py orders it; the assert below is what
 catches the day somebody reorders them, because a silently missing key would
 show as the option simply not being there.
 
-The rows carry no committee and no status kind, because an LSR has neither,
-so the Committee facet is correct to show nothing for this term. The Status
+The rows carry no status kind, because an LSR has none, and a committee only
+once filed: the one its bill is assigned to (with_committees), which is when
+the Committee facet has something to list for this term. The Status
 facet is not empty: a request's status is its own word (Requested, Filed,
 Introduced or Withdrawn, REQUESTED/FILED/INTRODUCED/WITHDRAWN below), which
 app.js's REQ_STATUS takes as a category. Every request not yet a bill carries
 a topic (`topic_by` "title", with_topics below): the one request_topics reads
 from its title, or Miscellaneous where the title does not say enough (the
 owner, 14 November 2026), which the Topic facet lists and a card does not
-print.
+print. One filed as a bill carries its bill's, the General Court's own code,
+and its bill's tags (request_topics.from_bills, 23 December 2026); one not yet
+filed, the tags its title alone gives (request_topics.title_tags, 24 December).
 
 A REQUEST STAYS A REQUEST UNTIL IT IS INTRODUCED (the owner, 17 November 2026:
 "Officially LSRs do not become bills until the first session in January when
@@ -84,6 +87,7 @@ import _paths  # noqa: E402,F401
 
 import argparse
 import datetime
+import functools
 import json
 import re
 import unicodedata
@@ -872,16 +876,44 @@ REQUESTED, FILED, INTRODUCED, WITHDRAWN = "Requested", "Filed", "Introduced", "W
 REQUEST_TEXTS = Path("archive/lsr_text")
 
 
+@functools.lru_cache(maxsize=2)
+def bill_texts(root="."):
+    """{request number: text} of the requests that are bills of the newest term and whose bill has a
+    text in bill_text.json, set as the request's own page sets it: the heading, title, sponsors and
+    committee it prints, then its analysis and clauses. From 24 December 2026 the General Court's
+    database holds the new term's printings (bill_text_from_db.py), so a request filed as a bill
+    has its text here the night its bill does, with no page asked for. {} where a file is missing."""
+    try:
+        bills = json.loads((Path(root) / "data" / "bills.json").read_text(encoding="utf-8"))
+        texts = json.loads((Path(root) / "bill_text.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    terms = [t for t in bills if re.fullmatch(r"\d{4}-\d{4}", str(t))] if isinstance(bills, dict) else []
+    term = max(terms, default=None)
+    out = {}
+    for bid, b in (bills.get(term) or {}).items() if term else ():
+        rec = ((texts.get(term) or {}) if isinstance(texts, dict) else {}).get(bid) or {}
+        if not (b.get("lsr") and rec.get("text")) or rec.get("heading_only"):
+            continue
+        top = [f"{b.get('designation') or bid} - {rec['version']}" if rec.get("version") else "",
+               rec.get("title") or "",
+               f"SPONSORS: {rec['sponsors_raw']}" if rec.get("sponsors_raw") else "",
+               f"COMMITTEE: {rec['committee']}" if rec.get("committee") else ""]
+        out[str(b["lsr"])] = "\n".join([x for x in top if x] + ["", str(rec["text"]).strip()])
+    return out
+
+
 def request_text(num, folder=None):
-    """The text the night read off request `num`'s PDF ("2027-0001"), as
-    pdftotext -layout set it, with the margin every line shares taken off,
-    trailing spaces and page breaks gone and no two blank lines in a row; ""
-    where none is on file. Read by machine: the PDF is the document."""
+    """The text of request `num` ("2027-0001"): what the night read off its page or PDF,
+    a PDF's as pdftotext -layout set it, with the margin every line shares taken off,
+    trailing spaces and page breaks gone and no two blank lines in a row; else the text
+    of the bill it was filed as (bill_texts); "" where there is neither. Read by
+    machine: the General Court's copy is the document."""
     try:
         raw = (Path(folder or REQUEST_TEXTS) / f"{num}.txt").read_text(encoding="utf-8",
                                                                         errors="replace")
     except OSError:
-        return ""
+        return "" if folder else bill_texts().get(str(num), "")
     lines = [ln.rstrip() for ln in raw.replace("\f", "\n").splitlines()]
     pad = min((len(ln) - len(ln.lstrip()) for ln in lines if ln.strip()), default=0)
     out = []
@@ -1400,13 +1432,123 @@ def unreturned_of(requests, site, collected="collected", year=None):
     return [r for r in requests if "LSR " + str(r.get("lsr") or "").strip() in ids], why
 
 
-def with_topics(rows, bills):
+def filed_bills(site, rows):
+    """{bill id: its row in the site's index of its term} for the bills `rows` were filed as,
+    which build_site_v2 wrote before this step; {} where the site has no such term yet."""
+    import proceedings as P
+    out = {}
+    for year in sorted({int(r["year"]) for r in rows if r.get("introduced") and r.get("year")}):
+        f = Path(site) / "idx" / f"{P.term_of_year(year)}.json"
+        for b in json.loads(f.read_text(encoding="utf-8")) if f.is_file() else []:
+            out[str(b.get("id") or "").upper()] = b
+    return out
+
+
+def docket_days(rows, path="Docket.txt"):
+    """{bill id: "YYYY-MM-DD"}: the day the General Court entered the first line of the docket of
+    each bill `rows` were filed as (Docket.txt's third field, when the line was entered). Not the
+    day it was filed: on 1,340 of the 2,233 bills of 2025-2026 the line came one to three days
+    after the day the database gives, and up to two weeks after on 683 -- so it is said as what
+    it is, the day the bill was entered on the docket."""
+    want = {(str(r.get("year")), str(r["introduced"]).replace(" ", "")) for r in rows if r.get("introduced")}
+    out = {}
+    f = Path(path)
+    for line in f.read_text(encoding="utf-8-sig", errors="replace").splitlines() if want and f.is_file() else []:
+        p = [x.strip() for x in line.split("|")]
+        if len(p) < 6 or (p[0], p[3]) not in want:
+            continue
+        m = re.match(r"(\d{1,2})/(\d{1,2})/(\d{4})\b", p[2])
+        if m:
+            day = f"{m.group(3)}-{int(m.group(1)):02d}-{int(m.group(2)):02d}"
+            out[p[3]] = min(day, out.get(p[3], day))
+    return out
+
+
+def with_bill_sponsors(rows, filed):
+    """A FILED REQUEST WHOSE SPONSOR MATCHED NOBODY takes its own bill's, where the two give one name
+    (25 December 2026: CACR 1 and 2 and CACR 6 of 2027, two new senators' constitutional amendment
+    requests, linked nobody, since such a request names no chamber and each has an earlier House
+    seat; their bills' pages named the senator). The label is a request's, the party with no seat.
+    How many did."""
+    n = 0
+    for r in rows:
+        b = (filed or {}).get(str(r.get("introduced") or "").replace(" ", "")) or {}
+        if r.get("sponsor_slug") or not b.get("sponsor_slug") or _fold(r.get("sponsor") or "") != _fold(b.get("sponsor") or ""):
+            continue
+        r["sponsor_slug"] = b["sponsor_slug"]
+        r["sponsor_label"] = re.sub(r"\(([A-Z]) - [^()]*\)$", r"(\1)", b.get("sponsor_label") or r["sponsor"])
+        if b.get("sponsor_party"):
+            r["sponsor_party"] = b["sponsor_party"]
+        n += 1
+    return n
+
+
+def with_committees(rows, filed):
+    """THE COMMITTEE A FILED REQUEST'S BILL IS ASSIGNED TO (the owner, 25 December 2026: "LSRs can
+    now be filtered by committee for those that are filed since they already have their
+    assignments"), as its bill's own row names it (`filed`, filed_bills), so that the list's
+    Committee filter, the card and the page name it as they name a bill's. How many have one."""
+    n = 0
+    for r in rows:
+        b = (filed or {}).get(str(r.get("introduced") or "").replace(" ", "")) or {}
+        to = [c for c in b.get("committees") or [b.get("committee")] if c]
+        if to and not r.get("withdrawn"):
+            r["committee"], r["committees"] = b.get("committee") or to[0], to
+            n += 1
+    return n
+
+
+def with_steps(rows, filed, entered, lsrs=()):
+    """HOW A FILED REQUEST GOT HERE (the owner, 23 December 2026: "possibly with a summary format
+    saying when the bill title was publicly requested and when the bill was filed with the text
+    public"): `steps` on each request filed as a bill and not introduced yet, a bill's How It Got
+    Here lines ({mark, body, text, date}; app.js journeyList) -- it was asked for; it was numbered
+    and entered on the docket (`entered`, docket_days); and the day and committee its bill is to be
+    introduced to, from the bill's own row (`filed`, filed_bills), where the docket plans it. The
+    list gives no day a request or its text was made public: where the night saw either appear
+    (`lsrs`, fetch_lsrs.merge's "listed_on" and "text_on") the line says public by that day, and
+    elsewhere it says no day."""
+    import components as C
+    days = {str(x.get("lsr")): x for x in lsrs or () if isinstance(x, dict)}
+
+    def by(r, key):
+        d = str((days.get(str(r.get("address") or "").rsplit("/", 1)[-1]) or {}).get(key) or "")
+        return " by " + C.date_words(d, "full") if ISO_DAY.match(d) else ""
+    for r in rows:
+        if not r.get("introduced") or r.get("moved_to") or r.get("withdrawn"):
+            continue
+        bid = str(r["introduced"]).replace(" ", "")
+        who = str(r.get("sponsor_label") or r.get("sponsor") or "").strip()
+        steps = [{"mark": "p", "body": REQUESTED, "text":
+                  (f"{who} asked for the bill" if who else "A member asked for the bill")
+                  + ", and its title was made public" + by(r, "listed_on")}]
+        # The rail's own day for Filed, the day the request was made a bill, where the
+        # record gives it (filed_days); else the day the docket entered it, said as that.
+        made = str(r.get("filed") or "") if ISO_DAY.match(str(r.get("filed") or "")) else ""
+        day = made or (entered or {}).get(bid) or ""
+        steps.append({"mark": "p", "body": FILED, "text": f"Numbered {r['introduced']}, with its text public" + by(r, "text_on")
+                      + ("; entered on the docket" if day and not made else ""), **({"date": day} if day else {})})
+        b = (filed or {}).get(bid) or {}
+        plan = next((re.match(r"To be introduced on ([A-Z][a-z]+ \d{1,2}, \d{4})$", str(s[2]))
+                     for s in b.get("rail") or [] if len(s) > 2 and s[0] == "I-"), None)
+        if plan:
+            to = str(b.get("committee") or "")
+            at = datetime.datetime.strptime(plan.group(1), "%B %d, %Y").date().isoformat()
+            steps.append({"mark": "-", "body": {"H": "House", "S": "Senate"}.get(to[:1], "Next"),
+                          "text": "To be introduced" + (f" and referred to the {to} committee" if to else ""),
+                          "date": at})
+        r["steps"] = steps
+
+
+def with_topics(rows, bills, filed=None, listed=()):
     """Each request's initial topic, from its title (request_topics.py: the
     classifier the archived bills' topics came from, its title half only, learned
     from every term's official code), and Miscellaneous where the title gives
     none. Returns how many the title placed. Where there are no labelled bills
     to learn from, only the study and housing rules place one, and it is said;
-    so is a night with no past tables, whose model knows the current term alone."""
+    so is a night with no past tables, whose model knows the current term alone.
+    A request filed as a bill takes its bill's topic and tags (`filed`, filed_bills'); any other
+    the tags its title gives (`listed`, the ids of meta.json's tags in order)."""
     import request_topics
     model = request_topics.train_on(bills)
     if model is None:
@@ -1425,6 +1567,16 @@ def with_topics(rows, bills):
     if mine:
         print(f"  {mine} request topic{'s are' if mine != 1 else ' is'} the owner's, "
               "as she judged them on the bench")
+    took, tagged = request_topics.from_bills(rows, filed, model)
+    asked = sum(1 for r in rows if r.get("introduced"))
+    if asked:
+        print(f"  {took} of the {asked} requests filed as a bill have their bill's own topic, "
+              f"and {tagged} its tags" + ("" if took == asked else "; the rest their title's"))
+    # After the topics, since a tag that would only repeat a request's topic is not given.
+    if listed:
+        import tag_rules
+        print(f"  {request_topics.title_tags(rows, tag_rules.in_force(), list(listed))} of the "
+              f"{len(rows) - asked} not yet filed have tags, from the title alone")
     return sum(n for t, n in got.items() if t != request_topics.MISC)
 
 
@@ -1492,8 +1644,14 @@ def main():
                                 earlier_bills(site, meta0.get("terms")), days, intro, texts,
                                 name_forms())
     assert rows, "no request survived shaping, though the source had some"
+    numbered = filed_bills(site, rows)
+    took = with_bill_sponsors(rows, numbered)
+    if took:
+        print(f"  {took} filed requests whose sponsor matched nobody take their bill's")
     with_sponsor_names(rows, page_names(site))
-    with_topics(rows, bills)
+    with_topics(rows, bills, numbered, [t["id"] for t in meta0.get("tags") or []])
+    print(f"  {with_committees(rows, numbered)} of the filed requests name the committee their bill is assigned to")
+    with_steps(rows, numbered, docket_days(rows), lsrs)
     _r, turned, _t, why = election_races(site, a.collected)
     if why:
         print(f"  {why}")

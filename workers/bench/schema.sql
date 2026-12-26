@@ -474,9 +474,23 @@ CREATE TABLE IF NOT EXISTS watch_days (
   read_at    TEXT NOT NULL
 );
 
+-- A day's totals by where its visits came from (kind 'source': the referring site's host
+-- without "www.", 'direct' where the browser named none, or 'other') and by the page viewed
+-- (kind 'page': a public page's address on the site, or 'other'), read the next morning from
+-- Cloudflare Web Analytics. Totals alone: a row says how many, and nothing of who, and no two
+-- rows can be tied to one reader. Kept 400 days.
+CREATE TABLE IF NOT EXISTS watch_reads (
+  day     TEXT NOT NULL,                       -- YYYY-MM-DD, New Hampshire's
+  kind    TEXT NOT NULL CHECK (kind IN ('source', 'page')),
+  item    TEXT NOT NULL,
+  visits  INTEGER NOT NULL,
+  views   INTEGER NOT NULL,
+  PRIMARY KEY (day, kind, item)
+);
+
 -- When each of the watch's reads last ran, whether it worked, and the last time it did: a
 -- code alone, never a secret, an address or anything an answer said (checks, nights, visits,
--- followers, prune; the look itself is watch_probes).
+-- reads, followers, prune; the look itself is watch_probes).
 CREATE TABLE IF NOT EXISTS watch_tasks (
   task   TEXT PRIMARY KEY,
   at     TEXT NOT NULL,

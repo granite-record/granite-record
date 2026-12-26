@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-10.82
+# GRANITE_VERSION: 2026-09-10.83
 """
 The record as CSV, for anyone who wants to work with it rather than read it.
 
@@ -957,7 +957,9 @@ were reading. Nothing in it identifies you &mdash; no IP address, no cookie, no
 email address &mdash; which is also why we cannot reply to one. It is read only
 to check the page against the official record and fix what is wrong, and it is
 deleted after a week. The database's own automatic backups keep a copy for at
-most 30 days.</p>
+most 30 days. What stays is a count of how many reports each month had, by the
+kind of page and the kind of problem, with none of what you wrote and not which
+page it was.</p>
 <p>A page in Spanish takes one more kind of report, of a mistake in its
 translation, from <i lang="es">¿Ve un error de traducción? Avísenos</i> at the
 foot of the page or from the button that appears when you select some of its

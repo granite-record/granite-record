@@ -224,13 +224,13 @@ function lsrTabs(b){
 function lsrTextNote(b){
   if(b.withdrawn)return "<b>Withdrawn.</b> This request was withdrawn before it was filed as a bill, so it has no text.";
   if(b.filed||b.introduced)return "<b>Filed.</b> Its text is public, and is added here once this site has read it."
-    +(b.text_pdf?` <a href="${esc(b.text_pdf)}" target="_blank" rel="noopener">The PDF at the General Court</a>.`:"");
+    +(b.text_pdf?` <a href="${esc(b.text_pdf)}" target="_blank" rel="noopener">The text at the General Court</a>.`:"");
   return `<b>Not public yet.</b> This request is still being drafted into a bill. Its text will be public when it is filed as a numbered ${
     esc(String(b.year||reqYear()))} bill.`;
 }
 // A REQUEST'S TEXT ON ITS CARD (the owner, 17 November 2026: "View the text
 // that shows the granite record tab once we've imported the text"): what the
-// night read off the PDF the request list links. The row does not carry it --
+// night read off the page or PDF the request list links. The row does not carry it --
 // a text is long and the list is not -- so the card fetches it once, from the
 // request's own file in the data API (api_records: /api/requests/<year>/
 // <number>.json, its "text"), when it draws the tab, and fills the tab when it
@@ -241,8 +241,8 @@ const LSRTEXT=new Map();
 function lsrTextPane(b){
   if(!b.text_on_file)return `<p>${lsrTextNote(b)}</p>`;
   const num=String(b.address||"").split("/").pop(),got=LSRTEXT.get(num);
-  const pdf=b.text_pdf?`<p class="src"><a href="${esc(b.text_pdf)}" target="_blank" rel="noopener">The PDF at the General Court</a></p>`:"";
-  const head=`<p class="btwhat">The text as the General Court publishes it with this request, read by machine from its PDF: the PDF is the document.</p>`;
+  const pdf=b.text_pdf?`<p class="src"><a href="${esc(b.text_pdf)}" target="_blank" rel="noopener">The text at the General Court</a></p>`:"";
+  const head=`<p class="btwhat">The text as the General Court publishes it, read by machine: the General Court&rsquo;s copy is the document. Text in [brackets] is being removed from current law; text being added is not marked here.</p>`;
   if(typeof got==="string")return head+(got?`<pre class="vtext" translate="no">${esc(got)}</pre>`
     :`<p class="note">The text could not be loaded here.</p>`)+pdf;
   const m=/^(\d{4})-(\d+)$/.exec(num);
@@ -263,9 +263,13 @@ function lsrTextPane(b){
 // request's year, and what the number's abbreviation stands for from
 // meta.requests's abbr -- with no id, since a list opens many cards.
 function lsrAbout(b){
-  const year=String(b.year||reqYear()),abbr=(META.requests||{}).abbr||{};
+  const year=String(b.year||reqYear()),abbr=(META.requests||{}).abbr||{},
+    said=Object.entries(abbr).map(([k,v])=>` ${esc(k)} stands for ${esc(v)}.`).join("");
+  // One filed as a bill is told so (explain's `filed`, filed_as).
+  if(!b.withdrawn&&(b.introduced||b.filed))return section("About Requests",`<p class="lsrnote"><b>Filed as a bill.</b> This began as a member&rsquo;s request to have a bill drafted: a title and its sponsors, nothing more. It has been filed${
+    b.introduced?` as ${esc(String(b.introduced))}`:""}, and its text is public.${said}</p>`);
   return section("About Requests",`<p class="lsrnote"><b>Requests, not bills yet.</b> Each is a member&rsquo;s request to have a bill drafted: a title and its sponsors, nothing more, until it is filed as a numbered ${
-    esc(year)} bill. Some are withdrawn first.${Object.entries(abbr).map(([k,v])=>` ${esc(k)} stands for ${esc(v)}.`).join("")}</p>`);
+    esc(year)} bill. Some are withdrawn first.${said}</p>`);
 }
 function lsrPane(b,t){
   const cos=b.cosponsors||[],hist=b.history||[];
@@ -284,7 +288,11 @@ function lsrPane(b,t){
   // And the bill it was filed as, while it is still a request (the owner, 17
   // November 2026: "Drafted and filed as HB123 sounds fine"). Then what a
   // request is, as its own page's Summary says it (lsrAbout).
-  return `${cos.length?section("Sponsors",renderSponsors(b,{sponsors:lsrSponsors(b)})):""}
+  // One filed as a bill shows its sponsors with or without co-sponsors, and how it
+  // got here, as its page does (build_request_pages.summary; the owner, 23 December 2026).
+  const st=(b.steps||[]).length?journeyList(b,{journey:{steps:b.steps}}).replace('class="jl"','class="jl jl-req"'):"";
+  return `${cos.length||(st&&(b.sponsor||b.sponsor_label))?section("Sponsors",renderSponsors(b,{sponsors:lsrSponsors(b)})):""}
+    ${st?section("How It Got Here",st):""}
     ${b.introduced&&!b.moved_to?`<p><b>Filed As:</b> ${b.bill_at?`<a href="${esc(b.bill_at)}">${esc(b.introduced)}</a>`:esc(b.introduced)}</p>`:""}
     ${lsrAbout(b)}
     ${b.address?`<p><a href="${esc(b.moved_to||b.address)}">${b.moved_to?"Read the bill":"Open the request’s own page"}</a></p>`:""}`;
@@ -299,6 +307,10 @@ function lsrBody(b){
   // (lsrTabs), so always a choice to make.
   return recordTabs(b.id,tabs,t)+tabs.map(pane).join("");
 }
+// A REQUEST FILED AS A BILL SAYS BOTH NUMBERS until the bill is introduced (the
+// owner, 23 December 2026: "something like LSR 2027-0684 (HB 85) ... until bills
+// are introduced on January 6th"), as its own page does (build_request_pages.number_of).
+const reqNumber=b=>b.n+(b.introduced&&!b.withdrawn&&!b.moved_to?` (${b.introduced})`:"");
 // `cls`: a class beside "card lsr" (a paged list's "unshown").
 //
 // A REQUEST'S CARD IS A BILL'S (the owner, 13 November 2026: "update LSR
@@ -311,15 +323,20 @@ function lsrCardHtml(b,cls){
   // the topic from title label"): the name alone, and nothing for the
   // Miscellaneous of a request request_topics could not place -- the Topic
   // filter lists it, and a card does not print the site's own (cardTopic).
-  const kind=[b.body_label,cardTopic(b)].filter(Boolean).join(" · ");
+  // ONE FILED NAMES ITS BILL'S COMMITTEE WHERE A BILL'S CARD DOES (the owner, 25 December 2026:
+  // "labeled in the same format it is on previous year's bills"): sponsor, committee, topic. One
+  // not filed has none, and says what kind of measure was asked for in its place.
+  const to=(b.committees||[]).filter(Boolean);
+  const kind=[to.length?"":b.body_label,cardTopic(b)].filter(Boolean).join(" · ");
   // THE RAIL, AS A BILL'S CARD HAS ONE (the owner, 15 November 2026: "adding
   // the rail on the card"): the row's own three stops (build_lsrs.rail_stops),
   // drawn by the bill's rail component, the request's page drawing the same
   // ones; a day where the record gives one. A row with no stops draws none,
   // never a bill's four.
   const st=b.rail||[];
-  const card=billCard({id:b.id,href:"",n:b.n,year:"",word:chipOf(b),cls:chipCls(b),title:b.title,
-    byline:billByline(cardSponsor(b),[],kind),rail:st.length?railHtml(st,false):"",
+  const n=reqNumber(b);
+  const card=billCard({id:b.id,href:"",n,year:"",word:chipOf(b),cls:chipCls(b),title:b.title,
+    byline:billByline(cardSponsor(b),to,kind,"",META.committee_codes),rail:st.length?railHtml(st,false):"",
     open:openCards.has(b.id),body:lsrBody(b),card:"lsr"+(cls?" "+esc(cls):"")});
   // ITS OWN PAGE, or where it went (Alice, 8 November 2026): the address
   // build_lsrs gives it, or the bill's page it became. An anchor inside the
@@ -327,9 +344,9 @@ function lsrCardHtml(b,cls){
   // what LSR stands for is the request's own page's to say, not a tooltip on
   // the card's link (the owner, 14 November 2026).
   const numHtml=b.address
-    ?`<span class="cnum" translate="no"><a href="${esc(b.moved_to||b.address)}">${esc(b.n)}</a></span>`
-    :`<span class="cnum" translate="no">${esc(b.n)}</span>`;
-  return card.replace(`<span class="cnum" translate="no">${esc(b.n)}</span>`,()=>numHtml);
+    ?`<span class="cnum" translate="no"><a href="${esc(b.moved_to||b.address)}">${esc(n)}</a></span>`
+    :`<span class="cnum" translate="no">${esc(n)}</span>`;
+  return card.replace(`<span class="cnum" translate="no">${esc(n)}</span>`,()=>numHtml);
 }
 
 // ONE card, drawn by the search list and by both record pages.

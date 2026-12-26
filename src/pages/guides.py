@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-11.90
+# GRANITE_VERSION: 2026-10-11.91
 """
 The how-to guides: their words, their sources, and what each was checked
 against. Read by build_civics.py, which draws them on the Resources hub's
@@ -1585,7 +1585,11 @@ HB15 = "legislation/2024/HB0015.html"
 HB2 = "bill_text/HB2.html"
 SIGNINS = "db/houseRemoteTestify.psv"
 COLUMNS = "db/_columns.json"
-REPORTS = "db/CandH_Reports.psv"
+# THE TERM THE REPORTS WERE READ IN, KEPT AS IT ENDED (25 December 2026): the
+# General Court starts CandH_Reports afresh each term (nightly.TERM_VIEWS), so
+# db/CandH_Reports.psv says none of these words from December until a new
+# report does. The finished term's copy is the file that was read, byte for byte.
+REPORTS = "db/term/2025-2026/CandH_Reports.psv"
 VERSIONS = "db/DocumentVersion.psv"
 MEMBERS = "Members.txt"
 DB = "the General Court's database, as copied to this disk on September 8, 2026"

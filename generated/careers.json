@@ -61970,35 +61970,6 @@
   ],
   "votes": 538
  },
- "377035": {
-  "by_term": {
-   "2011-2012": {
-    "chambers": [
-     "H"
-    ],
-    "employee_nos": [
-     "377035"
-    ]
-   }
-  },
-  "chamber_last": "",
-  "district_by_term": {},
-  "employee_nos": [
-   "377035"
-  ],
-  "first": "",
-  "first_term": "2011-2012",
-  "last": "",
-  "last_term": "2011-2012",
-  "named": false,
-  "party": "",
-  "person_id": "",
-  "returned_after_a_gap": false,
-  "terms": [
-   "2011-2012"
-  ],
-  "votes": 538
- },
  "377036": {
   "by_term": {
    "2011-2012": {
@@ -93032,6 +93003,14 @@
  },
  "409179": {
   "by_term": {
+   "2011-2012": {
+    "chambers": [
+     "H"
+    ],
+    "employee_nos": [
+     "377035"
+    ]
+   },
    "2023-2024": {
     "chambers": [
      "H"
@@ -93052,21 +93031,23 @@
   "chamber_last": "H",
   "district_by_term": {},
   "employee_nos": [
+   "377035",
    "409179"
   ],
   "first": "James",
-  "first_term": "2023-2024",
+  "first_term": "2011-2012",
   "last": "Summers",
   "last_term": "2025-2026",
   "named": true,
   "party": "R",
   "person_id": "9294",
-  "returned_after_a_gap": false,
+  "returned_after_a_gap": true,
   "terms": [
+   "2011-2012",
    "2023-2024",
    "2025-2026"
   ],
-  "votes": 1081
+  "votes": 1619
  },
  "409180": {
   "by_term": {

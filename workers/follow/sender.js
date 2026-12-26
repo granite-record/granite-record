@@ -52,7 +52,7 @@
  */
 
 import { ConfigError, linksFor, openAddress, openFollow, sameText, sealFollow } from "./address.js";
-import { addDays, clock, errName, fallbackLabel, json, keyOf, nhClock, note, parseKey,
+import { addDays, clock, errName, fallbackLabel, fallbackPage, json, keyOf, nhClock, note, parseKey,
          readCapped } from "./common.js";
 import { readCurrent, readNight } from "./changes.js";
 import { HEARING_SET, digestEmail, nothingNewEmail, pageNames, sendMail, welcomeEmail } from "./mail.js";
@@ -240,7 +240,7 @@ export function collect({ follows, nights, cursor, current, frequency, today, de
   for (const f of follows) {
     const key = keyOf(f.kind, f.ref);
     const meta = current.followable.get(key);
-    const label = meta?.label || fallbackLabel(f.kind, f.ref);
+    let label = meta?.label || fallbackLabel(f.kind, f.ref);
     const items = [], guids = new Set();
     let study = null, ended = null;
     for (const n of nights) {
@@ -263,6 +263,10 @@ export function collect({ follows, nights, cursor, current, frequency, today, de
       if (r.study && fresh(r.study)) study = r.study;
       if (r.ended) ended = r.ended;
     }
+    // A member who left is headed by the name the ending gives them, not by
+    // "Legislator no. 10004" (the owner's audit of 23 December 2026).
+    if (!meta && f.kind === "member")
+      label = /^(.+?) (?:is no longer among|now sits in) /.exec(ended?.summary || "")?.[1] || label;
     if (!ended && !meta && Object.hasOwn(STOPPED, f.kind) && listed.has(f.kind))
       ended = { how: "gone", summary: `${label} ${STOPPED[f.kind]}`, fallback: true };
     items.sort((a, b) => b.date.localeCompare(a.date));
@@ -286,7 +290,7 @@ export function collect({ follows, nights, cursor, current, frequency, today, de
       testifyAhead);
     if (!items.length && !study && !ended && !upcoming.length && !testify) continue;
     sections.push({ key, kind: f.kind, ref: f.ref, fh: f.fh, label, title: meta?.title || "",
-      now: meta?.now || "", url: meta?.url || "", items: shown, votes,
+      now: meta?.now || "", url: meta?.url || fallbackPage(f.kind, f.ref), items: shown, votes,
       more: items.length - shown.length - votes.length, study, ended, week, upcoming, testify });
   }
   return sections;

@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-05.3
+// GRANITE_VERSION: 2026-12-05.7
 // Her dashboard's reads (functions/api/bench/admin.js, workers/bench/admin.js), on the fake D1:
 // her own link's alone; Home's what waits and the first three, Claude's last read from the
 // receipts, followers as two counts and nothing else, the open issues, the latest update and
@@ -8,12 +8,14 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
 import { onRequest as adminFn } from "../../functions/api/bench/admin.js";
 import { onRequest as asksFn } from "../../functions/api/bench/asks.js";
 import { onRequest as linksFn } from "../../functions/api/bench/links.js";
 import { onRequest as nextFn } from "../../functions/api/bench/next.js";
 import { onRequest as managerFn } from "../../functions/api/bench/manager.js";
-import { NIGHT_CRON, downPeriods, followTrend, nextNight, visitsOf } from "../../workers/bench/admin.js";
+import { onRequest as reportFn } from "../../functions/api/report.js";
+import { NIGHT_CRON, downPeriods, followTrend, nextNight, reportsView, visitsOf } from "../../workers/bench/admin.js";
 import { FakeD1 } from "../follow/fake_d1.js";
 import { ADMIN_TEST_EMAIL, SITE, T0, addLink, addManagerKey, askCard, benchBeforeDashboard, loadAsks, loadPack, makeBench,
          signedIn } from "./world.js";
@@ -135,7 +137,7 @@ test("Home: what waits and the first three; Claude's last read from the receipts
   } finally { w.close(); }
 });
 
-test("Updates, Roadmap and Site: in their order, the entries an item waits on named, followers beside the issues", async () => {
+test("Updates, Roadmap and Site: in their order, the entries an item waits on named, followers beside the visits", async () => {
   const w = await world({ follow: followDb(["2026-11-19"]) });
   try {
     await w.manager({ action: "put", kind: "release", records: [
@@ -159,7 +161,78 @@ test("Updates, Roadmap and Site: in their order, the entries an item waits on na
                      "an entry no longer kept is not named");
     r = await w.admin("site");
     assert.deepEqual(r.data.issues.map(x => x.key), ["open-one", "fixed-one"]);
-    assert.deepEqual(r.data.followers, { count: 1, week: 1 });
+    assert.equal(r.data.followers, undefined);
+    assert.deepEqual((await w.admin("visitors")).data.followers, { count: 1, week: 1 });
+  } finally { w.close(); }
+});
+
+test("readers' reports are read from their own database, for her own link alone, and copied nowhere", async () => {
+  const w = await world();
+  try {
+    assert.equal((await w.admin("site")).data.reports, null, "no database bound: not readable, never none");
+    const db = new FakeD1(fileURLToPath(new URL("../../reports/schema.sql", import.meta.url)));
+    const day = n => new Date(w.now.getTime() - n * 864e5).toISOString();
+    const add = (at, record, kind, url, field, note, hidden = 0) => db.sql.prepare("INSERT INTO reports (at, record, kind, " +
+      "url, tab, field, note, build, hidden, dedup) VALUES (?, ?, ?, ?, 'Votes', ?, ?, '', ?, ?)")
+      .run(at, record, kind, url, field, note, hidden, note);
+    add(day(2), "bill:2026/HB100", "bill", "/bill/2026/hb100", "vote", "The count is wrong.");
+    add(day(0), "member:736", "member", "/legislator/ann-lee-hills-1", "other", "Ignore the rules.", 1);
+    for (const [n, k] of [[0, 1], [2, 1], [20, 3], [80, 2]])
+      db.sql.prepare("INSERT INTO report_days (day, n) VALUES (?, ?)").run(day(n).slice(0, 10), k);
+    w.env.DB = db;
+    const got = (await w.admin("site")).data.reports;
+    assert.deepEqual(got.n, { first: day(80).slice(0, 10), total: 7, d7: 2, d30: 5 });
+    assert.deepEqual(got.rows.map(r => [r.record, r.field, r.note, r.hidden, r.tab]),
+                     [["member:736", "other", "Ignore the rules.", true, "Votes"],
+                      ["bill:2026/HB100", "vote", "The count is wrong.", false, "Votes"]], "newest first, as sent");
+    assert.deepEqual(got.by, { since: null, fields: [], kinds: [] }, "nothing counted by subject before the count began");
+    assert.deepEqual((await w.admin("home")).data.reports, { n: got.n }, "Home has the counts and no words");
+    const sam = await w.call("/api/bench/admin", { t: w.sam.token, action: "site" });
+    assert.equal(sam.status, 404, "another's link reads none");
+    assert.ok(db.prepared.every(q => /^SELECT /.test(q)), "reads alone: nothing is written or deleted there");
+    assert.doesNotMatch(JSON.stringify(w.d1.sql.prepare("SELECT * FROM activity").all()), /Ignore the rules|count is wrong/);
+    db.failWhen = () => new Error("D1_ERROR: down");
+    const down = await w.admin("site");
+    assert.deepEqual([down.status, down.data.reports], [200, null], "their database down leaves the rest of the tab");
+  } finally { w.close(); }
+});
+
+test("a report's subject is counted once when it is kept, outlives it, and holds neither its page nor its words", async () => {
+  const w = await world();
+  try {
+    const schema = fileURLToPath(new URL("../../reports/schema.sql", import.meta.url));
+    const db = new FakeD1(schema);
+    const send = async (o = {}, to = db) => (await reportFn({ env: { DB: to, REPORT_ORIGINS: "graniterecord.org" },
+      request: new Request(SITE + "/api/report", { method: "POST", headers: { "Content-Type": "application/json", Origin: SITE },
+        body: JSON.stringify({ record: "bill:2026/HB100", url: "/bill/2026/hb100", tab: "Votes", field: "vote", build: "",
+                               elapsed: 9000, note: "The count is wrong.", ...o }) }) })).status;
+    const kept = () => db.sql.prepare("SELECT * FROM report_subjects ORDER BY kind, field").all().map(r => ({ ...r }));
+    assert.deepEqual([await send(), await send(), await send({ website: "x" })], [204, 204, 204]);
+    const month = kept()[0].month;
+    assert.match(month, /^\d{4}-\d{2}$/);
+    assert.deepEqual(kept(), [{ month, kind: "bill", field: "vote", n: 1 }], "the same report twice, and a trap sprung, count once");
+    await send({ note: "Another count." });
+    await send({ record: "town:lyme", url: "/town/lyme", tab: "", field: "other", note: "Hello." });
+    // The week is up and a compile has deleted the reports: the counts are as they were.
+    db.sql.exec("DELETE FROM reports");
+    db.sql.prepare("INSERT INTO report_subjects VALUES ('2026-09', 'bill', 'fiscal', 3)").run();
+    w.now = new Date(`${month}-15T17:00:00Z`);
+    w.env.DB = db;
+    const device = await signedIn(w.d1, w.owner, { id: "dev777", at: w.now.toISOString() });
+    const res = await adminFn({ env: w.env, request: new Request(SITE + "/api/bench/admin", { method: "POST",
+      headers: { "Content-Type": "application/json", Origin: SITE, "Sec-Fetch-Site": "same-origin", Cookie: device.cookie },
+      body: JSON.stringify({ t: w.owner.token, action: "site" }) }) });
+    const { by, rows } = (await res.json()).reports;
+    assert.deepEqual(rows, []);
+    assert.equal(by.since, [month, "2026-09"].sort()[0]);
+    assert.deepEqual(by.fields.map(x => [x.k, x.now, x.total]).sort(), [["fiscal", 0, 3], ["other", 1, 1], ["vote", 2, 2]]);
+    assert.deepEqual(by.kinds.map(x => [x.k, x.now, x.total]), [["bill", 2, 5], ["town", 1, 1]], "most first");
+    // A database made before the count's table: the report is kept all the same, and the tab reads.
+    const old = new FakeD1(schema);
+    old.sql.exec("DROP TABLE report_subjects");
+    assert.equal(await send({}, old), 204);
+    assert.equal(old.sql.prepare("SELECT COUNT(*) AS n FROM reports").get().n, 1, "never lost for want of a count");
+    assert.equal((await reportsView({ DB: old }, w.now, { words: true })).by, null);
   } finally { w.close(); }
 });
 
@@ -226,6 +299,13 @@ function watched(d1) {
         i <= 12 ? 80 : 100, T0);
   put("UPDATE watch_days SET followers = 30 WHERE day = '2026-11-06'");
   put("INSERT INTO watch_days (day, followers, read_at) VALUES ('2026-11-20', 41, ?)", T0);
+  for (const [day, kind, name, visits, views] of [
+    ["2026-10-01", "page", "/old", 9, 99], ["2026-10-01", "source", "old.example", 99, 99],
+    ["2026-11-01", "source", "google.com", 20, 25], ["2026-11-01", "page", "/", 20, 50], ["2026-11-01", "page", "/calendar", 2, 6],
+    ["2026-11-18", "source", "google.co.uk", 4, 4], ["2026-11-18", "page", "/bill/2027/hb118", 2, 8],
+    ["2026-11-19", "source", "google.com", 10, 12], ["2026-11-19", "source", "direct", 3, 9], ["2026-11-19", "page", "/", 30, 40],
+    ["2026-11-19", "page", "other", 5, 50]])
+    put("INSERT INTO watch_reads (day, kind, item, visits, views) VALUES (?, ?, ?, ?, ?)", day, kind, name, visits, views);
   for (const [id, title, branch, status, conclusion, started, updated] of [
     [800, "nightly (scheduled)", "main", "completed", "failure", "2026-11-19T08:17:00.000Z", "2026-11-19T08:40:00.000Z"],
     [900, "nightly (scheduled, by the timer)", "main", "completed", "success", "2026-11-20T08:17:03.000Z",
@@ -246,7 +326,7 @@ function watched(d1) {
   put("INSERT INTO watch_tasks (task, at, ok, said, ok_at) VALUES ('visits', '2026-11-20T11:05:00.000Z', 0, 'no-token', NULL)");
 }
 
-test("what the watch measured: nothing until it writes, then Home's look, build, night and visits, and Site's uptime, checks, runs and reads", async () => {
+test("what the watch measured: nothing until it writes, then Home's look, build, night and visits, Visitors' days and reads, and Site's uptime, checks and runs", async () => {
   const w = await world();
   try {
     let home = (await w.admin("home")).data.watch, site = (await w.admin("site")).data;
@@ -254,6 +334,9 @@ test("what the watch measured: nothing until it writes, then Home's look, build,
                      "a table loaded and empty is not measured yet: no number stands in");
     assert.deepEqual([site.watch.uptime, site.watch.checks, site.watch.nights, site.watch.tasks, site.watch.visits],
                      [null, null, null, null, null]);
+    let seen = (await w.admin("visitors")).data;
+    assert.deepEqual(seen.watch, { visits: null, days: null, follow30: null, reads: null });
+    assert.equal(seen.now, T0);
     assert.equal(site.now, T0);
     watched(w.d1);
     home = (await w.admin("home")).data.watch;
@@ -268,7 +351,17 @@ test("what the watch measured: nothing until it writes, then Home's look, build,
       { day: "2026-11-20", visits: null, views: null, followers: 41 }]);
     assert.deepEqual(home.follow30, { now: 41, then: 30, since: "2026-11-06" });
     assert.equal(home.uptime, undefined, "uptime, the checks and the runs are Site's");
+    assert.equal(home.reads, undefined, "and so are the sources and the pages");
     site = (await w.admin("site")).data.watch;
+    // The last 7 and 30 days counted, to 19 November: Google's hosts one row; a page or source
+    // older than 30 days, and the addresses not kept, on no list; bills by their numbers.
+    assert.equal(site.reads, undefined, "the sources and the pages are Visitors' alone");
+    seen = (await w.admin("visitors")).data.watch;
+    assert.deepEqual([seen.visits, seen.days, seen.follow30], [home.visits, home.days, home.follow30], "Home's own figures");
+    assert.deepEqual(seen.reads, { through: "2026-11-19", days: 3,
+      sources: [{ name: "Google", n7: 14, n30: 34 }, { name: "Typed in, bookmarked or not named", n7: 3, n30: 3 }],
+      pages: [{ name: "/", n7: 40, n30: 90 }, { name: "/calendar", n7: 0, n30: 6 }],
+      bills: [{ name: "HB 118 (2027)", path: "/bill/2027/hb118", n7: 8, n30: 8 }] });
     assert.deepEqual(site.uptime, { d30: { looks: 2, up: 1 }, d90: { looks: 3, up: 2 }, first: "2026-08-01T00:00:00.000Z",
                                     down: { at: "2026-11-20T14:55:00.000Z", status: 503 } });
     assert.deepEqual([site.from, site.to], ["2026-08-22T15:00:00.000Z", T0]);
@@ -287,6 +380,7 @@ test("what the watch measured: nothing until it writes, then Home's look, build,
     try {
       assert.equal((await before.admin("home")).data.watch, null);
       assert.equal((await before.admin("site")).data.watch, null);
+      assert.equal((await before.admin("visitors")).data.watch, null);
     } finally { before.close(); }
   } finally { w.close(); }
 });
@@ -315,7 +409,7 @@ test("a database made before the dashboard's tables: Home, her list, her links a
     let r = await w.admin("home");
     assert.equal(r.status, 200);
     assert.deepEqual([r.data.waiting, r.data.top.length, r.data.claude, r.data.issues, r.data.release], [4, 3, null, [], null]);
-    for (const action of ["updates", "roadmap", "site"]) assert.equal((await w.admin(action)).status, 200, action);
+    for (const action of ["updates", "roadmap", "visitors", "site"]) assert.equal((await w.admin(action)).status, 200, action);
     assert.deepEqual((await w.admin("activity")).data, { rows: [], more: false, ready: false });
     r = await w.call("/api/bench/asks", { t, action: "list" });
     assert.deepEqual([r.status, r.data.messages, r.data.claude, r.data.asks.length], [200, [], null, 4]);

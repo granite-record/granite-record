@@ -31,7 +31,7 @@ test("the schema keeps no column about a person but the link's name, two days, a
                    ["activity", "ask_answers", "asks", "calib", "calib_holds", "codes", "devices", "groups", "issues",
                     "items", "judgments", "link_days", "links", "manager_keys", "messages", "passkeys", "queues",
                     "receipts", "releases", "roadmap", "sign_ins", "spent_challenges", "stamp_key", "watch_checks",
-                    "watch_days", "watch_flips", "watch_nights", "watch_probes", "watch_tasks"]);
+                    "watch_days", "watch_flips", "watch_nights", "watch_probes", "watch_reads", "watch_tasks"]);
   // THE ONE EXCEPTION, the owner's own (the admin sign-in; her decisions of 5 and 6 December 2026):
   // of each device she signs in, and of each passkey she adds, its browser's family and its
   // system's, a word each, in these three tables alone -- never the browser's own string, and

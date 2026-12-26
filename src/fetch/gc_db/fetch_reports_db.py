@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-06.7
+# GRANITE_VERSION: 2026-09-06.8
 """
 Senate committee reports, with their reasoning, from the General Court's
 own database.
@@ -74,6 +74,7 @@ import json
 import re
 import tempfile
 
+import build_date
 import proceedings as P
 import probe_db
 
@@ -256,6 +257,8 @@ def main():
         sys.exit(f"  the database refused: {err}")
     print(f"  {n:,} reports")
     if not n:
+        if none_yet(a.out):
+            return 0
         sys.exit("  nothing came back. CandH_Reports held 1,446 on 6 September.")
 
     out, failed = {}, []
@@ -320,6 +323,21 @@ def main():
         print("  kept, because the database's view no longer holds them: "
               + ", ".join(f"{t} ({len(merged[t]):,} bills)" for t in kept))
     return 0
+
+
+def none_yet(path):
+    """Whether no report is the record and not a failure, saying so: a term
+    whose committees have not reported (proceedings.none_yet). The file at
+    `path` is left as it is, so one that is not there is never "none yet"."""
+    try:
+        on_file = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    term = P.session_term()
+    if not P.none_yet(on_file, term, build_date.today()):
+        return False
+    print(f"  no Senate committee report of {term} yet: {path} keeps the terms it holds")
+    return True
 
 
 def shrunk(prev, out):

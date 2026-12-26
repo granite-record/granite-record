@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.55
+# GRANITE_VERSION: 2026-09-04.56
 """
 An address for every sitting legislator, and the sitemap entries for them.
 
@@ -169,6 +169,34 @@ def record_spans(m, rec):
         if a.isdigit() and b.isdigit():
             att = [[int(a), int(b)]]
     return ML.record_spans(rec.get("service") or [], att, m.get("chamber") or "", past)
+
+
+_RECORDS = {}
+
+
+def member_record(site, m):
+    """The member's own file (site/legislators/<id>.json), which the page's "On Record" line
+    is worked out from; {} where it is not there."""
+    p = Path(site) / "legislators" / f"{m.get('id')}.json"
+    try:
+        st = p.stat()
+        key = (str(p), st.st_mtime_ns, st.st_size)
+        if key not in _RECORDS:
+            _RECORDS.clear()
+            _RECORDS[key] = json.loads(p.read_text(encoding="utf-8"))
+        return _RECORDS[key]
+    except (OSError, ValueError):
+        return {}
+
+
+def record_years(site, m):
+    """The years the member's page puts on its "On Record" line, as
+    record_spans works them out -- [{"chamber": "H", "spans": [[1989,
+    2000]]}, ...], the 1989-1998 terms included (past_terms) -- so the directory and the
+    site search give the years the page does (the owner, 14 November 2026: a directory line
+    read "1999-2000" beside a page that said 1989-2000). [] where the record gives nothing."""
+    return [c for c in record_spans(m, member_record(site, m))
+            if c.get("chamber") in ("H", "S") and c.get("spans")]
 
 
 def on_record_text(m, rec):

@@ -307,6 +307,11 @@ The hubs and the sections:
   `map.css` copied beside it;
 - `build_addr_index`: the address box's street suggestions, `site/addr/`;
 - `build_indexes`: the whole record as plain lists a crawler can follow;
+- `build_member_search`: every member, current and former, for the search on
+  `/directory/members` (`build_indexes` calls it);
+- `elections_search`: every race of every election on file, for the search on
+  `/elections/` (`build_elections` calls it);
+- `card_search`: the controls both of those pages draw, and their script;
 - `build_search_index`: what each bill is about, in its own words, for the
   search (`site/sidx/`).
 
@@ -325,6 +330,8 @@ The downloads, the feeds and the data API:
 The live layer, and the Workers' generated files:
 
 - `build_live`: Live Now, `/live`, and its schedule;
+- `live_past`: the past recordings under it, a file a term, and the form that
+  searches them;
 - `build_live_session`: the session days' side of the live layer;
 - `live_hook`: the live-stream slot at the top of a committee's page;
 - `live_gen`: writes `workers/live/live.gen.js` from where each value is
@@ -390,6 +397,7 @@ The helpers the builders share:
 - `queue_links`: those PDFs' addresses, found in the drain's queue;
 - `rsa_links`: where a statute citation links;
 - `constitution_tab`: the Constitution as a tab of the Laws page;
+- `rules_tab`: the House's rules and the Senate's, a tab each beside it;
 - `constitution_history`: an article's History and citations fold there;
 - `seating`: the House floor's seats, as a diagram;
 - `prior_roster`: the term before's members, from its freeze, while the new
@@ -415,7 +423,10 @@ The browser's files, copied into `site/` (scripts without their comments):
   phone (`smapMount`);
 - `print.js` and `print.css`: a bill's print sheet;
 - `map.js` and `map.css`: the district map;
+- `card-search.js` and `card-search.css`: the search and its cards on
+  `/elections/` and `/directory/members`;
 - `live.js` and `live.css`: Live Now;
+- `live-past.js`: the search of past recordings on `/live`;
 - `motions.js`: which motion a vote was on, for the live session page.
 
 `app.js`'s parts (20 November 2026):

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.15
+# GRANITE_VERSION: 2026-11-16.18
 """
 preflight's checks of build checks with no module under test, for a person to sort.
 
@@ -886,7 +886,7 @@ def _proceedings_term_shrink():
 # The rules the .html in code may still be: a regex that reads an address, the
 # local-server fallback (fetch(url+".html"), r:fetch(...)), the key a script looks a page up
 # by (GR_HREFS["search.html"]), the calendar's own TAB, a property called html.
-_CLEAN_JS = ("app.js", "components.js", "find.js", "map.js", "live.js")
+_CLEAN_JS = ("app.js", "components.js", "find.js", "map.js", "live.js", "live-past.js", "card-search.js")
 _HTML_IN_CODE = re.compile(r'(?<!\\)(?<=[\w$})\]])\.html(?=["\'`#?\\])')
 _HTML_OK = re.compile(r'GR_HREFS|\.test\(|\.replace\(/|[^\w]TAB=|r:fetch\(|url\+"\.html"|"\.html"')
 _HREF_IN_DATA = re.compile(r'(?:href|data-href)=\\?"([^"\\]*)')
@@ -915,7 +915,7 @@ def _addresses_clean():
          end in a slash where the page is a file (/calendar/ for calendar.html);
       2. the same of every href inside the HTML the month files of the
          calendar carry (site/calendar/data/*.json);
-      3. app.js, components.js, find.js, map.js and live.js build no address
+      3. app.js, components.js, find.js, map.js, live.js and live-past.js build no address
          ending in .html (the allowed shapes are _HTML_OK's);
       4. nor do the scripts inside the built pages, which are the Python
          builders' own: the home page's, the Officials page's.
@@ -4460,6 +4460,10 @@ def _chapters_database():
              "SIGNED BY GOVERNOR 05/03/95 EFF: 07/01/95 CHAP.0102"),
             ("1996", "0013", "HB  0008", "05/04/1996 10:00:00", "HB8",
              "SIGNED BY GOVERNOR 05/04/96 EFF: 07/01/96"),
+            ("2026", "2535", "HB  1088", "07/13/2026 10:00:00", "HB1088",
+             "Signed by Governor Ayotte 07/10/2026; Chapter 290; eff. 1/1/2027"),
+            ("2026", "2511", "HB  1268", "07/13/2026 10:00:00", "HB1268",
+             "Signed by Governor Ayotte 07/10/2026; Chapter 290; eff. 7/1/2026"),
         ]
         (root / "db" / "Docket.psv").write_text(
             "".join("|".join([y, l, e, d, b, "H", t, "x", "1", d, "1"]) + "\n"
@@ -4468,7 +4472,15 @@ def _chapters_database():
                  "1995-1996": {"HB5": {"bill": "HB5", "lsr_year": "1995", "lsr_num": "0010"},
                                "HB6": {"bill": "HB6", "lsr_year": "1995", "lsr_num": "0011"},
                                "HB7": {"bill": "HB7", "lsr_year": "1995", "lsr_num": "0012"},
-                               "HB8": {"bill": "HB8", "lsr_year": "1996", "lsr_num": "0013"}}}
+                               "HB8": {"bill": "HB8", "lsr_year": "1996", "lsr_num": "0013"}},
+                 "2025-2026": {"HB1088": {"bill": "HB1088", "lsr_year": "2026", "lsr_num": "2535"},
+                               "HB1268": {"bill": "HB1268", "lsr_year": "2026", "lsr_num": "2511"}}}
+        # A closed term's own copy of the table, its columns named as the current view names them.
+        (root / "db" / "term" / "2025-2026").mkdir(parents=True)
+        (root / "db" / "term" / "2025-2026" / "_columns.json").write_text(json.dumps(
+            {"Legislation": ["sessionyear", "lsr", "ChapterNo", "EffectiveDate"]}), encoding="utf-8")
+        (root / "db" / "term" / "2025-2026" / "Legislation.psv").write_text(
+            "2026|2535|290|07/10/2026\n2026|2511|297|07/10/2026\n2026|1||\n", encoding="utf-8")
         (root / "data" / "bills.json").write_text(json.dumps(bills), encoding="utf-8")
         cols = ["SessionYear", "LSR", "ChapterNo"]
         (root / "db" / "past" / "_manifest.json").write_text(
@@ -4493,7 +4505,10 @@ def _chapters_database():
         assert got["1995-1996"]["HB7"].get("chapter") == 102, "an agreed number did not stand"
         assert (got["1995-1996"].get("HB8") or {}).get("chapter") is None, \
             "a bill took a number through an LSR of another year"
-        return "ok", "confirmed 131 over the docket's 1313, a disagreement withheld, a signed bill filled, the join by stored LSR"
+        closed = got["2025-2026"]
+        assert (closed["HB1088"].get("chapter"), closed["HB1268"].get("chapter")) == (290, 297) \
+            and "database_effective" not in closed["HB1268"], f"a closed term's own copy did not settle a clash: {closed}"
+        return "ok", "a closed term's clash settled by its own copy; confirmed 131 over the docket's 1313, a disagreement withheld, a signed bill filled, the join by stored LSR"
     finally:
         shutil.rmtree(root, ignore_errors=True)
 

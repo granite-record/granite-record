@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-18.14
+# GRANITE_VERSION: 2026-09-18.21
 """
 Next session's bill requests, before any of them is a bill.
 
@@ -67,16 +67,30 @@ neither constructs an address:
                    addresses are taken
 
 The address goes on the request in lsrs.json as "text_pdf". --texts is the
-night's drain of them (nightly.take_lsr_texts, on GitHub only): the PDFs this
+night's drain of them (nightly.take_lsr_texts, on GitHub only): the documents this
 disk does not hold, a few a night, as the calendars' drain asks for its
 documents -- the refusal check first, the lock, 15 seconds apart with jitter
 and as long before the first, one refusal or two dropped connections ending
 the run, a document asked for three times before it is left. Each lands at
-archive/lsr_text/<request>.pdf, with what was asked and how it ended in
-archive/lsr_texts.json. --read-texts, which asks nobody, writes the text of
-each beside it (<request>.txt) with pdftotext -layout, the program the
+archive/lsr_text/<request>.html or .pdf, with what was asked and how it ended
+in archive/lsr_texts.json. --read-texts, which asks nobody, writes the text of
+each beside it (<request>.txt): a page's with bill_page.text_of, the reader of
+every other bill's page, and a PDF's with pdftotext -layout, the program the
 calendars' texts come from; the kit carries the text and the record, never
-the PDF.
+the document.
+
+IT IS A WEB PAGE (23 December 2026). The list began to link texts on 10
+December, as lsr_search/billText.aspx?id=N&type=3 or 4 -- 3 beside a Senate
+bill's request and 4 beside a House one's -- and until two were read the drain
+kept a PDF and nothing else: every text it asked for was "not a PDF", and 122
+bills whose text was public had none here. --sample saves what one or two
+links serve, whole, for a person's eye; the two of 23 December (2027-0089, HB
+89, and 2027-0283, SB 18-FN) are the bill as the General Court's word
+processor writes it, inside the site's own menus: the same heading, sponsors,
+analysis and clauses as a bill's page at bill_status, which bill_page reads.
+A page is kept only where it is the text of the request it was asked for
+(filed_text): it carries a bill, and prints the request's own number (27-0089).
+A text left because it was not a PDF is asked for again.
 
 AND THE CO-SPONSORS (split_sponsors). The Sponsors column is read as a list
 the day it becomes one: names parted by semicolons, or by commas where a role
@@ -129,6 +143,7 @@ sys.path += [str(p) for p in Path(__file__).resolve().parents if (p / "_paths.py
 import _paths  # noqa: E402,F401
 
 import argparse
+import build_date
 import csv
 import html as _html
 import io
@@ -582,8 +597,16 @@ def merge(new, page_read=True, said=None):
     requests tonight's page listed (with_page_rows), whose co-sponsors are
     the page's word, none included. Any other request whose row tonight
     names no co-sponsor keeps those it had.
+
+    AND THE DAY EACH WAS FIRST SEEN (the owner, 23 December 2026: a request's page should say
+    "when the bill title was publicly requested and when the bill was filed with the text
+    public"). The list gives neither day, so the night keeps its own from then on: "listed_on",
+    the day a request the earlier list did not have was first on it, and "text_on", the day the
+    list first linked a text for one that had none. A request that was on the list before this
+    was kept carries no day, and with no earlier list to compare against nothing does.
     """
     said = set(said or ())
+    today = build_date.today().isoformat()
     old = {}
     if OUT.exists():
         try:
@@ -604,6 +627,10 @@ def merge(new, page_read=True, said=None):
         had = (old.get(r["lsr"]) or {}).get("cosponsors")
         if had and r["lsr"] not in said and not r.get("cosponsors"):
             merged[r["lsr"]]["cosponsors"] = list(had)
+        if old and r["lsr"] not in old:
+            merged[r["lsr"]]["listed_on"] = today
+        if old and r.get("text_pdf") and not (old.get(r["lsr"]) or {}).get("text_pdf"):
+            merged[r["lsr"]]["text_on"] = today
     return [merged[k] for k in sorted(merged)], gone
 
 
@@ -659,21 +686,52 @@ def save_state(state):
     os.replace(tmp, TEXT_STATE)
 
 
+# What the drain said of every text it asked for while it kept only a PDF.
+OLD_NOT_PDF = "not a PDF"
+
+
+def filed_text(blob, num):
+    """(text, what is wrong) of a web page served as request `num`'s text: the
+    bill's own words, a line each, from the page's <main> and none of its
+    menus, or "" and why the page is not that text -- it carries no bill, or
+    it does not print the request's number as a bill does ("27-0089")."""
+    import bill_page
+    page = blob.decode("utf-8", "replace")
+    m = re.search(r"<main\b.*?</main\s*>", page, re.I | re.S)
+    if not m:
+        return "", f"neither a PDF nor a page with a text on it ({len(blob):,} bytes)"
+    text = bill_page.text_of(m.group(0))
+    rec = bill_page.parse_text(m.group(0), "", num[:4])
+    # A title is enough beside the number below: a housekeeping resolution prints no heading of
+    # its version (thirteen of 2025-2026's did not).
+    if not (rec.get("version") or rec.get("title")) or len(rec["text"]) < 100:
+        return "", f"a page with no bill on it ({len(blob):,} bytes)"
+    year, n = num.split("-")
+    if not re.search(rf"(?<![\d-]){year[2:]}-0*{int(n)}(?![\d-])", text):
+        return "", "a bill's page that does not print this request's number"
+    return text, ""
+
+
 def texts_wanted(rows=None, state=None):
     """[(request, address)] the list links a text for and this disk has not
     settled: never asked for, or asked for at another address (a new link is
     a new document), or still to be asked again. A text fetched (held), not
     served (gone) or asked for three times (failed) at the address the list
-    gives now is not asked for again."""
+    gives now is not asked for again. Nor is one the General Court's database
+    has given us (24 December 2026: bill_text_from_db.requests_printed), since
+    the site shows that copy (build_lsrs.bill_texts)."""
+    import bill_text_from_db
     rows = load_rows() if rows is None else rows
     state = load_state() if state is None else state
+    printed = bill_text_from_db.requests_printed()
     out = []
     for r in rows:
         num, url = str(r.get("lsr") or ""), str(r.get("text_pdf") or "")
-        if not (LSR_NO.match(num) and url):
+        if not (LSR_NO.match(num) and url) or num in printed:
             continue
         s = state.get(num) or {}
-        if s.get("url") == url and s.get("state") in ("held", "gone", "failed"):
+        if (s.get("url") == url and s.get("state") in ("held", "gone", "failed")
+                and not str(s.get("error") or "").startswith(OLD_NOT_PDF)):
             continue
         out.append((num, url))
     return sorted(out)
@@ -693,7 +751,7 @@ def drain_texts(a, held):
     todo = texts_wanted(load_rows(), state)
     n = min(len(todo), a.budget)
     print(f"{len(todo):,} request text(s) wanted, taking {n:,} this run about {a.delay:g}s apart")
-    got = fail = run = dropped = 0
+    got = fail = run = dropped = odd = 0
     try:
         for i, (num, url) in enumerate(todo[:a.budget], 1):
             if a.night or i > 1:
@@ -718,15 +776,17 @@ def drain_texts(a, held):
                 print(f"\nStopping before {num}. {shut}")
                 break
             s = state.setdefault(num, {})
-            if s.get("url") != url:
+            if s.get("url") != url or str(s.get("error") or "").startswith(OLD_NOT_PDF):
                 s.clear()
                 s["url"] = url
+            page = False
             try:
                 blob = _fetch(url)
                 kind = refusal.classify(body=blob[:4000].decode("utf-8", "replace"))
                 why = "the firewall's block page, served as 200" if kind else ""
                 if not kind and not blob.startswith(b"%PDF"):
-                    kind, why = "failed", f"not a PDF ({len(blob):,} bytes)"
+                    page, why = True, filed_text(blob, num)[1]
+                    kind = "failed" if why else ""
             except Exception as e:                          # noqa: BLE001
                 kind, why = refusal.classify(e) or "failed", f"{type(e).__name__}: {e}"
             if kind:
@@ -746,11 +806,25 @@ def drain_texts(a, held):
                     s["state"] = "gone"
                     continue
                 s["state"] = "failed" if s["attempts"] >= 3 else "wanted"
+                # A PAGE OF THE GENERAL COURT'S OWN THAT IS NOT THE TEXT (23
+                # December 2026) is the document's trouble and not the server's,
+                # which answered as it always does: the next is asked for, where
+                # two in a row ended the night's asking. Five in a row is every
+                # page changed, and ends it. A page of any other shape -- no
+                # <main> on it, which every page of theirs has -- may be
+                # somebody's gate, and still counts as a failure, below.
+                if page and re.search(rb"<main\b", blob, re.I):
+                    run, odd = 0, odd + 1
+                    if odd >= 5:
+                        stopped = "five unread in a row"
+                        print("\nFive pages in a row that are not a request's text. Stopping.")
+                        break
+                    continue
                 run += 1
                 if kind == "dropped":
                     dropped += 1
                     if dropped >= 2:
-                        refusal.note("fetch_lsrs", s["error"])
+                        refusal.note("fetch_lsrs", s["error"], kind="dropped")
                         stopped = "refused"
                         print("\nTwo dropped connections this run. Stopping and not coming "
                               "back today.")
@@ -761,15 +835,16 @@ def drain_texts(a, held):
                     break
                 time.sleep(GC.pause(120 if kind == "dropped" else a.delay * 3))
                 continue
-            run = 0
+            run = odd = 0
             TEXTS.mkdir(parents=True, exist_ok=True)
-            pdf = TEXTS / f"{num}.pdf"
-            # A part file, then a rename; and the text of an earlier address
-            # goes, so --read-texts reads this one.
-            tmp = pdf.with_name(pdf.name + ".part")
+            doc = TEXTS / f"{num}{'.html' if page else '.pdf'}"
+            # A part file, then a rename; and an earlier address's document of
+            # the other kind goes, and its text, so --read-texts reads this one.
+            tmp = doc.with_name(doc.name + ".part")
             tmp.write_bytes(blob)
-            os.replace(tmp, pdf)
-            pdf.with_suffix(".txt").unlink(missing_ok=True)
+            os.replace(tmp, doc)
+            doc.with_suffix(".pdf" if page else ".html").unlink(missing_ok=True)
+            doc.with_suffix(".txt").unlink(missing_ok=True)
             s.update(state="held", bytes=len(blob), error="",
                      fetched=time.strftime("%Y-%m-%dT%H:%M:%S"))
             s.pop("text", None)
@@ -782,19 +857,64 @@ def drain_texts(a, held):
     return 1 if stopped else 0
 
 
+def sample_texts(nums, folder, delay=TEXT_PAUSE):
+    """What one or two requests' text links serve, saved whole with its
+    headers, for a person's eye: the reader of the texts is written from a
+    document and not from a guess at one (23 December 2026: every link asked
+    so far had answered something that is not a PDF, and only its size was
+    kept). Paced as the drain is, one try each, and the first refusal or
+    failure ends it. The drain's record is not touched. 0 done, 1 stopped,
+    2 refused."""
+    links = {str(r.get("lsr") or ""): str(r.get("text_pdf") or "") for r in load_rows()}
+    if not 1 <= len(nums) <= 2 or not all(links.get(n) for n in nums):
+        raise SystemExit("  --sample takes one or two requests whose text the list links.")
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    for i, num in enumerate(nums):
+        if i:
+            time.sleep(GC.wait("lsr_texts", delay))
+        shut = GC.closed(links[num])
+        if refusal.MARK.exists() or shut:
+            print(f"  Stopping before {num}. {shut or 'archive/refused.json is on file.'}")
+            return 1
+        try:
+            with urllib.request.urlopen(urllib.request.Request(links[num], headers=UA),
+                                        timeout=60) as r:
+                blob, head = r.read(), str(r.headers)
+            kind = refusal.classify(body=blob[:4000].decode("utf-8", "replace"))
+            why = "the firewall's block page, served as 200"
+        except Exception as e:                              # noqa: BLE001
+            blob, kind, why = None, refusal.classify(e) or "failed", f"{type(e).__name__}: {e}"
+        if blob is not None:
+            (folder / f"{num}.body").write_bytes(blob)
+            (folder / f"{num}.headers.txt").write_text(f"{links[num]}\n{head}", encoding="utf-8")
+            print(f"  {num}: {len(blob):,} bytes, beginning {blob[:40]!r}", flush=True)
+        if kind:
+            print(f"  {num}: {kind}: {why[:180]}. Stopping.")
+            if kind in ("refused", "dropped"):
+                refusal.note("fetch_lsrs", why)
+            return 2 if kind == "refused" else 1
+    return 0
+
+
 def read_texts():
-    """The text of each PDF fetched, beside it, by pdftotext -layout
-    (extract_calendar_text.extract, the calendars' own reading): asks nobody.
-    A PDF that gives no text is recorded so ("text": "none"), and is not
-    fetched again for it. Returns how many were read."""
+    """The text of each document fetched, beside it: a page's by filed_text, a
+    PDF's by pdftotext -layout (extract_calendar_text.extract, the calendars'
+    own reading). Asks nobody. One that gives no text is recorded so ("text":
+    "none"), and is not fetched again for it. Returns how many were read."""
     import extract_calendar_text as ET
     state, n, none = load_state(), 0, []
     for num, s in sorted(state.items()):
-        pdf = TEXTS / f"{num}.pdf"
-        txt = pdf.with_suffix(".txt")
-        if s.get("state") != "held" or not pdf.is_file() or (txt.is_file() and txt.stat().st_size):
+        page = TEXTS / f"{num}.html"
+        doc = page if page.is_file() else page.with_suffix(".pdf")
+        txt = doc.with_suffix(".txt")
+        if s.get("state") != "held" or not doc.is_file() or (txt.is_file() and txt.stat().st_size):
             continue
-        text, how = ET.extract(pdf, layout_only=True)
+        if doc == page:
+            text, why = filed_text(page.read_bytes(), num)
+            how = why or "the page"
+        else:
+            text, how = ET.extract(doc, layout_only=True)
         if text and text.strip():
             tmp = txt.with_name(txt.name + ".part")
             tmp.write_text(text, encoding="utf-8")
@@ -805,7 +925,7 @@ def read_texts():
             s["text"] = "none"
             none.append(f"{num} ({how})")
     save_state(state)
-    print(f"  the text of {n} request PDF(s) read" + (f"; none in {', '.join(none)}" if none else ""))
+    print(f"  the text of {n} request(s) read" + (f"; none in {', '.join(none)}" if none else ""))
     return n
 
 
@@ -819,7 +939,11 @@ def main():
                     help="fetch the request texts the list links and this disk does not hold: "
                          "the night's drain (nightly.take_lsr_texts)")
     ap.add_argument("--read-texts", action="store_true",
-                    help="the text of each request PDF fetched, beside it; touches no network")
+                    help="the text of each document fetched, beside it; touches no network")
+    ap.add_argument("--sample", nargs="+", metavar="REQUEST",
+                    help="save what one or two requests' text links serve, whole, to --to, and stop")
+    ap.add_argument("--to", metavar="FOLDER", default="archive/lsr_text_samples",
+                    help="(--sample) the folder")
     ap.add_argument("--budget", type=int, default=TEXT_BUDGET,
                     help=f"(--texts) texts this run, then stop (default {TEXT_BUDGET})")
     ap.add_argument("--delay", type=GC.seconds("lsr_texts"), default=TEXT_PAUSE,
@@ -851,6 +975,13 @@ def main():
               + (f"; {gone} newly marked withdrawn" if gone else ""))
         print(f"  {LISTED}{listed}{co_kept(rows, merged, said)}")
         return 0
+    # --sample writes nothing the night keeps, so it is any machine's to run,
+    # behind the same refusal check, lane and pace.
+    if a.sample:
+        refusal.check("The request texts' sample")
+        GC.begin(SEARCH, "The request texts' sample", a.on_a_session_day)
+        with refusal.hold("a sample of the request texts"):
+            return sample_texts(a.sample, a.to, a.delay)
     # One writer per file: the night takes the requests, and lsrs.json reaches
     # this machine from R2.
     refusal.stand_down("The LSR fetch", "GitHub's nightly takes next session's bill "

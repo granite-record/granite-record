@@ -15,7 +15,7 @@
 #   GITHUB_TOKEN     a fine-grained token for this repository alone, Actions: Read
 #   CF_API_TOKEN     a Cloudflare API token with Account Analytics: Read
 #   CF_ACCOUNT_ID    the Cloudflare account's id
-#   CF_SITE_TAG      the site's tag in Cloudflare Web Analytics
+#   CF_SITE_TAG      the tag of the zone's automatic Web Analytics, the counter left out
 name = "graniterecord-watch"
 main = "index.js"
 compatibility_date = "2026-09-04"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-30.14
+# GRANITE_VERSION: 2026-10-30.15
 """
 One entry a person, joining every number the General Court uses for them.
 
@@ -290,7 +290,16 @@ def build(site, data, db, careers, register, links=None, sitting=None):
     # register already gives one person are one person: a merge is made there
     # by hand, on the owner's word and no other (22 December 2026, the first
     # of two numbers in one chamber).
-    one = [set(e.get("numbers") or []) for e in (register or {}).get("people") or []]
+    # A PersonID retired there (replaced_by) brings the Employeeno the roster
+    # pairs it with, once the roster has it: a member who comes back is given a
+    # PersonID weeks before anything here says their new Employeeno, and votes
+    # under that one from January (23 December 2026, seven of them).
+    regs = (register or {}).get("people") or []
+    came = {}
+    for e in regs:
+        if e.get("replaced_by") and e["person"] in p2e:
+            came.setdefault(str(e["replaced_by"]), set()).add(p2e[e["person"]])
+    one = [set(e.get("numbers") or []) | came.get(e["person"], set()) for e in regs]
     for key, c in sorted((careers or {}).items()):
         emps = list(dict.fromkeys(c.get("employee_nos") or []))
         if len(emps) < 2:

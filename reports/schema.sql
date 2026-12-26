@@ -1,4 +1,4 @@
--- GRANITE_VERSION: 2026-09-12.3
+-- GRANITE_VERSION: 2026-09-12.4
 -- What a reader's report is, as stored by functions/api/report.js.
 --
 -- Applied once to each database, by hand:
@@ -34,4 +34,17 @@ CREATE INDEX IF NOT EXISTS reports_at ON reports(at);
 CREATE TABLE IF NOT EXISTS report_days (
   day  TEXT PRIMARY KEY,      -- YYYY-MM-DD, UTC
   n    INTEGER NOT NULL
+);
+
+-- How many reports there were of each subject, by month, so a pattern can be
+-- seen after the reports themselves are deleted (the owner, 25 December 2026:
+-- "Yes, add the lasting tally by subject"). It outlives the week, so it holds
+-- neither the record, nor its page, nor the day, nor a word of what was
+-- written; the Data page says that this count is kept.
+CREATE TABLE IF NOT EXISTS report_subjects (
+  month  TEXT NOT NULL,       -- YYYY-MM, New Hampshire's
+  kind   TEXT NOT NULL,       -- reports.kind
+  field  TEXT NOT NULL,       -- reports.field
+  n      INTEGER NOT NULL,
+  PRIMARY KEY (month, kind, field)
 );

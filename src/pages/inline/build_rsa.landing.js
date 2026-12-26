@@ -4,31 +4,96 @@
       read=document.getElementById("lwread"),count=document.getElementById("lwcount");
   var narrow=function(){return window.matchMedia&&matchMedia("(max-width:59.9375em)").matches;};
   var CH=null,HD=null,WD=null,PAGES={};
-  function get(u){return fetch(u).then(function(r){return r.ok?r.json():null;});}
+  function get(u){return fetch(u).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});}
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
   function chOf(a){return a.split(":")[0];}
   // A chapter's address is the one its row links (build_rsa.chapter_path),
   // so RSA 404's keeps the slash the host serves it at.
   function link(a){var p=a.split(":"),g=root.querySelector('.lw-ch[data-ch="'+p[0]+'"] > .lw-go');
     return (g?g.getAttribute("href"):"/laws/"+p[0].toLowerCase())+(p[1]?"#s"+p[1]:"");}
-  function heads(){return HD?Promise.resolve(HD):get("laws/headings.json").then(function(d){return HD=d||[];});}
-  function chapters(){return CH?Promise.resolve(CH):get("laws/chapters.json").then(function(d){return CH=d||{};});}
+  // A file that did not come is asked for again the next time.
+  function heads(){return HD?Promise.resolve(HD):get("laws/headings.json").then(function(d){HD=d;return d||[];});}
+  function chapters(){return CH?Promise.resolve(CH):get("laws/chapters.json").then(function(d){CH=d;return d||{};});}
 
-  // ---- THE READER: a section's text from its chapter's own page, on the right.
+  function wordsOf(){return WD?Promise.resolve(WD):get("laws/words.json").then(function(d){WD=d;return d||{words:{}};});}
+
+  // ---- THE BOX BESIDE THE LIST (the owner, 23 December 2026: "when you click
+  // the dropdown for a title or chapter of law, it should populate the box to
+  // the side with the directory of that title and allow you to select through
+  // there"). A title opened in the list fills it with that title's chapters; a
+  // chapter, opened in the list or chosen in the box, with its sections; a
+  // section, with its text from its chapter's own page. Over a chapter and a
+  // section are the ways back up, and going up marks what was left. The page
+  // never moves for it. VIEW is what the box shows; START, what it says before
+  // anything is opened; TURN tells a late answer from the one asked for last.
+  // Under 60em the box is not drawn: there the list is the whole directory,
+  // and a section opens on its chapter's page.
+  var VIEW={kind:"start",id:""},START=read.innerHTML,TURN=0,FROM=null,say=document.getElementById("lwsay");
+  function chRow(ch){return root.querySelector('.lw-ch[data-ch="'+ch+'"]');}
+  function announce(s){if(say&&!narrow())say.textContent=s;}
+  function txt(el,sel){var x=el&&el.querySelector(sel);return x?x.textContent:"";}
+  // A chapter's label and its title's name, from what the row already shows.
+  function labelOf(li){return "Chapter "+li.getAttribute("data-ch")+": "+txt(li,".lw-chname");}
+  function nameOf(t){var n=txt(t,".lw-tname");return txt(t,".lw-tno")+(n?": "+n:"");}
+  function upTo(kind,id,words){return '<button type="button" class="lw-up" data-up="'+kind+'" data-id="'+esc(id)+'">'
+    +'<span aria-hidden="true">&lsaquo; </span><span class="sr">Back to </span>'+esc(words)+'</button>';}
+  function draw(kind,id,html){
+    VIEW={kind:kind,id:id};TURN++;
+    read.setAttribute("data-view",kind);read.innerHTML=html;read.scrollTop=0;
+    // The list shows which of its chapters the box is on.
+    var ch=kind==="chapter"?id:kind==="section"?chOf(id):"";
+    [].forEach.call(root.querySelectorAll(".lw-ch.on"),function(x){x.classList.remove("on");});
+    var li=ch&&chRow(ch);if(li)li.classList.add("on");
+    [].forEach.call(root.querySelectorAll("[data-sec][aria-current]"),function(x){x.removeAttribute("aria-current");});
+    if(kind==="section")[].forEach.call(root.querySelectorAll('[data-sec="'+id+'"]'),function(x){x.setAttribute("aria-current","true");});
+  }
+  // The keyboard goes to the box's heading when the box itself was used, or a
+  // section was chosen by keyboard; opening a row in the list leaves it there.
+  function toHead(){var h=read.querySelector(".lw-bh,.rs-h");if(!h)return;h.tabIndex=-1;h.focus({preventScroll:true});}
+  // Back up: the item left is marked, brought into the box's view, and has the keyboard.
+  function mark(sel){var a=read.querySelector(sel);if(!a)return toHead();
+    a.setAttribute("aria-current","true");read.scrollTop=Math.max(0,a.offsetTop-read.clientHeight/3);a.focus({preventScroll:true});}
+
+  // A TITLE'S CHAPTERS, those the filters keep, each with what its row says of it.
+  function showTitle(t){
+    var no=t.id.slice(2),lis=[].slice.call(t.querySelectorAll(".lw-ch:not([hidden])"));
+    draw("title",no,'<p class="lw-bkind">'+esc(txt(t,".lw-tno"))+'</p><h3 class="lw-bh">'+esc(txt(t,".lw-tname")||nameOf(t))+'</h3>'
+      +'<p class="lw-bn">'+esc(txt(t,".lw-tspan"))+'</p><ol class="lw-secs lw-blist">'+lis.map(function(li){
+        var c=li.getAttribute("data-ch");
+        return '<li><a href="'+link(c)+'" data-chap="'+esc(c)+'"><b>Chapter '+esc(c)+'</b> '+esc(txt(li,".lw-chname"))
+          +[].map.call(li.querySelectorAll(".lw-badge"),function(x){return " "+x.outerHTML;}).join("")+'</a></li>';}).join("")+'</ol>');
+    announce(nameOf(t)+". Its chapters are in the box beside the list.");
+  }
+  // A CHAPTER'S SECTIONS, in the box and under its row in the list alike.
+  function sections(ch,hd){
+    if(!hd.length)return '<li class="lw-none">The sections could not be loaded.</li>';
+    return hd.filter(function(x){return chOf(x[0])===ch;}).map(function(x){return '<li><a href="'+link(x[0])+'" data-sec="'+esc(x[0])
+      +'"><b>'+esc(x[0])+'</b> '+esc(x[1])+'</a></li>';}).join("")||'<li class="lw-none">No section of this chapter is in force.</li>';}
+  function showChapter(ch,then){
+    var li=chRow(ch),t=li&&li.closest(".lw-title");if(!li)return;
+    draw("chapter",ch,(t?'<p class="lw-rcrumb">'+upTo("title",t.id.slice(2),nameOf(t))+'</p>':"")
+      +'<h3 class="lw-bh">'+esc(labelOf(li))+'</h3><p class="lw-bn"><a href="'+link(ch)+'">Open Chapter '+esc(ch)+' on its own page</a></p>'
+      +'<ol class="lw-secs lw-blist"><li class="lw-none">Loading the sections&hellip;</li></ol>');
+    var turn=TURN;
+    if(then!=="mark"&&then)toHead();
+    announce(labelOf(li)+". Its sections are in the box beside the list.");
+    return heads().then(function(hd){if(turn===TURN)read.querySelector(".lw-blist").innerHTML=sections(ch,hd);});
+  }
+  // A SECTION'S TEXT, from its chapter's own page.
   function page(ch){
     if(!PAGES[ch])PAGES[ch]=fetch(link(ch)).then(function(r){return r.ok?r.text():"";}).then(function(t){
       return new DOMParser().parseFromString(t,"text/html");});
     return PAGES[ch];}
-  function open(a){
+  function open(a,then){
     if(narrow()){location.href=link(a);return;}
-    var ch=chOf(a),li=root.querySelector('.lw-ch[data-ch="'+ch+'"]');
-    [].forEach.call(root.querySelectorAll("[data-sec][aria-current]"),function(x){x.removeAttribute("aria-current");});
-    [].forEach.call(root.querySelectorAll('[data-sec="'+a+'"]'),function(x){x.setAttribute("aria-current","true");});
-    var crumb=li?crumbOf(li):"",name=li?labelOf(li):"Chapter "+ch;
-    read.innerHTML='<p class="lw-wait">Opening RSA '+esc(a)+'&hellip;</p>';
+    var ch=chOf(a),li=chRow(ch),t=li&&li.closest(".lw-title");
+    draw("section",a,'<p class="lw-wait">Opening RSA '+esc(a)+'&hellip;</p>');
+    var turn=TURN;
     page(ch).then(function(doc){
+      if(turn!==TURN)return;
       var sec=doc&&doc.getElementById("s"+a.split(":")[1]);
-      read.innerHTML='<p class="lw-rcrumb">'+esc(crumb)+' &rsaquo; '+esc(name)+'</p>'
+      read.innerHTML='<p class="lw-rcrumb">'+(t?upTo("title",t.id.slice(2),nameOf(t)):"")
+        +(li?upTo("chapter",ch,labelOf(li)):"Chapter "+esc(ch))+'</p>'
         +(sec?sec.outerHTML:'<p>This section could not be opened here.</p>')
         +'<p class="lw-own"><a href="'+link(a)+'">Open RSA '+esc(a)+' on its chapter&rsquo;s page</a></p>';
       // A defined word opens its definition in place, as on the chapter's
@@ -47,17 +112,46 @@
       // Its lists folded as its chapter's page folds them (CHAPTER_JS, rsFold).
       if(window.rsFold)window.rsFold(read);
       read.scrollTop=0;
+      if(then)toHead();
+      announce("RSA "+a+" is open in the box beside the list.");
       var r=read.getBoundingClientRect();if(r.top<0)read.scrollIntoView({block:"start"});
     });
   }
+  function goUp(b){
+    var was=VIEW,id=b.getAttribute("data-id");
+    if(b.getAttribute("data-up")==="title"){
+      var t=document.getElementById("t-"+id);if(!t)return;
+      showTitle(t);mark('[data-chap="'+(was.kind==="section"?chOf(was.id):was.id)+'"]');
+    }else{var p=showChapter(id,"mark");if(p)p.then(function(){
+      if(VIEW.kind==="chapter"&&VIEW.id===id)mark('[data-sec="'+was.id+'"]');});}
+  }
+  // A LINK TO THE BOX, seen only by keyboard, after the row last opened: Tab
+  // from the row reaches it, and Escape in the box comes back to the row.
+  var hop=document.createElement("button");hop.type="button";hop.className="lw-hop";hop.textContent="Go to this list in the box";
+  hop.addEventListener("click",toHead);
   root.addEventListener("click",function(e){
-    var t=e.target.closest("[data-sec]");if(!t||e.metaKey||e.ctrlKey||e.shiftKey)return;
-    if(narrow())return;e.preventDefault();open(t.getAttribute("data-sec"));});
+    if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||!e.target.closest)return;
+    var on=function(q){return e.target.closest(q);},boxed=read.contains(e.target),s;
+    if(boxed&&(s=on("[data-up]"))){goUp(s);return;}
+    if(boxed&&(s=on("[data-chap]"))){e.preventDefault();showChapter(s.getAttribute("data-chap"),true);return;}
+    if(s=on("[data-sec]")){
+      if(narrow())return;e.preventDefault();if(!boxed)FROM=s;
+      // A click the keyboard made has no detail.
+      open(s.getAttribute("data-sec"),boxed||e.detail===0);return;}
+    // A ROW OPENING, by a click or by Enter or Space, and not one the filters
+    // open by themselves (their toggle has no click). A row closing leaves
+    // the box as it is.
+    s=on("summary");var d=s&&s.parentNode;if(!d||d.open)return;
+    if(d.classList.contains("lw-title"))showTitle(d);
+    else if(d.classList.contains("lw-chd"))showChapter(d.parentNode.getAttribute("data-ch"));
+    else return;
+    FROM=s;d.insertBefore(hop,s.nextSibling);
+  });
+  read.addEventListener("keydown",function(e){
+    if(e.key!=="Escape"||!FROM||!root.contains(FROM))return;
+    var pop=document.getElementById("rs-dpop");if(pop&&!pop.hidden)return;
+    e.preventDefault();FROM.focus();});
 
-  // A chapter's label and its title's name, from what the row already shows.
-  function labelOf(li){var n=li.querySelector(".lw-chname");return "Chapter "+li.getAttribute("data-ch")+": "+(n?n.textContent:"");}
-  function crumbOf(li){var t=li.closest(".lw-title"),a=t&&t.querySelector(".lw-tno"),b=t&&t.querySelector(".lw-tname");
-    return (a?a.textContent:"")+(b&&b.textContent?": "+b.textContent:"");}
   // ---- A CHAPTER OPENED IN THE DIRECTORY lists its sections, and the way
   // to its own page under them.
   root.addEventListener("toggle",function(e){
@@ -69,11 +163,8 @@
     var own=document.createElement("p");own.className="lw-own";
     own.innerHTML='<a href="'+link(ch)+'">Open Chapter '+esc(ch)+' on its own page</a>';
     d.appendChild(ol);d.appendChild(own);
-    heads().then(function(hd){
-      var rows=hd.filter(function(x){return chOf(x[0])===ch;});
-      ol.innerHTML=rows.length?rows.map(function(x){return '<li><a href="'+link(x[0])+'" data-sec="'+esc(x[0])
-        +'"><b>'+esc(x[0])+'</b> '+esc(x[1])+'</a></li>';}).join(""):'<li class="lw-none">No section of this chapter is in force.</li>';
-    });
+    heads().then(function(hd){ol.innerHTML=sections(ch,hd);
+      if(VIEW.kind==="section")[].forEach.call(ol.querySelectorAll('[data-sec="'+VIEW.id+'"]'),function(x){x.setAttribute("aria-current","true");});});
   },true);
 
   // ---- THE FILTERS: topic, status and title, over the chapters the page
@@ -145,6 +236,13 @@
     clear.hidden=!any;badges();address();
     // The search's hits are held to the filters too, as the bill search's are.
     if(box.value.trim())run();else tell();
+    // The box keeps to the filters too: a title's chapters are drawn again,
+    // or the box opens again on its first words where the title is gone; and
+    // a filter that leaves one title fills an empty box with it.
+    var at=VIEW.kind==="title"&&document.getElementById("t-"+VIEW.id),left=titles.filter(function(t){return !t.hidden;});
+    if(at&&!at.hidden)showTitle(at);
+    else if(any&&left.length===1&&(at||VIEW.kind==="start"))showTitle(left[0]);
+    else if(at)draw("start","",START);
   }
   side.addEventListener("change",function(e){if(e.target.matches&&e.target.matches("input[type=checkbox]"))filter();});
   clear.addEventListener("click",function(){
@@ -179,7 +277,7 @@
     var q=box.value.trim();
     if(!q){show(null,"");return;}
     var m=CITE.exec(q);
-    Promise.all([chapters(),heads(),WD?WD:get("laws/words.json").then(function(d){return WD=d||{words:{}};})]).then(function(r){
+    Promise.all([chapters(),heads(),wordsOf()]).then(function(r){
       if(box.value.trim()!==q)return;
       var ch=r[0],hd=r[1],wd=r[2];
       if(m&&ch[m[1].toUpperCase()]){
@@ -210,7 +308,7 @@
   var t=null;box.addEventListener("input",function(){clearTimeout(t);t=setTimeout(run,180);});
   // The search's files are fetched once the box is chosen, not on the first
   // letter typed, so the first answer does not wait for them.
-  box.addEventListener("focus",function(){chapters();heads();if(!WD)WD=get("laws/words.json").then(function(d){return WD=d||{words:{}};});},{once:true});
+  box.addEventListener("focus",function(){chapters();heads();wordsOf();},{once:true});
 
   // ---- A FILTER OFFERED FOR ITS NAME as the box is typed in (the person,
   // 24 October 2026): app.js's filterOffers and filterCombo, which the bill
@@ -264,6 +362,6 @@
     if(p.get("q"))box.value=p.get("q");
   })();
   // A title linked from a chapter's breadcrumb (/laws#t-VI) opens.
-  var h=location.hash.match(/^#t-(.+)$/);if(h){var d=document.getElementById("t-"+decodeURIComponent(h[1]));if(d){d.open=true;}}
+  var h=location.hash.match(/^#t-(.+)$/);if(h){var d=document.getElementById("t-"+decodeURIComponent(h[1]));if(d){d.open=true;showTitle(d);}}
   filter();
 })();

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-07.78
+# GRANITE_VERSION: 2026-09-07.81
 """
 A page's worth of data for every committee.
 
@@ -83,6 +83,7 @@ import committee_acts as CA
 import committee_details as CD
 import committee_names as CN
 import components as C
+import house_committees as HC
 import live_hook
 import names
 import report_check as RC
@@ -675,10 +676,19 @@ def who_sits(site, data):
     # are its own; once they hold the new House, its freeze is (prior_roster), and each seat is
     # made from that roster's own rows below and from nothing else -- the database's table
     # holds the new term's turn, not the term the page names.
-    prior = P.assignments_pending("committees")
-    turned = PR.rows(prior, site) if prior else None
-    if turned:
-        legs, seats = turned, {}
+    # EACH CHAMBER ON ITS OWN DAY (23 December 2026: the House's were out in its Calendar 5, the
+    # Senate's were not): `prior` is {"H": the term its pages still show, or "", "S": the same}.
+    # The House waits too while the installed roster is last term's (house_committees.short_roster).
+    prior = P.committees_pending()
+    cal = HC.of_term()
+    if cal and HC.short_roster(set(legs), cal):
+        prior["H"], cal = P.term_of_year(int(cal["term"][:4]) - 2), None
+    for ch in "HS":
+        turned = PR.rows(prior[ch], site) if prior[ch] else None
+        if turned:
+            legs = {**{i: m for i, m in legs.items() if _ch(m) != ch},
+                    **{i: m for i, m in turned.items() if _ch(m) == ch}}
+            seats = {c: rows for c, rows in seats.items() if c[:1].upper() != ch}
 
     # (chamber, name) -> code. NOT name alone: both chambers have a
     # Judiciary, a Finance and a Ways and Means, so a name-only map silently
@@ -770,6 +780,7 @@ def who_sits(site, data):
         ch = (lg.get("chamber") or "")[:1].upper()
         assigned[mid] = {code_of(re.sub(r"\s+-\s+Division\s+[IVX]+$", "", nm), ch)
                          for nm in names_} - {None}
+    senate_list_turned(prior, lead, legs, assigned, codes, retired)
     # AND A MEMBER THE SEAT TABLE HAS NO ROW FOR YET (25 November 2026, for
     # Organization Day). The table is the database's, taken on Sundays, and a
     # member the General Court numbers at the turn has no row in it for weeks
@@ -780,6 +791,16 @@ def who_sits(site, data):
     # same tests. None is made today: every assignment the roster names has
     # a row (0 of 374 members' on 25 November 2026). A row the table holds,
     # retired or not, is left to decide as before.
+    # AND ONE THE TABLE RETIRED AT THE TURN, of a member the calendar puts on it again
+    # (house_committees): the table's "not active" is of the term before, so its row is dropped
+    # and the seat is made from the roster's own.
+    again = {(i, code_of(nm, "H")) for i, on in HC.places(cal).items() for nm in on}
+    # The Senate's the same, from its members' own rows, once its assignments are announced.
+    if P.assignments_begun(build_date.today()) and not prior["S"]:
+        again |= {(i, c) for i, on in assigned.items() if _ch(legs.get(i)) == "S" for c in on}
+    if again:
+        seats = {code: [s for s in rows or [] if s.get("seat_active") is not False
+                        or (str(s.get("id")), code) not in again] for code, rows in seats.items()}
     held = {(str(s.get("id")), code) for code, rows in seats.items() for s in rows or []}
     for mid in sorted(assigned):
         lg = legs.get(mid) or {}
@@ -810,10 +831,107 @@ def who_sits(site, data):
         return True if mine is None else code in mine
     # The officers named for the new term before its members (named_officers): such a committee
     # has no members until the assignments are announced, here and in with_roster's count.
-    named = named_officers(prior, code_of)
+    named = {c: v for c, v in named_officers(prior["H"] or prior["S"], code_of).items()
+             if prior.get(c[:1].upper())}
+    # The calendar's chairs, until the web list's are the new term's (house_committees.web_turned).
+    chairs = {str(v.get("name") or ""): str(v.get("chair") or "") for c, v in lead.items()
+              if c[:1].upper() == "H"}
+    officers = {} if not cal or HC.web_turned(cal, chairs) else calendar_officers(cal, legs, code_of)
+    unled = senate_officers_turned(prior, lead, legs)
     return types.SimpleNamespace(web=web, seats=seats, codes=codes, retired=retired,
                                  legs=legs, by_name=by_name, bare=bare, code_of=code_of,
-                                 lead=lead, on_it_today=on_it_today, prior=prior, named=named)
+                                 lead=lead, on_it_today=on_it_today, prior=prior, named=named,
+                                 officers=officers, senate_unled=unled)
+
+
+def _ch(m):
+    return str((m or {}).get("chamber") or "")[:1].upper()
+
+
+def senate_list_turned(prior, lead, legs, assigned, codes, retired, today=None):
+    """The Senate's committees of today, once the new term's assignments are announced, as its
+    members' own rows name them (23 December 2026), until the weekly web list does: a committee
+    they name and the list does not yet is one of today's (Housing and Childcare, six senators),
+    and one the list still has and none of them is on is of the term before (Children and Family
+    Law). Only where most of the Senate's rows name a committee: a file without them says nothing."""
+    if prior.get("S") or not P.assignments_begun(today or build_date.today()):
+        return
+    here = [assigned.get(i) or set() for i, m in legs.items() if _ch(m) == "S"]
+    if sum(bool(on) for on in here) * 2 <= max(len(here), 23):
+        return
+    on = {c for mine in here for c in mine}
+    new = sorted(c for c in on if c not in lead and c in codes and c not in retired)
+    old = sorted(c for c in lead if c[:1].upper() == "S" and c not in on)
+    for c in new:
+        lead[c] = {"name": codes[c].get("name") or "", "chamber": "S"}
+    for c in old:
+        del lead[c]
+    if new or old:
+        name = lambda c: codes.get(c, {}).get("name") or c                          # noqa: E731
+        print(f"  committees: the Senate's members name {', '.join(map(name, new)) or 'none'} beyond the "
+              f"web list, and nobody sits on {', '.join(map(name, old)) or 'none'} of it")
+
+
+def senate_officers_turned(prior, lead, legs, today=None):
+    """No officer of a Senate committee, once the new term's assignments are announced, until the
+    weekly web list names the new term's: every chair it gives sits in the Senate today. It named
+    2025-2026's until then, six of them senators who had left, and Members.txt names no chair.
+    Whether it left them out, which the page's note says (senate_note)."""
+    if prior.get("S") or not P.assignments_begun(today or build_date.today()):
+        return False
+    here = {plain_name(m.get("name") or "") for m in legs.values() if _ch(m) == "S"}
+    mine = {c: v for c, v in lead.items() if c[:1].upper() == "S"}
+    chairs = [str(v.get("chair") or "").strip() for v in mine.values() if str(v.get("chair") or "").strip()]
+    if chairs and all(n in here for n in chairs):
+        return False
+    for c, v in mine.items():
+        lead[c] = {**v, "chair": "", "vice_chair": "", "clerk": ""}
+    if chairs:
+        print(f"  committees: the Senate's chairs are left out: the web list still names "
+              f"{sum(n not in here for n in chairs)} who no longer sit in the Senate")
+    return True
+
+
+def senate_note(today=None):
+    """Over a Senate committee's members while their list is the General Court's member file's and
+    nobody has named its chairs: where it is from, as a House committee's note says of its own."""
+    return (f"Committee assignments for the {C.term_words(_day_term(today))} term, from the General "
+            "Court's list of members, which does not name the chairs.")
+
+
+def calendar_officers(cal, legs, code_of):
+    """{code: {"offices": [(role, name as this page prints a member), ...], "note", "source"}} for
+    the House's committees, from the calendar that announced them (house_committees), with the
+    divisions' chairs the Speaker named (NAMED). A member it marks as not yet sworn is said."""
+    out = {}
+    extra = named_officers(cal["term"], code_of)
+    for c in cal["committees"]:
+        code = code_of(c["name"], "H")
+        if not code:
+            print(f"  WARNING: {HC.FILE}: {c['name']!r} names no committee this site has; left out")
+            continue
+        name_of = lambda i: plain_name((legs.get(str(i)) or {}).get("name") or "")
+        offices = [(m["role"], name_of(m["id"])) for role in ("Chair", "Vice Chair")
+                   for m in c["members"] if m.get("role") == role]
+        offices += [(o["role"], name_of(o["member_id"])) for o in (extra.get(code) or {}).get("officers") or []
+                    if o["role"] not in ("Chair", "Vice Chair")]
+        wait = [(legs.get(str(m["id"])) or {}).get("display_plain") or m["name"]
+                for m in c["members"] if m.get("note") == "pending swearing in"]
+        out[code] = {"offices": [(r, n) for r, n in offices if n],
+                     "note": f"Committee assignments for the {C.term_words(cal['term'])} term, as the House "
+                             "announced them." + (f" {' and '.join(wait)} {'was' if len(wait) == 1 else 'were'} "
+                                                  "then waiting to be sworn in." if wait else ""),
+                     "source": {"title": cal["source"]["title"], "url": calendar_url(cal["source"])}}
+    return out
+
+
+def calendar_url(source, path=Path("calendars.json")):
+    """The address of the calendar a source names ("calendar": "HC 5 2027"), from the list the night
+    keeps of them; "" until it is there, and the source is then its title alone."""
+    try:
+        return str(json.loads(path.read_text(encoding="utf-8")).get(source.get("calendar") or "") or "")
+    except (OSError, ValueError):
+        return ""
 
 
 def _day_term(today=None):
@@ -943,7 +1061,11 @@ def static_record(code, name, chamber_word, rec, sessions):
     E = S.E
     out = ['<div class="static-rec" id="static-rec">', f"<h1>{E(name)}</h1>",
            f"<p>The {E(C.cmte_title(name, chamber_word))}"
-           + (f", chaired by {E(rec['chair'])}" if rec.get("chair") else "") + ".</p>"]
+           # A chair of the term before, under the note that says so, is told with
+           # the term: "chaired by Ruth Ward" named a senator who has left.
+           + (f", chaired by {E(rec['chair'])}"
+              + (f" in {E(C.term_words(rec['roster_of']))}" if rec.get("roster_of") else "")
+              if rec.get("chair") else "") + ".</p>"]
     if rec.get("purpose"):
         out.append(f"<p>{E(rec['purpose']['text'])}</p>")
     mem = rec.get("members") or []
@@ -1259,10 +1381,12 @@ def main():
     R = who_sits(site, data)
     seats, codes, retired, legs = R.seats, R.codes, R.retired, R.legs
     bare, code_of, lead, on_it_today = R.bare, R.code_of, R.lead, R.on_it_today
-    note = roster_note(R.prior)
-    if note:
-        print(f"  committees: the members of {R.prior}, under a note, until the new term's are "
-              "announced (proceedings.ANNOUNCED)")
+    for ch, words in (("H", "House"), ("S", "Senate")):
+        if R.prior[ch]:
+            print(f"  committees: the {words}'s members of {R.prior[ch]}, under a note, until the new "
+                  "term's are announced (proceedings.ANNOUNCED)")
+    if R.officers:
+        print(f"  committees: {len(R.officers)} of the House's as its calendar announced them ({HC.FILE})")
     if R.named:
         print(f"  committees: {len(R.named)} show the officers named for the new term and no members "
               f"({NAMED})")
@@ -1568,9 +1692,13 @@ def main():
                             "email": lg.get("email", "")})
         # Leadership comes from the web pages, which name a person rather than
         # an id, so it is matched on the name the roster prints.
-        offices = [("Chair", (info.get("chair") or "").strip()),
-                   ("Vice Chair", (info.get("vice_chair") or "").strip()),
-                   ("Clerk", (info.get("clerk") or "").strip())]
+        cal = R.officers.get(code)
+        if cal:
+            who_ = dict((r, n) for r, n in reversed(cal["offices"]))
+            info = {**info, "chair": who_.get("Chair", ""), "vice_chair": who_.get("Vice Chair", ""), "clerk": ""}
+        offices = cal["offices"] if cal else [("Chair", (info.get("chair") or "").strip()),
+                                              ("Vice Chair", (info.get("vice_chair") or "").strip()),
+                                              ("Clerk", (info.get("clerk") or "").strip())]
         for m in members:
             m["role"] = next((role for role, nm in offices
                               if nm and nm == plain_name(m["name"])), "Member")
@@ -1638,8 +1766,10 @@ def main():
         rec = {
             "code": code, "name": name, "chamber": chamber,
             **({"names": formerly} if formerly else {}),
-            **({"roster_of": R.prior, "roster_note": roster_note(R.prior, chamber=chamber)}
-               if note and members else {}),
+            **({"roster_of": R.prior[chamber], "roster_note": roster_note(R.prior[chamber], chamber=chamber)}
+               if R.prior.get(chamber) and members else {}),
+            **({"roster_note": cal["note"], "named_source": cal["source"]} if cal and members else {}),
+            **({"roster_note": senate_note()} if chamber == "S" and members and R.senate_unled else {}),
             **({"roster_note": named_note(named), "named_source": {"title": named["title"],
                                                                   "url": named["url"]}}
                if named else {}),

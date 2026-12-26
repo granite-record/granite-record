@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.40
+# GRANITE_VERSION: 2026-11-16.45
 """
 preflight's checks of the browser's scripts (app.js, find.js, components.js, map.js).
 
@@ -139,6 +139,15 @@ def _class_collisions():
         # the request's page (components.term_mark, glossary.json) since the
         # owner's word of 15 November 2026, no class of its own.
         "lsrhist",
+        # RELATED SEARCHES, the tags at the foot: app.js's tagFoot for a bill's
+        # page, and build_request_pages.tag_foot for a request's, its bill's tags
+        # once filed and its title's before (December 2026) -- the same section.
+        "tagfoot", "tagfh", "taglinks",
+        # HOW IT GOT HERE, a filed request's as a bill's (the owner, 23 December
+        # 2026): app.js's journeyList, which draws the request's card from the
+        # same steps, and build_request_pages.steps_list its page. jl-req gives
+        # "Requested" its width in both.
+        "jl", "jl-req", "jg", "jb", "jt", "jd",
         # THE SPONSORS, a request's as a bill's: the top of the Summary, a
         # bill's since 19 November 2026 and a request's since 24 November
         # (until then a Sponsors tab, whose headings were .sech and .spgrp):
@@ -2206,7 +2215,8 @@ def _directory_pages():
         for term, r in rows.items():
             (site / "idx" / f"{term}.json").write_text(json.dumps(r), encoding="utf-8")
         (site / "meta.json").write_text(json.dumps(
-            {"requests": {"term": "2027-requests", "label": "2027 Bill Requests",
+            {"terms": ["2025-2026", "1989-1990"],
+             "requests": {"term": "2027-requests", "label": "2027 Bill Requests",
                           "n": 1, "withdrawn": 0}}), encoding="utf-8")
         (site / "legislators.json").write_text(json.dumps([
             {"id": "1", "name": "Doe, Jane", "chamber": "H", "party": "Democratic",
@@ -5265,6 +5275,7 @@ def _record_not_translated():
                                     '<i translate="yes">'],
         "src/pages/build_rsa.py": ['<div class="rs-text" translate="no">'],
         "src/pages/constitution_tab.py": ['<div class="rs-text" translate="no">'],
+        "src/pages/rules_tab.py": ['<div class="rs-text" translate="no">'],
         "src/pages/build_bill_pages.py": ['<p class="sx-title" translate="no">',
                                           '<div class="sx-docket" translate="no">'],
         "src/pages/chrome.py": ['<a class="brand" href="{to("index.html")}"{brand_cur} translate="no">'],

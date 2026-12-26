@@ -1,0 +1,105 @@
+/* GRANITE_VERSION: 2026-12-26.1 */
+/* THE SEARCH OF CARDS (card_search.py, card-search.js): Elections and All
+   Members, the two pages that link this beside app.css. What the bill search
+   and the Votes page already draw -- the frame (.vtop, .vlay), the groups, the
+   filters in use, the card and its chips -- is theirs; what is here is this
+   search's own ids in their places, and what a race's or a person's card has
+   inside it. */
+#csyear,#cssort{width:var(--pickw);max-width:100%;flex:0 0 auto;font:inherit;font-size:var(--t-ui);
+  border:1px solid var(--edge);background:var(--surface);cursor:pointer}
+#csyear{height:44px;padding:0 var(--sp-4);border-radius:var(--r-out)}
+#cssort{height:26px;padding:0 var(--sp-2);border-radius:var(--r-in);color:var(--ink-2)}
+#csq{flex:1;min-width:0;height:44px;padding:0 46px 0 var(--sp-5);font:inherit;font-size:var(--t-ui);
+  border:1px solid var(--edge);border-radius:var(--r-out);background:var(--surface)}
+#csq:focus{outline:2px solid var(--pine);outline-offset:1px;border-color:var(--pine)}
+#csgo{position:absolute;right:4px;top:5px;width:34px;height:34px;min-height:0;font-size:var(--t-ui);line-height:1;
+  border:1px solid transparent;border-radius:var(--r-out);background:none;color:var(--ink-2);cursor:pointer}
+#csgo:hover{border-color:var(--edge);background:var(--wash);color:var(--pine)}
+#csgo:disabled{opacity:.35;cursor:default}
+.qhint #cscount{flex:0 1 auto;min-width:0;max-width:max(var(--room),calc((8em - var(--room)) * 999));align-self:center}
+#csfacets .fhead[data-g="seat"] + .fbody{max-height:440px}
+
+/* The head of the Elections page: the next election's days on one line, opened
+   for each one's law, and the years' own pages. */
+.cs-next{margin:var(--sp-5) 0 0;font-size:var(--t-ui)}
+.cs-next > summary{cursor:pointer;padding:var(--sp-3) 0}
+.cs-next .kdnext{margin:var(--sp-3) 0 0}
+.cs-years{margin:var(--sp-4) 0 0;font-size:var(--t-ui)}
+.cs-years a{display:inline-block;padding:var(--sp-2) var(--sp-1)}
+
+/* A CARD. Its head opens it, as a bill's card's does; the words at its foot
+   are the control a keyboard and a screen reader use. */
+.cs-card .chead{cursor:pointer}
+.cs-card .chead:hover{background:var(--paper)}
+.cs-card .crow{flex-wrap:wrap;gap:var(--sp-2) var(--sp-4)}
+.cs-card h3.cnum{margin:0;font-family:var(--sans)}
+.cs-meta{margin:var(--sp-2) 0 0;font-size:var(--t-ui);color:var(--ink-2)}
+.cs-foot{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-7);align-items:center;margin-top:var(--sp-3)}
+.cs-foot b{font-weight:500}
+.cs-more{background:none;border:0;margin-left:auto;padding:var(--sp-3) 0;min-height:36px;font:inherit;font-size:var(--t-ui);
+  color:var(--pine);cursor:pointer;text-align:left}
+.cs-more:hover{text-decoration:underline;text-underline-offset:3px}
+.cs-more .chev{display:inline-block;margin-left:var(--sp-3);font-size:var(--t-sm)}
+.cs-more[aria-expanded="true"] .chev{transform:rotate(90deg)}
+
+/* A race's candidates: the check, the name, the votes. Two columns where a
+   race has more than one seat and every one is decided. */
+.cs-cs{list-style:none;margin:var(--sp-4) 0 0;padding:0;display:grid;gap:var(--sp-3)}
+.cs-c{display:grid;grid-template-columns:1.25rem minmax(0,20rem) auto;gap:var(--sp-3);align-items:center;justify-content:start}
+.cs-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-4) var(--sp-8);margin-top:var(--sp-4)}
+.cs-two .cs-cs{margin-top:var(--sp-2)}
+.cs-two .cs-c{grid-template-columns:1.25rem minmax(0,1fr) auto;justify-content:stretch}
+.cs-h{margin:0;font-size:var(--t-sm);color:var(--ink-2)}
+.cs-ck{display:flex;align-items:center}
+.cs-ck .er-cksvg{width:1.125rem;height:1.125rem;vertical-align:0}
+.cs-who{min-width:0}
+.cs-who .mchip{margin:0;max-width:100%;white-space:normal}
+.cs-v{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink-2);text-align:right}
+.cs-v b{color:var(--ink);font-weight:600}
+.cs-s i{font-style:normal}
+.cs-key{margin:0 0 var(--sp-4);font-size:var(--t-sm);color:var(--ink-2)}
+.cs-note,.cs-over,.cs-none{margin:var(--sp-5) 0 0;font-size:var(--t-ui)}
+.cs-note{color:var(--ink-2)}
+
+/* What a card opens onto. */
+.cs-card .cbody h4{margin:var(--sp-7) 0 var(--sp-3);font:600 var(--t-lead)/1.3 var(--serif)}
+.cs-card .cbody > :is(.er-rows,.er-out,.er-note,.er-foot,p,ul){max-width:var(--measure,44rem)}
+.cs-card .cbody .er-key{margin:var(--sp-4) 0 0}
+.cs-past{list-style:none;margin:0;padding:0}
+.cs-past li{padding:var(--sp-3) 0;border-bottom:1px solid var(--rule)}
+.cs-past a{font-weight:600;margin-right:var(--sp-3)}
+.cs-n{display:block;font-size:var(--t-sm);color:var(--ink-2)}
+.cs-src{font-size:var(--t-sm);color:var(--ink-2)}
+
+/* A group of cards under its heading, and a person's card. */
+.cs-g{margin:var(--sp-7) 0 var(--sp-5);font:600 var(--t-h2)/1.25 var(--serif)}
+#cslist > .cs-g:first-child{margin-top:0}
+.cs-g span{font:400 var(--t-ui)/1.25 var(--sans);color:var(--ink-2);margin-left:var(--sp-2)}
+/* A person's card on two lines: the name and the seat, the years and the button. */
+.cs-person .chead{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--sp-7);align-items:center}
+.cs-person .crow{grid-column:1/-1;align-items:center}
+.cs-person .cs-foot{margin-top:0}
+.cs-person h3.cnum .mchip{margin:0;font-size:var(--t-ui)}
+.cs-seat{margin-left:auto;font-weight:500;color:var(--ink)}
+.cs-t{border-collapse:collapse;margin:var(--sp-5) 0 0;font-size:var(--t-ui)}
+.cs-t :is(th,td){text-align:left;padding:var(--sp-3) var(--sp-8) var(--sp-3) 0;border-bottom:1px solid var(--rule);vertical-align:top}
+.cs-t th{font-weight:600}
+
+@media (max-width:45em){
+  .vtop #csyear,.vtop #cssort{order:2;flex:1 1 calc(50% - var(--sp-4) / 2);height:44px}
+  .vtop #csyear{padding:0 var(--sp-2)}
+  .vtop #cscount{order:3;flex:1 0 100%;max-width:none}
+  .cs-two{grid-template-columns:minmax(0,1fr)}
+  .cs-c{grid-template-columns:1.25rem minmax(0,1fr) auto;justify-content:stretch}
+  /* The share under the votes, so a long name keeps its room. */
+  .cs-v{display:grid;line-height:1.25}
+  .cs-s i{display:none}
+  .cs-more{min-height:44px;margin-left:0}
+  /* The button is a finger tall, which is room enough under it. */
+  .cs-card .chead{padding-bottom:var(--sp-2)}
+  .cs-years a{padding:var(--sp-4) var(--sp-2)}
+  .cs-seat{margin-left:0}
+  .cs-person .chead{display:block}
+  .cs-t :is(th,td){padding-right:var(--sp-5)}
+}
+@media print{.vtop #cssort,.cs-more{display:none}}

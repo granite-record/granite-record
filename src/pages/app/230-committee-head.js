@@ -35,7 +35,8 @@ function renderCommitteeHead(c){
       esc(dayHref(met))}">${esc(ahead?dateWords(met):dateWords(met,"long"))}</a>${ahead}.`:""}`;
   // "The House Special Committee on Housing", not "The House Committee on
   // Special Committee on Housing" (components.js's cmteTitle, 16 October 2026).
-  const line=`The ${esc(cmteTitle(c.name||"",ch))}${chair?`, chaired by ${chair}`:""}.`;
+  const line=`The ${esc(cmteTitle(c.name||"",ch))}${chair?`, chaired by ${chair}${
+    c.roster_of?` in ${esc(termWords(c.roster_of))}`:""}`:""}.`;
   // A FORMER COMMITTEE, SAID PLAINLY (the person, 16 October 2026). The note
   // this replaced explained what the records cannot say -- renamed, divided,
   // merged or ended -- and readers found it confusing. "No longer meets" is
@@ -65,8 +66,10 @@ function committeeSections(c){
   // THE OFFICERS NAMED BEFORE THE MEMBERS (the owner, 9 December 2026: "Chairs only, new members
   // will be assigned in a couple weeks"): a committee with officers and no members yet is headed
   // Leadership, not "Members 0", and its note cites the announcement (build_committees.named_note).
+  // A source with no address yet is its title: the calendar a day before the night has listed it.
   const src=c.named_source&&c.named_source.url?` Source: <a href="${esc(c.named_source.url)}" target="_blank"
-    rel="noopener">${esc(c.named_source.title||"the announcement")}</a>.`:"";
+    rel="noopener">${esc(c.named_source.title||"the announcement")}</a>.`
+    :c.named_source&&c.named_source.title?` Source: ${esc(c.named_source.title)}.`:"";
   const head=members.length?"Members":"Leadership";
   if(members.length||extra.length)S.push(section(head,`${c.roster_note?`<p class="src fill rnote">${
     esc(c.roster_note)}${src}</p>`:""}<p class="mlist">${

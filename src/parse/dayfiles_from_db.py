@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-01.16
+# GRANITE_VERSION: 2026-10-01.17
 """
 The day's seven changing files, rebuilt from the database's views. No network.
 
@@ -2221,7 +2221,10 @@ def judge(files, installed, facts=None):
     frozen = (facts or {}).get("roster_frozen")
     if frozen is None:
         frozen = roster_frozen(".")
-    if moved and agrees and not frozen:
+    # Nor where the members installed are all still on it, or nearly: the General
+    # Court numbering the rest of a new House leaves nobody without a name
+    # (23 December 2026: 237 members, and then 424 with the 237 among them).
+    if moved and agrees and not frozen and len(left) > ROSTER_TOLERANCE * a:
         agrees, how = False, (how + "; but the installed term's own roster is not frozen "
                               "(python3 src/lib/freeze_term.py --session), and its members would go unnamed")
     if moved and agrees:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.24
+# GRANITE_VERSION: 2026-11-16.27
 """
 preflight's checks of the bench: the ledger a person's judgments are kept in
 (review/checked.jsonl) and every reader of it (src/lib/bench_ledger.py,
@@ -1988,6 +1988,12 @@ DASHBOARD_HOLDS = (
     ("a contributor's link opens the judging bench alone", "dashboard_page.test.js",
      "a contributor's opens the bench alone"),
     ("the dashboard's route is her own link's alone", "admin.test.js", "her dashboard's route is her own link's alone"),
+    ("readers' reports are her own link's alone, read and never written or copied", "admin.test.js",
+     "are read from their own database, for her own link alone, and copied nowhere"),
+    ("the count that outlives a report holds neither its page nor its words, and never costs one", "admin.test.js",
+     "subject is counted once when it is kept, outlives it, and holds neither its page nor its words"),
+    ("a reader's report is drawn as text, and nothing in it is a link", "dashboard_page.test.js",
+     "report is drawn as text beside the page it names, links nothing it says"),
 )
 
 
@@ -2415,6 +2421,8 @@ BENCH_COLUMNS = {
     "watch_flips": ["check_key", "at", "up"],
     "watch_nights": ["run_id", "title", "event", "branch", "status", "conclusion", "started_at", "updated_at"],
     "watch_days": ["day", "visits", "views", "followers", "read_at"],
+    # A day's totals by the site a visit came from and by the page viewed (the owner, 23 December 2026).
+    "watch_reads": ["day", "kind", "item", "visits", "views"],
     "watch_tasks": ["task", "at", "ok", "said", "ok_at"],
 }
 _PERSON = re.compile(r"(^|_)(ip|email|e_?mail|mail|address|addr|cookie|agent|device|browser|referr?er|"

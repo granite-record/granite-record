@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-20.2
+# GRANITE_VERSION: 2026-11-20.3
 """
 The members a bill's record names: its sponsors, each with the seat and the
 party the term's Manual gives where the General Court's own record has none
@@ -359,7 +359,7 @@ def _manual_name_keys(name):
 
 
 def manual_seats(pages, links=None, sponsored=None, votes_by_member=None, table="auto",
-                 people=None, counties=None):
+                 people=None, counties=None, seats_out=None):
     """THE TERMS OF 1989-1998 THE MANUAL FOR THE GENERAL COURT SEATS A MEMBER IN, whether or not
     they have a bill that term (the owner, 14 November 2026: "If we can address the manual gaps
     now, I'd rather just do it"). Francis Vincent's line read "House, 1989–1992, 1995–2000",
@@ -387,7 +387,11 @@ def manual_seats(pages, links=None, sponsored=None, votes_by_member=None, table=
         their page); or their bills of that term print the other chamber.
     A term their bills of the same chamber already show adds nothing. `table`, `people` and
     `counties` ({number: county}) stand in for generated/manual_seats.json and the files
-    past_sponsors.load_people and past_members.roster read."""
+    past_sponsors.load_people and past_members.roster read.
+
+    `seats_out`, a dict where it is given, is filled with THE SEAT ITSELF of every term that
+    counts, those their bills show too: {page id: {term: (chamber, county, district)}}, for the
+    member search, which lists who held a seat (build_member_search.py)."""
     import past_roster as PR
     import past_members as PM
     table = PR.seat_table() if table == "auto" else table
@@ -458,8 +462,11 @@ def manual_seats(pages, links=None, sponsored=None, votes_by_member=None, table=
                 why = f"their bills of {term} print the other chamber"
             if why:
                 left.append((pid, term, "perhaps another person", f"{row.get('name')} at {at}: {why}"))
-            elif not bill_ch.get(term):
-                out.setdefault(pid, {}).setdefault(ch, []).append(term)
+            else:
+                if seats_out is not None:
+                    seats_out.setdefault(pid, {})[term] = (ch, row.get("county") or "", seat[2])
+                if not bill_ch.get(term):
+                    out.setdefault(pid, {}).setdefault(ch, []).append(term)
     return {k: {ch: sorted(ts) for ch, ts in sorted(v.items())} for k, v in out.items()}, left
 
 

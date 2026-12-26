@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.23
+# GRANITE_VERSION: 2026-09-05.26
 """
 Read proceedings.csv. Every tool that needs to know what happened on which
 recording imports this and nothing else.
@@ -65,6 +65,7 @@ live table.
 """
 
 import csv
+import datetime
 import os
 import re
 from collections import defaultdict
@@ -273,7 +274,13 @@ def switch_day(year):
 # The House seats of 2027-2028: the owner, 22 December 2026, "Member pages have their new seating
 # assignment and the committee assignments will be released later this week". The day alone does
 # not draw them: the pages ask prior_roster.seats_pending, which waits for a roster holding them.
-ANNOUNCED = {"2027-2028": {"committees": "", "seats": "2026-12-22"}}
+# The House's committees of 2027-2028: the owner, 23 December 2026, "House calendar 5 has released
+# the committee roster as well" (records/house_committees.json, house_committees.py). "committees" is
+# the House's; the Senate's are announced apart and have a day of their own.
+# THE SENATE'S (the owner, 23 December 2026: "I want to get ... the committee rosters updated"):
+# every senator's row in the General Court's daily member file names their committees of the new
+# term, the fourteen its rules of 2027-2028 list (Standing Committees), two of them new names.
+ANNOUNCED = {"2027-2028": {"committees": "2026-12-23", "senate committees": "2026-12-23", "seats": "2026-12-22"}}
 
 
 def assignments_begun(today):
@@ -286,7 +293,8 @@ def assignments_begun(today):
 
 
 def assignments_pending(what, today=None):
-    """The term whose `what` -- "committees" or "seats" -- the site still shows because the term
+    """The term whose `what` -- "committees" (the House's), "senate committees" or "seats" -- the
+    site still shows because the term
     the day falls in has not had its own announced: the term before, from the switch day until
     ANNOUNCED's day for the day's term; "" otherwise. `today` is a date or "YYYY-MM-DD", the
     build's day by default."""
@@ -305,6 +313,11 @@ def assignments_pending(what, today=None):
     if when and day.isoformat() >= when:
         return ""
     return term_of_year(int(term[:4]) - 2)
+
+
+def committees_pending(today=None):
+    """{"H": ..., "S": ...}: assignments_pending of each chamber's committees."""
+    return {"H": assignments_pending("committees", today), "S": assignments_pending("senate committees", today)}
 
 
 def vote_day(when):
@@ -429,6 +442,22 @@ def session_term(folder="."):
                 if len(y) == 4 and y.isdigit() and y > newest:
                     newest = y
     return term_of(newest) if newest else ""
+
+
+def none_yet(on_file, term, today):
+    """Whether the database may truly hold nothing of `term` yet, where a view
+    of the session came back with no rows (26 December 2026).
+
+    A new term's files are turned in December and its first hearing is in
+    January: 2025-2026's first sign-ins are of 13 January 2025 and its first
+    Senate report of 14 January. Until then an empty answer is the record, and
+    read as a failure it warned every night that a file "was not taken". So it
+    is taken for none yet where the {term: {bill: ...}} file holds nothing of
+    the term and it is before 1 February of the term's first year. From then
+    on, or of a term the file holds, an empty answer is a failure again."""
+    if not term or not isinstance(on_file, dict) or on_file.get(term):
+        return False
+    return today < datetime.date(int(term[:4]), 2, 1)
 
 
 def per_term(data, term, current=""):

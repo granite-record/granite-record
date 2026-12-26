@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.4
+# GRANITE_VERSION: 2026-11-16.5
 """
 preflight's checks of committees and study committees.
 
@@ -21,7 +21,7 @@ from pathlib import Path
 
 import _paths
 
-from pf_core import (_run, _source, check)
+from pf_core import (_run, _source, check, new_term, settled)
 from pf_fixture import (CHAIN_NEEDS, FIXTURE_VIDEOS, FIXTURE_VIDEO_COLS, _fixture_site_shared,
                         _fixture_videos)
 from pf_harness import (_app_js, _node_app, _with_components)
@@ -137,7 +137,7 @@ def _referrals_unmade_on_disk(CN):
         return "skip", "no narratives.json here"
     narr = _narratives()
     waivers = paired = again = sent_on = 0
-    headed, sent, untold, alone, misplaced, back, early, under = [], [], [], [], [], [], [], []
+    headed, sent, untold, alone, misplaced, back, early, under, late = [], [], [], [], [], [], [], [], []
 
     def placed(name, ch, term):
         return CN.known(CN.official(name, ch, term), ch, term) or ""
@@ -180,7 +180,7 @@ def _referrals_unmade_on_disk(CN):
                             break
                 if made is None:
                     if (bill, term) not in _WAIVER_UNPAIRED:
-                        alone.append(f"{bill} of {term}: {(w.get('raw') or '')[:60]!r}")
+                        (alone if settled(term) else late).append(f"{bill} of {term}: {(w.get('raw') or '')[:60]!r}")
                     continue
                 paired += 1
                 m = _REFERRED_LOOSE.search(made.get("raw") or "")
@@ -300,6 +300,8 @@ def _referrals_unmade_on_disk(CN):
                         f"against at least {_WAIVERS_AT_LEAST:,} and {_SENT_ON_AT_LEAST:,}: a search "
                         "has stopped finding them")
     assert not problems, "\n".join(problems)
+    new_term(late, "undo a referral this search cannot find (tell it, or name the bill in "
+                   "_WAIVER_UNPAIRED)")
     return "ok", (f"{waivers:,} rows undoing a referral, {paired:,} with the row that made it ({again:,} "
                   f"made again after), none heading a stage or told without what undid it; "
                   f"{sent_on:,} passages that sent a bill on, no first "

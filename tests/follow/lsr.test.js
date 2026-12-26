@@ -54,6 +54,9 @@ test("the request's follower is told, the follow moves onto the bill, and the ad
     assert.equal(r.sent, 1);
     const mail = w.net.outbox[0];
     assert.match(mail.text, /LSR 2027-0001 has been drafted and filed as HB 9901\. You now follow/);
+    // Its own page is still there: the name leads to it, not to the front page.
+    assert.match(mail.text, /\/request\/2027-0001\n/);
+    assert.doesNotMatch(mail.text, /^https?:\/\/[^/\s]+\/$/m);
     assert.match(mail.text, /BILL REQUESTS YOU FOLLOW/);
     assert.equal(w.d1.rows("subscribers").length, 1, "the address is kept: its follow moved, not ended");
     assert.deepEqual(await followKeys(w.d1, w.env), [`${s.id} bill:2026/HB9901`]);

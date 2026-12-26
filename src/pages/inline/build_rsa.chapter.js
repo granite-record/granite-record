@@ -26,8 +26,10 @@
   // past it. ON A PHONE (the person, 11 October 2026: "The index is not
   // accessible on mobile on individual chapters") the list is a bar held at
   // the top of the screen, naming the section being read; it opens over the
-  // page, and choosing a section closes it.
-  var d=document.querySelector(".rs-sidebox");if(!d)return;
+  // page, and choosing a section closes it. The Laws page has one for the
+  // Constitution and one for each chamber's rules (rules_tab.py), each
+  // marking what is read beside it.
+  [].forEach.call(document.querySelectorAll(".rs-sidebox"),function(d){
   var narrow=function(){return window.matchMedia&&matchMedia("(max-width:60em)").matches;};
   if(narrow())d.open=false;
   var links={},box=d.querySelector("ol"),cur=null,now=d.querySelector(".rs-now");
@@ -41,5 +43,6 @@
     if(now){var b=a.querySelector("b");now.textContent=b?b.textContent:a.textContent.split(" ")[0];}
     var li=a.parentNode;if(li.offsetTop<box.scrollTop||li.offsetTop>box.scrollTop+box.clientHeight-40)
       box.scrollTop=li.offsetTop-box.clientHeight/3;});},{rootMargin:"-15% 0px -75% 0px"});
-  [].forEach.call(document.querySelectorAll(".rs-sec[id],.rs-repealed[id]"),function(s){io.observe(s);});
+  [].forEach.call((d.closest(".rs-chap")||document).querySelectorAll(".rs-sec[id],.rs-repealed[id]"),function(s){io.observe(s);});
+  });
 })();

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.79
+# GRANITE_VERSION: 2026-09-04.81
 """
 Turn the General Court's bulk files into the data the site runs on.
 
@@ -39,6 +39,7 @@ import _paths  # noqa: E402,F401
 
 import argparse
 import gc_text
+import house_committees
 import house_seats
 import json
 import names
@@ -2328,6 +2329,21 @@ def session_bills(d, sd, frozen, sess, subjects, committees, gone_years, left_ou
     return bills, by_lsr
 
 
+def only_bills_sponsors(sponsors, bills, term):
+    """The sitting term's sponsors, less those of a number no bill of the term has yet: taken out of
+    `sponsors` ({term: {bill: [row]}}) in place, and the numbers returned in order. The General
+    Court's sponsor file names a request's number before the docket and LSRs.txt hold the bill, and
+    since 24 December 2026 it writes a request with no number as bill 0 ("HB0"), every one of them
+    under the same key. Neither is a bill of this site until the term's files hold it. An older
+    term is left as it is: a stray there is sponsors filed under the wrong term, which preflight
+    stops on."""
+    own = sponsors.get(term) or {}
+    early = sorted(set(own) - set(bills.get(term) or {}))
+    for b in early:
+        del own[b]
+    return early
+
+
 def sponsors_from_files(d, sd, md, sess, freeze_term, bills, by_lsr, term_legs, gone_years,
                         left_out, report):
     """The session's sponsors, {bill: [row]}: LsrsOnly.txt's rows, which name the
@@ -3442,6 +3458,18 @@ def main():
         print(f"floor seats: {sum(1 for m in legs.values() if m['seat'])} of the roster's members "
               f"seated by {house_seats.FILE}" + ("" if _page["all"] else ", where the roster gives none"))
 
+    # THE HOUSE'S COMMITTEES OF THE CALENDAR THAT ANNOUNCED THEM, while Members.txt has only some
+    # (house_committees.py). A Finance member's division, which only Members.txt gives, is kept.
+    _cal = house_committees.in_force(legs)
+    for mid, m in legs.items() if _cal else ():
+        if m["chamber"] == "H":
+            on = _cal.get(str(mid), [])
+            m["committees"] = on + [c for c in m.get("committees") or []
+                                    if c not in on and c.split(" - Division ")[0] in on]
+    if _cal:
+        print(f"House committees: {len(_cal)} members placed by {house_committees.FILE}, until "
+              "Members.txt has the assignments")
+
     # THE TERM'S OWN MEMBERS, ONCE THE ROSTER IS NOT ITS OWN (the review of 5
     # October 2026). Organization Day seats the next House, and the General
     # Court's roster may show it nights before its files show the next term:
@@ -3808,6 +3836,10 @@ def main():
         json.dumps(dict(by_term), indent=2), encoding="utf-8")
     for t in sorted(by_term):
         print(f"  bills.json {t}: {len(by_term[t]):,}")
+    _early = only_bills_sponsors(sp_by_term, by_term, current_term)
+    if _early:
+        print(f"  sponsors.json {current_term}: {len(_early):,} number(s) the sponsor file names and no "
+              f"bill has yet, left out: {', '.join(_early[:6])}{' ...' if len(_early) > 6 else ''}")
     (out / "sponsors.json").write_text(
         json.dumps(sp_by_term, indent=2), encoding="utf-8")
     for t in sorted(sp_by_term):

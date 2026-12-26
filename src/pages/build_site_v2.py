@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.343
+# GRANITE_VERSION: 2026-09-05.347
 """
 Generate the faceted site from real General Court data.
 
@@ -397,7 +397,7 @@ from members import (ATTENDANCE_KIND, FLOOR_RECORD, FORMER_LABEL, MOVED_ADDRESSE
                      member_attendance,
                      member_office, printed_record, printed_seats, same_person, seat_of_the_lines,
                      seat_switched, site_rows, sponsored_in_order, term_seats, turned_addresses,
-                     write_floor_record)
+                     write_floor_record, write_member_seats)
 
 
 def build_composition(a, legs):
@@ -559,8 +559,9 @@ from endings import (FIRST_YEAR_TABLE_DIES, INTERIM_REPORT_ROW, INTERIM_REPORT_T
 # idx/<term>.json only. index.json, which once held every row, was retired on
 # 5 October 2026 at nine tenths of Cloudflare's 25 MiB for one file, and the
 # rail is the card's, which bills.csv does not draw.
+# Requested and Filed are the stops of a bill not introduced yet (filed_rail).
 RAIL_CODE = {"Introduced": "I", "House": "H", "Senate": "S", "Governor": "G",
-             "Law": "L", "Voters": "V"}
+             "Law": "L", "Voters": "V", "Requested": "R", "Filed": "F"}
 
 
 def without_rail(row):
@@ -1278,8 +1279,21 @@ def before_introduction(narr, way):
     return way[:1] + "-" * (len(way) - 1) if way and introduction_ahead(narr) else way
 
 
+def filed_rail(narr, day=""):
+    """The rail of a bill whose introduction is still ahead: its request's own three
+    stops, Requested, Filed and Introduced (build_lsrs.rail_stops), until the day it is
+    introduced, and the chambers' stops from then. The owner, 23 December 2026: a filed
+    bill had "switched over to the different display method for the rail before the bills
+    have been introduced". `day`: the day it was made a bill, where its record has one
+    (build_lsrs.filed_days). Each stop's `short` is what its card says of it (index_rail)."""
+    import build_lsrs
+    stops = build_lsrs.rail_stops({"filed": day if ISO_DAY.match(str(day or "")) else True})
+    stops[-1]["say"] = next_step(narr, {})
+    return [{**s, "short": s["say"]} for s in stops]
+
+
 def rail_drawn(story, row, narr, jsteps, intro, bid, kind, status, term, current, own,
-               session_over, sittings, lsrs, ending, table_ends, j_tally, j_current):
+               session_over, sittings, lsrs, ending, table_ends, j_tally, j_current, made_bill=""):
     """The bill's rail and its endings: (ending, jrail, srep) -- the closing paragraph,
     now with a death on the table or in interim study where the rail ends there
     (session_endings); the rail's dated stops (journey_rail), whose copy the index row
@@ -1301,9 +1315,9 @@ def rail_drawn(story, row, narr, jsteps, intro, bid, kind, status, term, current
             not (own and not session_over), sittings, lsrs, ending, ends=table_ends)
     jrail = journey_rail(intro, jsteps, row["passage"], bid, status, chip=row.get("chip", ""),
                          tabled=tabled)
-    # AN INTRODUCTION STILL AHEAD IS NOT A STOP REACHED (introduction_ahead).
+    # A BILL NOT INTRODUCED YET HAS ITS REQUEST'S RAIL (filed_rail; introduction_ahead).
     if jrail and introduction_ahead(narr):
-        jrail[0].update({"mark": "-", "date": "", "say": next_step(narr, {})})
+        jrail = filed_rail(narr, made_bill)
     # What the committee reported, on a bill held for interim study: the
     # note under the panel (app.js endNote).
     srep = study_report(narr, term) if row.get("chip") == INTERIM_STUDY else None
@@ -2299,7 +2313,8 @@ def build_bills(out, bills, narratives, rollcalls, reports, sponsors,
         index.append(row)
         ending, jrail, srep = rail_drawn(story, row, narr, jsteps, intro, bid, kind, status,
                                          term, current, own, session_over, sittings, lsrs,
-                                         ending, table_ends, j_tally, j_current)
+                                         ending, table_ends, j_tally, j_current,
+                                         b.get("made_bill"))
 
         # ---- one detail file per bill, loaded only when expanded
         rep_written, rep_docket, rep_actions, docs, text_url = reports_and_documents(
@@ -2806,6 +2821,10 @@ def citations_and_signins():
     # above have no key for that year. What calendars.json already says wins.
     for _k, _u in calendar_keys_from_queue().items():
         sources.setdefault(_k, _u)
+    # And every journal it fetched of the term that opened in December 2026, whose first journals
+    # are Organization Day's (narrative.cited_year); journals.json is the laptop's and has none.
+    for _k, (_u, _day) in journal_keys_from_queue(since=2027).items():
+        sources.setdefault(_k, _u)
     # Sign-in counts, attached to the hearing they were filed for.
     #
     # testimony.json IS RETIRED (5 October 2026), with fetch_testimony's step,
@@ -3085,6 +3104,16 @@ def turned_page_addresses(term_rosters, legs, former, votes_by_member, links, bi
     # address of their former member's page (former_rows_had), answered the same.
     froze = {str(k) for r in term_rosters.values() for k in r}
     back = sorted(k for k in legs if term_rosters and k not in froze and votes_by_member.get(k))
+    # AND THE FORMER MEMBER'S PAGE OF A NUMBER JOINED TO A SITTING MEMBER (23
+    # December 2026): the General Court gives a member who comes back a new
+    # number, and the eight the owner confirmed on that day had a page under the
+    # old one, whose address nothing answered once their record moved. Never a
+    # number whose NAME the owner put right (spellings.renamed): that address is
+    # worked out and answered in _redirects alone (build_pages.renamed_members),
+    # and is said in no file and on no line here.
+    unsaid = {r["id"] for r in spellings.renamed()}
+    back += sorted({str(x) for k in legs for x in links.get(k, []) if term_rosters
+                    and str(x) not in froze and str(x) not in unsaid and votes_by_member.get(str(x))} - set(back))
     had = (former_rows_had(back, legs, former, votes_by_member, links,
                            load("former_members.json", {}), max(bills) if bills else "",
                            district_lines, quiet=True) if back else {})
@@ -3696,7 +3725,10 @@ def main():
     write_rollcall_index(out, rollcalls, rc_cards, nobill)
     # The terms of 1989-1998 each member's Manual for the General Court seats them in with no
     # bill that term (manual_seats), and what was left out, said.
-    manual, manual_left = manual_seats({**legs, **former}, links, sponsored, votes_by_member)
+    held = {}
+    manual, manual_left = manual_seats({**legs, **former}, links, sponsored, votes_by_member,
+                                       seats_out=held)
+    write_member_seats(D, held)          # for the member search, which says who held a seat
     for _said in manual_said(manual, manual_left):
         print(_said)
     switched = seats_as_elected(a, legs, former, links, bills, term_rosters, votes_by_member,

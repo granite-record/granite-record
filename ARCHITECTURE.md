@@ -213,7 +213,7 @@ it gave the 2027 session's first calendar, is put under it before the list is
 read (`fetch_calendar_archive.renumber`, 25 November 2026), while the Senate's
 calendars and the journals keep a source name as they always have; since 17
 November 2026, after those, the bill requests' texts the request list links and
-the kit does not hold, 10 a night at most, and their text
+the kit does not hold, 60 a night at most, and their text
 (`nightly.take_lsr_texts`); the rebuild,
 `build_all.py --local --no-captions`, since
 that machine holds no caption files; and the gates -- `preflight.py --code`
@@ -339,7 +339,11 @@ turns at once to the SQL host the General Court publishes credentials for:
 `src/parse/dayfiles_from_db.py` rebuilds the seven day files that change and
 guards them against the installed ones, and they go in through
 `snapshot_gencourt.install()`, shrink rule and all -- every one of them or
-none. It does not happen with a refusal on file, with a hold on the SQL host
+none. Since 24 December 2026 a dropped connection takes the same way: the night
+asks the website nothing more, builds from the database, moves the record to
+`archive/dropped.json` (`refusal.set_aside()`), and the next night asks the
+website again. A second before the website has answered is a refusal.
+None of it happens with a refusal on file, with a hold on the SQL host
 (`archive/sql-held.json`), without installed files to take the years and the
 row order from, or on a New term run. When the database cannot be used the
 export is asked once more, half an hour later. The verdict says where the
@@ -1751,16 +1755,16 @@ a reader is on `aria-current="page"`), which on a phone is a strip under the bar
 scrolls sideways; and `chrome.site_map` the footer's map on every page, which folds
 by section on a phone (`find.js`, `smapMount`). The row draws every item; the
 footer's map leaves out the ones the table marks for it, `chrome.FOOTER_LEAVES_OUT`
--- Former members, which the owner took out of the footer on 25 November 2026
+-- All members (Former members until 26 December 2026), which the owner took out of the footer on 25 November 2026
 because Officials' column ran so much longer than the others -- and that is all the
 two may differ in (`_footer_map_one_table`). The phone's menu is the six sections
 alone and the site's settings (the owner, 4 December 2026: the menu had held every
 section with all its pages since 20 November, "it makes it very cluttered"), so a
 section's pages are reached on a phone from its strip and the footer's map, and
-Former members from the Officials strip and page. `chrome.locate` says
+All members from the Officials strip and page. `chrome.locate` says
 which section and item a page's address is in, and `shell.page` draws the whole
 header again for each record page from it. An item whose page a build may not write
--- the bill requests, the members-elect, the elections, the former members, the
+-- the bill requests, the members-elect, the elections, the
 calendars and journals, and Live now while `build_live.LINKED` is off -- is drawn
 only while it is written (`chrome.row_facts`, `COMES_AND_GOES`), so no page of a run
 links a page the run did not write. The bill requests are left out too on the days
@@ -2241,6 +2245,13 @@ Across all 2,234 bills of the current term the scraped `text_id` equals
 absent. The equality is not circular: `fetch_status_db.py` leaves all three
 fields out of what it fills, and `fetch_bill_status.py` reads them out of the
 page's own link.
+
+**Before the database has it, from the bill's request (23 December 2026).**
+A bill's text is public weeks before the session opens, linked from the
+request list; the night keeps it in `archive/lsr_text/` and
+`bill_text_from_db.fill_requests` gives it to the numbered bill that request
+became, marked `"source": "request"`: under the web's record and the
+database's, never over them, and never where its heading names another bill.
 
 **The text itself, from the database (16 October 2026).**
 `src/parse/bill_text_from_db.py` reads each bill's current printing out of
@@ -3007,6 +3018,26 @@ Hillsborough District 11"), with the member-elect sentence beside it
 `GR_ELECT`). Both end on the day they take office, by the build's day and the
 reader's clock.
 
+**The two searches of cards** (26 December 2026), `/elections/` and
+`/directory/members`, are one script, `card-search.js`, over one JSON file each:
+a box, the bill search's filters (`app.js`'s own `fgroupFrame` and `fcheck`,
+each option counted with the other filters on), a sort, and compact cards that
+open. Everything a reader picks is in the address. `card_search.py` draws the
+controls both pages carry. `/elections/races.json` (`elections_search.py`, with
+`build_elections`' own functions) has a row a race -- the names, votes, shares,
+marks and margin its year's page prints -- and what a card opens onto is that
+page's own card, kept in `/elections/<day>-cards.json` and asked for on the
+first opening of that election's; `_elections_search_built` compares the two card by
+card. `/directory/members.json` (`build_member_search.py`) has every member with
+a page and the seat they held in each term, from the first source on hand that
+gives it: the General Court's printed records of that term
+(`data/floor_record.json`), the Manual's for 1989-1998
+(`data/member_seats.json`), then a general election they won
+(`site/legislators/<id>.json`). A term no source gives a seat for says "Seat not
+on record"; the last seat is never put in its place. A seat picked lists its
+holders by the district lines each sat under, since a number moves when the lines
+do; before 1999 the list has only members who also served later, and says so.
+
 A race's margin is one function's, `src/pages/election_margin.py` (the
 elections display design of 19 November 2026): the two-way lead of the last
 winner over the first out, in points to one decimal, labelled with the last
@@ -3347,6 +3378,11 @@ which a bill's statutes and title decide, a request's title decides alone; and
 Cannabis (`topic_model.cannabis_topic`, 17 November 2026), which a bill's or a
 request's title decides whatever name the model or the General Court gave it,
 but a constitutional amendment's or a study's.
+A request filed as a bill has its bill's topic instead, the General Court's own
+code, and its bill's tags (`request_topics.from_bills`, 23 December 2026), from
+the site's index of the term, so a guess lasts only until the bill is numbered.
+Until then it has the tags its title alone gives by the registry's title rules
+(`request_topics.title_tags`, 24 December 2026), which its text later adds to.
 
 The list the night fetches is the General Court's CSV and, after it, each
 request the page of every request lists and the CSV does not
@@ -3413,7 +3449,9 @@ provisional page lists the ones naming them after their own
 A request's card is a bill card drawn from its row (`app.js`, `lsrCardHtml`),
 and its page a bill page's head (`build_request_pages.head`). Both draw the
 row's own three stops, `rail` (`build_lsrs.rail_stops`: Requested, Filed,
-Introduced), with the bill's rail component. Filed is reached once the
+Introduced), with the bill's rail component. The bill it was filed as has the
+same three stops on its own page and card until the day it is introduced
+(`build_site_v2.filed_rail`), and the chambers' stops from then. Filed is reached once the
 request's bill exists, and carries the day the bill was made one where the
 bill's record gives it: `made_bill`, the General Court's database's
 `Legislation.DateLSRBill` as a day, which the night's `fetch_status_db.py`
@@ -3451,13 +3489,14 @@ says what the row says of the text (`build_request_pages.text_note`, `app.js`
 `lsrTextNote`): not public yet while the request is drafted,
 and public once it is filed as a numbered bill; or withdrawn before it was
 filed; and, filed, that its text is public and is added once this site has
-read it, with the General Court's PDF linked. The night fetches each text the
-request list links, a few a night, and reads it with pdftotext -layout
+read it, with the General Court's own copy linked. The night fetches each text the
+request list links, a web page (a PDF too, if one is linked), kept where it
+prints that request's number, and reads it with `bill_page`, as every bill's page
 (`python3 src/fetch/gc_web/fetch_lsrs.py --texts` and `--read-texts`;
 `nightly.take_lsr_texts`) into
 `archive/lsr_text/`, which the kit carries; from then the tab, its count
 "(1)", holds what was read, said to be
-read by machine, and the PDF linked (`build_lsrs.request_text`, the one reader;
+read by machine, and that copy linked (`build_lsrs.request_text`, the one reader;
 `build_request_pages.text_pane`, `app.js` `lsrTextPane`, which fetches the
 text from the request's file in the data API, `api/requests/<year>/<number>.json`,
 whose `text` and `text_pdf` the rows file leaves out). The page is built with

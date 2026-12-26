@@ -1,14 +1,14 @@
-// GRANITE_VERSION: 2026-12-05.3
+// GRANITE_VERSION: 2026-12-05.7
 /*
  * The admin dashboard's database calls (schema.sql, THE ADMIN DASHBOARD of
- * 5 December 2026), on BENCH_DB: what her own link's five tabs read
+ * 5 December 2026), on BENCH_DB: what her own link's six tabs read
  * (functions/api/bench/admin.js), her messages and each item's trail
  * (functions/api/bench/asks.js), the manager's key and its switch
  * (functions/api/bench/manager.js, functions/api/bench/links.js), and the
  * activity log. Every value is bound, never written into the SQL; a table's
  * name is one of this file's own constants.
  *
- * ONE COUNT FROM ANOTHER DATABASE. Home and Site show how many people follow
+ * ONE COUNT FROM ANOTHER DATABASE. Home and Visitors show how many people follow
  * bills: workers/follow/store.js countConfirmed, the figure /api/follow/count
  * already publishes, and how many confirmed in the last seven days -- two
  * numbers, read only where FOLLOW_DB is bound, and nothing else of it.
@@ -18,8 +18,8 @@
  *
  * WHAT THE WATCH MEASURED (watchView): the watch Worker (workers/watch/, the
  * design's D5) writes its looks at the site, Healthchecks' checks, the nights
- * and the days' visits and followers to this database, and Home and Site read
- * them here. What it has not measured -- a table not loaded, or no row in it
+ * and the days' visits and followers to this database, and Home, Visitors and
+ * Site read them here (visitorsView the visits, their sources and the pages). What it has not measured -- a table not loaded, or no row in it
  * yet -- is sent as nothing, and the page says "not measured yet", never a
  * number. What nothing measures (the bills' refresh, the most-read pages, the
  * reports waiting, the files deployed) is in no answer at all.
@@ -333,6 +333,49 @@ export async function followers(env, now) {
   }
 }
 
+// READERS' REPORTS (the owner, 25 December 2026: "put reports in the bench so I can see them as
+// well and observe if there is a pattern"), read where functions/api/report.js keeps them (DB,
+// env.DB) and copied nowhere, so they go when the week the About page promises is up and a
+// compile has deleted them (compile_reports.py). `rows`, newest first, are what was sent, the
+// reader's words among it, which nobody has screened: the page draws them as text and links
+// nothing in them. `n` is how many came in the last 7 and 30 days and since the first, from
+// report_days, which holds a count a day and no report. `by` is what they were about and which
+// kinds of page, this month, last month and in all, from report_subjects, which outlives the
+// reports and holds no page and no words: null on a database made before that table. The whole
+// is null where DB is not bound or will not read. `words` false leaves the rows and `by` out:
+// Home wants the counts alone.
+export const REPORTS_SHOWN = 100;
+export async function reportsView(env, now, { words = false } = {}) {
+  const db = env.DB;
+  if (!db) return null;
+  try {
+    const today = now.toISOString().slice(0, 10);       // report_days counts by the UTC day
+    const c = await db.prepare("SELECT MIN(day) AS first, COALESCE(SUM(n), 0) AS total, " +
+      "COALESCE(SUM(CASE WHEN day > ?1 THEN n ELSE 0 END), 0) AS d7, " +
+      "COALESCE(SUM(CASE WHEN day > ?2 THEN n ELSE 0 END), 0) AS d30 FROM report_days")
+      .bind(addDays(today, -7), addDays(today, -30)).first();
+    const n = { first: c.first || null, total: Number(c.total), d7: Number(c.d7), d30: Number(c.d30) };
+    if (!words) return { n };
+    const rows = await all(db.prepare("SELECT id, at, record, kind, url, tab, field, note, hidden FROM reports " +
+      "ORDER BY id DESC LIMIT ?1").bind(REPORTS_SHOWN));
+    return { n, by: await reportSubjects(db, now), rows: rows.map(r => ({ ...r, hidden: Number(r.hidden) === 1 })) };
+  } catch {
+    return null;
+  }
+}
+
+async function reportSubjects(db, now) {
+  const month = nhClock(now).date.slice(0, 7), last = addDays(`${month}-01`, -1).slice(0, 7);
+  // `col` is one of the two names below and never a value sent here.
+  const by = async col => (await all(db.prepare(`SELECT ${col} AS k, SUM(n) AS total, ` +
+    "SUM(CASE WHEN month = ?1 THEN n ELSE 0 END) AS now, SUM(CASE WHEN month = ?2 THEN n ELSE 0 END) AS last " +
+    `FROM report_subjects GROUP BY ${col} ORDER BY total DESC, ${col}`).bind(month, last)))
+    .map(r => ({ k: r.k, now: Number(r.now), last: Number(r.last), total: Number(r.total) }));
+  return await orNone(async () => ({
+    since: await db.prepare("SELECT MIN(month) AS m FROM report_subjects").first("m") || null,
+    fields: await by("field"), kinds: await by("kind") }), null);
+}
+
 // When the next night starts: NIGHT_CRON's minute and hour, today or tomorrow (UTC).
 export function nextNight(now) {
   const [mm, hh] = NIGHT_CRON.split(" ").map(Number);
@@ -390,11 +433,70 @@ export function followTrend(days, today) {
 
 const all = async stmt => (await stmt.all()).results || [];
 
+// A SOURCE'S NAME IN WORDS: a site's many hosts under one name, so that Google's is one row.
+const KNOWN = [[/^google(\.[a-z]{2,3}){1,2}$/, "Google"], [/(^|\.)bing\.com$/, "Bing"], [/^duckduckgo\.com$/, "DuckDuckGo"],
+  [/(^|\.)search\.yahoo\.com$/, "Yahoo"], [/^mail\.google\.com$/, "Gmail"], [/(^|\.)facebook\.com$/, "Facebook"],
+  [/(^|\.)instagram\.com$/, "Instagram"], [/^(t\.co|x\.com|(mobile\.)?twitter\.com)$/, "X (Twitter)"],
+  [/(^|\.)reddit\.com$/, "Reddit"], [/(^|\.)linkedin\.com$|^lnkd\.in$/, "LinkedIn"], [/^bsky\.app$|^go\.bsky\.app$/, "Bluesky"],
+  [/(^|\.)gc\.nh\.gov$|(^|\.)gencourt\.state\.nh\.us$/, "The General Court's site"]];
+export function sourceLabel(name) {
+  if (name === "direct") return "Typed in, bookmarked or not named";
+  if (name === "other") return "Other";
+  const k = KNOWN.find(([re]) => re.test(name));
+  return k ? k[1] : name;
+}
+
+// WHERE READERS CAME FROM AND WHAT THEY READ, over the last 7 and 30 days counted: the ten
+// sources of the most visits, and the ten pages and ten bills most viewed. null until the
+// watch has written a day, and on a database made before the table.
+const READS_SHOWN = 10, BILL_PATH = /^\/bill\/(\d{4})\/([a-z]+)(\d+)$/;
+export async function readsView(db) {
+  return await orNone(async () => {
+    const through = await db.prepare("SELECT MAX(day) AS day FROM watch_reads").first("day");
+    if (!through) return null;
+    const from = addDays(through, -30), week = addDays(through, -7);
+    const days = Number(await db.prepare("SELECT COUNT(DISTINCT day) AS n FROM watch_reads WHERE day > ?1").bind(from).first("n"));
+    const rows = await all(db.prepare("SELECT kind, item AS name, SUM(CASE WHEN kind = 'source' THEN visits ELSE views END) AS n30, " +
+      "SUM(CASE WHEN day <= ?2 THEN 0 WHEN kind = 'source' THEN visits ELSE views END) AS n7 " +
+      "FROM watch_reads WHERE day > ?1 GROUP BY kind, item").bind(from, week));
+    const top = L => L.filter(r => r.n30 > 0).sort((a, b) => b.n7 - a.n7 || b.n30 - a.n30 || (a.name < b.name ? -1 : 1))
+      .slice(0, READS_SHOWN);
+    const by = new Map();
+    for (const r of rows.filter(r => r.kind === "source")) {
+      const name = sourceLabel(r.name), t = by.get(name) || { name, n7: 0, n30: 0 };
+      t.n7 += Number(r.n7); t.n30 += Number(r.n30);
+      by.set(name, t);
+    }
+    const pages = rows.filter(r => r.kind === "page").map(r => ({ name: r.name, n7: Number(r.n7), n30: Number(r.n30) }));
+    return { through, days, sources: top([...by.values()]),
+             pages: top(pages.filter(p => p.name !== "other" && !BILL_PATH.test(p.name))),
+             bills: top(pages.filter(p => BILL_PATH.test(p.name))).map(p => {
+               const [, year, kind, n] = BILL_PATH.exec(p.name);
+               return { ...p, path: p.name, name: `${kind.toUpperCase()} ${n} (${year})` };
+             }) };
+  }, null);
+}
+
 // WHAT THE WATCH MEASURED, as Home reads it -- its last look, the build published and since
 // when, the last night on main, and the days' visits and followers -- and Site besides (site
 // true): uptime over 30 and 90 days, the health checks and their down periods, the last runs
 // and 30 days' outcomes, and when each of the watch's reads last ran. Each part null until the
 // watch has written one; the whole null on a database made before its tables.
+const watchDays = async (db, today) =>
+  await all(db.prepare("SELECT day, visits, views, followers FROM watch_days WHERE day > ?1 ORDER BY day")
+    .bind(addDays(today, -WATCH_DAYS)));
+
+// VISITORS (the owner, 26 December 2026: the visitor analytics on a tab of their own): the 90
+// days' visits and page views, the followers' month, and where readers came from and what they
+// read (readsView). null until the watch's tables are loaded, each part until it is counted.
+export async function visitorsView(db, now) {
+  return await orNone(async () => {
+    const today = nhClock(now).date, days = await watchDays(db, today);
+    return { visits: visitsOf(days), days: days.length ? days : null, follow30: followTrend(days, today),
+             reads: await readsView(db) };
+  }, null);
+}
+
 export async function watchView(db, now, { site = false } = {}) {
   return await orNone(async () => {
     const back = days => iso(new Date(now.getTime() - days * DAY_MS));
@@ -403,8 +505,7 @@ export async function watchView(db, now, { site = false } = {}) {
       "ORDER BY at DESC LIMIT 1").first();
     const pub = await db.prepare("SELECT commit_sha, built, since FROM watch_probes WHERE built IS NOT NULL " +
       "ORDER BY at DESC LIMIT 1").first();
-    const days = await all(db.prepare("SELECT day, visits, views, followers FROM watch_days WHERE day > ?1 ORDER BY day")
-      .bind(addDays(today, -WATCH_DAYS)));
+    const days = await watchDays(db, today);
     // The last night: the latest run on main that is not a dry run, by the name nightly.yml's
     // run-name gives a dry run ("nightly (dry run)"), which publishes nothing.
     const main = await db.prepare("SELECT run_id, title, event, branch, status, conclusion, started_at, updated_at " +
@@ -474,6 +575,7 @@ export async function homeView(db, env, now, waiting) {
     waiting_release: held ? { key: held.key, title: held.title, preview: held.preview || "" } : null,
     night: nextNight(now),
     watch: await watchView(db, now),
+    reports: await reportsView(env, now),
   };
 }
 

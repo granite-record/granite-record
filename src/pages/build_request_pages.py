@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-08.28
+# GRANITE_VERSION: 2026-11-08.37
 """
 A page for each bill request of the session the site lists, so a request can
 be shared by its own address rather than by the search.
@@ -66,7 +66,7 @@ ROBOTS = '<meta name="robots" content="noindex,follow">'
 MISC = "Miscellaneous"
 
 
-def explain(year, abbr=None):
+def explain(year, abbr=None, filed=""):
     """The requests' explanation, the bill search's own words
     (fix/search-polish, 8 November 2026), and what the number's abbreviation
     stands for (the owner, 13 November 2026), said in words beside the
@@ -75,11 +75,35 @@ def explain(year, abbr=None):
     same on its Summary, in these words (app.js lsrAbout; the owner, 17
     November 2026). "A title and its sponsors", since a request names its
     co-sponsors (the owner, 1 December 2026: "Yes, change it", where it said
-    "a title and a sponsor")."""
+    "a title and a sponsor").
+
+    ONE FILED AS A BILL IS TOLD SO (23 December 2026): `filed` is the bill's
+    number, or True where its text is public and no number is known yet, and
+    "Requests, not bills yet" stood under a request whose head read Filed,
+    over "Filed As: HB 97"."""
     said = "".join(f" {E(k)} stands for {E(v)}." for k, v in (abbr or {}).items())
+    if filed:
+        return ("<b>Filed as a bill.</b> This began as a member&rsquo;s request to have a bill "
+                "drafted: a title and its sponsors, nothing more. It has been filed"
+                f"{'' if filed is True else ' as ' + E(str(filed))}, and its text is public." + said)
     return ("<b>Requests, not bills yet.</b> Each is a member&rsquo;s request to have a bill "
             "drafted: a title and its sponsors, nothing more, until it is filed as a numbered "
             f"{E(str(year))} bill. Some are withdrawn first." + said)
+
+
+def filed_as(r):
+    """What explain's `filed` is of a request's row: the bill's number, True
+    for one filed whose number the row does not have, "" for any other."""
+    return "" if r.get("withdrawn") else r.get("introduced") or bool(r.get("filed")) or ""
+
+
+def number_of(r):
+    """The number a request's page and card say: its own, and in brackets the bill it was filed
+    as, "2027-0684 (HB 85)", until that bill is introduced (the owner, 23 December 2026;
+    app.js's reqNumber)."""
+    n = str(r.get("n") or "")
+    filed = r.get("introduced") if not r.get("withdrawn") and not r.get("moved_to") else ""
+    return f"{n} ({filed})" if n and filed else n
 
 
 def term_html(text, abbr):
@@ -283,7 +307,7 @@ def rail_of(r):
     return C.rail_html(r.get("rail") or [])
 
 
-def head(r, req, who_of, path, base):
+def head(r, req, who_of, path, base, codes=None):
     """The bill page's head (components.record_head, as app.js's billHead
     draws a bill's): the trail, the number with the status chip, the title, the
     field grid, the rail, and the action column -- Cite this page, Share and
@@ -291,7 +315,8 @@ def head(r, req, who_of, path, base):
     after Cite where a request can be followed (GR_REQUEST). No Testify, no
     Print: there is no hearing to sign in to and no record to print yet.
     A field the request has no value for is left out, as the bill page leaves
-    its own out: no Committee until it is referred. The co-sponsors are the
+    its own out: no Committee until its bill is assigned one (`codes` is
+    meta.json's committee_codes, which link it). The co-sponsors are the
     Summary's, as a bill's are (sponsors_section), not the head's."""
     word = state_of(r)
     slug = r.get("sponsor_slug")
@@ -301,6 +326,10 @@ def head(r, req, who_of, path, base):
         facts.append(["Prime Sponsor", person_chip(who_of, slug, name, r.get("sponsor_party") or "")])
     elif name:
         facts.append(["Prime Sponsor", E(name)])
+    to = r.get("committees") or []
+    if to:
+        facts.append(["Committees" if len(to) > 1 else "Committee", " &middot; ".join(
+            C.cmte_link(c, "", codes) for c in to)])
     if r.get("body_label"):
         facts.append(["Kind", E(r["body_label"])])
     # THE BILL IT WAS FILED AS (the owner, 17 November 2026: "Drafted and filed
@@ -316,15 +345,15 @@ def head(r, req, who_of, path, base):
     # does not print, as a bill's page does not print the topic model's.
     if r.get("topic") and r["topic"] != MISC:
         facts.append(["Subject", E(r["topic"])])
-    cite = S.cite_block(path, f"{r.get('n')}: {r.get('title') or ''} | Granite Record", base,
+    cite = S.cite_block(path, f"{number_of(r)}: {r.get('title') or ''} | Granite Record", base,
                         S.cited())
     assert cite.endswith("</div>"), "the citation block no longer ends its row"
     chips = C.WORDBOOK.get("chips", {}).get("request", {})
     page = C.record_head({
         "trail": [["Bills", "bills"],
                   [req.get("label") or "Bill Requests", f"bills?term={req['term']}"],
-                  [r.get("n") or "", ""]],
-        "title": term_html(r.get("n"), req.get("abbr")),
+                  [number_of(r), ""]],
+        "title": term_html(number_of(r), req.get("abbr")),
         "chip": C.chip(word, "cstat " + chips.get(word, ""), "m"),
         "line": f'<span translate="no">{E(r.get("title") or "")}</span>',
         "facts": facts, "rail": rail_of(r),
@@ -353,7 +382,7 @@ def text_note(r, year):
     # FILED, ITS TEXT NOT READ HERE YET (17 November 2026): the night reads it
     # a few a night, and until then the tab says where it is.
     if r.get("filed") or r.get("introduced"):
-        pdf = (f' <a href="{E(r["text_pdf"])}" target="_blank" rel="noopener">The PDF at the '
+        pdf = (f' <a href="{E(r["text_pdf"])}" target="_blank" rel="noopener">The text at the '
                "General Court</a>.") if r.get("text_pdf") else ""
         return ("<b>Filed.</b> Its text is public, and is added here once this site has read it."
                 + pdf)
@@ -377,20 +406,33 @@ def text_pane(r, year):
     the night has read the text, what text_note says of it. Once it has (the
     owner, 17 November 2026: "a link that says View the text that shows the
     granite record tab once we've imported the text"): what the night read
-    off the PDF the General Court's request list links
+    off the page or PDF the General Court's request list links
     (build_lsrs.request_text), in the bill page's block for a text (.vtext),
-    said to be read by machine, with the PDF itself linked. app.js's
+    said to be read by machine, with the document itself linked. app.js's
     lsrTextPane draws the card's in the same words."""
     if not r.get("text_on_file"):
         return f"<p>{text_note(r, year)}</p>"
     import build_lsrs
     num = str(r.get("address") or "").rsplit("/", 1)[-1]
     text = build_lsrs.request_text(num)
-    pdf = (f'<p class="src"><a href="{E(r["text_pdf"])}" target="_blank" rel="noopener">The PDF '
+    pdf = (f'<p class="src"><a href="{E(r["text_pdf"])}" target="_blank" rel="noopener">The text '
            "at the General Court</a></p>") if r.get("text_pdf") else ""
-    return ('<p class="btwhat">The text as the General Court publishes it with this request, read '
-            "by machine from its PDF: the PDF is the document.</p>"
+    return ('<p class="btwhat">The text as the General Court publishes it, read '
+            "by machine: the General Court&rsquo;s copy is the document. Text in [brackets] is being "
+            "removed from current law; text being added is not marked here.</p>"
             f'<pre class="vtext" translate="no">{E(text)}</pre>{pdf}')
+
+
+def steps_list(r):
+    """HOW IT GOT HERE, for a request filed as a bill (the row's `steps`, which the source's
+    reader writes: build_lsrs.with_steps), in a bill's own lines (app.js journeyList, which
+    draws the card's from the same steps). "" for a request with none."""
+    li = "".join(
+        f'<li class="j-{E(s["mark"])}"><span class="jg" aria-hidden="true">{"✓" if s["mark"] == "p" else ""}</span>'
+        f'<span class="jb">{E(s["body"])}</span><span class="jt">{E(s["text"])}</span>'
+        f'<span class="jd">{E(C.date_words(s["date"])) if s.get("date") else ""}</span></li>'
+        for s in r.get("steps") or [])
+    return f'<ul class="jl jl-req">{li}</ul>' if li else ""
 
 
 def summary(r, req, who_of=None):
@@ -404,11 +446,15 @@ def summary(r, req, who_of=None):
     not said twice (the owner, 14 November 2026: "just let the pages speak
     for themselves")."""
     year = r.get("year") or req.get("year")
-    about = C.section("About Requests", f'<p class="lsrnote">{explain(year, req.get("abbr"))}</p>', "about")
-    if not r.get("cosponsors"):
+    about = C.section("About Requests", f'<p class="lsrnote">{explain(year, req.get("abbr"), filed_as(r))}</p>', "about")
+    # A request filed as a bill shows its sponsors whether or not it has co-sponsors, as the bill's
+    # own page does, and how it got here (the owner, 23 December 2026: "Sponsors can also be listed on
+    # the summary page if available for filed bills like they are on regular bills").
+    steps = steps_list(r)
+    if not r.get("cosponsors") and not (steps and (r.get("sponsor") or r.get("sponsor_label"))):
         return about
-    return C.section(i18n.say(LANG, "req.sponsors", "Sponsors"), sponsors_section(r, who_of or {}),
-                     "sponsors") + about
+    return (C.section(i18n.say(LANG, "req.sponsors", "Sponsors"), sponsors_section(r, who_of or {}), "sponsors")
+            + (C.section("How It Got Here", steps, "journey") if steps else "") + about)
 
 
 def history_pane(r):
@@ -452,7 +498,21 @@ def tabs(rid, path, panes):
         for i, (k, word, _n, body) in enumerate(panes))
 
 
-def body(r, req, who_of, path, base):
+def tag_foot(r, tags):
+    """RELATED SEARCHES, AT THE FOOT, as a bill's page has them (app.js tagFoot, the owner, 17
+    November 2026): a request filed as a bill has its bill's tags (23 December 2026), any other
+    those its title gives (request_topics.title_tags, 24 December 2026): each by the registry's
+    name and its definition, to the bill search on All Terms with the tag ticked. `tags` is meta.json's list, which the row's places are places in."""
+    mine = [tags[i] for i in r.get("tags") or [] if isinstance(i, int) and 0 <= i < len(tags or [])]
+    if not mine:
+        return ""
+    return ('<section class="tagfoot" aria-label="Related searches"><h2 class="tagfh">Related searches</h2>'
+            '<ul class="taglinks">' + "".join(
+                f'<li><a href="bills?term=all&amp;tag={E(t["id"])}" title="{E(t["definition"])}">'
+                f'{E(t["name"])}</a></li>' for t in mine) + "</ul></section>")
+
+
+def body(r, req, who_of, path, base, tags=(), codes=None):
     """One request's page: a bill's, with what a request has drawn and the
     rest left quiet."""
     # Bill Text second, as on a bill's page, and on every request (text_pane);
@@ -461,7 +521,7 @@ def body(r, req, who_of, path, base):
              ("6", "Bill Text", text_count(r), text_pane(r, r.get("year") or req.get("year")))]
     if r.get("history"):
         panes.append(("7", "History", len(r["history"]), history_pane(r)))
-    return head(r, req, who_of, path, base) + tabs(r.get("id") or "", path, panes)
+    return head(r, req, who_of, path, base, codes) + tabs(r.get("id") or "", path, panes) + tag_foot(r, tags)
 
 
 def text_address(r):
@@ -507,7 +567,7 @@ def write(site, base):
         dest = site / f"{addr}.html"
         dest.parent.mkdir(parents=True, exist_ok=True)
         out_dirs.add(dest.parent)
-        title = f"{r.get('n')}: {r.get('title') or ''}".strip()
+        title = f"{number_of(r)}: {r.get('title') or ''}".strip()
         num = addr.rsplit("/", 1)[-1]
         # GR_REQUEST says whose page it is, which keeps the bill search's box on it
         # as a bill's page has it (shell.page); GR_FOLLOW names the key Follow
@@ -519,13 +579,13 @@ def write(site, base):
         if not r.get("withdrawn"):
             g["GR_FOLLOW"] = follow_key(r, num)
         page = S.page(t, path=path, base=base, title=f"{title} | Granite Record",
-                      og_title=r.get("n") or "", og_image="og-bill.png",
+                      og_title=number_of(r), og_image="og-bill.png",
                       og_alt="Granite Record: the New Hampshire General Court's bills",
-                      description=f"{r.get('n')}, a request for a bill: {r.get('title') or ''}",
+                      description=f"{number_of(r)}, a request for a bill: {r.get('title') or ''}",
                       globals=g, noscript="", cite=False,
                       skip_label="Skip to the request", nav_current="bills.html", sr_title="")
         page = page.replace('<div id="results"></div>',
-                            f'<div id="results">{body(r, req, who_of, path, base)}</div>', 1)
+                            f'<div id="results">{body(r, req, who_of, path, base, meta.get("tags") or [], meta.get("committee_codes"))}</div>', 1)
         page = page.replace('<link rel="canonical"', ROBOTS + '\n<link rel="canonical"', 1)
         assert ROBOTS in page, f"{path}: the template has no canonical link to put noindex before"
         dest.write_text(S.clean_links(page), encoding="utf-8")

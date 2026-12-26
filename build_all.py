@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.109
+# GRANITE_VERSION: 2026-09-05.113
 """
 Run the whole pipeline in the right order.
 
@@ -551,7 +551,9 @@ def plan(a):
              note="each bill's current printing, read with the parser "
                   "fetch_bill_text uses (bill_page), for the bills bill_text.json "
                   "has no web record of; marked \"source\": \"database\", and a "
-                  "web record is never touched"),
+                  "web record is never touched. And for a bill neither has yet, "
+                  "the text its request was filed with, where the night has read "
+                  "it (archive/lsr_text/)"),
 
         # AFTER build_data, because it reads data/bills.json, and before
         # build_site_v2, which merges its answers in. Regenerated every run
@@ -1005,7 +1007,7 @@ def plan(a):
              ["build_site_v2.py", "--data", "data", "--out", "site",
               "--segments", "work"],
              needs=["data/bills.json"],
-             produces=["site/meta.json", "site/idx"]),
+             produces=["site/meta.json", "site/idx", "data/floor_record.json", "data/member_seats.json"]),
 
         # MEMBERS-ELECT, STRAIGHT AFTER THE SITE DATA AND BEFORE EVERY PAGE
         # (the person's decisions of 16 October 2026). It reads what the site
@@ -1066,7 +1068,7 @@ def plan(a):
              # missing key would otherwise show only as the picker quietly
              # lacking an option. It writes site/idx/<year>-requests.json, the
              # year the requests' own (18 October 2026), so no one file is named.
-             needs=["site/meta.json"], produces=["site/idx"],
+             needs=["site/meta.json", "data/bills.json", "bill_text.json"], produces=["site/idx"],
              note="what the next session will be about, months before a bill "
                   "of it exists: title and prime sponsor and nothing else, "
                   "which is all an LSR has"),
@@ -1111,7 +1113,7 @@ def plan(a):
         # requests that moved, from the same list.
         Step("a page for every bill request of the next session",
              ["build_request_pages.py", "--site", "site", "--base", a.base],
-             needs=["site/meta.json"],
+             needs=["site/meta.json", "bill_text.json"],
              produces=["site/request"], sometimes=["site/request"],
              note="a request's own address to share; noindex, and forwarding to its bill "
                   "once it is introduced"),
@@ -1217,7 +1219,8 @@ def plan(a):
              produces=["site/elections/index.html"], sometimes=["site/elections/index.html"],
              note="one page per general election in collected/election_<year>.json: "
                   "every State Senate and State House race with every candidate's "
-                  "votes, Elected only once final by the members-elect rule"),
+                  "votes, Elected only once final by the members-elect rule; and "
+                  "/elections/, the search of every race (elections_search.py)"),
 
         # EACH MEMBER'S ELECTIONS TAB (the owner's design of 10 November
         # 2026). After the elections step, whose winners and race cards it
@@ -1235,12 +1238,15 @@ def plan(a):
 
         Step("the whole record, as lists",
              ["build_indexes.py", "--site", "site", "--base", a.base],
-             needs=["site/idx", "site/legislators.json", "site/towns.json", "site/town"],
-             produces=["site/directory.html"],
+             needs=["site/idx", "site/legislators.json", "site/towns.json", "site/town",
+                    "data/floor_record.json", "data/member_seats.json"],
+             produces=["site/directory.html", "site/directory/members.html", "site/directory/members.json"],
              note="every bill of every term, every legislator and every town as plain "
                   "links: the bill list and the legislator search are drawn by "
                   "script, so without these a page was reachable from the sitemap "
-                  "and almost nothing else"),
+                  "and almost nothing else; and the search of all members, by term "
+                  "and by seat (build_member_search.py), after the members' "
+                  "elections, which say seats the documents do not"),
 
         # AFTER the legislator pages, because a speaker's name becomes a link
         # only if site/legislators.json and site/former.json are on disk to
@@ -1336,9 +1342,9 @@ def plan(a):
         Step("Live Now: /live and its schedule, from the Calendar's own cards",
              ["build_live.py", "--site", "site", "--base", a.base],
              needs=["site/calendar.html", "proceedings.csv"],
-             produces=["site/live.html", "site/live/schedule.json", "site/live.js", "site/live.css"],
+             produces=["site/live.html", "site/live/schedule.json", "site/live.js", "site/live.css", "site/live-past.js"],
              note="today's meetings and the next four weekdays', each with the Calendar's card; "
-                  "live.js adds what is streaming"),
+                  "live.js adds what is streaming; under them, the past recordings and their search"),
 
         # THE FEEDS ARE WRITTEN BEFORE THE PAGE THAT DOCUMENTS THEM.
         # This pair used to run the other way round, and the consequence was

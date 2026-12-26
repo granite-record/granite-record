@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-12.10
+# GRANITE_VERSION: 2026-11-12.12
 """
 An initial topic for a bill request, from its title.
 
@@ -112,9 +112,26 @@ nothing.
 WHAT IS WRITTEN. `topic` and `topic_by = "title"` on the row of every request
 not yet a bill: the topic its title gives, or Miscellaneous. The card and the
 page print the topic by its name alone, as a bill's (the owner, 14 November
-2026: "remove the topic from title label"). When the request is filed as a
-bill, the bill's own topic (the General Court's code) is the one shown: the
-request's page forwards to the bill's, and nothing here carries over.
+2026: "remove the topic from title label").
+
+A REQUEST FILED AS A BILL HAS ITS BILL'S TOPIC AND TAGS (from_bills; the owner,
+23 December 2026: "verify if the initial guess based on the title was correct
+or to adjust and add tags as necessary"). The General Court gives a bill its
+subject code when it numbers it, weeks before it is introduced, and the site
+reads the bill's tags from its text; a filed request stays a request until
+then and showed neither, so the Topic filter listed none of the 171 filed that
+day. Their codes are what the titles' guesses can be held to: of the 171 the
+title named a topic for 110 and was right on 82 (75%), and left 61
+Miscellaneous. A filed request whose bill has no topic keeps its title's.
+
+BEFORE THAT IT HAS THE TAGS ITS TITLE GIVES (title_tags; the owner, 24 December
+2026: requests "now lack their topic and tag matching"). The registry the owner
+approved (corrections/tags.json) already lets a title attach a tag alone, for a
+bill, so a request, which has a title and nothing else, takes those and no
+other: no guess of a model or a person's. Held to the 178 filed that day: the
+titles alone gave 106 of them 133 tags, and with the text read every one of the
+133 stood and 85 more were found, so a request's tags are a beginning that its
+text adds to. A tag no bill carries yet is not in the site's list and is left out.
 Deterministic: the same bills and titles give the same answers under any
 PYTHONHASHSEED.
 """
@@ -234,6 +251,51 @@ def assign(rows, model, site_name=None):
         r["topic"], r["topic_by"] = t or MISC, BY
         got[r["topic"]] += 1
     return dict(got)
+
+
+def from_bills(rows, bills, model=None, site_name=None):
+    """Give each request filed as a bill (`introduced`) its bill's topic, who gave it
+    (`topic_by`: "general court" for its own code) and its tags, as the bill's index row has
+    them: `bills` is {bill id ("HB97"): that row}. One whose bill has no row or no topic takes
+    the topic its title gives, or Miscellaneous, and is never left with none. Returns
+    (how many took their bill's topic, how many of those took tags)."""
+    n = tagged = 0
+    fn = site_name or _vocabulary_of()
+    for r in rows:
+        if not r.get("introduced"):
+            continue
+        b = (bills or {}).get(str(r.get("bill_at") or "").rsplit("/", 1)[-1].upper()) or {}
+        if not b.get("topic"):
+            t, _m = topic_of(model, r.get("title") or "", fn)
+            r["topic"], r["topic_by"] = t or MISC, BY
+            continue
+        r["topic"], r["topic_by"] = b["topic"], b.get("topic_by") or ""
+        n += 1
+        if b.get("tags"):
+            r["tags"] = list(b["tags"])
+            tagged += 1
+    return n, tagged
+
+
+def title_tags(rows, doc, listed):
+    """Give each request not yet a bill the tags its title alone attaches (`doc` is
+    tag_rules.in_force()'s registry, None where the site shows no tags), as a bill's index row has
+    them: places in `listed`, the ids of meta.json's list in its order. One filed as a bill keeps
+    what from_bills gave it. Returns how many requests took a tag."""
+    if not doc or not listed:
+        return 0
+    import tag_rules as TR
+    rules, at = TR.compile_registry(doc["tags"]), {t: i for i, t in enumerate(listed)}
+    n = 0
+    for r in rows:
+        if r.get("introduced"):
+            continue
+        b = TR.engine_bill(str(r.get("year") or ""), str(r.get("n") or ""), r.get("title"), "", r.get("topic"))
+        got = [at[t] for t in TR.best_tags(rules, b, TR.tag_bill(rules, b)["tags"]) if t in at]
+        if got:
+            r["tags"] = got
+            n += 1
+    return n
 
 
 def owner_topics(path=None):

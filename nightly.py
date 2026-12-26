@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.120
+# GRANITE_VERSION: 2026-09-04.125
 """
 The nightly run. Fetch the day's bulk files, rebuild, check, compile what
 readers reported and what changed -- and publish only if told to.
@@ -858,7 +858,15 @@ KIND_DOC_FILES = "the calendars and journals themselves: "
 # completed (EXITS), and where this machine has pdftotext. The text and the
 # record (archive/lsr_text/*.txt, archive/lsr_texts.json) are the night's in
 # the kit; a failure is a warning, never a failed night.
-LSR_TEXTS_MOST = 10
+# SIXTY (the owner, 23 December 2026; ten until then): 122 were public the day
+# the night could first read one, and more come every day to the session's
+# opening. At fifteen seconds apart they are about a quarter of an hour.
+LSR_TEXTS_MOST = 60
+# AND ONE NIGHT TAKES THEM ALL (the owner, 23 December 2026, asked whether
+# "tonight's update" should ask for all of them, about 178, instead: "All
+# tonight"): the night of that day alone, at the same fifteen seconds apart,
+# about three quarters of an hour. Every other night takes LSR_TEXTS_MOST.
+LSR_TEXTS_ONCE = {"2026-12-24": 300}
 LSR_TEXTS_DRY_MOST = 2
 KIND_LSR_TEXTS = "next session's bill requests' texts: "
 
@@ -1121,7 +1129,16 @@ KIND_FROM_DB = "the day's files from the General Court's database"
 KIND_DB_FILES = "the database's files: "
 KIND_DB_NOTHING = "the export's files after the database installed nothing: "
 KIND_STUDY_NOT_AGAIN = "the study committees' meetings not asked for: not asked twice"
-KINDS_FALLBACK = (KIND_FROM_DB, KIND_DB_FILES, KIND_DB_NOTHING, KIND_STUDY_NOT_AGAIN)
+# A DROPPED CONNECTION, THE FIRST OF TWO (24 December 2026, the owner's word:
+# "Let it carry on"; refusal.py, A DROPPED CONNECTION IS NOT A PAGE THAT SAID
+# NO). The night asks the website nothing more, takes the day's files from the
+# database, publishes, and asks the website again the next night. DROPPED is how
+# every sentence says it, and its kind never holds a night, as the fallback's
+# never do.
+DROPPED = "the General Court's website dropped the connection"
+KIND_DROPPED = "a dropped connection"
+KINDS_FALLBACK = (KIND_FROM_DB, KIND_DB_FILES, KIND_DB_NOTHING, KIND_STUDY_NOT_AGAIN,
+                  KIND_DROPPED)
 #
 # THE CHECKS OF TONIGHT'S BUILD (15 October 2026, the person's decision).
 # preflight.py --code ran before the night fetched or built (beside it since
@@ -1578,6 +1595,28 @@ def failure_lines(lines, tail=6, cap=12):
     return hits + [ln for ln in last if ln not in hits]
 
 
+def web_said_no():
+    """Whether a refusal is on file that is more than a first dropped
+    connection: what the General Court's database is not turned to after."""
+    return refusal.MARK.exists() and not refusal.first_drop()
+
+
+def drop_said(after=None):
+    """The words for a web fetch that ended on 2 with the record on file: a
+    first dropped connection, or a refusal. `after` is how many it had
+    fetched, where it fetches many."""
+    said = (f"{DROPPED}: asked again tomorrow night" if refusal.first_drop() else
+            "the General Court refused a request: it is recorded, and every fetch waits for a "
+            "person")
+    n = "" if after is None else f" after {after} {'was' if after == 1 else 'were'} fetched"
+    return said.replace(":", n + ":", 1)
+
+
+def dropped_kind(kind, said):
+    """`kind`, or KIND_DROPPED where the sentence is a dropped connection's."""
+    return f"{KIND_DROPPED}: {kind}" if DROPPED in str(said) else kind
+
+
 def gc_quiet():
     """Whether tonight may ask the General Court for anything: (ok, why)."""
     if refusal.MARK.exists():
@@ -1592,6 +1631,22 @@ def gc_quiet():
         held = refusal.LOCK.read_text(encoding="utf-8", errors="replace").strip()
         return False, f"archive/.lock is held (pid {held or '?'}): the lane or a fetch is running"
     return True, ""
+
+
+def carry_on(v):
+    """After a run's last request to the General Court (DROPPED): a first
+    dropped connection's record is set aside, with "dropped" in the verdict,
+    so the next run asks the website again; and a day's files the website gave,
+    or answered with none in them, end the count of one."""
+    d = refusal.set_aside()
+    if d:
+        v["dropped"] = {"at": d.get("at"), "where": d.get("where")}
+        say(f"\n  {DROPPED} ({d.get('where')}). Nothing more was asked of it, and the next "
+            "night asks again. A second in a row waits for a person.")
+    elif not refusal.MARK.exists() and str(v.get("fetch") or "").startswith(
+            ("installed", "empty", "turned", "smaller", "roster")) and refusal.answered():
+        say("\n  The General Court's website answered again after a dropped connection.")
+    return d
 
 
 def build_running():
@@ -2013,10 +2068,17 @@ def main():
                             said = data_page(a.archive, asked)
                             if said and not page_said:
                                 page_said, page_at = said, tries
+                            # A first dropped connection goes to the database as
+                            # an empty export does, and the website is asked
+                            # nothing more tonight (DROPPED).
+                            drop = bool(night and a.runner and not a.new_term and rc == 2
+                                        and refusal.first_drop())
+                            if drop:
+                                got = "dropped: " + DROPPED
                             if night:
                                 night.v["tried"].append(f"the export, try {tries}: {got}")
-                            if (not a.runner or not got.startswith("empty")
-                                    or refusal.MARK.exists()):
+                            if not drop and (not a.runner or not got.startswith("empty")
+                                             or refusal.MARK.exists()):
                                 break
                             # THE DATABASE, AS SOON AS THE EXPORT COMES BACK
                             # EMPTY (2 October 2026; DB_AFTER_TRIES says why it
@@ -2043,7 +2105,7 @@ def main():
                                     # It could not be used: TRIES_AFTER_DB more
                                     # of the export, and not the old five.
                                     last = min(EMPTY_TRIES, tries + TRIES_AFTER_DB)
-                            if tries >= last:
+                            if drop or tries >= last:
                                 break
                             say(f"\n  {got}: the General Court's files are sometimes half "
                                 f"written in the early morning. Asking again in {EMPTY_WAIT} "
@@ -2054,7 +2116,7 @@ def main():
                         # On GitHub's machine the study committees' meetings
                         # come with the day's files, under the same lock: the
                         # calendar shows them, and nothing else refreshes them.
-                        if night and (rc == 0 or db_day) and not refusal.MARK.exists():
+                        if night and (rc == 0 or db_day) and not web_said_no():
                             night.v["study_meetings"] = take_views(
                                 STUDY_NIGHTLY, "the study committees' meetings, from the database",
                                 shrink=NEW_TERM_SHRINK if a.new_term else SWAP_SHRINK,
@@ -2064,7 +2126,7 @@ def main():
                                     f"{k} {r}" for k, r in night.v["study_meetings"].items())
                             # And the current term's data, from the same host
                             # (TERM_VIEWS, TERM_FILES): not on a New term run.
-                            elif not refusal.MARK.exists():
+                            elif not web_said_no():
                                 night.v["term_data"] = take_term_data(
                                     not_again=db_asked_in_vain(night.v))
                             # And next session's bill requests, from the site.
@@ -2073,7 +2135,7 @@ def main():
                                 night.v["lsrs"] = take_lsrs(a.base)
                             # And the statutes, on the nights a new law takes
                             # effect (STATUTE_NIGHTS), from the same host.
-                            if not a.new_term and not refusal.MARK.exists() \
+                            if not a.new_term and not web_said_no() \
                                     and statute_night(datetime.now()):
                                 night.v["statutes"] = take_views(
                                     STATUTE_VIEWS, "the statutes, from the database, on a night "
@@ -2100,7 +2162,12 @@ def main():
                 if night:
                     # The truth about the export, whatever the database did;
                     # and, in one word, where the installed files came from.
-                    night.v["fetch"] = fetch_status(rc, a.archive, asked)
+                    night.v["fetch"] = ("dropped: " + DROPPED
+                                        if rc == 2 and a.runner and not a.new_term
+                                        and refusal.first_drop()
+                                        else fetch_status(rc, a.archive, asked))
+                    if a.runner and not a.new_term:
+                        carry_on(night.v)
                     night.v["files_from"] = ("export" if rc == 0 else
                                              DB_SOURCE if db_day else "none")
                     # A database night is counted where its files went in
@@ -2142,7 +2209,7 @@ def main():
                         # The files went in: whatever an unpublished New term
                         # run had accepted is no longer the question.
                         night.v.pop("new_term_unpublished", None)
-                if rc == 2:
+                if rc == 2 and not (night and night.v.get("dropped")):
                     say("\nREFUSED while fetching. Recorded; every fetch now waits "
                         "for a person.")
                 elif rc != 0 and db_day:
@@ -2828,7 +2895,7 @@ def plain_why(v, weekly=False):
     fetch = str(v.get("fetch") or "")
     # A night whose files came from the database installed them: the export's
     # failure is its warning, not why it was not clean.
-    if from_db(v) and fetch.startswith("empty"):
+    if from_db(v) and fetch.startswith(("empty", "dropped")):
         fetch = "installed"
     if new_term.get("refused"):
         why = NEW_TERM_REFUSED.get(new_term["refused"], NEW_TERM_DRY)
@@ -2839,6 +2906,9 @@ def plain_why(v, weekly=False):
     elif fetch == "refused":
         why = ("The General Court refused a request. Nothing more was asked, and "
                "every fetch waits until a person clears the refusal.")
+    elif fetch.startswith("dropped"):
+        why = (DROPPED[0].upper() + DROPPED[1:] + ", so nothing was installed or built."
+               + db_tried(v) + " It is asked again tomorrow night.")
     elif fetch.startswith("empty"):
         # Some or all: at 02:04 on 20 September two of the fourteen came back
         # 3 bytes long, at 06:33 on 27 September thirteen.
@@ -3347,8 +3417,9 @@ def fetch_status(rc, archive, since=None):
     # tonight's files hold.
     roster = rec.get("roster") if isinstance(rec, dict) and not rec.get("installed") else None
     if isinstance(roster, dict) and rec.get("refused") == "roster":
-        return (f"roster: legislators.txt is another roster, {roster.get('moved', '?')} of the "
-                f"{roster.get('installed', '?')} members installed differ, and "
+        return (f"roster: legislators.txt is another roster, {roster.get('moved', '?')} against "
+                f"the {roster.get('installed', '?')} members installed gone from it or past the "
+                "seats there are, and "
                 f"{roster.get('term') or 'the term'}'s own roster is not frozen, so none was "
                 "installed")
     small = rec.get("shrunk") if isinstance(rec, dict) and not rec.get("installed") else None
@@ -3564,7 +3635,7 @@ def from_database(a, night, tries, since):
         tried.append("the database: not asked, because a New term run takes its files from "
                      "the export or not at all")
         return False
-    if refusal.MARK.exists():
+    if web_said_no():
         say("  not asked: a refusal from the web server is on file, and carrying on by "
             "another door is a person's decision")
         tried.append("the database: not asked, because a refusal from the web server is on file")
@@ -3580,7 +3651,8 @@ def from_database(a, night, tries, since):
                      "compare its files with")
         return False
     block = night.v["day_files"] = {"source": "none", "after_try": tries,
-                                    "because": "the export came back empty" + on_tries(tries)}
+                                    "because": DROPPED if refusal.first_drop() else
+                                    "the export came back empty" + on_tries(tries)}
 
     def stop(code, detail=""):
         block.update(why_code=code, why=DB_WHY[code] + (f": {detail}" if detail else ""))
@@ -4657,8 +4729,7 @@ def take_documents(v=None):
     if rc == 2 and refusal.MARK.exists():
         # Only with the record on file: a script's own usage error ends on
         # 2 as well, and that is not the General Court saying no.
-        why = ("the General Court refused a request: it is recorded, and every fetch "
-               "waits for a person")
+        why = drop_said()
     elif rc != 0:
         # The listing says why it stopped, in its own words (its Stop), and
         # only words of that kind are passed on: the run's page is public.
@@ -4806,9 +4877,7 @@ def take_document_files(dry_run=False):
     said += f"; {len(remain)} still to fetch"
     warn = ""
     if rc == 2 and refusal.MARK.exists():
-        warn = (f"the General Court refused a request after {len(got)} "
-                f"{'was' if len(got) == 1 else 'were'} fetched: it is recorded, and every "
-                "fetch waits for a person")
+        warn = drop_said(len(got))
     elif rc != 0:
         warn = f"the fetch stopped after {len(got)} (exit {rc}): it is asked again tomorrow"
     elif failed:
@@ -4900,14 +4969,15 @@ def take_lsr_texts(dry_run=False):
     if not ET.pdftotext():
         return done(f"not asked for: {len(want)} wait, and this machine has no pdftotext to read "
                     "them with", warn=True)
-    most = LSR_TEXTS_DRY_MOST if dry_run else LSR_TEXTS_MOST
+    most = LSR_TEXTS_DRY_MOST if dry_run else LSR_TEXTS_ONCE.get(
+        datetime.now().strftime("%Y-%m-%d"), LSR_TEXTS_MOST)
     was = FL.load_state()
     tried = {n: int((was.get(n) or {}).get("attempts") or 0)
              if (was.get(n) or {}).get("url") == u else 0 for n, u in want}
     rc = run(["fetch_lsrs.py", "--texts", "--night", "--budget", str(most)],
              "next session's bill requests' texts, from the General Court")
     EXITS["fetch_lsrs.py --texts"] = rc
-    run(["fetch_lsrs.py", "--read-texts"], "the text of the bill requests' PDFs fetched tonight")
+    run(["fetch_lsrs.py", "--read-texts"], "the text of the bill requests fetched tonight")
     try:
         state, after = FL.load_state(), FL.texts_wanted()
     except Exception as e:                                      # noqa: BLE001
@@ -4924,9 +4994,7 @@ def take_lsr_texts(dry_run=False):
                                      if dry_run else "") + f"; {len(after)} still to fetch")
     warn = ""
     if rc == 2 and refusal.MARK.exists():
-        warn = (f"the General Court refused a request after {len(got)} "
-                f"{'was' if len(got) == 1 else 'were'} fetched: it is recorded, and every fetch "
-                "waits for a person")
+        warn = drop_said(len(got))
     elif rc != 0:
         warn = f"the fetch stopped after {len(got)} (exit {rc}): it is asked again tomorrow"
     elif failed:
@@ -7864,8 +7932,9 @@ class Night:
             # These kinds, and the two below, never hold a night (KINDS_FALLBACK).
             out.append((KIND_FROM_DB,
                         "the day's files were built from the General Court's database, because "
-                        "its export came back empty"
-                        + on_tries(int(self.v.get("fetch_tries") or 1))
+                        + (DROPPED if str(self.v.get("fetch") or "").startswith("dropped") else
+                           "its export came back empty"
+                           + on_tries(int(self.v.get("fetch_tries") or 1)))
                         + (f" (night {n} in a row)" if n > 1 else "")))
             out += [(KIND_DB_FILES + kind_of(w), str(w))
                     for w in df.get("warnings") or []]
@@ -7929,19 +7998,20 @@ class Night:
                         "the gates accept it"))
         lsrs = self.v.get("lsrs")
         if lsrs and not str(lsrs).startswith("installed"):
-            out.append(("next session's bill requests: " + kind_of(lsrs),
+            out.append((dropped_kind("next session's bill requests: " + kind_of(lsrs), lsrs),
                         f"next session's bill requests: {lsrs}"))
         docs = self.v.get("documents")
         if docs and not str(docs).startswith("installed"):
-            out.append(("the General Court's list of calendars and journals: " + kind_of(docs),
+            out.append((dropped_kind("the General Court's list of calendars and journals: "
+                                     + kind_of(docs), docs),
                         f"the General Court's list of calendars and journals: {docs}"))
         files = self.v.get("document_files")
         if isinstance(files, dict) and files.get("warn"):
-            out.append((KIND_DOC_FILES + kind_of(files["warn"]),
+            out.append((dropped_kind(KIND_DOC_FILES + kind_of(files["warn"]), files["warn"]),
                         KIND_DOC_FILES + str(files["warn"])))
         texts = self.v.get("lsr_texts")
         if isinstance(texts, dict) and texts.get("warn"):
-            out.append((KIND_LSR_TEXTS + kind_of(texts["warn"]),
+            out.append((dropped_kind(KIND_LSR_TEXTS + kind_of(texts["warn"]), texts["warn"]),
                         KIND_LSR_TEXTS + str(texts["warn"])))
         # The recordings waiting for their start times, and why: the night's
         # own caption step since 10 October 2026, so the words name what
@@ -8458,8 +8528,11 @@ def alerts_of(v):
     if refusal.MARK.exists():
         d = load_json(refusal.MARK)
         at = d.get("at", "an unknown time") if isinstance(d, dict) else "an unknown time"
-        out.append(f"A refusal from the General Court has been on file since {at}. Every fetch "
-                   "waits until a person clears it: python3 netcheck.py says what kind it was, "
+        twice = isinstance(d, dict) and d.get("kind") == "dropped"
+        out.append((f"The General Court's website dropped the connection two nights running, the "
+                    f"last at {at}. Every fetch " if twice else
+                    f"A refusal from the General Court has been on file since {at}. Every fetch ")
+                   + "waits until a person clears it: python3 netcheck.py says what kind it was, "
                    "then python3 src/ops/cloud.py clear-refusal.")
     try:
         import probe_db
@@ -8994,8 +9067,9 @@ def weekly(a):
                     "chairs, vice chairs, aides and rooms, from gc.nh.gov",
                     ["fetch_committees.py"], "committees.json", committee_count,
                     shrink=shrink)
-                if rc == 2:
+                if rc == 2 and web_said_no():
                     say("\nREFUSED while fetching. Recorded; every fetch now waits for a person.")
+        carry_on(v)
         report = write_weekly_report(day, before)
         say(f"\n  what changed: {report}")
         bad = [f"{k}: {r}" for k, r in res.items() if not str(r).startswith("installed")]

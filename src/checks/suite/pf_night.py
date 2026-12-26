@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.35
+# GRANITE_VERSION: 2026-11-16.40
 """
 preflight's checks of the night, the week and what runs them (nightly.py, build_all.py, handoff, the gate).
 
@@ -22,8 +22,8 @@ from pathlib import Path
 
 import _paths
 
-from pf_core import (CHECKS, _SWITCHED, _THIS_RUN, _Seal, _in_order, _manifest, _in_suite, _parsed, _run, _sealed_run,
-                     _source, check, imp)
+from pf_core import (CHECKS, RecordFinding, SETTLED_DAY, SETTLED_TERM, _SWITCHED, _THIS_RUN, _Seal, _in_order, _manifest,
+                     _in_suite, _parsed, _run, _sealed_run, _source, check, imp, new_term, settled)
 from pf_fixture import (CHAIN_NEEDS, _built_stated, _fixture_site_shared, _fixture_site_whole)
 from pf_harness import (_app_js, _components_js, _node_file)
 from pf_runner import (BUILT_CODE, BUILT_OUT, CHECKS_REF, MAIN_REF, NOT_ON_THE_NIGHT,
@@ -6706,9 +6706,12 @@ def _lsr_texts_night(NI, FL, ET):
     says a fetch that stopped, a refusal, a text not served, one that could not be fetched and one
     that could not be read, the warning in the night's warnings and the line on the run's page."""
     import types
+    from datetime import timedelta
     import refusal
     here = os.getcwd()
-    saved = (NI.run, NI.say, refusal.MARK, ET.pdftotext, dict(NI.EXITS))
+    saved = (NI.run, NI.say, refusal.MARK, ET.pdftotext, dict(NI.EXITS), NI.LSR_TEXTS_ONCE)
+    # No day of its own while the rest is held, so that this passes on that day too.
+    NI.LSR_TEXTS_ONCE = {}
     tmp = Path(tempfile.mkdtemp(prefix="gr-lsrtexts-night-"))
     calls, knob = [], {}
 
@@ -6778,17 +6781,27 @@ def _lsr_texts_night(NI, FL, ET):
         got = take(2, tool=None)
         assert not calls and got["warn"] == ("not asked for: 2 wait, and this machine has no "
                                              "pdftotext to read them with"), got
-        got = take(12)
+        most = NI.LSR_TEXTS_MOST
+        got = take(most + 2)
         assert asked() == ["--texts", "--read-texts"] and calls[0][2:] == ["--night", "--budget",
                                                                            str(NI.LSR_TEXTS_MOST)], calls
-        assert got["fetched"] == NI.LSR_TEXTS_MOST and got["remain"] == 12 - NI.LSR_TEXTS_MOST \
-            and got["said"] == f"{NI.LSR_TEXTS_MOST} fetched; 2 still to fetch" and not got["warn"], got
+        assert got["fetched"] == most and got["remain"] == 2 \
+            and got["said"] == f"{most} fetched; 2 still to fetch" and not got["warn"], got
         assert (FL.TEXTS / "2027-0001.txt").is_file(), "the text was not read after the fetch"
         again = NI.take_lsr_texts()
         assert again["said"].startswith("2 fetched; 0 still to fetch"), again
         calls.clear()
         again = NI.take_lsr_texts()
-        assert not calls and again["said"] == "none waits: every one of the 12 the list links is on this disk", again
+        assert not calls and again["said"] == (f"none waits: every one of the {most + 2} the list links is on "
+                                               "this disk"), again
+        # The one night that takes them all (LSR_TEXTS_ONCE), by its day; a dry run of it does not.
+        NI.LSR_TEXTS_ONCE = {f"{NI.datetime.now() + timedelta(days=d):%Y-%m-%d}": most + 40 for d in (0, 1)}
+        got = take(most + 2)
+        assert calls[0][-1] == str(most + 40) and got["remain"] == 0, (calls, got)
+        NI.LSR_TEXTS_ONCE = {"2000-01-01": most + 40}
+        got = take(most + 2)
+        assert calls[0][-1] == str(most) and got["remain"] == 2, (calls, got)
+        NI.LSR_TEXTS_ONCE = {f"{NI.datetime.now() + timedelta(days=d):%Y-%m-%d}": most + 40 for d in (0, 1)}
         got = take(3, dry=True)
         assert calls[0][-1] == str(NI.LSR_TEXTS_DRY_MOST) and got["said"] == (
             f"{NI.LSR_TEXTS_DRY_MOST} fetched, at most {NI.LSR_TEXTS_DRY_MOST} on a dry run, whose "
@@ -6812,11 +6825,11 @@ def _lsr_texts_night(NI, FL, ET):
             "the run's page no longer says what came of the request texts"
     finally:
         os.chdir(here)
-        (NI.run, NI.say, refusal.MARK, ET.pdftotext, exits) = saved
+        (NI.run, NI.say, refusal.MARK, ET.pdftotext, exits, NI.LSR_TEXTS_ONCE) = saved
         NI.EXITS.clear()
         NI.EXITS.update(exits)
         shutil.rmtree(tmp, ignore_errors=True)
-    return "ok", (f"{NI.LSR_TEXTS_MOST} of 12 asked, the rest the night after, then none; nothing asked "
+    return "ok", (f"{most} of {most + 2} asked, the rest the night after, then none; nothing asked "
                   "after a request that did not complete, without a list or without pdftotext; a dry "
                   "run's budget; a stop, a refusal, a text not served, not fetched and not read each "
                   "said, the warning the night's")
@@ -10099,7 +10112,19 @@ def _term_turn_guard(NI, SG, FT):
         Path("legislators.txt").write_bytes(roster)
         v = SG.judge({"legislators.txt": house}, ".")
         assert not v["installed"] and v["refused"] == "roster" and \
-            v["roster"] == {"moved": 20, "installed": 30, "term": T, "frozen": False}, v
+            v["roster"] == {"moved": 10, "installed": 30, "term": T, "frozen": False}, v
+        # THE SAME HOUSE, FILLED IN (23 December 2026): the General Court put the
+        # last 187 members of 2027-2028 on its roster beside the 237 installed,
+        # and the night refused it as another. Nobody is gone, so it goes in; two
+        # Houses in one file, past the seats there are, do not.
+        def people(ids):
+            return b"".join(b"%d|L|F||H|1|1|1|R||||NH||m@x\r\n" % i for i in ids)
+        Path("legislators.txt").write_bytes(people(range(237)))
+        v = SG.judge({"legislators.txt": people(range(424))}, ".")
+        assert v["installed"] and not v.get("roster"), ("a House filled in was refused", v)
+        v = SG.judge({"legislators.txt": people(range(424 + 187))}, ".")
+        assert not v["installed"] and v["roster"]["moved"] == 187, ("two Houses went in", v)
+        Path("legislators.txt").write_bytes(roster)
         (Path("frozen") / T / "day" / "legislators.txt").write_bytes(roster)
         v = SG.judge({"legislators.txt": house}, ".")
         assert v["installed"] and v["roster"]["frozen"], \
@@ -10780,7 +10805,7 @@ def _nightly_falls_back(NI, DF, PD, SG):
     # What the fakes do tonight.
     knob = {"export": "empty", "left": 0, "refuse_on": 0, "db_rc": 0, "views": None,
             "entries": None, "members": None, "study": None, "page": None,
-            "some": None, "marked": False, "then": None, "raw": None}
+            "some": None, "marked": False, "then": None, "raw": None, "drop": False}
     # What the night asks the General Court for once the day's files are in.
     MORE_ASKED = ("fetch_archive_db.py", "fetch_lsrs.py", "fetch_calendar_archive.py")
     today = f"{datetime.now():%Y-%m-%d}"
@@ -10805,8 +10830,9 @@ def _nightly_falls_back(NI, DF, PD, SG):
                 if knob["page"] == "error" else {"status": "ok", "said": ""}), encoding="utf-8")
             if knob["refuse_on"] == tries:
                 refusal.MARK.parent.mkdir(exist_ok=True)
-                refusal.MARK.write_text(json.dumps({"at": "t", "epoch": 0, "where": "snapshot"}),
-                                        encoding="utf-8")
+                refusal.MARK.write_text(json.dumps(
+                    {"at": "t", "epoch": 1, "where": "snapshot", "kind": "dropped"} if knob["drop"]
+                    else {"at": "t", "epoch": 0, "where": "snapshot"}), encoding="utf-8")
                 NI.say("  (0s, exit 2)")
                 return 2
             whole = knob["export"] == "whole" or (knob["left"] and tries > knob["left"])
@@ -10924,7 +10950,7 @@ def _nightly_falls_back(NI, DF, PD, SG):
     def reset(keep=False, same_day=False, **kw):
         knob.update(export="empty", left=0, refuse_on=0, db_rc=0, views=None, entries=None,
                     members=None, study=None, page=None, some=None, marked=False, then=None,
-                    raw=None)
+                    raw=None, drop=False)
         knob.update(kw)
         if not keep:
             _dbday_install(".")
@@ -11277,6 +11303,59 @@ def _nightly_falls_back(NI, DF, PD, SG):
                                    "database", order())
         hold = {"held": True, "kind": "connection", "nights": 1, "at": "2026-10-01T04:50:00",
                 "until_at": "later", "until": __import__("time").time() + 3600}
+        # A DROPPED CONNECTION (24 December 2026, the owner's word): the first
+        # goes to the database, publishes, asks the website nothing more and
+        # leaves nothing on file that stops the next night. A second in a row is
+        # a refusal, and so is a page that said no the first time.
+        aside = refusal.drops_file()
+        web = ("fetch_lsrs.py", "fetch_calendar_archive.py")
+        reset(refuse_on=1, drop=True)
+        code, _ = night("--runner", run_id="311c")
+        v = verdict()
+        assert code == 0 and v["clean"] and v["files_from"] == NI.DB_SOURCE and \
+            order() == [SNAP, DBASK] and not slept and v["fetch"].startswith("dropped: ") and \
+            v["dropped"]["where"] == "snapshot", (
+                "a night whose connection was dropped once did not carry on from the "
+                "database", code, order(), v.get("fetch"), v.get("not_clean"))
+        assert _dbday_calls_named(calls, "fetch_archive_db.py") and \
+            not [n for n in web if _dbday_calls_named(calls, n)], (
+                "after a dropped connection the night asked the website for more, or did not "
+                "ask the database for the rest")
+        assert not refusal.MARK.exists() and refusal.unanswered_drop() and not NI.alerts_of(v), (
+            "a first dropped connection left the next night stopped, or left no record of itself")
+        kinds = NI.Night.warned(types.SimpleNamespace(v=v, a=types.SimpleNamespace(
+            new_term=False, no_fetch=False, dry_run=False)))
+        said = [w for _k, w in kinds if NI.DROPPED in w]
+        assert len(said) == 1 and not [r for r in NI.warning_reasons(
+            [k for k in kinds if NI.DROPPED in k[1]], served=[], recent=())], (
+                "the page does not say once why the database was used, or that holds the night", said)
+        reset(refuse_on=1, drop=True)
+        code, _ = night("--runner", run_id="311d")
+        v = verdict()
+        assert code == 1 and v["fetch"] == "refused" and order() == [SNAP] and \
+            refusal.MARK.exists() and "two nights running" in NI.alerts_of(v)[0], (
+                "a second dropped connection in a row did not stop for a person", order())
+        reset(export="whole")
+        code, _ = night("--runner", run_id="311e")
+        assert code == 0 and aside.exists() and not refusal.unanswered_drop(), (
+            "the website answered, and the dropped connection before it still counts")
+        reset(refuse_on=1, drop=True)
+        PD.HELD.write_text(json.dumps(hold), encoding="utf-8")
+        code, _ = night("--runner", run_id="311f")
+        v = verdict()
+        assert code == 1 and order() == [SNAP] and not slept and not refusal.MARK.exists() and \
+            NI.plain_why(v).startswith(NI.DROPPED[0].upper() + NI.DROPPED[1:]) and \
+            "asked again tomorrow night" in NI.plain_why(v), (
+                "a dropped connection with the database held", order(), NI.plain_why(v))
+        aside.unlink()
+        reset()
+        refusal.note("t", "RemoteDisconnected", kind="dropped")
+        assert NI.drop_said(3) == NI.DROPPED + " after 3 were fetched: asked again tomorrow night" \
+            and NI.source_outcome(NI.drop_said()) != "refused" and not NI.web_said_no()
+        refusal.note("t", "HTTP Error 403")
+        assert NI.web_said_no() and not refusal.set_aside() and refusal.MARK.exists() and \
+            "refused a request" in NI.drop_said(3), "a page that said no was read as a drop"
+        refusal.MARK.unlink()
         reset(refuse_on=2)
         PD.HELD.write_text(json.dumps(hold), encoding="utf-8")
         code, _ = night("--runner", run_id="311b")
@@ -11946,7 +12025,7 @@ def _nightly_falls_back(NI, DF, PD, SG):
             loop.group(2).count("time.sleep(") == 1, \
             "the database is no longer asked inside the night's loop of tries, once"
         assert re.search(
-            r"if \(not a\.runner or not got\.startswith\(\"empty\"\)\s+"
+            r"if not drop and \(not a\.runner or not got\.startswith\(\"empty\"\)\s+"
             r"or refusal\.MARK\.exists\(\)\):\s+break\n"
             r"(?:\s+#[^\n]*\n)*"
             r"\s+if night and not db_asked and tries >= DB_AFTER_TRIES:\s+"
@@ -11956,7 +12035,7 @@ def _nightly_falls_back(NI, DF, PD, SG):
             r"if db_looked_wrong\(night\.v\):.{0,900}?\n\s+break\n"
             r"\s+if not a\.new_term:\n(?:\s+#[^\n]*\n)*"
             r"\s+last = min\(EMPTY_TRIES, tries \+ TRIES_AFTER_DB\)\n"
-            r"\s+if tries >= last:\s+break\n"
+            r"\s+if drop or tries >= last:\s+break\n"
             r".{0,500}?time\.sleep\(EMPTY_WAIT \* 60\)", loop.group(2), re.S) and \
             loop.group(2).count("last = ") == 1 and \
             len(re.findall(r"^ +last = EMPTY_TRIES\b", src, re.M)) == 1, \
@@ -14270,14 +14349,15 @@ def _every_rollcall_on_its_sitting():
         for key, rows in bills.items():
             for r in rows:
                 by_bill.setdefault((term, SD._bill_of(key), r["body"]), []).append(r)
-    blank, near, nobill, misdated, journal = [], [], [], [], []
+    blank, near, nobill, misdated, journal, late = [], [], [], [], [], []
     for (body, date), day in sorted(days.items()):
+        to = (lambda found: found) if date <= SETTLED_DAY else (lambda found: late)
         on_file = date >= SD.ROLLCALLS_FROM.get(body, "9999")
         docket = {(i.yeas, i.nays) for i in day.items
                   if i.kind == "RC" and i.counted and i.rc is None}
         for i in day.items:
             if on_file and i.kind == "RC" and not i.counted:
-                blank.append(f"{body} {date} {i.bill} {i.action!r}")
+                to(blank).append(f"{body} {date} {i.bill} {i.action!r}")
             if on_file and i.kind == "RC" and i.counted and i.rc is None:
                 # the docket's count of a vote the roll-call file holds a day
                 # or two off (HB 1599 of 2006: 211-79 on the 15th, 211-74 on
@@ -14285,24 +14365,24 @@ def _every_rollcall_on_its_sitting():
                 for r in by_bill.get((i.term, i.bill.upper(), body), ()):
                     if SD._apart(r["date"], date) <= SD.NEAR_DAYS and \
                             max(abs(r["yeas"] - i.yeas), abs(r["nays"] - i.nays)) <= 5:
-                        near.append(f"{body} {date} {i.bill} {i.yeas}-{i.nays} and #{r['number']} "
+                        to(near).append(f"{body} {date} {i.bill} {i.yeas}-{i.nays} and #{r['number']} "
                                     f"of {r['date']}")
         for i in day.others:
             if (i.yeas, i.nays) in docket:
-                nobill.append(f"{body} {date} {i.action!r} {i.yeas}-{i.nays}")
+                to(nobill).append(f"{body} {date} {i.action!r} {i.yeas}-{i.nays}")
         for i in list(day.items) + list(day.others):
             r = i.rc
             if r is not None and r["date"] != date:
                 t = i.tallies | SD._tally_set(r)
                 if SD._prints(body, r["date"], t, 0) and not SD._prints(body, date, t):
-                    misdated.append(f"{body} {date} {i.bill} #{r['number']}: the journal prints "
+                    to(misdated).append(f"{body} {date} {i.bill} #{r['number']}: the journal prints "
                                     f"it on {r['date']}")
         j = SD._journal_day(body, date) if body == "H" else None
         if j is not None:
             got = (len(day.votes("RC")), sum(j["rc"].values()))
             named = HOUSE_COUNT_NOT_THE_JOURNALS.get(date)
             if got[0] != got[1] and named is None:
-                journal.append(f"H {date}: the page counts {got[0]}, the journal prints {got[1]}")
+                to(journal).append(f"H {date}: the page counts {got[0]}, the journal prints {got[1]}")
             elif named is not None and got != named[:2]:
                 journal.append(f"H {date}: {got} where {named[:2]} is named ({named[2]})")
     assert not blank, f"{len(blank)} motion(s) drawn as a roll call with no count: " + "; ".join(blank[:5])
@@ -14888,6 +14968,18 @@ def _built_checks_night(NI):
         "nightly.py does not run the checks of its build after check_site and before the gate",
         site_at, run_at, judge_at)
     assert '"preflight.py", "--built"' in inspect.getsource(NI.built_checks)
+    # A finding in the new term's record alone warns, whatever its check's tier; one in a term
+    # the checks were written against, or past its ceiling, keeps the check's own.
+    assert settled(SETTLED_TERM) and settled("1989-1990") and not settled("2027-2028")
+    for found, most, want in ((["x"], None, RecordFinding), (["x"] * 6, 5, AssertionError), ([], 5, None)):
+        try:
+            new_term(found, "are odd", most)
+            got = None
+        except AssertionError as e:
+            got = type(e)
+        assert got is want, (found, most, got)
+    assert 'tier = "warn" if isinstance(e, RecordFinding) else tier' in inspect.getsource(main) \
+        and '"tier": tier,' in inspect.getsource(main), "main() reads no finding of the new term's as a warning"
     # What a failure does, on each tier, a missing run and none.
     ok, hold = {"ran": True, "hold": [], "warn": []}, {"ran": True, "hold": ["x"], "warn": []}
     warned_only, unrun = {"ran": True, "hold": [], "warn": ["y"]}, {"ran": False}
@@ -15738,7 +15830,7 @@ def _night_term_data(NI):
     term_at = src.find('night.v["term_data"] = take_term_data(')
     assert -1 < study_at < term_at, "nightly.py does not take the term's data after the study views"
     between = src[study_at:term_at]
-    assert "if a.new_term:" in between and "elif not refusal.MARK.exists():" in between, \
+    assert "if a.new_term:" in between and "elif not web_said_no():" in between, \
         "the term's data is not left alone on a New term run"
     v = {"term_data": {"senate_reports.json": "installed, 1,254 (was 1,254)",
                        "LegislationText": "not taken: 10 rows against 90,000 installed"}}

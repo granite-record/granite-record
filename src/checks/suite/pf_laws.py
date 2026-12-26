@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.9
+# GRANITE_VERSION: 2026-11-16.10
 """
 preflight's checks of the laws pages.
 
@@ -21,7 +21,7 @@ import _paths
 from pf_core import (_run, _source, check)
 from pf_fixture import (CHAIN_NEEDS, _fixture_site_shared)
 from pf_harness import (_app_js, _node_file, _with_components)
-from pf_shared import (_cite_plain, _css_palette, _css_px, _css_screen_rules, _css_specificity,
+from pf_shared import (_CAL_DOM, _cite_plain, _css_palette, _css_px, _css_screen_rules, _css_specificity,
                        _css_won, _html_walk)
 
 
@@ -1786,7 +1786,7 @@ def _constitution_tab(B, CT, PC, RSA, S):
     # An address naming an article, not a panel, opens the panel that holds it.
     assert 'closest(".twnpane")' in CT.TABS_JS and "scrollIntoView" in CT.TABS_JS, \
         "an address naming an article does not open the Constitution tab"
-    bare = B.landing_page(S.template(Path("site")), t, data, "https://graniterecord.org", {}, {}, con={})
+    bare = B.landing_page(S.template(Path("site")), t, data, "https://graniterecord.org", {}, {}, con={}, rules={})
     assert 'role="tablist"' not in bare and 'id="lw"' in bare, "without the file the page is not the one it was"
     css = _source("src/pages/app.css")
     assert ".cn-notes{" in css and ".lw-tabs{" in css, "app.css has no rules for the Constitution tab"
@@ -1798,6 +1798,289 @@ def _constitution_tab(B, CT, PC, RSA, S):
     assert 'id="tab-constitution"' in built and built.count('class="rs-sec cn-art"') == 156, (
         "the fixture's laws.html, as build_rsa's main() wrote it, has no Constitution tab of 156 articles")
     return "ok", "156 articles on the second tab, each anchored and linked; the fixture's laws.html carries it"
+
+
+# The Laws page's box beside its list, in _calendar_in_a_dom's DOM: argv[2] is
+# a folder holding page.html and what the page asks for (files.json, address
+# to text). A click on a <summary> opens its row as a browser does, after the
+# page's own listeners; `key` is a click the keyboard made, with no detail.
+_LAWS_BOX_DRIVE = r"""const {makeWorld, parseInto, E, Ev}=require("./minidom.js");
+const fs=require("fs"), vm=require("vm");
+const files=JSON.parse(fs.readFileSync("./files.json","utf8")), text=fs.readFileSync("./page.html","utf8");
+const SCRIPT=fs.readFileSync("./landing.js","utf8");
+async function open(o){
+  const asked=[], W=makeWorld(Object.assign({today:[2026,12,23],path:"/laws",files:u=>null},o||{})), d=W.doc;
+  const get=async u=>{asked.push(u); const k=u.replace(/^\//,"").split("#")[0], b=files[k];
+    return {ok:b!==undefined, text:async()=>b, json:async()=>JSON.parse(b)};};
+  W.G.fetch=W.win.fetch=get; W.G.matchMedia=W.win.matchMedia;
+  W.G.DOMParser=class{parseFromString(t){const x=makeWorld({today:[2026,12,23]}).doc; x.body.innerHTML=t.slice(t.indexOf("<body")); return x;}};
+  d.importNode=n=>n;
+  const a=text.indexOf('<div id="results">'); d.body.innerHTML=text.slice(a,text.indexOf("<footer",a));
+  vm.runInContext(SCRIPT,vm.createContext(Object.assign({console},W.G)));
+  await W.settle();
+  const Q=s=>d.querySelector(s), QA=s=>d.querySelectorAll(s), box=Q("#lwread");
+  const press=async(el,key)=>{ const ev=new Ev("click",{detail:key?0:1}); el.dispatchEvent(ev);
+    const s=el.closest("summary"); if(s&&!ev.defaultPrevented) s.parentNode.open=!s.parentNode.open; await W.settle(); return ev; };
+  const now=()=>({view:box.getAttribute("data-view"), head:(box.querySelector(".lw-bh,.rs-h")||{textContent:""}).textContent,
+    rows:box.querySelectorAll(".lw-blist a").map(x=>x.getAttribute("href")), up:box.querySelectorAll(".lw-up").map(x=>x.textContent),
+    marked:box.querySelectorAll("[aria-current]").map(x=>x.getAttribute("data-chap")||x.getAttribute("data-sec")),
+    on:QA(".lw-ch.on").map(x=>x.getAttribute("data-ch")), said:Q("#lwsay").textContent,
+    keys:(e=>e===d.body?"":e.closest("#lwread")?"box:"+(e.getAttribute("data-chap")||e.getAttribute("data-sec")||e.localName):"list:"+e.localName)(d.activeElement)});
+  return {W,d,Q,QA,box,press,now,asked};
+}
+(async()=>{
+  const out={}, p=await open();
+  out.start=[p.box.textContent.trim(), p.now().view];
+  p.Q("#t-I > summary").focus(); await p.press(p.Q("#t-I > summary"));
+  out.title=p.now(); out.title_text=p.box.textContent; out.hop=p.Q("#t-I").children[1].className;
+  await p.press(p.Q("#t-I > summary")); out.shut_stays=p.now().view==="title";
+  await p.press(p.box.querySelector('[data-chap="3-A"]')); out.chapter=p.now();
+  await p.press(p.box.querySelector('[data-sec="3-A:2"]')); out.section=p.now(); out.text=/shall serve/.test(p.box.textContent);
+  await p.press(p.box.querySelector('[data-up="chapter"]')); out.back1=p.now();
+  await p.press(p.box.querySelector('[data-up="title"]')); out.back2=p.now();
+  p.box.dispatchEvent(new Ev("keydown",{key:"Escape"})); out.escape=p.now().keys;
+  // From the list: a chapter's row, then a section by keyboard, then a repealed chapter.
+  await p.press(p.Q("#t-I > summary")); await p.press(p.Q('.lw-ch[data-ch="3-A"] summary')); out.row=p.now();
+  await p.press(p.Q('.lw-ch[data-ch="3-A"] .lw-secs a[data-sec="3-A:1"]'),true); out.bykey=p.now().keys;
+  await p.press(p.Q('.lw-ch[data-ch="3-B"] summary')); out.none=p.box.querySelector(".lw-blist").textContent;
+  // The filters: the box lists what they keep, and starts again where its title is gone.
+  await p.press(p.box.querySelector('[data-up="title"]'));
+  const tick=async(n,v)=>{const i=p.QA('input[name="'+n+'"]').find(x=>x.value===v); i.checked=!i.checked; i.dispatchEvent(new Ev("change")); await p.W.settle();};
+  await tick("st","rep"); out.kept=p.now().rows; await tick("st","rep");
+  await tick("ti","XXXVII"); out.only=p.now().head; await tick("ti","XXXVII");
+  // An address naming a title, one naming none, and a phone, where nothing in the box is told or followed.
+  out.hash=(await open({hash:"#t-XXXVII"})).now().head;
+  const n=await open({narrow:true}); await n.press(n.Q("#t-I > summary")); await n.press(n.Q('.lw-ch[data-ch="3-A"] summary'));
+  const e=await n.press(n.Q('.lw-ch[data-ch="3-A"] .lw-secs a[data-sec="3-A:1"]'));
+  out.phone=[n.now().said, e.defaultPrevented, n.asked.filter(u=>/laws\/3-a/.test(u)).length];
+  // The sections' file not arriving is said, and asked for again.
+  const h=files["laws/headings.json"]; delete files["laws/headings.json"];
+  const f=await open(); await f.press(f.Q("#t-I > summary")); await f.press(f.box.querySelector('[data-chap="3-A"]'));
+  out.failed=f.box.querySelector(".lw-blist").textContent; files["laws/headings.json"]=h;
+  await f.press(f.box.querySelector('[data-up="title"]')); await f.press(f.box.querySelector('[data-chap="3-A"]')); out.again=f.now().rows.length;
+  console.log(JSON.stringify(out));
+})().catch(e=>{ console.log("THREW "+e.stack); process.exit(2); });
+"""
+
+
+@check("build", "a title opened on /laws lists its chapters in the box beside the list, a chapter its sections "
+       "and a section its text, with the way back up, by mouse and by keyboard",
+       needs=("build_rsa", "rsa", "shell"))
+def _laws_box_follows_the_list(B, RSA, S):
+    """The owner, 23 December 2026: "when you click the dropdown for a title
+    or chapter of law, it should populate the box to the side with the
+    directory of that title and allow you to select through there since right
+    now it's unclear that you need to click that far down to a specific
+    chapter of law for it to display on the side". The box held one sentence
+    until a section was chosen, two rows down.
+
+    The page's own script on the page's own markup, a table of three chapters
+    in two titles, one of them repealed: the title opened in the list, a
+    chapter and a section chosen in the box, up again to each with what was
+    left marked and holding the keyboard, Escape back to the list; the
+    chapter opened in the list; a section chosen by keyboard; the filters; a
+    title named in the address; a phone, where the box is not drawn and a
+    section is followed to its page; and the sections' file failing."""
+    cols = ["id", "TitleNo", "ChapterNo", "SectionNo", "Title", "Chapter", "Section", "SourceNote",
+            "rsa", "EntireRSA", "titleNumber", "url"]
+    one, two = "TITLE I THE STATE AND ITS GOVERNMENT", "TITLE XXXVII INSURANCE"
+    t = RSA.Table([dict(zip(cols, r)) for r in (
+        ["1", "I", "3-A", "3-A-1", one, "CHAPTER 3-A POET LAUREATE", "Section 3-A:1 Appointment.", "", "",
+         "<codesect> The governor shall appoint.</codesect>", "1", "I\\3-A\\3-A-1.htm"],
+        ["2", "I", "3-A", "3-A-2", one, "CHAPTER 3-A POET LAUREATE", "Section 3-A:2 Term.", "", "",
+         "<codesect> The poet laureate shall serve 5 years.</codesect>", "1", "I\\3-A\\3-A-2.htm"],
+        ["3", "I", "3-B", "3-B-1", one, "CHAPTER 3-B ART FUND", "Section 3-B:1 Fund.", "", "",
+         "<codesect> Repealed.</codesect>", "1", "I\\3-B\\3-B-1.htm"],
+        ["4", "XXXVII", "404", "404-1", two, "CHAPTER 404 SAFETY FUNDS", "Section 404:1 Definitions.", "", "",
+         "<codesect> In this chapter, see RSA 3-A:1.</codesect>", "37", "XXXVII\\404\\404-1.htm"])])
+    t.chapters["3-B"]["repealed"] = True
+    node = shutil.which("node") or shutil.which("node.exe")
+    if not node:
+        return "skip", "node is not installed"
+    data = {"bills": {}, "statute": {}, "enacted": {}, "asof": {"laws_through": 2025}}
+    tmpl = S.template(Path("site"))
+    page = B.landing_page(tmpl, t, data, "https://graniterecord.org", {}, {"3-A": ["2025-2026/HB1"]}, con={}, rules={})
+    start = re.search(r'<aside class="lw-read" id="lwread" data-view="start"[^>]*><p class="lw-empty">([^<]+)</p></aside>'
+                      r'<p class="sr" id="lwsay" role="status"></p>', page)
+    assert start and start.group(1).count(".") == 1 and "aria-live" not in start.group(0), (
+        "the box does not open with one sentence on what it does, or reads itself out whole")
+    chapters, headings, words = B.build_indexes(t, data, {}, {})
+    headings = [h for h in headings if not h[0].startswith("3-B")]
+    root = Path(tempfile.mkdtemp(prefix="gr-lawsbox-"))
+    try:
+        (root / "idx").mkdir()
+        bills = B.Bills(root, "2025-2026")
+        files = {"laws/chapters.json": json.dumps(chapters), "laws/headings.json": json.dumps(headings),
+                 "laws/words.json": json.dumps(words)}
+        for c in ("3-A", "404"):
+            files[B.chapter_path(c).lstrip("/")] = B.chapter_page(tmpl, t, data, bills, c, "https://graniterecord.org")
+        for name, body in (("minidom.js", _CAL_DOM), ("page.html", page), ("files.json", json.dumps(files)),
+                           ("landing.js", B.LANDING_JS[len("<script>"):-len("</script>")]),
+                           ("drive.js", _LAWS_BOX_DRIVE)):
+            (root / name).write_text(body, encoding="utf-8")
+        r = _run([node, "drive.js"], cwd=str(root), capture_output=True, text=True, encoding="utf-8", timeout=60)
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    assert r.returncode == 0, "the page's script stopped: " + (r.stdout + r.stderr).strip()[-600:]
+    out = json.loads(r.stdout.strip().splitlines()[-1])
+    title = "The State and Its Government"
+    t1, ch = "Title I: " + title, "Chapter 3-A: Poet Laureate"
+    up = lambda w: "\u2039 Back to " + w
+    A, two_rows = "/laws/3-a", ["/laws/3-a", "/laws/3-b"]
+    bad = []
+
+    def want(name, got, **said):
+        wrong = {k: got.get(k) for k, v in said.items() if got.get(k) != v}
+        if wrong:
+            bad.append(f"{name}: {wrong}, not {({k: said[k] for k in wrong})}")
+    want("a title opened in the list", out["title"], view="title", head=title, rows=two_rows, up=[], on=[],
+         keys="list:summary", said=t1 + ". Its chapters are in the box beside the list.")
+    want("a chapter chosen in the box", out["chapter"], view="chapter", head=ch, rows=[A + "#s1", A + "#s2"],
+         up=[up(t1)], on=["3-A"], keys="box:h3")
+    want("a section chosen in the box", out["section"], view="section", up=[up(t1), up(ch)], on=["3-A"],
+         said="RSA 3-A:2 is open in the box beside the list.")
+    want("up to the chapter", out["back1"], view="chapter", head=ch, marked=["3-A:2"], keys="box:3-A:2")
+    want("up to the title", out["back2"], view="title", head=title, marked=["3-A"], keys="box:3-A", on=[])
+    want("a chapter opened in the list", out["row"], view="chapter", head=ch, up=[up(t1)], keys="list:summary")
+    for ok, what in ((out["start"] == [start.group(1), "start"], "the box changes before anything is opened"),
+                     ("Repealed" in out["title_text"] and "1 pending" in out["title_text"],
+                      "the box does not say which chapters are repealed or have a change pending"),
+                     (out["hop"] == "lw-hop", "no link to the box after the row opened, for the keyboard"),
+                     (out["shut_stays"], "closing the title in the list empties the box"),
+                     (out["text"], "the section's text is not in the box"),
+                     (out["escape"] == "list:summary", f"Escape in the box goes to {out['escape']}, not the list"),
+                     (str(out["bykey"]).startswith("box:h"), f"a section opened by keyboard leaves it at {out['bykey']}"),
+                     ("No section" in out["none"], f"a repealed chapter's sections: {out['none']!r}"),
+                     (out["kept"] == ["/laws/3-b"], f"with Repealed ticked the box lists {out['kept']}"),
+                     (out["only"] == "Insurance", f"a filter leaving Title XXXVII shows {out['only']!r}"),
+                     (out["hash"] == "Insurance", f"/laws#t-XXXVII opens the box on {out['hash']!r}"),
+                     (out["phone"] == ["", False, 0], f"on a phone the box speaks, or keeps a section: {out['phone']}"),
+                     ("could not be loaded" in out["failed"] and out["again"] == 2,
+                      f"a file that failed: {out['failed']!r}, then {out['again']} sections")):
+        if not ok:
+            bad.append(what)
+    css = _source("src/pages/app.css")
+    if not re.search(r'\.lw-read\[data-view="start"\][^{]*\[data-view="title"\][^{]*\[data-view="chapter"\]\{height:auto\}', css):
+        bad.append("the box stands a screen tall round one sentence or a short list")
+    if ".lw-read,.lw-hop{display:none}" not in css:
+        bad.append("under 60em, where the box is not drawn, the link to it is")
+    assert not bad, "; ".join(bad)
+    return "ok", ("Title I lists its two chapters in the box, 3-A its two sections, 3-A:2 its text, and up again to each "
+                  "with what was left marked; the filters, the address, the keyboard and a phone held")
+
+
+@check("build", "the House's rules and the Senate's are tabs of the Laws page after the Constitution: every rule once "
+       "under its own anchor, each lead saying which years', and rules that are not the sitting chamber's said to be",
+       needs=("build_rsa", "rules_tab", "parse_chamber_rules", "parse_constitution", "chrome", "rsa", "shell"))
+def _chamber_rules_tabs(B, RT, CR, PC, CH, RSA, S):
+    """The owner, 23 December 2026: "can you add the house and senate rules
+    to the laws page as tabs alongside the constitution and statutes?" The
+    tabs in that order; each rule of collected/chamber_rules.json at
+    /laws#house-rule-31 or /laws#senate-rule-3-17, linking to itself, its text
+    marked as the record's; the header's row naming both; what a rule cites
+    linked where this site has it. And the lead: the document the House had
+    published was the 2025-2026 House's, three weeks after the next one
+    took office, so on such a day the page says so before anything else, on
+    a day of those years it does not, and nor does the Senate's."""
+    import datetime as _dt
+    got = CR.load()
+    assert got, "collected/chamber_rules.json is not on this disk"
+    data = {"bills": {}, "statute": {}, "enacted": {}, "asof": {"laws_through": 2025}}
+    page = B.landing_page(S.template(Path("site")), _rsa_fixture_table(RSA), data, "https://graniterecord.org", {}, {})
+    tabs = re.findall(r'role="tab" id="tab-([\w-]+)"', page)
+    assert tabs == ["statutes", "constitution", "house-rules", "senate-rules"], f"the Laws page's tabs are {tabs}"
+    row = [i for i, _a in CH.ROWS["laws.html"]]
+    assert row == tabs, f"the header's row on the Laws page is {row}, not its tabs {tabs}"
+    ids = Counter(re.findall(r'\bid="([^"]+)"', page))
+    twice = [i for i, n in ids.items() if n > 1]
+    assert not twice, f"an address twice on the page: {twice[:5]}"
+    bad, n = [], 0
+    for pid, c, _name in RT.TABS:
+        panel = page[page.index(f'id="{pid}" role="tabpanel"'):]
+        panel = panel[:panel.index('<div class="twnpane"', 10)] if '<div class="twnpane"' in panel[10:] else panel
+        at = -1
+        for _p, _d, r in CR.rules(got[c]):
+            n += 1
+            where = panel.find(f'<section class="rs-sec rl-rule" id="{r["anchor"]}">')
+            if where <= at:
+                bad.append(f"{r['anchor']} is not on its tab, or not in the document's order")
+            at = where
+            if panel.count(f'href="/laws#{r["anchor"]}"') < 2:
+                bad.append(f"{r['anchor']} is not in the sidebar and linked from itself")
+        words = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", panel))
+        years = got[c]["years"].replace("-", "\u2013")
+        if years not in words[:400] or got[c]["address"] not in panel:
+            bad.append(f"the {c} tab does not open with its years, or does not link its document")
+    dead = [h for h in re.findall(r'href="/laws#([^"]+)"', page) if h not in ids]
+    if dead:
+        bad.append(f"a link to nothing on the page: {dead[:5]}")
+    for want in ('<a href="/laws#house-rule-66">', '<a href="/laws#senate-rule-6-6">Rule 6-6</a>',
+                 '<a href="/laws#part2-art45">Pt. II, Art. 45</a>'):
+        if want not in page:
+            bad.append(f"what a rule cites is not linked: {want}")
+    # Whose rules they are, on a day of either General Court.
+    house = lambda day: RT.lead("house", dict(got["house"], years="2025-2026"), _dt.date(*day))
+    if RT.sitting(_dt.date(2026, 12, 1)) != "2025-2026" or RT.sitting(_dt.date(2026, 12, 2)) != "2027-2028" \
+            or RT.sitting(_dt.date(2027, 6, 1)) != "2027-2028" or RT.sitting(_dt.date(2028, 6, 1)) != "2027-2028":
+        bad.append("the sitting General Court does not turn on Organization Day")
+    if not house((2026, 12, 23)).startswith('<p class="l-lead cn-lead"><b>These are the 2025\u20132026 House&rsquo;s rules.</b> '
+                                            "The 2027\u20132028 House&rsquo;s own rules are not on this page yet."):
+        bad.append("after a new House takes office the last one's rules are not said to be the last one's")
+    if "not on this page yet" in house((2026, 11, 30)) or "not on this page yet" in RT.lead(
+            "senate", dict(got["senate"], years="2027-2028"), _dt.date(2026, 12, 23)):
+        bad.append("a sitting chamber's own rules are said not to be its own")
+    bare = B.landing_page(S.template(Path("site")), _rsa_fixture_table(RSA), data, "https://graniterecord.org", {}, {},
+                          rules={})
+    if 'id="house-rules"' in bare or "rules the House" in bare:
+        bad.append("without the file the page still names the rules")
+    # One script marks what is being read in every sidebar, not the first alone.
+    if 'querySelectorAll(".rs-sidebox")' not in B.CHAPTER_JS or 'd.closest(".rs-chap")' not in B.CHAPTER_JS:
+        bad.append("the sidebar's script marks the rule being read in the first panel only")
+    assert not bad, "; ".join(bad[:8])
+    return "ok", (f"{n} rules and tables on two tabs, each at its own address; the House's said to be the last House's "
+                  "from the day a new one takes office")
+
+
+@check("data", "collected/chamber_rules.json is what the two saved PDFs give: every rule number of the document's own "
+       "contents once and in order, and not a word lost, added or moved", needs=("parse_chamber_rules",))
+def _chamber_rules_are_the_pdfs(CR):
+    """parse_chamber_rules.py, held to the PDFs it read. Two readers that
+    share no code: pdfplumber, which it reads the page's lines with, and
+    PDFium, whose text of the same file its words are counted against and
+    each block looked for in, whole. Where those are not installed -- the
+    nightly's machine reads the JSON and not the PDFs -- what needs neither
+    is held: the PDFs' sha256, and the numbers against the contents."""
+    import hashlib
+    from importlib.util import find_spec
+    got = CR.load()
+    assert got, "collected/chamber_rules.json is missing: python3 src/parse/parse_chamber_rules.py writes it"
+    index = json.loads((CR.SOURCES / "INDEX.json").read_text(encoding="utf-8"))
+    said = []
+    for c in CR.CHAMBERS:
+        f = CR.SOURCES / got[c]["file"]
+        assert hashlib.sha256(f.read_bytes()).hexdigest() == index[c]["sha256"], f"{f.name} is not the file saved"
+        keys = CR.numbered(got[c])
+        assert keys == got[c]["contents"] and len(keys) == len(set(keys)), (
+            f"the {c}'s rules are not its contents' numbers, once each and in order")
+        empty = [r["key"] for _p, _d, r in CR.rules(got[c]) if not r["title"] or not r["blocks"]]
+        assert not empty, f"the {c}: a rule with no title or no text: {empty}"
+        said.append(f"{len(keys)} of the {c.capitalize()}'s")
+    if not (find_spec("pdfplumber") and find_spec("pypdfium2")):
+        return "ok", " and ".join(said) + "; the PDFs not read again: pdfplumber and pypdfium2 are not both here"
+    for c in CR.CHAMBERS:
+        f, rec = CR.SOURCES / got[c]["file"], json.loads(json.dumps(got[c]))
+        clean = CR.words_differ(f, c, rec)
+        assert not (clean["lost"] or clean["added"] or clean["broken"]), f"the {c}'s words against its PDF: {clean}"
+        # A word dropped and two changed about are each seen, on the first rule.
+        b = CR.rules(rec)[0][2]["blocks"][0]
+        was = b["text"].split(" ")
+        b["text"] = " ".join(was[1:])
+        assert CR.words_differ(f, c, rec)["lost"], f"a word dropped from the {c}'s first rule is not seen"
+        b["text"] = " ".join(was[1:2] + was[:1] + was[2:])
+        assert CR.words_differ(f, c, rec)["broken"], f"two words changed about in the {c}'s first rule are not seen"
+    assert CR.OUT.read_text(encoding="utf-8") == CR.written(CR.parse()), (
+        "collected/chamber_rules.json is not what the parser reads: python3 src/parse/parse_chamber_rules.py")
+    return "ok", " and ".join(said) + " rules, every word of both PDFs in its place"
 
 
 @check("build", "a Laws page says where its text is from once, and names next year's laws as "

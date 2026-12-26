@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-09-16.81
+// GRANITE_VERSION: 2026-09-16.83
 /* FIND ANYTHING, FROM THE HEADER (16 September, asked for in these words:
    "a search icon in the header that lets you search for anything including
    legislators, committees, towns, and bills ... searching Litchfield would
@@ -1023,10 +1023,12 @@ function findRequestRow(b,term,q,go){
   // Every request has its page (/request/2027-0002); its number is the
   // address where an older index names none.
   const to=b.moved_to||b.address||"request/"+String(b.n||b.id).replace(/^LSR\s*/i,"");
-  // Its sponsor beside the title, as a card on /bills has it.
+  // Its sponsor beside the title, as a card on /bills has it. And the bill it
+  // was filed as beside its number, as the card has that (app.js reqNumber).
   const who=String(b.sponsor_label||b.sponsor||"");
+  const num=(b.n||b.id)+(b.introduced&&!b.withdrawn&&!b.moved_to?` (${b.introduced})`:"");
   return `<a href="/${_fesc(to)}"${_fgoAttr(go)}>
-    <span class="fl1"><span class="fname">${_fesc(b.n||b.id)}</span>
+    <span class="fl1"><span class="fname">${_fesc(num)}</span>
     ${chip(tr("find.kind.request","Bill Request"),"fkind")}</span>
     ${t?`<span class="fwhat">${_fmark(t,q)}${cut?"&hellip;":""}</span>`:""}
     ${who?`<span class="fwhy">${tr("find.request_by","Requested by {who}",{who:_fesc(who)})}</span>`:""}</a>`;
@@ -1610,13 +1612,14 @@ function menuMount(){
    - the same page with a query (the bill requests are /bills?term=...),
      marked when the address carries it. */
 function rowMount(){
+  rowShow();
   const norm=p=>(p||"").replace(/\.html$/,"").replace(/\/index$/,"/").replace(/(.)\/$/,"$1");
   const here=norm(location.pathname);
   const mine=[...document.querySelectorAll(".subrow a")].filter(a=>norm(a.pathname)===here);
   if(!mine.length)return;
-  const light=pick=>mine.forEach(a=>{
+  const light=pick=>{mine.forEach(a=>{
     if(pick(a))a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
-  });
+  });rowShow();};
   const bar=document.querySelector(".twntabs");
   if(bar&&mine.some(a=>a.hasAttribute("data-pane"))){
     const sync=()=>{
@@ -1650,6 +1653,19 @@ function rowMount(){
     const on=asked.find(a=>[...new URLSearchParams(a.search)].every(([k,v])=>q.get(k)===v));
     if(on)light(a=>a===on);
   }
+}
+
+/* AND THE PAGE THE ROW MARKS IS IN SIGHT (23 December 2026). On a phone the row is
+   longer than the screen, so a tab past its edge -- Senate Rules, the fourth of
+   the Laws -- was marked where nobody saw it. The row alone moves, by as much
+   as brings the marked one inside it and clear of the fade at its end; the
+   page never does. */
+function rowShow(){
+  const a=document.querySelector(".subrow a[aria-current]"),row=a&&a.closest(".in");
+  if(!row||row.scrollWidth<=row.clientWidth)return;
+  const r=a.getBoundingClientRect(),b=row.getBoundingClientRect(),pad=32;
+  if(r.right>b.right-pad)row.scrollLeft+=r.right-(b.right-pad);
+  else if(r.left<b.left+pad)row.scrollLeft-=b.left+pad-r.left;
 }
 
 /* THE FOOTER'S MAP FOLDS ON A PHONE (the owner, 20 November 2026: "on

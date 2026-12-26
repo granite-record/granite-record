@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.31
+# GRANITE_VERSION: 2026-11-16.33
 """
 preflight's checks of Learn, the guides, civics and the numbers pages.
 
@@ -2429,14 +2429,16 @@ def _constitution_history(PC, CH, CC, RSA):
     art = data["articles"]["2:11"]["proposed"]
     want = {("2003-2004", "CACR7"), ("2005-2006", "CACR6"), ("2005-2006", "CACR41"), ("2009-2010", "CACR10"),
             ("2019-2020", "CACR9"), ("2021-2022", "CACR4"), ("2023-2024", "CACR19"), ("2025-2026", "CACR2")}
-    assert {(t, b) for t, b, _v in art} == want, sorted(art)
+    # The finished terms' alone: a CACR filed in a later term joins the page's list and is no
+    # fault (CACR 5 of 2027 was the ninth, and held the night of 25 December 2026).
+    assert {(t, b) for t, b, _v in art if t <= "2025-2026"} == want, sorted(art)
     assert ["2021-2022", "CACR36", "amend"] in data["articles"]["1:11"]["proposed"], "CACR 36 is Part First's"
     assert ("2021-2022", "CACR36") not in {(t, b) for t, b, _v in art}
     # A CACR naming several articles is listed under each.
     assert ["2005-2006", "CACR5", "amend"] in data["articles"]["2:9"]["proposed"] \
         and ["2005-2006", "CACR5", "amend"] in data["articles"]["2:15"]["proposed"]
     ballots = _ballot_file()
-    won = [(t, b) for t, b, v in art if ballots.get((t, b)) and CH.ratified(ballots[(t, b)]["yes"], ballots[(t, b)]["no"])]
+    won = [(t, b) for t, b, v in art if t <= "2025-2026" and ballots.get((t, b)) and CH.ratified(ballots[(t, b)]["yes"], ballots[(t, b)]["no"])]
     assert won == [("2005-2006", "CACR41")], won
     b = ballots[("2005-2006", "CACR41")]
     assert (b["yes"], b["no"], b["election"]) == (240767, 100688, "2006-11-07")
@@ -2633,6 +2635,27 @@ def _guides_plain_text(G):
     assert not bad, "markup in a guide's plain text, which the page prints as typed: " + "; ".join(bad)
     n = sum(1 for g in G.GUIDES for _s in g["steps"])
     return "ok", f"{len(G.GUIDES)} guides and {n} steps: every plain-text field is plain text"
+
+
+@check("build", "no guide's claim rests on a database view the General Court starts afresh each term: it "
+       "names the finished term's kept copy, under db/term/", needs=("guides", "nightly"))
+def _guides_rest_on_kept_views(G, N):
+    """THE GUIDE THAT FAILED ON THE NEW TERM'S FILE (25 December 2026). Attend a
+    Hearing quotes the Senate's hearing reports, read in the copy of September.
+    The view turned with the term, and the weekly's machine, which holds the
+    night's copy, found none of the words: its check failed in a practice run,
+    and no check on a machine without the view had said so. A finished term's
+    copy never changes, so a claim on one of these views names that."""
+    turning = {f"db/{v}.psv" for v in N.TERM_VIEWS}
+    resting = lambda guides: [f"{g['slug']}: {c['path']}" for g in guides for c in g["claims"]
+                              if c.get("path") in turning]
+    probe = {"slug": "x", "claims": [G.record("x", "x", "db/CandH_Reports.psv", "x", "2099-01-01")]}
+    assert resting([probe]), "a claim on a view that turns was not caught"
+    bad = resting(G.GUIDES)
+    assert not bad, ("a guide's claim rests on a view that starts afresh each term; name the finished term's "
+                     "copy under db/term/: " + "; ".join(bad))
+    kept = sum(1 for g in G.GUIDES for c in g["claims"] if (c.get("path") or "").startswith("db/term/"))
+    return "ok", f"{kept} claim(s) on a finished term's kept copy, none on {', '.join(sorted(turning))}"
 
 
 @check("build", "a how-to guide is published only when every claim in it is checked, says when, "

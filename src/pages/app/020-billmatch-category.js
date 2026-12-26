@@ -19,11 +19,19 @@ const CAT_OF_CHIP=Object.assign(Object.create(null),{
 // (build_site_v2's BEFORE_CONFERENCE and the re-referral): named here as well
 // as caught by their kind below, so that an address naming one finds the
 // bills still moving out of session too, when no chip says it.
-["Filed","In committee","In progress","Retained in committee","Re-referred to committee",
+["In committee","In progress","Retained in committee","Re-referred to committee",
  "Committee report filed","Passed one chamber","In a committee of conference",
  "Conference committee report adopted","One chamber did not concur",
  "One chamber did not concur; a committee of conference was asked for"]
   .forEach(w=>{CAT_OF_CHIP[w]="In Progress";});
+// FILED IS A STATUS OF ITS OWN (the owner, 23 December 2026: "requested which
+// means we have the LSR title and the prime sponsor but the text has not yet
+// been publicly released, filed which means the text has been released, and
+// introduced which only happens starting in January on convening day which is
+// when we'd switch to say those bills are in progress"). A bill whose
+// introduction is ahead is under the word its request stood at (REQ_STATUS),
+// so a request and the bill it became are one choice in the filter.
+CAT_OF_CHIP.Filed="Filed";
 // And by the kind, for every word not above: a stage of a bill still moving
 // (In committee, Passed one chamber, ...) is In Progress, a resolution
 // adopted (Adopted by the House, by the Senate, by both chambers) Passed.

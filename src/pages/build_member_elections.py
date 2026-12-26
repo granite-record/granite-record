@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-10.26
+# GRANITE_VERSION: 2026-11-10.27
 """
 Each member's Elections tab: the general elections on file in which the member
 is recorded, newest first (the owner's design of 10 November 2026,
@@ -681,14 +681,17 @@ def primary_race(race):
     return out
 
 
-def primary_rows(day, doc, roster):
+def primary_rows(day, doc, roster, numbered=None):
     """({member id: [row, ...]}, [report line, ...]) for one primary day: a
     member's candidacy on their own party's ballot, by the general cards' own
     certain rule (Roster.certain: the whole name, or it but for a middle
     initial, and a seat held the term before or after; the stricter surname
     rule where the file prints surnames),
     never on another party's ballot. A candidate the file prints with no party
-    is the member only where the member is of the ballot's party. Each row is
+    is the member only where the member is of the ballot's party. `numbered` is
+    {(race key, name): member} for the new winners of that year's general the
+    General Court has numbered: the nominee this ballot prints under the same
+    name for the same race is that winner, however the roster writes them. Each row is
     the general's shape with "st": "primary" and "pp", the ballot's party, and
     "c", the race's card (build_elections.race_card with primary=)."""
     rows, report = defaultdict(list), []
@@ -705,6 +708,9 @@ def primary_rows(day, doc, roster):
             got, why = roster.certain(c["name"], gkey, day, race, c.get("party"), initials=True)
             if got and not printed and got[0]["party"] != ballot:
                 got, why = [], f"printed with no party on the {ballot} ballot; the member is not of it"
+            m = (numbered or {}).get((gkey, BE.same_name(c["name"])))
+            if not got and m and c.get("nominated") is True and m["party"] == ballot:
+                got, why = [m], ""
             found[c["name"]] = (got, why)
         links = nominee_links(race, {n: g[0] if g else None for n, (g, _w) in found.items()})
         for c in race["candidates"]:
@@ -1154,13 +1160,16 @@ def build(site, collected, hand_path, today, sponsors=BME.SPONSORS_DEFAULT, up=N
     roster = Roster(sitting, former, terms if isinstance(terms, list) else [], history,
                     BL.name_forms(), roll_calls(site), frozen=frozen_rosters(site, terms))
     items = BE.elections_on_file(collected)
-    by_member, report = defaultdict(list), []
+    by_member, report, numbered = defaultdict(list), [], {}
     pages = BE.provisional(site)
     for election, _p, results in items:
         races_me, _rep, hand = BE.decided(results, sitting, former, districts, hand_path, today,
                                           BE.settled_in(items, election), history)
         # A new winner's chip links to their provisional page, as on the elections page's card.
         BE.with_pages(races_me, pages.get(election))
+        numbered[election[:4]] = {(k, n): roster.members[v["id"]]
+                                  for (k, n), v in (pages.get(election) or {}).items()
+                                  if isinstance(v, dict) and v["id"] in roster.members}
         people = BME.People(sitting, former, BME.ballot_of(results))
         got, rep = election_rows(election, results, races_me, hand, roster, people)
         for mid, rows in got.items():
@@ -1169,7 +1178,7 @@ def build(site, collected, hand_path, today, sponsors=BME.SPONSORS_DEFAULT, up=N
     # The primaries (the owner, 19 November 2026): each on the member's own party's ballot.
     prims = primaries_on_file(collected)
     for day, doc in prims:
-        got, rep = primary_rows(day, doc, roster)
+        got, rep = primary_rows(day, doc, roster, numbered.get(day[:4]))
         for mid, rows in got.items():
             by_member[mid] += rows
         report += rep

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-06.7
+# GRANITE_VERSION: 2026-09-06.8
 """
 How many people signed in for and against a bill, per hearing.
 
@@ -51,6 +51,7 @@ import collections
 import json
 import tempfile
 
+import build_date
 import proceedings as P
 import probe_db
 
@@ -117,6 +118,8 @@ def main():
     if err:
         sys.exit(f"  the database refused: {err}")
     if not n:
+        if none_yet(a.out):
+            return 0
         sys.exit("  nothing came back. houseRemoteTestify held 402,908 "
                  "sign-ins on 6 September.")
     print(f"  {n:,} (bill, hearing, stance) groups")
@@ -220,6 +223,21 @@ def main():
         print("     kept, because this run did not cover them: "
               + ", ".join(sorted(kept)))
     return 0
+
+
+def none_yet(path):
+    """Whether no sign-ins is the record and not a failure, saying so: a term
+    whose hearings have not begun (proceedings.none_yet). The file at `path`
+    is left as it is, so one that is not there is never "none yet"."""
+    try:
+        on_file = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    term = P.session_term()
+    if not P.none_yet(on_file, term, build_date.today()):
+        return False
+    print(f"  no sign-ins of {term} yet: {path} keeps the terms it holds")
+    return True
 
 
 def keep_finished(out, merged, session):

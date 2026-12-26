@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.12
+# GRANITE_VERSION: 2026-11-16.16
 """
 preflight's checks of data checks with no module under test, for a person to sort.
 
@@ -20,7 +20,7 @@ from pathlib import Path
 
 import _paths
 
-from pf_core import (_run, _source, check)
+from pf_core import (RecordFinding, _run, _source, check)
 from pf_shared import (LSR_LISTLIKE, SPONSOR_HONORIFIC, _CLERKS_COMMITTEES, _CLOCK_SEMICOLON,
                        _ROOM_CHANGED, _ballot_census, _map_totals_run, _map_totals_text,
                        _narratives, _site_bills, _site_records, _speakers_against_journal)
@@ -433,10 +433,6 @@ def _search_index_built():
         # and a reader who typed one was offered nothing (2 October).
         kept = [s for s, v in (("goverment", "government"), ("libary", "library"),
                                ("hopsital", "hospital")) if s in ws and v in ws]
-        if kept:
-            bad.append(f"words.json holds {kept}: slips one bill makes, which "
-                       "a reader who makes the same one is then offered "
-                       "nothing for")
     assert not bad, "the search index: " + "; ".join(bad[:4])
     real = [t for t in empty if re.fullmatch(r"\d{4}-\d{4}", t)]
     # A NEW TERM'S FIRST NIGHTS (the rehearsal of the turn, 19 November
@@ -471,6 +467,8 @@ def _search_index_built():
     assert total <= SEARCH_INDEX_MOST_ALL, (
         f"the search indexes come to {total:,} bytes, more than "
         f"{SEARCH_INDEX_MOST_ALL:,}: /search fetches them all")
+    if kept:                                            # a second bill made the same slip
+        raise RecordFinding(f"words.json holds {kept}: slips a reader who makes one is offered nothing for")
     return "ok", (f"{len(terms)} terms, {entries:,} entries, {total:,} bytes in "
                   f"all and none over {SEARCH_INDEX_MOST:,}"
                   + (f"; no text for {', '.join(empty)}, as expected" if empty else "")
@@ -692,7 +690,8 @@ def _hearing_is_the_bills_own():
             m = re.search(r"(?:19|20)\d{2}", h)
             if not m:
                 undated.append(f"{term} {bid} {h!r}")
-            elif not lo <= int(m.group(0)) <= hi:
+            elif not lo <= int(m.group(0)) <= hi and not (    # a term's first hearings may be in December
+                    int(m.group(0)) == lo - 1 and h.startswith("12/")):
                 astray.append(f"{term} {bid} {h!r}")
     assert not undated, (f"{len(undated)} hearing values carry no date, e.g. "
                          + "; ".join(undated[:3]))
@@ -1361,7 +1360,7 @@ def _duty_is_a_duty():
         return "skip", "no committee JSON built"
     junk = ("HELPFUL LINKS", "DOCUMENTS & MEDIA", "OTHER RESOURCES",
             "Concord, NH", "Copyright", "Driving Directions", "Help Desk")
-    n, bad = 0, []
+    n, bad, odd = 0, [], []
     for f in sorted(root.glob("*.json")):
         d = json.loads(f.read_text(encoding="utf-8"))
         pur = d.get("purpose") or {}
@@ -1373,14 +1372,31 @@ def _duty_is_a_duty():
         if hit:
             bad.append(f"{d.get('code')} carries {hit!r}")
         elif not text.endswith("."):
-            bad.append(f"{d.get('code')} does not end in a full stop")
+            odd.append(f"{d.get('code')} does not end in a full stop")
         elif len(text) < 60:
-            bad.append(f"{d.get('code')} is {len(text)} characters, not a duty")
+            odd.append(f"{d.get('code')} is {len(text)} characters, not a duty")
     if not n:
         return "skip", "no committee states a purpose yet"
     assert not bad, (f"{len(bad)} of {n} stated purposes are not just the "
                      f"rule's text: {'; '.join(bad[:3])}")
+    if odd:
+        raise RecordFinding(f"{len(odd)} of {n} stated purposes read unlike a rule: {'; '.join(odd[:3])}")
     return "ok", f"{n} committees quote a rule, and only the rule"
+
+
+@check("parse", "a number the sponsor file names before any bill has it is left out of the sitting term's sponsors, "
+                "and of no other term's", needs=("build_data",))
+def _sponsors_of_no_bill_yet(build_data):
+    """The night of 24 December 2026: the General Court's sponsor file named HB 100, CACR 4 and CACR 5
+    before its docket did, and every request with no number as HB 0, and the check below held the
+    update. They are left out of the sitting term, and a stray of an older term stays for that check."""
+    sp = {"2025-2026": {"HB1": [1], "HB9999": [1]}, "2027-2028": {"HB0": [1, 2], "HB100": [1], "HB118": [1]}}
+    got = build_data.only_bills_sponsors(sp, {"2025-2026": {"HB1": {}}, "2027-2028": {"HB118": {}, "HB2": {}}},
+                                         "2027-2028")
+    assert got == ["HB0", "HB100"] and sp == {"2025-2026": {"HB1": [1], "HB9999": [1]},
+                                              "2027-2028": {"HB118": [1]}}, (got, sp)
+    assert build_data.only_bills_sponsors({}, {}, "2027-2028") == []
+    return "ok", "HB 0 and HB 100 left out until a bill has the number; an older term untouched"
 
 
 @check("data", "a term's sponsors came from that term's own files")
@@ -2440,19 +2456,27 @@ def _committee_rosters_current():
     # prior_roster.rows for it -- so the roster it is held to is that one, and "today" is that
     # term's. Held to the sitting House instead, the first New term run that could publish
     # (19 December 2026) failed here on 51 seats of members the election had sent home.
+    import build_date
     import prior_roster as PR
     import proceedings as P
-    prior = P.assignments_pending("committees")
-    turned = PR.rows(prior, site) if prior else None
-    if turned:
-        legs = turned
-    whose = f"{prior}'s frozen roster, the new term's not announced" if turned else "the sitting roster"
-    bad, n = [], 0
+    # Each chamber on its own day (23 December 2026), the House's waiting too for a roster that
+    # holds the new House (house_committees): the page says which term it lists, in roster_of.
+    before, prior = {}, ""
+    bad, n, whose = [], 0, set()
+    pending = {t for t in P.committees_pending().values() if t} | {
+        P.term_of_year(int(t[:4]) - 2) for t in P.ANNOUNCED if P.term_on(build_date.today().isoformat()) == t}
     for f in files:
         c = json.loads(f.read_text(encoding="utf-8"))
+        prior = str(c.get("roster_of") or "")
+        if prior and prior not in before:
+            if prior not in pending:
+                bad.append(f"{c.get('code')} lists {prior}'s members, and nothing is pending")
+            before[prior] = PR.rows(prior, site) or legs
+        turned = before.get(prior)
+        whose |= {f"{prior}'s, the new term's not announced" if prior else "the sitting roster"}
         for m in c.get("members") or []:
             n += 1
-            lg = legs.get(str(m.get("id")))
+            lg = (turned or legs).get(str(m.get("id")))
             if not lg:
                 bad.append(f"{c.get('code')}: {m.get('name')} does not sit"
                            + (f" in {prior}" if turned else ""))
@@ -2471,6 +2495,7 @@ def _committee_rosters_current():
             if (c.get("name") or "").strip().lower() not in mine:
                 bad.append(f"{c.get('code')} {c.get('name')}: {lg.get('name')} lists "
                            + (f"{sorted(mine)}" if mine else "no committee at all"))
+    whose = "; ".join(sorted(whose))
     assert not bad, f"{len(bad)} seats on a roster that is not today's ({whose}): " + "; ".join(bad[:4])
     return "ok", f"{n:,} seats across {len(files)} committees, every one on the member's own roster ({whose})"
 

@@ -1,0 +1,1750 @@
+{
+ "about": "The House's standing committees as a House Calendar prints them: each member's General Court number and the name it prints. Read until Members.txt has the assignments (src/lib/house_committees.py). Written by src/parse/build_house_committees.py.",
+ "term": "2027-2028",
+ "taken": "2026-12-23",
+ "source": {
+  "title": "House Calendar No. 5, December 24, 2026",
+  "calendar": "HC 5 2027"
+ },
+ "committees": [
+  {
+   "name": "Children and Family Law",
+   "members": [
+    {
+     "id": "10779",
+     "name": "Heather Raymond",
+     "role": "Chair"
+    },
+    {
+     "id": "11218",
+     "name": "Erin Kerwin",
+     "role": "Vice Chair"
+    },
+    {
+     "id": "11206",
+     "name": "Mary Georges"
+    },
+    {
+     "id": "10896",
+     "name": "Loren Selig"
+    },
+    {
+     "id": "11663",
+     "name": "Suzanne Beaulieu"
+    },
+    {
+     "id": "11254",
+     "name": "Jamie Carreau"
+    },
+    {
+     "id": "11678",
+     "name": "Michael Fitzell"
+    },
+    {
+     "id": "11655",
+     "name": "Zoe Hill"
+    },
+    {
+     "id": "11766",
+     "name": "Justin McIsaac"
+    },
+    {
+     "id": "10796",
+     "name": "Maxine Mosley"
+    },
+    {
+     "id": "11641",
+     "name": "Christine Parhsall"
+    },
+    {
+     "id": "11767",
+     "name": "Nick Paul"
+    },
+    {
+     "id": "11682",
+     "name": "Chrissy Simonds"
+    },
+    {
+     "id": "570",
+     "name": "Debra DeSimone"
+    },
+    {
+     "id": "489",
+     "name": "Charles McMahon"
+    },
+    {
+     "id": "8749",
+     "name": "Mark Pearson"
+    },
+    {
+     "id": "11413",
+     "name": "Jay Markell"
+    },
+    {
+     "id": "11878",
+     "name": "Colin Mitchell"
+    }
+   ]
+  },
+  {
+   "name": "Commerce and Consumer Affairs",
+   "members": [
+    {
+     "id": "10761",
+     "name": "Jared Sullivan",
+     "role": "Chair"
+    },
+    {
+     "id": "11193",
+     "name": "Santosh Salvi",
+     "role": "Vice Chair"
+    },
+    {
+     "id": "11194",
+     "name": "Manoj Chourasia"
+    },
+    {
+     "id": "688",
+     "name": "Lorrie Carey"
+    },
+    {
+     "id": "8007",
+     "name": "Michael Farley"
+    },
+    {
+     "id": "3259",
+     "name": "Lisa Brown"
+    },
+    {
+     "id": "7903",
+     "name": "Jim Caron"
+    },
+    {
+     "id": "11773",
+     "name": "Chris Cogswell"
+    },
+    {
+     "id": "11687",
+     "name": "Heather Deiner"
+    },
+    {
+     "id": "11684",
+     "name": "Greg Erskine"
+    },
+    {
+     "id": "11734",
+     "name": "Isaac Fernandez"
+    },
+    {
+     "id": "11746",
+     "name": "Molly McCoy"
+    },
+    {
+     "id": "11697",
+     "name": "Pete Ryder"
+    },
+    {
+     "id": "414",
+     "name": "John Hunt"
+    },
+    {
+     "id": "10700",
+     "name": "Susan Porcelli"
+    },
+    {
+     "id": "10692",
+     "name": "Lilli Walsh"
+    },
+    {
+     "id": "8331",
+     "name": "Rich Lascelles"
+    },
+    {
+     "id": "11825",
+     "name": "Tim Morehouse"
+    }
+   ]
+  },
+  {
+   "name": "Criminal Justice and Public Safety",
+   "members": [
+    {
+     "id": "720",
+     "name": "Linda Harriott-Gathright",
+     "role": "Chair"
+    },
+    {
+     "id": "11267",
+     "name": "Buzz Scherr",
+     "role": "Vice Chair"
+    },
+    {
+     "id": "9089",
+     "name": "Nancy Murphy"
+    },
+    {
+     "id": "10799",
+     "name": "Alissandra Murray"
+    },
+    {
+     "id": "10750",
+     "name": "Jodi Newell"
+    },
+    {
+     "id": "11725",
+     "name": "Paula Mahon d’Entremont"
+    },
+    {
+     "id": "11728",
+     "name": "Jim Marshall"
+    },
+    {
+     "id": "11683",
+     "name": "Pauline Martineau"
+    },
+    {
+     "id": "11691",
+     "name": "Janet McEwen"
+    },
+    {
+     "id": "11894",
+     "name": "Robert Richard-Snipes"
+    },
+    {
+     "id": "11626",
+     "name": "Lisa Rivard"
+    },
+    {
+     "id": "11702",
+     "name": "Jerry Roche"
+    },
+    {
+     "id": "11672",
+     "name": "Arya Shams"
+    },
+    {
+     "id": "10705",
+     "name": "Dennis Mannion"
+    },
+    {
+     "id": "8422",
+     "name": "Jason Janvrin"
+    },
+    {
+     "id": "10624",
+     "name": "Jeffrey Tenczar"
+    },
+    {
+     "id": "9937",
+     "name": "Bob Lynn",
+     "note": "pending swearing in"
+    },
+    {
+     "id": "11778",
+     "name": "Kevin Nugent"
+    }
+   ]
+  },
+  {
+   "name": "Education Funding",
+   "members": [
+    {
+     "id": "880",
+     "name": "David Luneau",
+     "role": "Chair"
+    },
+    {
+     "id": "10910",
+     "name": "Hope Damon",
+     "role": "Vice Chair"
+    },
+    {
+     "id": "11235",
+     "name": "Tracy Bricchi"
+    },
+    {
+     "id": "687",
+     "name": "Michael Cahill"
+    },
+    {
+     "id": "11174",
+     "name": "Tom Ahlborn-Hsu"
+    },
+    {
+     "id": "11774",
+     "name": "Lisa Gosselin"
+    },
+    {
+     "id": "11709",
+     "name": "Ken Nivison"
+    },
+    {
+     "id": "11680",
+     "name": "Sean Parr"
+    },
+    {
+     "id": "11675",
+     "name": "Heather Robitaille"
+    },
+    {
+     "id": "11447",
+     "name": "Michelle Stith"
+    },
+    {
+     "id": "11648",
+     "name": "Rick Umiker"
+    },
+    {
+     "id": "11760",
+     "name": "Ty Wyman"
+    },
+    {
+     "id": "9950",
+     "name": "Walter Spilsbury"
+    },
+    {
+     "id": "11350",
+     "name": "Raymond Peeples Jr."
+    },
+    {
+     "id": "10697",
+     "name": "Daniel Popovici-Muller"
+    },
+    {
+     "id": "4437",
+     "name": "W. Packy Campbell"
+    },
+    {
+     "id": "11804",
+     "name": "Deborah Kruzel"
+    },
+    {
+     "id": "11874",
+     "name": "Becky Berk"
+    }
+   ]
+  },
+  {
+   "name": "Education Policy and Administration",
+   "members": [
+    {
+     "id": "10352",
+     "name": "Muriel Hall",
+     "role": "Chair"
+    },
+    {
+     "id": "10885",
+     "name": "Peggy Balboni",
+     "role": "Vice Chair"
+    },
+    {
+     "id": "11191",
+     "name": "Lee Ann Kluger"
+    },
+    {
+     "id": "10762",
+     "name": "Heather Baldwin"
+    },
+    {
+     "id": "9754",
+     "name": "Corinne Cascadden"
+    },
+    {
+     "id": "11740",
+     "name": "Rebecca Audet"
+    },
+    {
+     "id": "11233",
+     "name": "William Lynch"
+    },
+    {
+     "id": "11287",
+     "name": "Kimberly McGlinchey"
+    },
+    {
+     "id": "10739",
+     "name": "Bob McLean"
+    },
+    {
+     "id": "11449",
+     "name": "Jenny Ramsey"
+    },
+    {
+     "id": "11240",
+     "name": "Pam Sanderson"
+    },
+    {
+     "id": "11694",
+     "name": "Tom Stewart"
+    },
+    {
+     "id": "11715",
+     "name": "Harold Tuttle"
+    },
+    {
+     "id": "9940",
+     "name": "Melissa Litchfield"
+    },
+    {
+     "id": "10578",
+     "name": "Mike Belcher"
+    },
+    {
+     "id": "8324",
+     "name": "Lisa Freeman"
+    },
+    {
+     "id": "10706",
+     "name": "Valerie McDonnell"
+    }
+   ]
+  },
+  {
+   "name": "Election Law",
+   "members": [
+    {
+     "id": "9156",
+     "name": "Connie Lane",
+     "role": "Chair"
+    },
+    {
+     "id": "9890",
+     "name": "Russell Muirhead",
+     "role": "Vice Chair"
+    },
+    {
+     "id": "792",
+     "name": "Gerald Ward"
+    },
+    {
+     "id": "4998",
+     "name": "Gary Gilmore"
+    },
+    {
+     "id": "10797",
+     "name": "Jessica Grill"
+    },
+    {
+     "id": "11232",
+     "name": "James Newsom"
+    },
+    {
+     "id": "7705",
+     "name": "Hal Rafter"
+    },
+    {
+     "id": "11706",
+     "name": "James Coriaty"
+    },
+    {
+     "id": "11711",
+     "name": "Nathan Giffard"
+    },
+    {
+     "id": "11670",
+     "name": "Rich Green"
+    },
+    {
+     "id": "11695",
+     "name": "Teri Harkins"
+    },
+    {
+     "id": "11753",
+     "name": "Barbara Ward"
+    },
+    {
+     "id": "11661",
+     "name": "Geoff Wellington"
+    },
+    {
+     "id": "656",
+     "name": "Steven Smith"
+    },
+    {
+     "id": "10678",
+     "name": "Clayton Wood"
+    },
+    {
+     "id": "943",
+     "name": "Gregory Hill"
+    },
+    {
+     "id": "10980",
+     "name": "James Thibault"
+    },
+    {
+     "id": "11792",
+     "name": "Dale Fincher"
+    }
+   ]
+  },
+  {
+   "name": "Environment and Agriculture",
+   "members": [
+    {
+     "id": "678",
+     "name": "Peter Bixby",
+     "role": "Chair"
+    },
+    {
+     "id": "10748",
+     "name": "Nicholas Germana",
+     "role": "Vice Chair"
+    },
+    {
+     "id": "501",
+     "name": "Jane Beaulieu"
+    },
+    {
+     "id": "10813",
+     "name": "Jonah Wheeler"
+    },
+    {
+     "id": "11288",
+     "name": "John LaRochelle"
+    },
+    {
+     "id": "11654",
+     "name": "Kathryn Brennan"
+    },
+    {
+     "id": "10831",
+     "name": "Lorna Carlisle"
+    },
+    {
+     "id": "11733",
+     "name": "Bob Cote"
+    },
+    {
+     "id": "11776",
+     "name": "Samuel Deering"
+    },
+    {
+     "id": "11632",
+     "name": "Ellin Leonard"
+    },
+    {
+     "id": "8551",
+     "name": "Kate Messner"
+    },
+    {
+     "id": "11867",
+     "name": "George Randell"
+    },
+    {
+     "id": "11775",
+     "name": "Larry Schissel"
+    },
+    {
+     "id": "8274",
+     "name": "Barbara Comtois"
+    },
+    {
+     "id": "10640",
+     "name": "Catherine Kenny"
+    },
+    {
+     "id": "11399",
+     "name": "Laurence Miner"
+    },
+    {
+     "id": "11838",
+     "name": "Gary Matteson"
+    }
+   ]
+  },
+  {
+   "name": "Executive Departments and Administration",
+   "members": [
+    {
+     "id": "460",
+     "name": "Jeff Goley",
+     "role": "Chair"
+    },
+    {
+     "id": "11177",
+     "name": "Patrick Long",
+     "role": "Vice Chair"
+    },
+    {
+     "id": "496",
+     "name": "Peter Schmidt"
+    },
+    {
+     "id": "9109",
+     "name": "Fred Davis"
+    },
+    {
+     "id": "9097",
+     "name": "Paul Dargie"
+    },
+    {
+     "id": "10901",
+     "name": "Daniel Fitzpatrick"
+    },
+    {
+     "id": "11739",
+     "name": "Anna Howard"
+    },
+    {
+     "id": "9983",
+     "name": "Donna Loranger"
+    },
+    {
+     "id": "11234",
+     "name": "Germano Martins"
+    },
+    {
+     "id": "11227",
+     "name": "Marie Morgan"
+    },
+    {
+     "id": "11619",
+     "name": "Amber Schaefer"
+    },
+    {
+     "id": "11761",
+     "name": "Siena Schaier"
+    },
+    {
+     "id": "11772",
+     "name": "Judy Thackaberry"
+    },
+    {
+     "id": "9946",
+     "name": "Glenn Bailey"
+    },
+    {
+     "id": "426",
+     "name": "John Sytek"
+    },
+    {
+     "id": "10610",
+     "name": "Seth King"
+    },
+    {
+     "id": "11828",
+     "name": "Adam Haverstock"
+    }
+   ]
+  },
+  {
+   "name": "Finance",
+   "members": [
+    {
+     "id": "411",
+     "name": "Mary Jane Wallner",
+     "role": "Chair"
+    },
+    {
+     "id": "700",
+     "name": "Karen Ebel",
+     "role": "Vice Chair"
+    },
+    {
+     "id": "450",
+     "name": "Peter Leishman"
+    },
+    {
+     "id": "9889",
+     "name": "Mary Hakken-Phillips"
+    },
+    {
+     "id": "9441",
+     "name": "Eileen Kelly"
+    },
+    {
+     "id": "9090",
+     "name": "Rosemarie Rung"
+    },
+    {
+     "id": "9058",
+     "name": "Jerry Stringham"
+    },
+    {
+     "id": "564",
+     "name": "Steve Spratt"
+    },
+    {
+     "id": "974",
+     "name": "Wayne Burton"
+    },
+    {
+     "id": "11235",
+     "name": "Tracy Bricchi"
+    },
+    {
+     "id": "11212",
+     "name": "Stephanie Grund"
+    },
+    {
+     "id": "11181",
+     "name": "Janet Lucas"
+    },
+    {
+     "id": "9095",
+     "name": "Megan Murray"
+    },
+    {
+     "id": "11190",
+     "name": "Dale Swanson"
+    },
+    {
+     "id": "9905",
+     "name": "Dan Veilleux"
+    },
+    {
+     "id": "7782",
+     "name": "Gordon Allen"
+    },
+    {
+     "id": "779",
+     "name": "Joe Sweeney"
+    },
+    {
+     "id": "422",
+     "name": "Kenneth L. Weyler"
+    },
+    {
+     "id": "9416",
+     "name": "Keith Erf"
+    },
+    {
+     "id": "10697",
+     "name": "Daniel Popovici-Muller"
+    },
+    {
+     "id": "9895",
+     "name": "Jim Kofalt"
+    },
+    {
+     "id": "9950",
+     "name": "Walter Spilsbury"
+    }
+   ]
+  },
+  {
+   "name": "Fish and Game and Marine Resources",
+   "members": [
+    {
+     "id": "8479",
+     "name": "Cathryn Harvey",
+     "role": "Chair"
+    },
+    {
+     "id": "8830",
+     "name": "Timothy Egan",
+     "role": "Vice Chair"
+    },
+    {
+     "id": "11167",
+     "name": "Terri O’Rorke"
+    },
+    {
+     "id": "11698",
+     "name": "Ethan Aho"
+    },
+    {
+     "id": "11631",
+     "name": "Ben Colbath"
+    },
+    {
+     "id": "11876",
+     "name": "Will Fessenden"
+    },
+    {
+     "id": "11765",
+     "name": "Jonathan King"
+    },
+    {
+     "id": "11671",
+     "name": "Samantha O’Loughlin"
+    },
+    {
+     "id": "11446",
+     "name": "Michael Pellerito"
+    },
+    {
+     "id": "11401",
+     "name": "Sayra DeVito"
+    },
+    {
+     "id": "736",
+     "name": "Aboul Khan",
+     "note": "pending swearing in"
+    },
+    {
+     "id": "11845",
+     "name": "John Scully"
+    }
+   ]
+  },
+  {
+   "name": "Health, Human Services and Elderly Affairs",
+   "members": [
+    {
+     "id": "531",
+     "name": "Lucy Weber",
+     "role": "Chair"
+    },
+    {
+     "id": "10900",
+     "name": "Jessica LaMontagne",
+     "role": "Vice Chair"
+    },
+    {
+     "id": "847",
+     "name": "Mary Freitas"
+    },
+    {
+     "id": "9112",
+     "name": "Frances Nutter-Upham"
+    },
+    {
+     "id": "10820",
+     "name": "Trinidad Tellez"
+    },
+    {
+     "id": "10574",
+     "name": "David Nagel"
+    },
+    {
+     "id": "9999",
+     "name": "Eric Turer"
+    },
+    {
+     "id": "8505",
+     "name": "Judi Lanza"
+    },
+    {
+     "id": "11668",
+     "name": "Charlene Bangs Pedersen"
+    },
+    {
+     "id": "8531",
+     "name": "Lisa Beaudoin"
+    },
+    {
+     "id": "11690",
+     "name": "Chris Calhoun"
+    },
+    {
+     "id": "11722",
+     "name": "Steven Jones"
+    },
+    {
+     "id": "11705",
+     "name": "Thomas Ware"
+    },
+    {
+     "id": "8392",
+     "name": "Jess Edwards"
+    },
+    {
+     "id": "9895",
+     "name": "Jim Kofalt"
+    },
+    {
+     "id": "11413",
+     "name": "Jay Markell"
+    },
+    {
+     "id": "10733",
+     "name": "Matt Coker"
+    },
+    {
+     "id": "10045",
+     "name": "Mark Evans"
+    }
+   ]
+  },
+  {
+   "name": "Housing",
+   "members": [
+    {
+     "id": "10903",
+     "name": "Allan Howland",
+     "role": "Chair"
+    },
+    {
+     "id": "10750",
+     "name": "Jodi Newell",
+     "role": "Vice Chair"
+    },
+    {
+     "id": "10844",
+     "name": "Matthew Hicks"
+    },
+    {
+     "id": "8612",
+     "name": "Charlotte DiLorenzo"
+    },
+    {
+     "id": "10810",
+     "name": "Molly Howard"
+    },
+    {
+     "id": "11219",
+     "name": "Lily Foss"
+    },
+    {
+     "id": "11763",
+     "name": "Samuel Chouinard"
+    },
+    {
+     "id": "11752",
+     "name": "Kate Cook"
+    },
+    {
+     "id": "11679",
+     "name": "Rob Fox"
+    },
+    {
+     "id": "11669",
+     "name": "Jim Mahoney"
+    },
+    {
+     "id": "11884",
+     "name": "Jessica Margeson"
+    },
+    {
+     "id": "11716",
+     "name": "Jason Quinno"
+    },
+    {
+     "id": "11757",
+     "name": "Ginna Schonwald"
+    },
+    {
+     "id": "11348",
+     "name": "Dillon Dumont"
+    },
+    {
+     "id": "617",
+     "name": "Brian Chirichiello"
+    },
+    {
+     "id": "9938",
+     "name": "Susan Vandecasteele"
+    },
+    {
+     "id": "11815",
+     "name": "Tom Trost"
+    }
+   ]
+  },
+  {
+   "name": "Judiciary",
+   "members": [
+    {
+     "id": "676",
+     "name": "Paul Berch",
+     "role": "Chair"
+    },
+    {
+     "id": "10407",
+     "name": "Catherine Rombeau",
+     "role": "Vice Chair"
+    },
+    {
+     "id": "579",
+     "name": "Timothy Horrigan"
+    },
+    {
+     "id": "9942",
+     "name": "Mark Paige"
+    },
+    {
+     "id": "10857",
+     "name": "Zoe Manos"
+    },
+    {
+     "id": "11524",
+     "name": "Billie Butler"
+    },
+    {
+     "id": "11644",
+     "name": "Allen Davis"
+    },
+    {
+     "id": "11738",
+     "name": "Rick Faulconer"
+    },
+    {
+     "id": "11727",
+     "name": "Hollie Hesse"
+    },
+    {
+     "id": "11699",
+     "name": "Claire Holston"
+    },
+    {
+     "id": "11745",
+     "name": "Rebecca LaPierre"
+    },
+    {
+     "id": "11696",
+     "name": "Lee Nyquist"
+    },
+    {
+     "id": "9937",
+     "name": "Bob Lynn",
+     "note": "pending swearing in"
+    },
+    {
+     "id": "10695",
+     "name": "Katelyn Kuttab"
+    },
+    {
+     "id": "9909",
+     "name": "Diane Kelley"
+    },
+    {
+     "id": "11790",
+     "name": "Steven Brown"
+    },
+    {
+     "id": "11785",
+     "name": "Cameron Thompson"
+    },
+    {
+     "id": "11886",
+     "name": "Heidi Jakoby",
+     "listed": "I"
+    }
+   ]
+  },
+  {
+   "name": "Labor, Industrial and Rehabilitative Services",
+   "members": [
+    {
+     "id": "8986",
+     "name": "Brian Sullivan",
+     "role": "Chair"
+    },
+    {
+     "id": "599",
+     "name": "Timothy Soucy",
+     "role": "Vice Chair"
+    },
+    {
+     "id": "977",
+     "name": "Benjamin Baroody"
+    },
+    {
+     "id": "8516",
+     "name": "Mark MacKenzie"
+    },
+    {
+     "id": "10814",
+     "name": "Daniel LeClerc"
+    },
+    {
+     "id": "8858",
+     "name": "Kris Schultz"
+    },
+    {
+     "id": "10801",
+     "name": "Kathy Staub"
+    },
+    {
+     "id": "11286",
+     "name": "Alice Wade"
+    },
+    {
+     "id": "7099",
+     "name": "Lawrence Brown"
+    },
+    {
+     "id": "10772",
+     "name": "John Fitzgerald"
+    },
+    {
+     "id": "11726",
+     "name": "Matt Glavin"
+    },
+    {
+     "id": "11741",
+     "name": "Michael Moody"
+    },
+    {
+     "id": "11645",
+     "name": "Rory Sherman"
+    },
+    {
+     "id": "815",
+     "name": "Lino Avellani"
+    },
+    {
+     "id": "10686",
+     "name": "Michael Drago"
+    },
+    {
+     "id": "10714",
+     "name": "Michael Granger"
+    },
+    {
+     "id": "11395",
+     "name": "Cindy Bennett"
+    },
+    {
+     "id": "11891",
+     "name": "Andy Dow"
+    }
+   ]
+  },
+  {
+   "name": "Legislative Administration",
+   "members": [
+    {
+     "id": "415",
+     "name": "Janet Wall",
+     "role": "Chair"
+    },
+    {
+     "id": "10834",
+     "name": "Stephanie Payeur",
+     "role": "Vice Chair"
+    },
+    {
+     "id": "8564",
+     "name": "Beth Richards"
+    },
+    {
+     "id": "11083",
+     "name": "Alisson Turcotte"
+    },
+    {
+     "id": "11268",
+     "name": "Carrie Sorensen"
+    },
+    {
+     "id": "11170",
+     "name": "Samantha Jacobs"
+    },
+    {
+     "id": "11666",
+     "name": "Michele Buckley"
+    },
+    {
+     "id": "11712",
+     "name": "Alison Murphy"
+    },
+    {
+     "id": "7033",
+     "name": "Paul Skudlarek"
+    },
+    {
+     "id": "943",
+     "name": "Gregory Hill"
+    },
+    {
+     "id": "8324",
+     "name": "Lisa Freeman"
+    },
+    {
+     "id": "11798",
+     "name": "Amy Norris"
+    }
+   ]
+  },
+  {
+   "name": "Municipal and County Government",
+   "members": [
+    {
+     "id": "9063",
+     "name": "Laurel Stavis",
+     "role": "Chair"
+    },
+    {
+     "id": "9224",
+     "name": "Jim Maggiore",
+     "role": "Vice Chair"
+    },
+    {
+     "id": "8615",
+     "name": "Julie Gilman"
+    },
+    {
+     "id": "11041",
+     "name": "David Fracht"
+    },
+    {
+     "id": "11230",
+     "name": "Eleana Colby"
+    },
+    {
+     "id": "11281",
+     "name": "Myles England"
+    },
+    {
+     "id": "11685",
+     "name": "Frank Anthony"
+    },
+    {
+     "id": "11651",
+     "name": "Ella Barrett"
+    },
+    {
+     "id": "11717",
+     "name": "Donna Danis"
+    },
+    {
+     "id": "10209",
+     "name": "Marcia Hayward"
+    },
+    {
+     "id": "11713",
+     "name": "Kris Levesque"
+    },
+    {
+     "id": "11642",
+     "name": "Lindseigh Picard"
+    },
+    {
+     "id": "11704",
+     "name": "Cody York"
+    },
+    {
+     "id": "9411",
+     "name": "John T. MacDonald"
+    },
+    {
+     "id": "936",
+     "name": "Joe Guthrie"
+    },
+    {
+     "id": "11326",
+     "name": "Marie Louise Bjelobrk"
+    },
+    {
+     "id": "617",
+     "name": "Brian Chirichiello"
+    },
+    {
+     "id": "11803",
+     "name": "Jake Abuhav"
+    }
+   ]
+  },
+  {
+   "name": "Public Works and Highways",
+   "members": [
+    {
+     "id": "427",
+     "name": "John Cloutier",
+     "role": "Chair"
+    },
+    {
+     "id": "733",
+     "name": "Martin Jack",
+     "role": "Vice Chair"
+    },
+    {
+     "id": "10782",
+     "name": "Lou Juris"
+    },
+    {
+     "id": "9210",
+     "name": "Mark Vallone"
+    },
+    {
+     "id": "11183",
+     "name": "Ellen Rockmore"
+    },
+    {
+     "id": "11692",
+     "name": "Ellen Boudreau"
+    },
+    {
+     "id": "11673",
+     "name": "Matthew Brown"
+    },
+    {
+     "id": "8589",
+     "name": "Ted Combes"
+    },
+    {
+     "id": "10895",
+     "name": "Nevin Dexter"
+    },
+    {
+     "id": "11744",
+     "name": "Ward Galanis"
+    },
+    {
+     "id": "11634",
+     "name": "Todd Milliken"
+    },
+    {
+     "id": "11270",
+     "name": "Justin Packard"
+    },
+    {
+     "id": "11665",
+     "name": "Camille Pattison"
+    },
+    {
+     "id": "10691",
+     "name": "Charles Foote"
+    },
+    {
+     "id": "791",
+     "name": "Thomas Walsh"
+    },
+    {
+     "id": "8331",
+     "name": "Rich Lascelles"
+    },
+    {
+     "id": "10609",
+     "name": "Mike Ouellet"
+    },
+    {
+     "id": "10210",
+     "name": "Sam Hoehn"
+    }
+   ]
+  },
+  {
+   "name": "Resources, Recreation and Development",
+   "members": [
+    {
+     "id": "10785",
+     "name": "Will Darby",
+     "role": "Chair"
+    },
+    {
+     "id": "10856",
+     "name": "Allison Knab",
+     "role": "Vice Chair"
+    },
+    {
+     "id": "10776",
+     "name": "Linda Ryan"
+    },
+    {
+     "id": "10766",
+     "name": "Peter Lovett"
+    },
+    {
+     "id": "10832",
+     "name": "Gregory Sargent"
+    },
+    {
+     "id": "9044",
+     "name": "Anita Burroughs"
+    },
+    {
+     "id": "11283",
+     "name": "Wayne Pearson"
+    },
+    {
+     "id": "11689",
+     "name": "Karyn Battey"
+    },
+    {
+     "id": "684",
+     "name": "Scott Burns"
+    },
+    {
+     "id": "11650",
+     "name": "Paul Goundrey"
+    },
+    {
+     "id": "11168",
+     "name": "Alan Gross"
+    },
+    {
+     "id": "11621",
+     "name": "Bill Lawrence"
+    },
+    {
+     "id": "11758",
+     "name": "Scott Shepard"
+    },
+    {
+     "id": "9293",
+     "name": "Bob Harb"
+    },
+    {
+     "id": "9882",
+     "name": "Arnold Davis"
+    },
+    {
+     "id": "10702",
+     "name": "Lorrie Ball"
+    },
+    {
+     "id": "11784",
+     "name": "Jade Wood"
+    }
+   ]
+  },
+  {
+   "name": "Rules",
+   "members": [
+    {
+     "id": "904",
+     "name": "Alexis Simpson",
+     "role": "Chair"
+    },
+    {
+     "id": "8986",
+     "name": "Brian Sullivan",
+     "role": "Vice Chair"
+    },
+    {
+     "id": "700",
+     "name": "Karen Ebel"
+    },
+    {
+     "id": "531",
+     "name": "Lucy Weber"
+    },
+    {
+     "id": "10741",
+     "name": "David Paige"
+    },
+    {
+     "id": "10748",
+     "name": "Nicholas Germana"
+    },
+    {
+     "id": "901",
+     "name": "Jason Osborne"
+    },
+    {
+     "id": "779",
+     "name": "Joe Sweeney"
+    },
+    {
+     "id": "656",
+     "name": "Steven Smith"
+    }
+   ]
+  },
+  {
+   "name": "Science, Technology and Energy",
+   "members": [
+    {
+     "id": "6966",
+     "name": "Kat McGhee",
+     "role": "Chair"
+    },
+    {
+     "id": "10769",
+     "name": "Thomas Cormen",
+     "role": "Vice Chair"
+    },
+    {
+     "id": "9874",
+     "name": "Lucius Parshall"
+    },
+    {
+     "id": "9923",
+     "name": "Tony Caplan"
+    },
+    {
+     "id": "9093",
+     "name": "Wendy Thomas"
+    },
+    {
+     "id": "11171",
+     "name": "James Gruber"
+    },
+    {
+     "id": "11700",
+     "name": "Chris Conroy"
+    },
+    {
+     "id": "11762",
+     "name": "Will Hurley"
+    },
+    {
+     "id": "11656",
+     "name": "Marko Kloos"
+    },
+    {
+     "id": "11638",
+     "name": "Deirdre McEachern"
+    },
+    {
+     "id": "11767",
+     "name": "Nick Paul"
+    },
+    {
+     "id": "11674",
+     "name": "Mary Beth Raven"
+    },
+    {
+     "id": "11620",
+     "name": "Seth Wheeler"
+    },
+    {
+     "id": "9941",
+     "name": "JD Bernardy"
+    },
+    {
+     "id": "5122",
+     "name": "Michael Harrington"
+    },
+    {
+     "id": "9294",
+     "name": "James Summers"
+    },
+    {
+     "id": "8413",
+     "name": "George Kassas"
+    },
+    {
+     "id": "11847",
+     "name": "Kevin Major"
+    }
+   ]
+  },
+  {
+   "name": "State-Federal Relations and Veterans Affairs",
+   "members": [
+    {
+     "id": "10783",
+     "name": "Christal Lloyd",
+     "role": "Chair"
+    },
+    {
+     "id": "9077",
+     "name": "Christine Seibert",
+     "role": "Vice Chair"
+    },
+    {
+     "id": "746",
+     "name": "Linda Massimilla"
+    },
+    {
+     "id": "679",
+     "name": "Efstathia Booras"
+    },
+    {
+     "id": "527",
+     "name": "Jean Jeudy"
+    },
+    {
+     "id": "10749",
+     "name": "Philip Jones"
+    },
+    {
+     "id": "11192",
+     "name": "Sanjeev Manohar"
+    },
+    {
+     "id": "10288",
+     "name": "Ben Ming"
+    },
+    {
+     "id": "10866",
+     "name": "Michela Hites"
+    },
+    {
+     "id": "11885",
+     "name": "Michael Joseph"
+    },
+    {
+     "id": "11664",
+     "name": "Renae Lias"
+    },
+    {
+     "id": "11747",
+     "name": "Nathan Riggs"
+    },
+    {
+     "id": "11667",
+     "name": "Adam Thompson"
+    },
+    {
+     "id": "11730",
+     "name": "Krissi Trow"
+    },
+    {
+     "id": "7144",
+     "name": "Michael Moffett"
+    },
+    {
+     "id": "635",
+     "name": "David Lundgren"
+    },
+    {
+     "id": "768",
+     "name": "Skip Rollins"
+    },
+    {
+     "id": "10622",
+     "name": "Tom Mannion"
+    }
+   ]
+  },
+  {
+   "name": "Transportation",
+   "members": [
+    {
+     "id": "11291",
+     "name": "Seth Miller",
+     "role": "Chair"
+    },
+    {
+     "id": "11134",
+     "name": "Erik Johnson",
+     "role": "Vice Chair"
+    },
+    {
+     "id": "9873",
+     "name": "Dru Fox"
+    },
+    {
+     "id": "11681",
+     "name": "James Normand"
+    },
+    {
+     "id": "499",
+     "name": "Tommy Katsiantonis"
+    },
+    {
+     "id": "9908",
+     "name": "Maria Perez",
+     "listed": "D"
+    },
+    {
+     "id": "11708",
+     "name": "Mariana Beer"
+    },
+    {
+     "id": "11658",
+     "name": "Todd Fahey"
+    },
+    {
+     "id": "11721",
+     "name": "Enna Grazier"
+    },
+    {
+     "id": "10774",
+     "name": "Jeff Kerr"
+    },
+    {
+     "id": "11659",
+     "name": "Ryan Nugent"
+    },
+    {
+     "id": "11729",
+     "name": "David Provencher"
+    },
+    {
+     "id": "7735",
+     "name": "Steve Russell"
+    },
+    {
+     "id": "11693",
+     "name": "Bishwa Shah"
+    },
+    {
+     "id": "791",
+     "name": "Thomas Walsh"
+    },
+    {
+     "id": "694",
+     "name": "Karel Crawford"
+    },
+    {
+     "id": "656",
+     "name": "Steven Smith"
+    },
+    {
+     "id": "10733",
+     "name": "Matt Coker"
+    },
+    {
+     "id": "10691",
+     "name": "Charles Foote"
+    }
+   ]
+  },
+  {
+   "name": "Ways and Means",
+   "members": [
+    {
+     "id": "742",
+     "name": "Dennis Malloy",
+     "role": "Chair"
+    },
+    {
+     "id": "11184",
+     "name": "Terry Spahr",
+     "role": "Vice Chair",
+     "note": "pending swearing in"
+    },
+    {
+     "id": "918",
+     "name": "Thomas Southworth"
+    },
+    {
+     "id": "771",
+     "name": "Tom Schamberg"
+    },
+    {
+     "id": "10765",
+     "name": "Bill Bolton"
+    },
+    {
+     "id": "10778",
+     "name": "Susan Elberger"
+    },
+    {
+     "id": "9055",
+     "name": "Jennie Gomarlo"
+    },
+    {
+     "id": "10905",
+     "name": "Geoff Smith"
+    },
+    {
+     "id": "9059",
+     "name": "Sallie Fellows"
+    },
+    {
+     "id": "10800",
+     "name": "Nicole Leapley"
+    },
+    {
+     "id": "11652",
+     "name": "Marc Bourassa"
+    },
+    {
+     "id": "11633",
+     "name": "Adam Heard"
+    },
+    {
+     "id": "11237",
+     "name": "Phil Walker"
+    },
+    {
+     "id": "8412",
+     "name": "John Janigian"
+    },
+    {
+     "id": "520",
+     "name": "Jordan Ulery"
+    },
+    {
+     "id": "11394",
+     "name": "Mary Ford"
+    },
+    {
+     "id": "11360",
+     "name": "Mary Murphy"
+    },
+    {
+     "id": "11843",
+     "name": "Will Huebner"
+    }
+   ]
+  }
+ ]
+}

@@ -14,6 +14,9 @@
 // largest committee, House Finance, makes a 720-character mailto with 26
 // addresses in it -- well inside what a mail client will take.
 function emailCommittee(c){
+  // Not to the term before's members, shown under a note until the new
+  // term's are announced: some have left, and none is known to sit on it now.
+  if(c.roster_of)return "";
   const seats=(c.members||[]).filter(m=>m.sitting!==false);
   const with_=seats.filter(m=>m.email);
   if(!with_.length)return "";

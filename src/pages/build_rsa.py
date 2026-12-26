@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-11.36
+# GRANITE_VERSION: 2026-10-11.37
 """
 The statutes (RSA) as pages: /laws, and one page a chapter at /laws/<chapter>.
 
@@ -75,7 +75,9 @@ import components as C
 import inline_js as IJ
 import constitution_history as CH
 import constitution_tab as CT
+import parse_chamber_rules as CR
 import parse_constitution as PC
+import rules_tab as RT
 import rsa
 import shell as S
 import site_read as SR
@@ -927,6 +929,24 @@ FOLD_NAME = "History and citations"
 
 # ------------------------------------------------------------------ text
 
+def cite_spans(table, para, own=None):
+    """The statutes a paragraph cites that the table holds, as [(start, end,
+    section or chapter, whether it is repealed)], first to last; `own`, the
+    section the paragraph is in, left out."""
+    spans = []
+    for c in rsa.cites(para):
+        kind, target = table.resolve(c.chapter, c.section)
+        if not kind or target == own:
+            continue
+        # the span to link: from "RSA" for the head, the number alone in a list
+        st = c.start if c.how == "rsa" else para.find(c.section, c.start)
+        en = c.end
+        if spans and st < spans[-1][1] or st < 0:
+            continue
+        spans.append((st, en, target, kind == "section" and table.sections[target].repealed))
+    return spans
+
+
 def linked_text(table, text, own, terms=None, wraps=None):
     """The section's text as paragraphs, every citation the table holds a
     link to its own anchor, the rest as written; a repealed target says so.
@@ -940,19 +960,9 @@ def linked_text(table, text, own, terms=None, wraps=None):
     out = []
     close_at = None
     for li, para in enumerate(rsa.paragraphs(text)):
-        spans = []
-        for c in rsa.cites(para):
-            kind, target = table.resolve(c.chapter, c.section)
-            if not kind or target == own:
-                continue
-            # the span to link: from "RSA" for the head, the number alone in a list
-            st = c.start if c.how == "rsa" else para.find(c.section, c.start)
-            en = c.end
-            if spans and st < spans[-1][1] or st < 0:
-                continue
-            gone = kind == "section" and table.sections[target].repealed
-            spans.append((st, en, f'<a href="{E(href(target))}">',
-                          "</a>" + (' <span class="rs-gone">(repealed)</span>' if gone else "")))
+        spans = [(st, en, f'<a href="{E(href(target))}">',
+                  "</a>" + (' <span class="rs-gone">(repealed)</span>' if gone else ""))
+                 for st, en, target, gone in cite_spans(table, para, own)]
         for st, en, to, *ref in (terms or {}).get(li, []):
             if not any(st < b and a < en for a, b, _o, _c in spans):
                 # A definition in another chapter is held on this page, hidden,
@@ -1446,7 +1456,7 @@ def as_of(latest, today=None):
     return f"Includes changes through {E(y)}{later}.{taken}"
 
 
-def landing_page(tmpl, table, data, base, topics, pending, con=None, hist=None):
+def landing_page(tmpl, table, data, base, topics, pending, con=None, hist=None, rules=None):
     """THE LAWS AS THE BILL SEARCH IS LAID OUT (the person, 11 October 2026):
     filters at the side, the directory of titles and chapters in the middle
     -- each title saying which chapters it holds before it is opened, as the
@@ -1463,10 +1473,15 @@ def landing_page(tmpl, table, data, base, topics, pending, con=None, hist=None):
     from collected/constitution.json, which `con` is when a check hands it
     in. The statutes are the first tab and read as they did, their lead at
     the top of their panel; a disk without the file builds the page as it
-    was, with no tabs."""
+    was, with no tabs.
+
+    AND THE HOUSE'S AND SENATE'S RULES ON THEIRS (the owner, 23 December
+    2026), from collected/chamber_rules.json, `rules` as `con` is
+    (rules_tab.py)."""
     path = "/laws"
     title = "New Hampshire Laws"
     con = PC.load() if con is None else con
+    rules = CR.load() if rules is None else rules
     p = S.page(tmpl, path=path, base=base,
                title=S.title_of("New Hampshire Laws", "every chapter of the RSA"),
                jsonld=LD.listing("New Hampshire Revised Statutes Annotated",
@@ -1476,7 +1491,8 @@ def landing_page(tmpl, table, data, base, topics, pending, con=None, hist=None):
                og_title=title, description="Every chapter of the New Hampshire Revised Statutes "
                "Annotated: browse by title or topic, search by number or words, with the bills that "
                "changed each section and the bills that would."
-               + (" And the state Constitution, article by article." if con else ""),
+               + (" And the state Constitution, article by article." if con else "")
+               + (" And the rules of the House and the Senate." if rules else ""),
                og_image="og-learn.png", og_alt=OG_ALT,
                globals={"GR_STATIC": True}, noscript="", skip_label="Skip to the laws",
                sr_title="", nav_current="laws.html", cite=False)
@@ -1484,8 +1500,11 @@ def landing_page(tmpl, table, data, base, topics, pending, con=None, hist=None):
     rsa_lead = ('The Revised Statutes '
                 'Annotated (RSA), chapter by chapter: '
                 f'each section with the bills that changed it and the bills that would. {as_of(latest)}')
-    head_lead = ("The state Constitution, and the statutes the General Court passes under it, the "
-                 "Revised Statutes Annotated (RSA)." if con else rsa_lead)
+    head_lead = (("The state Constitution, the statutes the General Court passes under it, the "
+                  "Revised Statutes Annotated (RSA), and the rules the House and the Senate set for "
+                  "themselves." if rules else
+                  "The state Constitution, and the statutes the General Court passes under it, the "
+                  "Revised Statutes Annotated (RSA).") if con else rsa_lead)
     head = (f'<header class="l-head"><h1>{E(title)}</h1><p class="l-lead">{head_lead}</p>'
             + S.cite_block(path, title, base, S.cited(TABLE_TAKEN_DAY)) + "</header>")
     groups = collections.OrderedDict()
@@ -1596,13 +1615,19 @@ def landing_page(tmpl, table, data, base, topics, pending, con=None, hist=None):
     middle = ('<section class="lw-dir" aria-label="The laws by title">'
               '<div id="rsout" aria-live="polite"></div>'
               f'<div id="lwdir">{"".join(blocks)}</div></section>')
-    reader = ('<aside class="lw-read" id="lwread" aria-label="The section chosen" aria-live="polite">'
-              '<p class="lw-empty">Choose a chapter, then a section, to read it here.</p></aside>')
+    # THE BOX BESIDE THE LIST (the owner, 23 December 2026): a title opened in
+    # the list lists its chapters here, a chapter its sections, a section its
+    # text (LANDING_JS). What it holds is told to a screen reader in one line
+    # of its own (lwsay), not by reading the whole box out.
+    reader = ('<aside class="lw-read" id="lwread" data-view="start" aria-label="The title, chapter or section chosen">'
+              '<p class="lw-empty">Open a title to see its chapters here, then choose a chapter and a section '
+              'to read.</p></aside><p class="sr" id="lwsay" role="status"></p>')
     art = f'{search}<div class="lw" id="lw">{toggle}{side}{middle}{reader}</div>'
-    if con:
-        # The constitution's sidebar is a chapter page's, so the chapter
-        # page's script marks the article being read in it.
-        art = CT.tabbed(art, rsa_lead, con, hist) + CHAPTER_JS
+    if con or rules:
+        # The constitution's sidebar and the rules' are a chapter page's, so
+        # the chapter page's script marks the article or rule being read.
+        more = RT.tabs(rules, con, lambda text: [(st, en, href(to)) for st, en, to, _gone in cite_spans(table, text)])
+        art = CT.tabbed(art, rsa_lead, con, hist, more) + CHAPTER_JS
         # The search first in its panel, above the panel's lead: at the top,
         # as the bill search's is (the person, 24 October 2026).
         lead = f'<p class="l-lead">{rsa_lead}</p>'
@@ -1694,6 +1719,10 @@ def main():
     con = PC.load()
     print("build_rsa: " + (f"the Constitution tab, {sum(con['counts'].values())} articles"
                            if con else f"NO Constitution tab: {PC.OUT.name} is not on this disk"))
+    rules = CR.load()
+    print("build_rsa: " + ("; ".join(f"the {rules[c]['chamber']} Rules tab, {len(CR.numbered(rules[c]))} rules of "
+                                     f"{rules[c]['years']}" for c in CR.CHAMBERS)
+                           if rules else f"NO House or Senate Rules tab: {CR.OUT.name} is not on this disk"))
     if con:
         hist = constitution_history(bills)
         n_folds = sum(1 for p in con["parts"] for d in p["divisions"] for x in d["articles"]

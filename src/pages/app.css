@@ -1,4 +1,4 @@
-/* GRANITE_VERSION: 2026-09-07.436 */
+/* GRANITE_VERSION: 2026-09-07.443 */
 /* ONE STYLESHEET FOR EVERY PAGE (23 October 2026). Every page of the site
    links this file, /app.css: the record pages shell.page() makes from
    bills.html, and the five build_pages.py writes -- the home page, Officials,
@@ -2773,7 +2773,9 @@ padding-inline:var(--sp-2)}
    and fifth name sit under the line and the second and fourth over it, each
    with two stops' room on its row; and the first is set from the rail's
    start, where "Introduced" centred on its mark would be cut at the card's
-   edge. The last stop's name is short ("Law", "Voters") and stays centred.
+   edge. The last stop's name is short ("Law", "Voters") and stays centred,
+   but on a rail of three it can be "Introduced" (a filed bill's, 23 December
+   2026), which ran 3.5px past a 320px phone's rail at 24px: set to its end.
    The names take the phone card's 13px (--t-rail) on a bill's own page
    too: at its 14px a 320px phone set "Introduced" 2px into "Senate" at a
    24px setting, where the card's size leaves 8px between them (Chrome).
@@ -2789,6 +2791,7 @@ padding-inline:var(--sp-2)}
   .rail.dated .stop:nth-child(even) i{position:absolute;bottom:100%;left:50%;
   transform:translateX(-50%)}
   .rail.dated .stop:first-child i{align-self:flex-start}
+  .rail.dated .stop:nth-child(3):last-child i{align-self:flex-end}
 }
 /* IN FORCED COLOURS THE RING IS DRAWN ROUND THE GLYPH IN THE SAME INK, so the
    check needs the room its 13px takes: a 17px ring where the others draw 15,
@@ -4069,6 +4072,8 @@ align-self:start;height:1.5em}
 .jl .j-ontable .jg::after{content:"";display:block;width:.5rem;height:.7em;box-sizing:border-box;
 border-left:.15625rem solid var(--st-table);border-right:.15625rem solid var(--st-table)}
 .jl .jb{font-weight:600}
+/* A filed request's lines: "Requested" is the longest word in the second column. */
+.jl-req li{grid-template-columns:1.1em 5.6em minmax(0,1fr) auto}
 /* A tally on one line, "231–99" never "231–" over "99" (app.js tallyWhole). */
 .jl .tally{white-space:nowrap}
 .jl .jd{color:var(--ink-2);font-size:var(--t-sm);white-space:nowrap;
@@ -8648,6 +8653,12 @@ body:has(.rs-page) .searchrow,.shell:has(.rs-page) > .facets,.shell:has(.rs-page
 .lw-chd > summary:hover{color:var(--pine)}
 .lw-chn{font-weight:600}
 .lw-ch[data-rep="1"] .lw-chd > summary{color:var(--ink-2)}
+/* The chapter the box beside the list is on, where there is a box. */
+@media (min-width:60em){
+  .lw-ch.on > .lw-chd > summary{background:var(--pine-soft);box-shadow:inset 3px 0 0 var(--pine);
+    margin-left:-.5rem;padding-left:1.625rem}
+  .lw-ch.on > .lw-chd > summary::before{left:.625rem}
+}
 .lw-secs{list-style:none;margin:0 0 .25rem;padding:0 0 0 1.125rem;font:400 var(--t-sm)/1.4 var(--sans)}
 .lw-secs li a{display:block;padding:.25rem .5rem;color:var(--ink);text-decoration:none;border-radius:var(--r-in)}
 .lw-secs li a b{color:var(--pine);font-weight:600;margin-right:.25rem}
@@ -8670,6 +8681,25 @@ body:has(.rs-page) .searchrow,.shell:has(.rs-page) > .facets,.shell:has(.rs-page
 .lw-read .rs-h{font-size:var(--t-ui)}
 .lw-empty,.lw-wait{font:400 var(--t-sm)/1.5 var(--sans);color:var(--ink-2);margin:1rem 0}
 .lw-rcrumb{font:500 var(--t-sm)/1.4 var(--sans);color:var(--ink-2);margin:.875rem 0 0}
+/* WHAT IS OPEN IN THE LIST, IN THE BOX (the owner, 23 December 2026): a
+   title's chapters or a chapter's sections, in the list's own rows, under a
+   heading and the way back up. As tall as what it holds, up to the screen;
+   only a section's text takes the screen's whole height. */
+.lw-read[data-view="start"],.lw-read[data-view="title"],.lw-read[data-view="chapter"]{height:auto}
+.lw-bkind{font:600 var(--t-sm)/1.4 var(--sans);color:var(--ink-2);margin:.875rem 0 0}
+.lw-bh{font:600 var(--t-lead)/1.3 var(--serif);color:var(--ink);margin:0 0 .125rem}
+.lw-rcrumb + .lw-bh{margin-top:.375rem}
+.lw-bn{font:500 var(--t-sm)/1.4 var(--sans);color:var(--ink-2);margin:0;padding:0 0 .5rem;
+  border-bottom:1px solid var(--rule)}
+.lw-bn a{color:var(--pine)}
+/* Its rows' words stand on the heading's edge; the wash runs out past it. */
+.lw-blist{margin:.375rem -.5rem 0;padding:0}
+.lw-secs li a[data-chap]{padding-top:.375rem;padding-bottom:.375rem}
+.lw-up{display:block;font:inherit;text-align:left;color:var(--pine);background:none;border:0;padding:.25rem 0;cursor:pointer}
+.lw-up:hover{text-decoration:underline}
+.lw-hop{position:absolute;left:-999rem}
+.lw-hop:focus{left:auto;z-index:2;margin:0 0 0 1.25rem;padding:.25rem .625rem;font:500 var(--t-sm)/1.4 var(--sans);
+  color:var(--pine);background:var(--surface);border:1px solid var(--rule-2);border-radius:var(--r-in);cursor:pointer}
 .lw-read .lw-own{margin-left:0;padding-top:.75rem;border-top:1px solid var(--rule)}
 @media (max-width:75em){.lw{grid-template-columns:17rem minmax(0,1fr) minmax(0,.85fr)}}
 /* UNDER 60EM, AS THE BILL SEARCH IS: the box, then the Filter button, the
@@ -8681,7 +8711,7 @@ body:has(.rs-page) .searchrow,.shell:has(.rs-page) > .facets,.shell:has(.rs-page
   .shell .lw:not(.fopen) .facets{display:none}
   .lw.fopen .ftoggle .chev{transform:rotate(90deg)}
   .lw.fopen .ftoggle{margin-bottom:var(--sp-4)}
-  .lw-read{display:none}
+  .lw-read,.lw-hop{display:none}
 }
 @media (min-width:37.5em) and (max-width:59.9375em){
   .shell .lw.fopen .facets{display:grid;grid-template-columns:1fr 1fr;column-gap:var(--sp-8);align-items:start}
@@ -8739,6 +8769,35 @@ border:1px solid var(--edge);border-radius:var(--r-in)}
 .rs-sidebox li.cn-td{font:600 var(--t-label)/1.3 var(--sans);letter-spacing:.06em;text-transform:uppercase;
   color:var(--ink-2);padding:.5rem .75rem .125rem}
 .cn-art .rs-rbadge{margin-left:.25rem}
+/* THE HOUSE'S RULES AND THE SENATE'S (rules_tab.py; the owner, 23 December
+   2026), laid out as the Constitution is. Only what an article has no part
+   for: an item hanging from its mark, a step in for each level, and a table,
+   whose rows on a phone are a block each with the column's name before its
+   word. */
+.rs-text p.rl-i{padding-left:calc(2.25rem * var(--rl,1));text-indent:-2.25rem}
+.rs-text p.rl-2{--rl:2}
+.rs-text p.rl-3{--rl:3}
+.rl-m{display:inline-block;min-width:1.875rem;text-indent:0}
+.rl-t{border-collapse:collapse;width:100%;margin:.75rem 0 1.25rem;font:400 var(--t-sm)/1.5 var(--sans);color:var(--ink)}
+.rl-t caption{text-align:left;font:600 var(--t-ui)/1.4 var(--sans);padding:0 0 .375rem}
+.rl-t th,.rl-t td{text-align:left;vertical-align:top;padding:.4375rem .75rem .4375rem 0;border-bottom:1px solid var(--rule)}
+.rl-t th{font-weight:600}
+.rl-t thead th{color:var(--ink-2);border-bottom-color:var(--rule-2)}
+.rl-t2 thead th:first-child{width:13rem}
+.rl-t2 tbody th{font-weight:500}
+/* The motions' tables, one under another, on the same columns. */
+.rl-t4{table-layout:fixed}
+.rl-t4 thead th{overflow-wrap:normal}
+.rl-t4 thead th:first-child{width:10rem}
+.rl-t4 thead th:nth-child(2),.rl-t4 thead th:nth-child(3){width:5.625rem}
+@media (max-width:45em){
+  .rl-t,.rl-t caption,.rl-t tbody,.rl-t tr,.rl-t tbody th,.rl-t td{display:block;width:auto}
+  .rl-t thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .rl-t tr{padding:.5rem 0;border-bottom:1px solid var(--rule)}
+  .rl-t tbody th,.rl-t td{border:0;padding:0}
+  .rl-t4 td::before{content:attr(data-h) ": ";color:var(--ink-2)}
+  .rl-t td.rl-none{display:none}
+}
 /* ==== /THE STATUTES ====================================================== */
 
 /* THE PAGES build_pages.py WRITES ----------------------------------------
@@ -9669,7 +9728,13 @@ background:var(--surface)}
    zoom's to set now: the chart opens at the box's width, zoomed to fit (the
    owner, 29 October 2026), and + or a pinch brings a seat up to a thumb's
    size. */
-:where(body.pg) .seatmap{width:100%;height:auto;display:block}
+/* AND FITTED IS THE WHOLE FLOOR, DOWN TO DIVISION 3'S LAST ROW (23 December
+   2026): no wider than what is as tall as the box, 867 by 623 as it is, and
+   in the middle where that leaves room beside it. A screen too short for
+   that to be of use -- a phone held sideways -- keeps 45rem of it, or its
+   own width, and its foot a scroll away. */
+:where(body.pg) .seatmap{--seatfit:min(100%,max(45rem,78vh * 1.39));width:var(--seatfit);
+height:auto;display:block;margin-inline:auto}
 :where(body.pg) .seatmap .seat{fill:var(--rule-2);stroke:var(--edge);stroke-width:1;
 cursor:pointer;transition:fill .12s}
 :where(body.pg) .seatmap .seat:hover,:where(body.pg) .seatmap .seat:focus-visible{
@@ -9685,19 +9750,50 @@ fill:var(--pine);stroke:var(--pine)}
 stroke-dasharray:2 2;cursor:default}
 :where(body.pg) .seatmap .seat.on{fill:var(--pine);stroke:var(--ink);
 stroke-width:3;r:11}
-:where(body.pg) .seatmap .rostrumtext{fill:var(--ink-2);
-font:600 var(--t-sm) var(--sans);letter-spacing:.04em}
+/* "SPEAKER", AND THE DIVISIONS' NUMBERS (the owner, 23 December 2026: the
+   labels were "quite small and inconsistent since some are fully capitalized
+   and others aren't"). One weight, no capitals. A size
+   here is in the drawing's units, and the drawing is 867 of them across: on a
+   phone it is drawn at under half size, where 14 of them were five pixels.
+   So the size steps up as the box narrows, to 14 pixels or more on the screen
+   in each step, up to the 43 the drawing keeps room for (seating.LABEL_MAX).
+   A rem is 16 of the drawing's units, and more where the reader's own text
+   is larger, so the words follow it as every other word does
+   (pf_css._chart_type_on_screen works both out).
+   --seatz is the zoom, which the script writes: past half as large again the
+   words keep their size on the screen while the floor grows under them. */
+:where(body.pg) .seatwrap{container:seatwrap / inline-size}
+:where(body.pg) .seatmap .seatlabel{--seatlab:1.0625rem;fill:var(--ink);
+font:600 1.0625rem var(--sans);font-size:calc(var(--seatlab) / max(1, var(--seatz,1) / 1.5))}
+@container seatwrap (max-width:50em){:where(body.pg) .seatmap .seatlabel{--seatlab:1.3125rem}}
+@container seatwrap (max-width:38em){:where(body.pg) .seatmap .seatlabel{--seatlab:1.8125rem}}
+@container seatwrap (max-width:27em){:where(body.pg) .seatmap .seatlabel{--seatlab:2.6875rem}}
+/* THE DIVISIONS' NUMBERS, in front of their blocks, and a line in each aisle
+   between them (seating.py): about 25 to 30 pixels on every screen, stepped
+   and zoomed as "Speaker" is. */
+:where(body.pg) .seatmap .seatdiv{--seatdiv:1.625rem;fill:var(--ink);pointer-events:none;
+font:600 1.625rem var(--sans);font-size:calc(var(--seatdiv) / max(1, var(--seatz,1) / 1.5))}
+@container seatwrap (max-width:50em){:where(body.pg) .seatmap .seatdiv{--seatdiv:2.125rem}}
+@container seatwrap (max-width:38em){:where(body.pg) .seatmap .seatdiv{--seatdiv:2.875rem}}
+@container seatwrap (max-width:27em){:where(body.pg) .seatmap .seatdiv{--seatdiv:3.75rem}}
+:where(body.pg) .seatmap .seataisle{stroke:var(--ink-2);stroke-width:1.5;
+vector-effect:non-scaling-stroke;pointer-events:none}
+/* A SEAT'S NUMBER, INSIDE ITS CIRCLE (the same day: "when you zoom in close
+   enough, it could list the seat number in the circles ... centered in each
+   and not extending outside the circle"). The script writes them, at the
+   size that keeps three figures inside a circle, and shows them (.near) once
+   that is 13 pixels on the screen, the least any figure here is set in. */
+:where(body.pg) .seatmap .seatnum{display:none;pointer-events:none;fill:var(--ink);
+font-family:var(--sans);font-weight:600;font-variant-numeric:tabular-nums}
+:where(body.pg) .seatmap.near .seatnum{display:block}
+:where(body.pg) .seatmap .seat.vacant + .seatnum{fill:var(--ink-2)}
+:where(body.pg) .seatmap .seat:is(.on,:hover,:focus-visible):not(.vacant) + .seatnum{fill:var(--on-pine)}
 /* The Speaker's chair is a seat like the other 400 and takes the party
    colours with them; a heavier ring is what marks it out, because it is one
    chair on its own and would otherwise read as a stray. */
 :where(body.pg) .seatmap .rostrum{stroke-width:2}
 :where(body.pg) .seatwrap.dragging{cursor:grabbing}
 :where(body.pg) .seatstage{margin-bottom:var(--sp-6)}
-/* The captions ride an arc outside each block, so they are set on a path
-   rather than at a point; dominant-baseline lifts the letters off the curve
-   instead of sitting them astride it. */
-:where(body.pg) .seatmap .divlabel{fill:var(--ink-2);font:600 var(--t-sm) var(--sans);
-letter-spacing:.08em;text-transform:uppercase;dominant-baseline:auto}
 
 :where(body.pg) .seatctl{display:flex;flex-wrap:wrap;align-items:flex-start;
 gap:var(--sp-3) var(--sp-5)}
@@ -9808,6 +9904,8 @@ border-radius:var(--r-in)}
    width of the page, and its box neither scrolls nor clips. */
 @media print{
   :where(body.pg) .seatmap{width:100% !important}
+  :where(body.pg) .seatmap :is(.seatlabel,.seatdiv){--seatz:1}
+  :where(body.pg) .seatmap.near .seatnum{display:none}
   :where(body.pg) .seatwrap{overflow:visible;max-height:none}
 }
 
@@ -10337,9 +10435,9 @@ text-wrap:balance}
 .er-find input{width:100%;height:44px;padding:0 var(--sp-5);font:inherit;font-size:var(--t-ui);color:var(--ink);
   border:1px solid var(--edge);border-radius:var(--r-out);background:var(--surface)}
 .er-find input:focus{outline:2px solid var(--pine);outline-offset:1px;border-color:var(--pine)}
-.er-close,.er-index{margin:var(--sp-4) 0;max-width:var(--measure)}
-.er-close,.er-index{list-style:none;padding:0}
-.er-close li,.er-index li{display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-4);align-items:baseline;
+.er-close{margin:var(--sp-4) 0;max-width:var(--measure)}
+.er-close{list-style:none;padding:0}
+.er-close li{display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-4);align-items:baseline;
   padding:var(--sp-3) 0;border-top:1px solid var(--rule);font-size:var(--t-ui)}
 .er-close b{font-variant-numeric:tabular-nums}
 .er-map{margin:var(--sp-4) 0}

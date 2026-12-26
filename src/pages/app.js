@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-09-07.390
+// GRANITE_VERSION: 2026-09-07.401
 // esc, dateWords and dateSpan, clock, cmteLink and pchip are components.js's,
 // which every page loads before this file (the component plan's C1 and C2),
 // and so is WORDBOOK, the words of src/pages/words/ that the build writes into
@@ -145,11 +145,19 @@ const CAT_OF_CHIP=Object.assign(Object.create(null),{
 // (build_site_v2's BEFORE_CONFERENCE and the re-referral): named here as well
 // as caught by their kind below, so that an address naming one finds the
 // bills still moving out of session too, when no chip says it.
-["Filed","In committee","In progress","Retained in committee","Re-referred to committee",
+["In committee","In progress","Retained in committee","Re-referred to committee",
  "Committee report filed","Passed one chamber","In a committee of conference",
  "Conference committee report adopted","One chamber did not concur",
  "One chamber did not concur; a committee of conference was asked for"]
   .forEach(w=>{CAT_OF_CHIP[w]="In Progress";});
+// FILED IS A STATUS OF ITS OWN (the owner, 23 December 2026: "requested which
+// means we have the LSR title and the prime sponsor but the text has not yet
+// been publicly released, filed which means the text has been released, and
+// introduced which only happens starting in January on convening day which is
+// when we'd switch to say those bills are in progress"). A bill whose
+// introduction is ahead is under the word its request stood at (REQ_STATUS),
+// so a request and the bill it became are one choice in the filter.
+CAT_OF_CHIP.Filed="Filed";
 // And by the kind, for every word not above: a stage of a bill still moving
 // (In committee, Passed one chamber, ...) is In Progress, a resolution
 // adopted (Adopted by the House, by the Senate, by both chambers) Passed.
@@ -3891,7 +3899,10 @@ function matches(b,ignore){
   // of unhelpful. When nothing matches in this term, the page says whether the
   // number exists in another rather than just showing nothing.
   const ids=billNumbers(query);
-  if(ids)return ids.includes(b.id.toUpperCase())&&inTermOf(b);
+  // Among the requests, the number of the bill one was filed as finds it, since
+  // its card says it (reqNumber); on All Terms the bill itself is the answer.
+  if(ids)return (ids.includes(b.id.toUpperCase())||(!!b.introduced&&isReqTerm(term)
+    &&ids.includes(String(b.introduced).replace(/\s+/g,"").toUpperCase())))&&inTermOf(b);
 
   if(!inTermOf(b))return false;
   for(const k of["committee","topic","sponsor","status","type","party"])
@@ -8932,13 +8943,13 @@ function lsrTabs(b){
 function lsrTextNote(b){
   if(b.withdrawn)return "<b>Withdrawn.</b> This request was withdrawn before it was filed as a bill, so it has no text.";
   if(b.filed||b.introduced)return "<b>Filed.</b> Its text is public, and is added here once this site has read it."
-    +(b.text_pdf?` <a href="${esc(b.text_pdf)}" target="_blank" rel="noopener">The PDF at the General Court</a>.`:"");
+    +(b.text_pdf?` <a href="${esc(b.text_pdf)}" target="_blank" rel="noopener">The text at the General Court</a>.`:"");
   return `<b>Not public yet.</b> This request is still being drafted into a bill. Its text will be public when it is filed as a numbered ${
     esc(String(b.year||reqYear()))} bill.`;
 }
 // A REQUEST'S TEXT ON ITS CARD (the owner, 17 November 2026: "View the text
 // that shows the granite record tab once we've imported the text"): what the
-// night read off the PDF the request list links. The row does not carry it --
+// night read off the page or PDF the request list links. The row does not carry it --
 // a text is long and the list is not -- so the card fetches it once, from the
 // request's own file in the data API (api_records: /api/requests/<year>/
 // <number>.json, its "text"), when it draws the tab, and fills the tab when it
@@ -8949,8 +8960,8 @@ const LSRTEXT=new Map();
 function lsrTextPane(b){
   if(!b.text_on_file)return `<p>${lsrTextNote(b)}</p>`;
   const num=String(b.address||"").split("/").pop(),got=LSRTEXT.get(num);
-  const pdf=b.text_pdf?`<p class="src"><a href="${esc(b.text_pdf)}" target="_blank" rel="noopener">The PDF at the General Court</a></p>`:"";
-  const head=`<p class="btwhat">The text as the General Court publishes it with this request, read by machine from its PDF: the PDF is the document.</p>`;
+  const pdf=b.text_pdf?`<p class="src"><a href="${esc(b.text_pdf)}" target="_blank" rel="noopener">The text at the General Court</a></p>`:"";
+  const head=`<p class="btwhat">The text as the General Court publishes it, read by machine: the General Court&rsquo;s copy is the document. Text in [brackets] is being removed from current law; text being added is not marked here.</p>`;
   if(typeof got==="string")return head+(got?`<pre class="vtext" translate="no">${esc(got)}</pre>`
     :`<p class="note">The text could not be loaded here.</p>`)+pdf;
   const m=/^(\d{4})-(\d+)$/.exec(num);
@@ -8971,9 +8982,13 @@ function lsrTextPane(b){
 // request's year, and what the number's abbreviation stands for from
 // meta.requests's abbr -- with no id, since a list opens many cards.
 function lsrAbout(b){
-  const year=String(b.year||reqYear()),abbr=(META.requests||{}).abbr||{};
+  const year=String(b.year||reqYear()),abbr=(META.requests||{}).abbr||{},
+    said=Object.entries(abbr).map(([k,v])=>` ${esc(k)} stands for ${esc(v)}.`).join("");
+  // One filed as a bill is told so (explain's `filed`, filed_as).
+  if(!b.withdrawn&&(b.introduced||b.filed))return section("About Requests",`<p class="lsrnote"><b>Filed as a bill.</b> This began as a member&rsquo;s request to have a bill drafted: a title and its sponsors, nothing more. It has been filed${
+    b.introduced?` as ${esc(String(b.introduced))}`:""}, and its text is public.${said}</p>`);
   return section("About Requests",`<p class="lsrnote"><b>Requests, not bills yet.</b> Each is a member&rsquo;s request to have a bill drafted: a title and its sponsors, nothing more, until it is filed as a numbered ${
-    esc(year)} bill. Some are withdrawn first.${Object.entries(abbr).map(([k,v])=>` ${esc(k)} stands for ${esc(v)}.`).join("")}</p>`);
+    esc(year)} bill. Some are withdrawn first.${said}</p>`);
 }
 function lsrPane(b,t){
   const cos=b.cosponsors||[],hist=b.history||[];
@@ -8992,7 +9007,11 @@ function lsrPane(b,t){
   // And the bill it was filed as, while it is still a request (the owner, 17
   // November 2026: "Drafted and filed as HB123 sounds fine"). Then what a
   // request is, as its own page's Summary says it (lsrAbout).
-  return `${cos.length?section("Sponsors",renderSponsors(b,{sponsors:lsrSponsors(b)})):""}
+  // One filed as a bill shows its sponsors with or without co-sponsors, and how it
+  // got here, as its page does (build_request_pages.summary; the owner, 23 December 2026).
+  const st=(b.steps||[]).length?journeyList(b,{journey:{steps:b.steps}}).replace('class="jl"','class="jl jl-req"'):"";
+  return `${cos.length||(st&&(b.sponsor||b.sponsor_label))?section("Sponsors",renderSponsors(b,{sponsors:lsrSponsors(b)})):""}
+    ${st?section("How It Got Here",st):""}
     ${b.introduced&&!b.moved_to?`<p><b>Filed As:</b> ${b.bill_at?`<a href="${esc(b.bill_at)}">${esc(b.introduced)}</a>`:esc(b.introduced)}</p>`:""}
     ${lsrAbout(b)}
     ${b.address?`<p><a href="${esc(b.moved_to||b.address)}">${b.moved_to?"Read the bill":"Open the request’s own page"}</a></p>`:""}`;
@@ -9007,6 +9026,10 @@ function lsrBody(b){
   // (lsrTabs), so always a choice to make.
   return recordTabs(b.id,tabs,t)+tabs.map(pane).join("");
 }
+// A REQUEST FILED AS A BILL SAYS BOTH NUMBERS until the bill is introduced (the
+// owner, 23 December 2026: "something like LSR 2027-0684 (HB 85) ... until bills
+// are introduced on January 6th"), as its own page does (build_request_pages.number_of).
+const reqNumber=b=>b.n+(b.introduced&&!b.withdrawn&&!b.moved_to?` (${b.introduced})`:"");
 // `cls`: a class beside "card lsr" (a paged list's "unshown").
 //
 // A REQUEST'S CARD IS A BILL'S (the owner, 13 November 2026: "update LSR
@@ -9019,15 +9042,20 @@ function lsrCardHtml(b,cls){
   // the topic from title label"): the name alone, and nothing for the
   // Miscellaneous of a request request_topics could not place -- the Topic
   // filter lists it, and a card does not print the site's own (cardTopic).
-  const kind=[b.body_label,cardTopic(b)].filter(Boolean).join(" · ");
+  // ONE FILED NAMES ITS BILL'S COMMITTEE WHERE A BILL'S CARD DOES (the owner, 25 December 2026:
+  // "labeled in the same format it is on previous year's bills"): sponsor, committee, topic. One
+  // not filed has none, and says what kind of measure was asked for in its place.
+  const to=(b.committees||[]).filter(Boolean);
+  const kind=[to.length?"":b.body_label,cardTopic(b)].filter(Boolean).join(" · ");
   // THE RAIL, AS A BILL'S CARD HAS ONE (the owner, 15 November 2026: "adding
   // the rail on the card"): the row's own three stops (build_lsrs.rail_stops),
   // drawn by the bill's rail component, the request's page drawing the same
   // ones; a day where the record gives one. A row with no stops draws none,
   // never a bill's four.
   const st=b.rail||[];
-  const card=billCard({id:b.id,href:"",n:b.n,year:"",word:chipOf(b),cls:chipCls(b),title:b.title,
-    byline:billByline(cardSponsor(b),[],kind),rail:st.length?railHtml(st,false):"",
+  const n=reqNumber(b);
+  const card=billCard({id:b.id,href:"",n,year:"",word:chipOf(b),cls:chipCls(b),title:b.title,
+    byline:billByline(cardSponsor(b),to,kind,"",META.committee_codes),rail:st.length?railHtml(st,false):"",
     open:openCards.has(b.id),body:lsrBody(b),card:"lsr"+(cls?" "+esc(cls):"")});
   // ITS OWN PAGE, or where it went (Alice, 8 November 2026): the address
   // build_lsrs gives it, or the bill's page it became. An anchor inside the
@@ -9035,9 +9063,9 @@ function lsrCardHtml(b,cls){
   // what LSR stands for is the request's own page's to say, not a tooltip on
   // the card's link (the owner, 14 November 2026).
   const numHtml=b.address
-    ?`<span class="cnum" translate="no"><a href="${esc(b.moved_to||b.address)}">${esc(b.n)}</a></span>`
-    :`<span class="cnum" translate="no">${esc(b.n)}</span>`;
-  return card.replace(`<span class="cnum" translate="no">${esc(b.n)}</span>`,()=>numHtml);
+    ?`<span class="cnum" translate="no"><a href="${esc(b.moved_to||b.address)}">${esc(n)}</a></span>`
+    :`<span class="cnum" translate="no">${esc(n)}</span>`;
+  return card.replace(`<span class="cnum" translate="no">${esc(n)}</span>`,()=>numHtml);
 }
 
 // ONE card, drawn by the search list and by both record pages.
@@ -10321,14 +10349,13 @@ function renderMemberHead(m){
   else if(yrs)facts.push(["On Record",esc(yrs)]);
   // OFFICIALS, where Legislators was (decision 127, 8 October 2026: the
   // Legislators page is the Officials page, and /legislators 301s to it).
-  // A MEMBER WHO HAS LEFT, THROUGH THE LIST OF THOSE WHO HAVE (the audit of
-  // 25 October 2026, S6): Officials lists only sitting members.
-  // THE LAST STEP IS THE OFFICE ALONE (the owner, 26 October 2026): the step
-  // before it already says Former Legislators, and "Officials › Former
-  // Legislators › Former Representative" said "former" twice. The heading
+  // A MEMBER WHO HAS LEFT, THROUGH THE SEARCH THAT HAS THEM (the audit of 25
+  // October 2026, S6: Officials lists only sitting members; the list of former
+  // members until 26 December 2026, when All Members took its place).
+  // THE LAST STEP IS THE OFFICE ALONE (the owner, 26 October 2026); the heading
   // under the trail still says "Former Representative ...".
   const head=recordHead({trail:[["Officials","officials"],
-      ...(former&&!retPage?[["Former Legislators","directory/former-legislators"]]:[]),
+      ...(former&&!retPage?[["All Members","directory/members"]]:[]),
       [retPage?"Member-elect":m.chamber==="S"?"Senator":"Representative",""]],
     title:esc(fullTitle(named)),line,facts,rail:"",actions:"",kind:`member rh-p${code||"X"}`});
   // Not while the member-elect form shows: it contradicts the heading.
@@ -10781,6 +10808,9 @@ function renderMember(m){
 // largest committee, House Finance, makes a 720-character mailto with 26
 // addresses in it -- well inside what a mail client will take.
 function emailCommittee(c){
+  // Not to the term before's members, shown under a note until the new
+  // term's are announced: some have left, and none is known to sit on it now.
+  if(c.roster_of)return "";
   const seats=(c.members||[]).filter(m=>m.sitting!==false);
   const with_=seats.filter(m=>m.email);
   if(!with_.length)return "";
@@ -12212,7 +12242,8 @@ function renderCommitteeHead(c){
       esc(dayHref(met))}">${esc(ahead?dateWords(met):dateWords(met,"long"))}</a>${ahead}.`:""}`;
   // "The House Special Committee on Housing", not "The House Committee on
   // Special Committee on Housing" (components.js's cmteTitle, 16 October 2026).
-  const line=`The ${esc(cmteTitle(c.name||"",ch))}${chair?`, chaired by ${chair}`:""}.`;
+  const line=`The ${esc(cmteTitle(c.name||"",ch))}${chair?`, chaired by ${chair}${
+    c.roster_of?` in ${esc(termWords(c.roster_of))}`:""}`:""}.`;
   // A FORMER COMMITTEE, SAID PLAINLY (the person, 16 October 2026). The note
   // this replaced explained what the records cannot say -- renamed, divided,
   // merged or ended -- and readers found it confusing. "No longer meets" is
@@ -12242,8 +12273,10 @@ function committeeSections(c){
   // THE OFFICERS NAMED BEFORE THE MEMBERS (the owner, 9 December 2026: "Chairs only, new members
   // will be assigned in a couple weeks"): a committee with officers and no members yet is headed
   // Leadership, not "Members 0", and its note cites the announcement (build_committees.named_note).
+  // A source with no address yet is its title: the calendar a day before the night has listed it.
   const src=c.named_source&&c.named_source.url?` Source: <a href="${esc(c.named_source.url)}" target="_blank"
-    rel="noopener">${esc(c.named_source.title||"the announcement")}</a>.`:"";
+    rel="noopener">${esc(c.named_source.title||"the announcement")}</a>.`
+    :c.named_source&&c.named_source.title?` Source: ${esc(c.named_source.title)}.`:"";
   const head=members.length?"Members":"Leadership";
   if(members.length||extra.length)S.push(section(head,`${c.roster_note?`<p class="src fill rnote">${
     esc(c.roster_note)}${src}</p>`:""}<p class="mlist">${

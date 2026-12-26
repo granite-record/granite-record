@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.73
+# GRANITE_VERSION: 2026-11-16.87
 """
 preflight's checks of the bill pages, versions, requests and topics (build_site_v2.py).
 
@@ -21,7 +21,8 @@ from pathlib import Path
 
 import _paths
 
-from pf_core import (_in_suite, _parsed, _run, _sealed_run, _source, check, imp)
+from pf_core import (RecordFinding, _in_suite, _parsed, _run, _sealed_run, _source, check, imp, new_term,
+                     settled)
 from pf_fixture import (CHAIN_NEEDS, _fixture_site_shared, _fixture_site_v2, _site_fixture)
 from pf_harness import (_app_js, _node_app, _with_components)
 from pf_shared import (_narrated, LSR_LISTLIKE, _BALLOTPEDIA, _CHIP_FINISHED, _CHIP_LIVE,
@@ -1655,7 +1656,7 @@ def _request_pages():
         L.FILING_COMPLETE.update(old)
     # The links, and New Hampshire kept out of the page writer.
     assert 'const to=b.moved_to||b.address||"request/"' in _source("src/pages/find.js") \
-        and '<a href="${esc(b.moved_to||b.address)}">${esc(b.n)}</a>' in _source("src/pages/app.js"), (
+        and '<a href="${esc(b.moved_to||b.address)}">${esc(n)}</a>' in _source("src/pages/app.js"), (
         "the header search's request row or the request card does not link the request's page")
     src = _source("src/pages/build_request_pages.py")
     assert not re.search(r"LSR|gc\.nh\.gov|\\d\{4\}-\\d", src), (
@@ -1807,10 +1808,18 @@ def _request_card_summary_explains(build_lsrs):
         (site / "idx" / "2027-requests.json").write_text(json.dumps(rows), encoding="utf-8")
         RP.write(site, "https://x")
         pages = {n: (site / "request" / f"{n}.html").read_text(encoding="utf-8") for n in by}
-    words = f'<p class="lsrnote">{RP.explain(2027, L.ABBR)}</p>'
-    assert "LSR stands for Legislative Service Request." in words, words
-    about, on_page = C.section("About Requests", words), C.section("About Requests", words, "about")
+    # One filed says so and names its bill; no other says it of itself (23 December 2026).
+    assert [RP.filed_as(by[n]) for n in sorted(by)] == ["", "", "HB 5"] and RP.filed_as({"filed": True}) is True
+    said_of = {n: RP.explain(2027, L.ABBR, RP.filed_as(r)) for n, r in by.items()}
+    by["2027-0004"] = dict(by["2027-0003"], id="LSR20270004", n="LSR 2027-0004", introduced="", bill_at="")
+    said_of["2027-0004"] = RP.explain(2027, L.ABBR, True)
+    for n, t in said_of.items():
+        assert "LSR stands for Legislative Service Request." in t \
+            and ("not bills yet" in t) == (n < "2027-0003") and ("its text is public" in t) == (n > "2027-0002") \
+            and ("filed as HB 5," in t) == (n == "2027-0003"), (n, t)
+    say = lambda n, at="": C.section("About Requests", f'<p class="lsrnote">{said_of[n]}</p>', *([at] if at else []))
     for n, page in pages.items():
+        on_page = say(n, "about")
         summary = page[page.index(f'id="pane_{by[n]["id"]}_0"'):]
         nxt = summary.find('<div class="pane sspane"')
         assert on_page in (summary[:nxt] if nxt >= 0 else summary), (
@@ -1822,6 +1831,7 @@ def _request_card_summary_explains(build_lsrs):
     if got is None:
         return "skip", "the pages carry About Requests; node, app.js or the stub is not here for the card"
     for n, card in zip(sorted(by), got):
+        about = say(n)
         start = re.search(r'<div class="pane"[^>]*data-t="0"[^>]*>', card)
         assert start and 'aria-expanded="true"' in card, f"{n}'s card did not open onto a Summary: {card[:400]!r}"
         pane = card[start.end():]
@@ -1839,6 +1849,138 @@ def _request_card_summary_explains(build_lsrs):
     return "ok", ("three requests' pages (requested with a co-sponsor, withdrawn, filed as HB 5) carry About "
                   "Requests in their Summary, and each one's opened card the same section in its Summary, "
                   "byte for byte, after the sponsors and Filed As and before the link to the page")
+
+
+@check("build", "a request filed as a bill shows its sponsors, one alone or with others, and How It Got Here on its "
+                "page and its card alike: the docket's day, the day each list was first seen to have it, and a day "
+                "for nothing else", needs=("build_lsrs", "build_request_pages", "fetch_lsrs"))
+def _filed_request_says_how_it_got_here(L, RP, FL):
+    """The owner, 23 December 2026: "Sponsors can also be listed on the summary page if available for
+    filed bills like they are on regular bills, possibly with a summary format saying when the bill
+    title was publicly requested and when the bill was filed with the text public." Held on four
+    requests: HB 5 (one sponsor, on the docket since 17 December, planned for 6 January), SB 7 (its
+    request and its text each first seen by the night), HB 9 (introduced: none, its address forwards)
+    and one withdrawn (none). The days are the docket's first line for the bill (build_lsrs.docket_days,
+    of the bill's own session) and fetch_lsrs.merge's own, which marks what the earlier list did not
+    have and nothing on a first list."""
+    import build_date
+    import components as C
+    tmp = Path(tempfile.mkdtemp(prefix="gr-req-steps-"))
+    keep = FL.OUT
+    try:
+        FL.OUT = tmp / "lsrs.json"
+
+        def row(n, **k):
+            return {"lsr": f"2027-{n:04d}", "session": 2027, "body": "HB", "title": f"relative to {n}.",
+                    "sponsor": "Ann Lee", "cosponsors": [], "withdrawn": False, **k}
+        first, _ = FL.merge([row(1), row(2, body="SB"), row(3), row(4)])
+        assert not any("listed_on" in r or "text_on" in r for r in first), "a first list dates what it holds"
+        FL.OUT.write_text(json.dumps(first[:1] + first[2:]), encoding="utf-8")
+        new = [row(1), row(2, body="SB"), row(3), row(4, withdrawn=True)]
+        FL.OUT.write_text(json.dumps(FL.merge(new)[0]), encoding="utf-8")
+        new[1]["text_pdf"] = "https://example.org/2027-0002"
+        FL.OUT.write_text(json.dumps(FL.merge(new)[0]), encoding="utf-8")
+        lsrs, _ = FL.merge(new)
+        today = build_date.today().isoformat()
+        assert [(r.get("listed_on"), r.get("text_on")) for r in lsrs] == [
+            (None, None), (today, today), (None, None), (None, None)], (
+            f"the night's own days are {[(r.get('listed_on'), r.get('text_on')) for r in lsrs]}")
+        lsrs[1].update(listed_on="2026-12-01", text_on="2026-12-10")
+        dk = tmp / "Docket.txt"
+        dk.write_text("2025|0001|1/8/2025 9:00:00 AM|HB5|H|Introduced|1/8/2025 9:00:00 AM\n"
+                      "2027|0001|12/18/2026 9:00:00 AM|HB5|H|Another|x\n"
+                      "2027|0001|12/17/2026 10:08:44 AM|HB5|H|To Be Introduced 01/06/2027|x\n", encoding="utf-8")
+        rows, _ = L.rows_from(lsrs, {}, {"2027-0001": "HB 5", "2027-0002": "SB 7", "2027-0003": "HB 9"}, 2027,
+                              None, {})
+        by = {r["n"][4:]: r for r in rows}
+        by["2027-0003"]["moved_to"] = "bill/2027/hb9"
+        by["2027-0002"]["filed"] = "2026-12-09"
+        entered = L.docket_days(rows, dk)
+        assert entered == {"HB5": "2026-12-17"}, f"the docket's first line of the bill's session gives {entered}"
+        L.with_steps(rows, {"HB5": {"rail": [["Rp"], ["Fp"], ["I-", "", "To be introduced on January 6, 2027"]],
+                                    "committee": "House Ways and Means"}}, entered, lsrs)
+    finally:
+        FL.OUT = keep
+        shutil.rmtree(tmp, ignore_errors=True)
+    said = {n: [(s["mark"], s["body"], s["text"], s.get("date")) for s in r.get("steps") or []] for n, r in by.items()}
+    assert said == {
+        "2027-0001": [("p", "Requested", "Ann Lee asked for the bill, and its title was made public", None),
+                      ("p", "Filed", "Numbered HB 5, with its text public; entered on the docket", "2026-12-17"),
+                      ("-", "House", "To be introduced and referred to the House Ways and Means committee",
+                       "2027-01-06")],
+        "2027-0002": [("p", "Requested", "Ann Lee asked for the bill, and its title was made public by "
+                       "December 1, 2026", None),
+                      ("p", "Filed", "Numbered SB 7, with its text public by December 10, 2026", "2026-12-09")],
+        "2027-0003": [], "2027-0004": []}, said
+    req = {"term": "2027-requests", "label": "2027 Bill Requests", "year": 2027, "abbr": L.ABBR}
+    five = RP.summary(by["2027-0001"], req)
+    heads = re.findall(r'<h2 class="w4h">([^<]*)</h2>', five)
+    assert heads == ["Sponsors", "How It Got Here", "About Requests"] and "1 Sponsor" in five, (
+        f"a filed request's Summary is {heads}")
+    assert re.findall(r'<h2 class="w4h">([^<]*)</h2>', RP.summary(by["2027-0004"], req)) == ["About Requests"]
+    how = C.section("How It Got Here", RP.steps_list(by["2027-0001"]))
+    got = _app_js("(() => { scope.setMeta({requests: " + json.dumps(req) + "}); const r = "
+                  + json.dumps(by["2027-0001"]) + "; scope.openCards.add(r.id); return scope.lsrCardHtml(r, ''); })()",
+                  names=("lsrCardHtml", "openCards", "setMeta: x => (META = x)"))
+    if got is None:
+        return "skip", "the page's Summary is right; node, app.js or the stub is not here for the card"
+
+    def flat(h):
+        return re.sub(r"\s+>", ">", re.sub(r"\s+", " ", re.sub(r">\s+<", "><", h)))
+    assert flat(how) in flat(got) and '<h2 class="w4h">Sponsors</h2>' in got, (
+        f"the card does not say how the request got here as its page does: {flat(how)!r} in {flat(got)[-2600:]!r}")
+    return "ok", "a filed request's sponsors and three dated lines, the page's and the card's alike; none elsewhere"
+
+
+@check("build", "a request filed as a bill has the bill's text where the General Court's database gave it, and the "
+                "night asks its website for no such text", needs=("build_lsrs", "bill_text_from_db", "fetch_lsrs"))
+def _request_text_from_its_bill(L, BT, FL):
+    """24 December 2026: the General Court's database turned to 2027-2028 and gave 178 filed bills their
+    printing, on the bills' pages, while 178 requests' pages still said the text had not been added
+    and would have been fetched a page at a time over three nights. Held on three requests in a folder
+    of their own: 2027-0004 (HB 118, printed in the database, no page read) has the bill's words under
+    the heading, title and sponsors it prints; 2027-0089 (a page read) keeps that page's words;
+    2027-0005 (HB 119, a heading and no words) has none; and a bill of the term before with the same
+    number gives nothing. The night wants only the text neither has."""
+    tmp = Path(tempfile.mkdtemp(prefix="gr-req-dbtext-"))
+    here, keep = os.getcwd(), FL.OUT
+    cols = {"Legislation": ["sessionyear", "lsr", "CondensedBillNo", "legislationID"],
+            "LegislationText": ["LegislationID", "HTMLText", "DocumentVersion", "DateTimeStamp"]}
+    try:
+        os.chdir(tmp)
+        for d in ("data", "db", "archive/lsr_text"):
+            Path(d).mkdir(parents=True)
+        Path("data/bills.json").write_text(json.dumps({
+            "2025-2026": {"HB118": {"lsr": "2025-0004", "designation": "HB 118"}},
+            "2027-2028": {"HB118": {"lsr": "2027-0004", "designation": "HB 118-FN"},
+                          "HB119": {"lsr": "2027-0005"}, "HB89": {"lsr": "2027-0089"}}}), encoding="utf-8")
+        rec = {"version": "AS INTRODUCED", "title": "AN ACT relative to dunes.", "sponsors_raw": "Rep. Lee, Merr. 6",
+               "committee": "Ways and Means", "text": "ANALYSIS\nThis bill moves dunes.\n1 Dunes. Amend.", "source": "database"}
+        Path("bill_text.json").write_text(json.dumps({
+            "2025-2026": {"HB118": {**rec, "text": "An older bill."}},
+            "2027-2028": {"HB118": rec, "HB119": {**rec, "heading_only": True}, "HB89": rec}}), encoding="utf-8")
+        Path("archive/lsr_text/2027-0089.txt").write_text("HB 89 - AS INTRODUCED\nIts own page.\n", encoding="utf-8")
+        L.bill_texts.cache_clear()
+        got = {n: L.request_text(n) for n in ("2027-0004", "2027-0089", "2027-0005", "2025-0004")}
+        assert got == {"2027-0004": "HB 118-FN - AS INTRODUCED\nAN ACT relative to dunes.\nSPONSORS: Rep. Lee, Merr. 6\n"
+                                    "COMMITTEE: Ways and Means\n\nANALYSIS\nThis bill moves dunes.\n1 Dunes. Amend.",
+                       "2027-0089": "HB 89 - AS INTRODUCED\nIts own page.", "2027-0005": "", "2025-0004": ""}, got
+        assert BT.requests_printed() == set(), "with no dump on the disk something is said to be printed"
+        Path("db/_columns.json").write_text(json.dumps(cols), encoding="utf-8")
+        Path("db/Legislation.psv").write_text("2027|0004|HB118|9\n2027|0005|HB119|10\n", encoding="utf-8")
+        Path("db/LegislationText.psv").write_text("9|<p>HB 118 - AS INTRODUCED</p>|As Introduced|12/07/2026 10:00:00\n",
+                                                  encoding="utf-8")
+        assert BT.requests_printed() == {"2027-0004"}, BT.requests_printed()
+        want = FL.texts_wanted([{"lsr": n, "text_pdf": f"https://example.org/{n}"}
+                                for n in ("2027-0004", "2027-0005", "2027-0089")], {})
+        assert [n for n, _u in want] == ["2027-0005", "2027-0089"], (
+            f"the night asks the website for {want}, the database's own included or another left out")
+    finally:
+        os.chdir(here)
+        L.bill_texts.cache_clear()
+        FL.OUT = keep
+        shutil.rmtree(tmp, ignore_errors=True)
+    return "ok", "one text from the bill's printing, one from its own page, none from a heading or an older term"
 
 
 @check("build", "wherever the site says what a request is, it is 'a title and its sponsors': a request's "
@@ -2091,7 +2233,7 @@ def _request_page_summary(build_lsrs):
             and page.count('<h2 class="ssph">') == len(tabs), (
             f"/request/{n}'s panes are not each on the page under a heading of its own: {panes}")
         own = {re.search(r'data-t="(\d)"', s).group(1): s for s in page.split('<div class="pane sspane"')[1:]}
-        about = C.section("About Requests", f'<p class="lsrnote">{RP.explain(2027, L.ABBR)}</p>', "about")
+        about = C.section("About Requests", f'<p class="lsrnote">{RP.explain(2027, L.ABBR, RP.filed_as(r))}</p>', "about")
         assert own["0"].endswith(f'<h2 class="ssph">Summary</h2>{about}</div>'), (
             f"/request/{n}'s Summary is not About Requests alone: {own['0'][:600]!r}")
         want = {"2027-0001": drafting, "2027-0002": drafting, "2027-0003": gone, "2027-0004": None}[n]
@@ -2170,7 +2312,7 @@ def _request_bill_text_tab(build_lsrs):
     said = {"2027-0001": "Not public yet. This request is still being drafted into a bill. Its text will be public "
                          "when it is filed as a numbered 2027 bill.",
             "2027-0002": "Withdrawn. This request was withdrawn before it was filed as a bill, so it has no text.",
-            "2027-0004": "Filed. Its text is public, and is added here once this site has read it. The PDF at the "
+            "2027-0004": "Filed. Its text is public, and is added here once this site has read it. The text at the "
                          "General Court."}
     plain = lambda h: re.sub(r"<[^>]+>", "", h).strip()
     for n, page in pages.items():
@@ -2189,6 +2331,10 @@ def _request_bill_text_tab(build_lsrs):
     assert '<pre class="vtext" translate="no">HB 5 - AS INTRODUCED\n\nAN ACT relative to capes.</pre>' in bodies["2027-0003"] \
         and "read by machine" in bodies["2027-0003"] and f'href="{pdf % 3}"' in bodies["2027-0003"] \
         and "Not public yet" not in pages["2027-0003"], "the request whose text is read does not show it"
+    # What the brackets in it mean, as a bill's own page says (24 December 2026: "[ 39 ] 59 percent").
+    marks = "Text in [brackets] is being removed from current law; text being added is not marked here."
+    assert marks in bodies["2027-0003"] and marks in _source("src/pages/app.js"), (
+        "a request's text, on its page or its card, does not say what its brackets mean")
     assert f'href="{pdf % 4}"' in bodies["2027-0004"], "the filed request's tab does not link its PDF"
     # THE CARD, in node: the same strip and, for the three with no text here, the page's pane.
     js = ("(() => { globalThis.fetch = () => new Promise(() => {}); scope.setMeta({requests: " + json.dumps(req)
@@ -3867,8 +4013,9 @@ def _member_pending_requests(build_lsrs):
                   "on the list not; an earlier term says nothing of them")
 
 
-@check("build", "a bill whose introduction is still ahead is Filed: not introduced, not in committee, no stop of its "
-                "rail reached, no last action; and from its day on it is as it was",
+@check("build", "a bill whose introduction is still ahead is Filed: not introduced, not in committee, no last "
+                "action, and its request's rail, Requested and Filed reached and Introduced not, on its card and its "
+                "page; and from its day on it is as it was, the chambers' stops with it",
        needs=("narrative", "build_site_v2", "status"))
 def _introduction_still_ahead(N, B, ST):
     """On 22 December 2026 the site said of 122 bills of 2027 "It was introduced on January 6, 2027",
@@ -3878,8 +4025,21 @@ def _introduction_still_ahead(N, B, ST):
     day had come.
 
     HB 87's own row, told as of 22 December 2026 and as of 6 January 2027; the same with a hearing
-    set for 12 January; and a row that says "Introduced" of a day still ahead, which is a plan too."""
+    set for 12 January; and a row that says "Introduced" of a day still ahead, which is a plan too.
+
+    THE RAIL IS THE REQUEST'S UNTIL THAT DAY (the owner, 23 December 2026: the rail had "switched over to the
+    different display method ... before the bills have been introduced"): through rail_drawn, so the page's stops and
+    the card's are the ones the site writes, and each drawn by both languages' rail_html."""
     import datetime
+    from collections import Counter
+    import build_lsrs as L
+    import components as C
+    def rail(n, d, way, intro, day=""):
+        r = {"passage": way, "chip": d[1]}
+        _e, page, _s = B.rail_drawn("", r, n, [], intro, "HB87", d[0], d[1], "2027-2028", "2027-2028", True, False,
+                                    {}, {}, "", {}, Counter(), [], day)
+        return page, r.get("rail")
+    ahead = [("Requested", "p", ""), ("Filed", "p", ""), ("Introduced", "-", "")]
     row = "2027|0103|12/17/2026 9:58:04 AM|HB87|H| To Be  Introduced 01/06/2027 and referred to Legislative Administration|x"
     hears = "2027|0103|12/18/2026 9:58:04 AM|HB87|H|Public Hearing: 01/12/2027 10:00 am GP 159|x"
     saved, bad = N.TODAY, []
@@ -3900,14 +4060,140 @@ def _introduction_still_ahead(N, B, ST):
                 bad.append(f"{name}, in December: {d}, rail {way}, introduced {intro!r}, acted on {dates}")
             if ST.next_step(n, {}) != "To be introduced on January 6, 2027":
                 bad.append(f"{name}, in December, next: {ST.next_step(n, {})!r}")
+            page, card = rail(n, d, way, intro)
+            if [(s["stop"], s["mark"], s.get("date") or "") for s in page] != ahead \
+                    or [s["stop"] for s in page] != [s["stop"] for s in L.rail_stops({"filed": True})] \
+                    or [c[0] for c in card] != ["Rp", "Fp", "I-"] or any("short" in s for s in page):
+                bad.append(f"{name}, in December, its rail: {page} and its card's {card}")
+            says = "Requested: made; Filed: text public; Introduced: to be introduced on January 6, 2027"
+            if not all(f'aria-label="{says}"' in C.rail_html(x) for x in (page, card)):
+                bad.append(f"{name}, in December, heard: {C.rail_html(card)[:200]}")
+            if rail(n, d, way, intro, "2026-12-09")[1][1][:2] != ["Fp", "2026-12-09"]:
+                bad.append(f"{name}: the day it was filed is not under Filed")
             n, d, way, dates, intro = told(datetime.date(2027, 1, 6), *rows)
             if not n["narrative"].startswith("It was introduced on January 6, 2027") or d != ("active", "In committee") \
                     or way != "Hh---" or intro != "2027-01-06" or "2027-01-06" not in dates:
                 bad.append(f"{name}, on the day: {n['narrative'][:80]!r}, {d}, rail {way}, {intro!r}, {dates}")
+            page, card = rail(n, d, way, intro)
+            if [s["stop"] for s in page] != ["Introduced", "House", "Senate", "Governor", "Law"] \
+                    or card[0] != ["Ip", "2027-01-06"]:
+                bad.append(f"{name}, on the day, its rail: {page} and its card's {card}")
     finally:
         N.TODAY = saved
+    # The word is in the table the built site's bills are filed by (_status_categories_built),
+    # which only a built site reads: a dry run of 22 December 2026 failed on it alone.
+    # And it is Filed there, never In Progress, until the day (the owner, 23 December).
+    import member_figures as MF
+    row = {"chip": ST.FILED, "kind": "active", "status": ST.FILED}
+    assert _STATUS_CATEGORY.get(ST.FILED) == "Filed" == MF.status_category(row) and \
+        ("Filed", "active") in _STATUS_REAL_PAIRS, (
+        "a bill not yet introduced is not under Filed in the Status filter: "
+        f"{_STATUS_CATEGORY.get(ST.FILED)!r}, {MF.status_category(row)!r}")
     assert not bad, "an introduction still ahead is told as done, or one that came is not:\n    " + "\n    ".join(bad)
     return "ok", "HB 87 of 2027 is Filed and to be introduced until 6 January, and introduced and in committee from it"
+
+
+@check("build", "a filed text is read off the web page the request list links, only where the page "
+                "prints that request's number, a text left as \"not a PDF\" is asked for again, and the "
+                "bill it became has it until the database's printing",
+       needs=("fetch_lsrs", "bill_text_from_db", "bill_page"))
+def _filed_text_is_a_page(FL, BT, BP):
+    """The owner, 23 December 2026: "Why is the text of the filed bills not added yet?" The drain
+    kept a PDF and nothing else, and the list links a web page: 122 bills' texts were public and
+    none was here. Driven through drain_texts, read_texts and fill_requests on a page of the shape
+    the two saved that day have (2027-0089 and 2027-0283: the site's menus, then a whole document
+    of the General Court's word processor inside <main>), with every answer given here.
+
+    Held: the bill's own words are kept, a line each, without the menus or the style sheet; a page
+    of another request, or with no bill, is an attempt and is not kept; a text left "failed" as
+    "not a PDF" is asked for again; a PDF beside it still is one. The bill has the text as
+    introduced, marked as its request's; a heading that names another bill gives none; the web's
+    record and the database's stand over it, and one whose text is gone is taken back."""
+    import contextlib
+    import io
+    import types
+
+    def page(bill, num, body="Amend RSA 676:5 by inserting after paragraph III the following."):
+        line = lambda t: f'<p class="cs1"><span class="cs2">{t}</span></p>'
+        return ("\r\n<!DOCTYPE html>\r\n<html><head><title>Requests</title></head><body><nav><a href='/house/'>House "
+                'Home</a></nav><main class="container"><!-- code --><div>\n<!DOCTYPE html PUBLIC "-//W3C">\n<html>'
+                "<head><title>\n</title><style>.cs1{margin:0pt}</style></head><body>"
+                + "".join(map(line, (f"{bill} &nbsp;- AS INTRODUCED", "&nbsp;", "2027 SESSION", f"\t{num}",
+                                     "\t04/07", f"HOUSE BILL\t{bill.split()[1]}", "AN ACT\trelative to the planning "
+                                     "board&#39;s authority.", "SPONSORS:\tRep. Harrington, Straf. 18",
+                                     "COMMITTEE:\tMunicipal and County Government", "-" * 60, "ANALYSIS",
+                                     "\tThis bill clarifies an applicant&#39;s order of steps.", "Be it Enacted by the "
+                                     "Senate and House of Representatives in General Court convened:", body,
+                                     "2 Effective Date. This act shall take effect 60 days after its passage.")))
+                + "</body></html></div></main><footer>Contact</footer></body></html>").encode("utf-8")
+    here, saved = os.getcwd(), (FL._fetch, FL.time, FL.GC, FL.refusal.MARK)
+    tmp = Path(tempfile.mkdtemp(prefix="gr-filed-"))
+    try:
+        os.chdir(tmp)
+        Path("archive").mkdir()
+        Path("data").mkdir()
+        FL.refusal.MARK = tmp / "archive" / "refused.json"
+        FL.time = types.SimpleNamespace(sleep=lambda s: None, strftime=__import__("time").strftime)
+        FL.GC = types.SimpleNamespace(wait=lambda *a: 0, pause=lambda s: 0, closed=lambda u: "")
+        nums = ("2027-0089", "2027-0090", "2027-0091", "2027-0092")
+        Path("lsrs.json").write_text(json.dumps([
+            {"lsr": n, "text_pdf": f"https://example.invalid/t?id={n[-2:]}"} for n in nums]), encoding="utf-8")
+        FL.save_state({nums[0]: {"url": "https://example.invalid/t?id=89", "attempts": 3, "state": "failed",
+                                 "error": "not a PDF (45,975 bytes)"}})
+        assert [n for n, _u in FL.texts_wanted()] == list(nums), "a text left as not a PDF is not asked for again"
+        plain = page("HR 3", "27-0093").replace(b"HR 3 &nbsp;- AS INTRODUCED", b"&nbsp;")
+        assert FL.filed_text(plain, "2027-0093")[1] == "", "a resolution with no heading of its version is refused"
+        serve = {"89": page("HB 89", "27-0089"), "90": b"%PDF-1.4 a bill", "91": page("HB 91", "27-0191"),
+                 "92": b"<html><main><p>Search again</p></main></html>"}
+        FL._fetch = lambda url, timeout=60: serve[url[-2:]]
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = FL.drain_texts(types.SimpleNamespace(budget=4, delay=15, night=False),
+                                types.SimpleNamespace(still=lambda: True))
+        st = FL.load_state()
+        assert [st[n]["state"] for n in nums] == ["held", "held", "wanted", "wanted"] and rc == 0, (rc, st)
+        assert "number" in st[nums[2]]["error"] and "no bill" in st[nums[3]]["error"], st
+        assert sorted(f.name for f in FL.TEXTS.iterdir()) == ["2027-0089.html", "2027-0090.pdf"], \
+            sorted(f.name for f in FL.TEXTS.iterdir())
+        (FL.TEXTS / "2027-0090.pdf").unlink()
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert FL.read_texts() == 1, "the page's text was not read"
+        text = (FL.TEXTS / "2027-0089.txt").read_text(encoding="utf-8")
+        assert text.startswith("HB 89 - AS INTRODUCED\n2027 SESSION\n27-0089\n") and "House Home" not in text \
+            and "margin" not in text and "Contact" not in text and "board's authority" in text, text[:300]
+        # The bill it became.
+        def bills(**now):
+            Path("data/bills.json").write_text(json.dumps({"2027-2028": {b: {"lsr": n} for b, n in now.items()}}),
+                                               encoding="utf-8")
+
+        def held():
+            return json.loads(Path("bill_text.json").read_text(encoding="utf-8"))
+        web = {"2025-2026": {"HB1": {"bill": "HB1", "text": "the web's"}}}
+        Path("bill_text.json").write_text(json.dumps(web), encoding="utf-8")
+        bills(HB89="2027-0089", HB7="2027-0007")
+        BT.fill_requests()
+        r = held()["2027-2028"]
+        assert list(r) == ["HB89"] and (r["HB89"]["source"], r["HB89"]["version"], r["HB89"]["committee"]) == (
+            "request", "AS INTRODUCED", "Municipal and County Government") and r["HB89"]["text"].startswith("ANALYSIS"), r
+        assert held()["2025-2026"] == web["2025-2026"], "the web's record of another term was touched"
+        for source in ("database", None):
+            kept = {**web, "2027-2028": {"HB89": {"bill": "HB89", "text": "later", **({"source": source} if source else {})}}}
+            Path("bill_text.json").write_text(json.dumps(kept), encoding="utf-8")
+            BT.fill_requests()
+            assert held() == kept, f"a record from {source or 'the web'} was written over"
+        Path("bill_text.json").write_text(json.dumps(web), encoding="utf-8")
+        bills(HB90="2027-0089")
+        assert "names HB89" in BT.fill_requests() and held() == web, "a text filed under another bill was written"
+        bills(HB89="2027-0089")
+        BT.fill_requests()
+        (FL.TEXTS / "2027-0089.txt").unlink()
+        BT.fill_requests()
+        assert held() == web, "a record whose text is gone stands"
+    finally:
+        os.chdir(here)
+        FL._fetch, FL.time, FL.GC, FL.refusal.MARK = saved
+        shutil.rmtree(tmp, ignore_errors=True)
+    return "ok", ("a page's text kept without its menus, another request's and one with no bill not; one left as "
+                  "not a PDF asked again; the bill has it as introduced, under the web's and the database's")
 
 
 @check("build", "the request texts' drain asks for what the list links and this disk has not settled, "
@@ -4006,6 +4292,17 @@ def _lsr_text_drain(FL, ET):
         assert st["2027-0002"]["state"] == "failed" and st["2027-0002"]["attempts"] == 3, st
         rc, asked, st = run([])
         assert not asked, f"a text left after three attempts, or one not served, was asked again: {asked}"
+        # The General Court's own page with no text on it is the document's trouble: the next is
+        # asked for, and only five in a row end the run. A page of another shape ends it at two.
+        own = b"<html><main><p>Search again</p></main></html>"
+        for what, answers, n, end in (("two pages with no bill", [own, own, PDF, own], 4, 0),
+                                      ("five with no bill", [own] * 5 + [PDF], 5, 1),
+                                      ("two pages of no shape of theirs", [b"<html>a page</html>"] * 2 + [PDF], 2, 1)):
+            shutil.rmtree("archive/lsr_text", ignore_errors=True)
+            Path(FL.TEXT_STATE).unlink(missing_ok=True)
+            lsrs(max(n, 3) + (end and 1))
+            rc, asked, st = run(answers, budget=9 if end else 4)
+            assert rc == end and len(asked) == n and not refusal.MARK.exists(), (what, rc, asked)
         # The refusals, and somebody else's lock.
         for what, answers, n in (
                 ("a 403", [urllib.error.HTTPError("u", 403, "Forbidden", http.client.HTTPMessage(),
@@ -8658,7 +8955,10 @@ def _speaker_page_built(B, OF):
     rows = json.loads(lp.read_text(encoding="utf-8"))
     rows = rows if isinstance(rows, list) else list(rows.values())
     chair = [r for r in rows if str(r.get("seat")) == str(B.SPEAKER_SEAT)]
-    assert len(chair) == 1, f"{len(chair)} sitting members are seated in the Speaker's chair"
+    assert len(chair) <= 1, f"{len(chair)} sitting members are seated in the Speaker's chair"
+    if not chair:
+        raise RecordFinding("no sitting member is seated in the Speaker's chair: a vacancy, or the "
+                            "roster without a seat number")
     offices = {}
     for r in rows:
         f = d / f"{r['id']}.json"
@@ -10337,7 +10637,7 @@ def _reports_between(build_site_v2):
 # does: CACR 9 of 1995 in the House that returned it, HB 613 and HB 614 of
 # 1993 in the Senate that killed them, HB 1371 and HB 1188 of 1992 in the
 # House they never left (_rail_against_the_record).
-# None is in the current term, which is held to none. A ceiling rather than a
+# The current term warns at one and holds past five. A ceiling rather than a
 # list, so a regression anywhere in the archive fails.
 _JOURNEY_EXPLAINED = 20
 
@@ -10407,11 +10707,11 @@ def _journey_agrees(build_site_v2):
     n, now, old = _journey_story(recs, rows, build_site_v2)
     if not (n["agree"] or n["disagree"]):
         return "skip", "no bill record carries a journey yet"
-    assert not now, (f"{len(now)} bills of the current term tell two stories: "
-                     f"{'; '.join(now[:3])!a}")
     assert len(old) <= _JOURNEY_EXPLAINED, (
         f"{len(old)} bills of the older terms disagree, and {_JOURNEY_EXPLAINED} were "
         f"explained: {'; '.join(old[:3])!a}")
+    # A row misfiled, or one source entered before the other, is one bill's; six are the reader's.
+    new_term(now, "tell two stories", most=5)
     return "ok", (f"{n['agree']:,} bills agree; {len(old)} of the older terms do not, "
                   f"each a gap, a misfiled row or a status word in the docket itself; "
                   f"{n['empty']:,} have no floor decision on record")
@@ -11445,6 +11745,7 @@ def _request_cards_like_bills(build_lsrs):
         RP.write(site, "https://x")
         page = (site / "request" / "2027-0001.html").read_text(encoding="utf-8")
         plain = (site / "request" / "2027-0002.html").read_text(encoding="utf-8")
+        filed = (site / "request" / "2027-0004.html").read_text(encoding="utf-8")
     # The co-sponsors open the Summary, as a bill's sponsors do (24 November 2026): no Sponsors tab.
     for want in ('<h1 class="rh1"><span data-term="LSR">LSR</span> 2027-0001',
                  '<section class="w4" id="sponsors">', 'id="tab_LSR20270001_7"', 'href="bill/2024/hb7"', ">Died</span>",
@@ -11471,13 +11772,28 @@ def _request_cards_like_bills(build_lsrs):
           + "}}); const r = " + json.dumps(by["LSR 2027-0001"]) + "; const plain = "
           + json.dumps(by["LSR 2027-0002"]) + "; const gone = " + json.dumps(by["LSR 2027-0003"])
           + "; const billed = " + json.dumps(by["LSR 2027-0004"]) + "; const shut = scope.lsrCardHtml(r); "
-          "scope.openCards.add(r.id); scope.openTab[r.id] = '7'; return {shut, open: scope.lsrCardHtml(r), "
+          "scope.setIdx([plain, billed]); const found = (q, t) => { scope.setAsked(q, t); "
+          "return scope.scopeRows().map(b => b.id); }; "
+          "const byBill = [found('HB 5', '2027-requests'), found('hb6', '2027-requests')]; "
+          "scope.openCards.add(r.id); scope.openTab[r.id] = '7'; return {byBill, shut, open: scope.lsrCardHtml(r), "
           "plain: scope.lsrCardHtml(plain), gone: scope.lsrCardHtml(gone), billed: scope.lsrCardHtml(billed), "
           "bare: scope.lsrCardHtml(Object.assign({}, plain, {rail: []}))}; })()")
-    got = _app_js(js, names=("lsrCardHtml", "openCards", "openTab", "setMeta: x => (META = x)"))
+    got = _app_js(js, names=("lsrCardHtml", "openCards", "openTab", "setMeta: x => (META = x)",
+                             "setIdx: x => (IDX = x)", "setAsked: (q, t) => { query = q; term = t; }",
+                             "scopeRows: () => IDX.filter(b => matches(b))"))
     if got is None:
         return "skip", "node, app.js or the stub is not here"
     shut, op, pl = got["shut"], got["open"], got["plain"]
+    # BOTH NUMBERS, ONCE FILED (the owner, 23 December 2026: "LSR 2027-0684 (HB 85) ... until bills are
+    # introduced"): the card and the page say them, one still requested its own alone, and the bill's
+    # number finds the request in the requests' list.
+    assert '<a href="request/2027-0004">LSR 2027-0004 (HB 5)</a></span>' in got["billed"], got["billed"][:500]
+    assert got["byBill"] == [[by["LSR 2027-0004"]["id"]], []], got["byBill"]
+    assert RP.number_of(by["LSR 2027-0004"]) == "LSR 2027-0004 (HB 5)" \
+        and RP.number_of(by["LSR 2027-0001"]) == "LSR 2027-0001" \
+        and RP.number_of({**by["LSR 2027-0004"], "moved_to": "bill/2027/hb5"}) == "LSR 2027-0004" \
+        and "b.introduced&&!b.withdrawn&&!b.moved_to?` (${b.introduced})`" in _source("src/pages/find.js") \
+        and '<li aria-current="page">LSR 2027-0004 (HB 5)</li>' in filed and "<title>LSR 2027-0004 (HB 5): y" in filed
     # NO FOLLOW ON THE CARD, AND THE RAIL A BILL'S CARD HAS (the owner, 15
     # November 2026: "removing the follow button on the unexpanded cards,
     # adding the rail on the card"): the row's three stops in the card's head,
@@ -12118,6 +12434,9 @@ def _amend_motions_mapped():
         return "skip", "no amendment events in narratives.json"
 
     unknown = sorted(m for m in seen if m and m not in bsv.ADOPTED)
+    if unknown and all(not settled(example[m].split()[0]) for m in unknown):
+        new_term([f"{m} on {seen[m]:,} events -- {example[m]}" for m in unknown],
+                 "are motions on an amendment ADOPTED does not map, shown with no outcome")
     assert not unknown, (
         "the docket puts a motion on an amendment that build_site_v2.ADOPTED "
         "does not map, so every one of these is published with NO OUTCOME -- "
@@ -12765,6 +13084,80 @@ def _requests_party_and_topic():
     assert by["d"] == ("Miscellaneous", "title"), (
         f"a title the model has never seen got {by['d']}: Miscellaneous, from the title")
     assert by["e"] == ("Kept", ""), "a request already a bill had its topic taken"
+    # A FILED ONE'S SPONSOR, where its own name matched nobody, is its bill's (25 December 2026): the
+    # label with no seat, and nothing where the bill names somebody else or the request has its own.
+    own = {"CACR1": {"sponsor": "Daryl Abbas", "sponsor_label": "Sen. Daryl Abbas (R - SD22)", "sponsor_party": "R",
+                     "sponsor_slug": "daryl-abbas-sd-22"}}
+    ask = lambda name, slug="": {"sponsor": name, "sponsor_label": name, "sponsor_slug": slug, "introduced": "CACR 1"}
+    one, other, has = ask("Daryl Abbas"), ask("Ann Lee"), ask("Daryl Abbas", "kept")
+    assert L.with_bill_sponsors([one, other, has, {"sponsor": "Daryl Abbas"}], own) == 1 and (
+        one["sponsor_label"], one["sponsor_slug"], one["sponsor_party"], other["sponsor_slug"], has["sponsor_slug"]) == (
+        "Sen. Daryl Abbas (R)", "daryl-abbas-sd-22", "R", "", "kept"), (one, other, has)
+    # FILED AS A BILL (the owner, 23 December 2026: "verify if the initial guess ... or to adjust and
+    # add tags as necessary"): its bill's own topic and tags, from the site's index of its term; its
+    # title's where the bill has none, never nothing; and one still a request keeps what it had.
+    filed = [{"title": "relative to business tax rate revenue.", "n": "g", "introduced": "HB 5", "year": 2027,
+              "bill_at": "bill/2027/hb5", "topic": "", "topic_by": ""},
+             {"title": "relative to voter ballot election procedures.", "n": "h", "introduced": "SB 6", "year": 2027,
+              "bill_at": "bill/2027/sb6", "topic": "", "topic_by": ""},
+             {"title": "relative to quartz flamingo xylophone.", "n": "i", "introduced": "HB 7", "year": 2027,
+              "bill_at": "bill/2027/hb7", "topic": "", "topic_by": ""},
+             {"title": "t", "n": "j", "topic": "Elections", "topic_by": "title", "year": 2027}]
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d) / "idx").mkdir()
+        assert L.filed_bills(d, filed) == {}, "a site with no such term yet"
+        (Path(d) / "idx" / "2027-2028.json").write_text(json.dumps([
+            {"id": "HB5", "topic": "Taxes - Local", "topic_by": "general court", "tags": [2, 0]},
+            {"id": "SB6", "topic": ""}]), encoding="utf-8")
+        assert RT.from_bills(filed, L.filed_bills(d, filed), model, fake) == (1, 1), filed
+    assert [(r["n"], r["topic"], r["topic_by"], r.get("tags")) for r in filed] == [
+        ("g", "Taxes - Local", "general court", [2, 0]), ("h", "Elections", "title", None),
+        ("i", "Miscellaneous", "title", None), ("j", "Elections", "title", None)], filed
+    import build_request_pages as RP
+    # AND ITS BILL'S COMMITTEE (the owner, 25 December 2026), on the row the list filters by and the
+    # card names, and on the page: none for one not filed, withdrawn, or whose bill has none yet.
+    here = {"HB5": {"committee": "House Finance", "committees": ["House Finance"]}, "SB6": {"committees": []},
+            "HB8": {"committee": "House Judiciary", "committees": ["House Judiciary"]}}
+    gone = {"n": "k", "introduced": "HB 8", "withdrawn": True}
+    assert L.with_committees([*filed, gone], here) == 1 and "committees" not in gone
+    assert [r.get("committees") for r in filed] == [["House Finance"], None, None, None] \
+        and filed[0]["committee"] == "House Finance", filed
+    at = lambda r: RP.head({"id": "LSR1", "address": "request/2027-0001", "rail": [], "status": "Filed", **r},
+                           {"term": "2027-requests", "label": "2027 requests", "year": 2027}, {}, "/request/2027-0001", "https://graniterecord.org", {"House Finance": "H34"})
+    assert '<a href="committee/H34">House Finance</a>' in at(filed[0]) and "committee/" not in at(filed[3]), at(filed[0])
+    card = lambda r, i: json.dumps({"id": f"LSR{i}", "n": f"LSR 2027-000{i}", "lsr": True, "status": "Requested",
+                                    "term": "2027-requests", "body_label": "House bill request", "rail": [], **r})
+    drawn = _app_js("(() => { scope.setMeta({committee_codes: {'House Finance': 'H34'}, requests: {term: '2027-requests', "
+                    "year: 2027, abbr: {}}}); return [" + card(filed[0], 1) + "," + card(filed[3], 2)
+                    + "].map(r => (/<div class=\"cmeta\">.*?<\\/div>/.exec(scope.lsrCardHtml(r, '')) || [''])[0]); })()",
+                    names=("lsrCardHtml", "setMeta: x => (META = x)"))
+    if drawn is not None:
+        assert '<a href="committee/H34">House Finance</a>' in drawn[0] and "Taxes - Local" in drawn[0] \
+            and "House bill request" not in drawn[0], drawn[0]
+        assert "House bill request" in drawn[1] and "committee/" not in drawn[1], drawn[1]
+    tags = [{"id": x, "name": x.title(), "definition": f"Bills about {x}."} for x in ("sports", "dogs", "gas-tax")]
+    foot = RP.tag_foot(filed[0], tags)
+    assert foot.count("<li>") == 2 and 'href="bills?term=all&amp;tag=gas-tax"' in foot \
+        and "Related searches" in foot and RP.tag_foot(filed[3], tags) == RP.tag_foot(filed[0], []) == "", foot
+    # NOT YET FILED: THE TAGS ITS TITLE GIVES (the owner, 24 December 2026), by the registry's title
+    # rules alone, as places in the site's list: none for a tag the list lacks or one that repeats the
+    # request's topic, and one filed keeps its bill's.
+    rule = lambda *w: {"title": list(w), "analysis": list(w)}
+    doc = {"tags": {"gas-tax": {"name": "Gas tax", "definition": "d", "rule": rule("gas tax")},
+                    "dogs": {"name": "Dogs", "definition": "d", "rule": rule("dog", "dogs")},
+                    "sports": {"name": "Sports", "definition": "d", "rule": rule("sports"),
+                               "same_as_topic": ["Recreation"]},
+                    "cats": {"name": "Cats", "definition": "d", "rule": rule("cats")}}}
+    ask = [{"title": "relative to dogs and the gas tax.", "n": "k", "year": 2027, "topic": "Animals"},
+           {"title": "relative to youth sports.", "n": "l", "year": 2027, "topic": "Recreation"},
+           {"title": "relative to youth sports and cats.", "n": "m", "year": 2027, "topic": "Miscellaneous"},
+           {"title": "relative to dogs.", "n": "o", "year": 2027, "introduced": "HB 5", "tags": [0]},
+           {"title": "relative to nothing here.", "n": "p", "year": 2027, "topic": "Animals"}]
+    assert RT.title_tags(ask, doc, ["sports", "dogs", "gas-tax"]) == 2, ask
+    assert {r["n"]: sorted(r.get("tags") or []) for r in ask} == {
+        "k": [1, 2], "l": [], "m": [0], "o": [0], "p": []}, ask
+    assert RP.tag_foot(ask[0], tags).count("<li>") == 2, "a request's title tags are not at its page's foot"
+    assert RT.title_tags(ask, None, ["dogs"]) == RT.title_tags(ask, doc, []) == 0, "no registry or no list"
     bare = [{"title": "relative to voter ballot election procedures.", "n": "a"},
             {"title": "establishing a commission to study the use of drones.", "n": "c"}]
     RT.assign(bare, None, fake)

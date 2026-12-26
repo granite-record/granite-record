@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.7
+# GRANITE_VERSION: 2026-11-16.8
 """
 The registry of preflight's checks, and what every module of the suite shares.
 
@@ -266,6 +266,32 @@ def _answer(got):
             return status, got[1]
     raise TypeError(f"the check answered {got!r:.120}: a check answers (status, words), the "
                     "status ok, skip or FAIL, or raises")
+
+
+# WHAT A CHECK FINDS IN THE NEW TERM'S RECORD ALONE WARNS (25 December 2026). The checks of the
+# built site were written against finished terms, and each named or counted the oddities of
+# those. The new term brings its own -- a clerk's new wording, a ninth amendment to an article --
+# and a check that knew eight held the night of 25 December for a page that was right. A
+# finding in a term these were written against holds the night as before; one in a later term
+# alone is said and the site goes out (the owner's rule of 15 October 2026: a slip or a change
+# in the record never stops the site). Moved on by hand once 2027-2028 has been read through.
+SETTLED_TERM, SETTLED_DAY = "2025-2026", "2026-12-01"
+
+
+class RecordFinding(AssertionError):
+    """A failure the record may own: main() gives it the tier "warn", whatever its check's is."""
+
+
+def settled(term):
+    """Whether term is one the checks were written against."""
+    return str(term) <= SETTLED_TERM
+
+
+def new_term(found, what, most=None):
+    """Fail for what was found in the new term's record: a warning, or a hold past `most`."""
+    if found:
+        raise (RecordFinding if most is None or len(found) <= most else AssertionError)(
+            f"{len(found)} in the new term's record {what}: " + "; ".join(map(str, found[:6])))
 
 
 def imp(name):

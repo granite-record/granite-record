@@ -50,7 +50,10 @@ Three things follow, and they are not negotiable:
    And each records a refusal it meets. One refusal, a second dropped
    connection, or the firewall's block page served as a 200 -- as
    `refusal.classify()` reads them -- goes on file with `refusal.note()`, and
-   the run stops with status 2, so every other fetch stops too. Fifteen
+   the run stops with status 2, so every other fetch stops too. A fetcher that
+   stopped for dropped connections alone says so (`kind="dropped"`): GitHub's
+   night carries on from the database after the first, and stops for a person
+   at a second in a row. Fifteen
    scripts consulted a refusal and recorded none until 7 October 2026, and
    `preflight` fails a script that calls `refusal.check()` and never
    `refusal.note()`.
@@ -450,7 +453,9 @@ that nothing is found missing a session later. Every one ends the same way:
 7. A data check runs on the night after the build unless it is named in
    `NOT_ON_THE_NIGHT` with its reason; one that compares against the
    official record goes in `RECORD_CHECKS`, so it warns rather than holds
-   the night. Both lists are in `src/checks/suite/pf_runner.py`, beside
+   the night. A check that names or counts the oddities of finished terms
+   sends what it finds in a later one alone to `new_term` (`pf_core.py`),
+   which warns. Both lists are in `src/checks/suite/pf_runner.py`, beside
    `main()`; the registry and the helpers the checks share (the fixture,
    the node harnesses, `_source`, `_parsed`) are in that folder too.
 8. A check written ahead of the change that makes it pass carries

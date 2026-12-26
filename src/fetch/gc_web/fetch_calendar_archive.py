@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-08.20
+# GRANITE_VERSION: 2026-09-08.21
 """
 Thirty years of calendars and journals, a night at a time.
 
@@ -1226,7 +1226,7 @@ def drain(rows, chambers, kinds, years, a, held):
                     # luck; two in a run is this address refusing.
                     dropped += 1
                     if dropped >= 2:
-                        refusal.note("fetch_calendar_archive", r["error"])
+                        refusal.note("fetch_calendar_archive", r["error"], kind="dropped")
                         stopped = "refused"
                         print("\nTwo dropped connections this run. Stopping "
                               "and not coming back today.\npython3 "
