@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.29
+# GRANITE_VERSION: 2026-09-04.30
 """
 Check the site is fit to publish before uploading it.
 
@@ -318,6 +318,39 @@ def redirect_rules(site):
     return [[x for x in line.split()[0].strip("/").split("/") if x]
             for line in p.read_text(encoding="utf-8", errors="replace").splitlines()
             if line.strip() and not line.strip().startswith("#")]
+
+
+# WHAT CLOUDFLARE PAGES KEEPS OF A _redirects FILE (its documentation, read 5 November 2026):
+# 2,000 static rules and 100 dynamic, and it serves none after them -- on the dry run of 4613f04
+# every tab's address, /legislators and /learn were 404.
+STATIC_MOST, DYNAMIC_MOST, STATIC_NEAR = 2000, 100, 1900
+FORWARD = re.compile(r'<meta http-equiv="refresh" content="0; url=/([^"?#]*)')
+
+
+def redirect_count(site, errors, warnings):
+    """(static, dynamic) rules of the built site's _redirects, held to the limits above, and
+    every moved request's page (build_request_pages.forward_page) held to go to a page that is
+    there. (A rehearsal of Convening Day, 26 December 2026: 1,685 rules with 171 requests
+    forwarded, and a thousand more to come.)"""
+    site, p = Path(site), Path(site) / "_redirects"
+    rules = [ln.split() for ln in (p.read_text(encoding="utf-8").splitlines() if p.exists() else [])
+             if ln.strip() and not ln.strip().startswith("#")]
+    dyn = sum(1 for r in rules if any("*" in x or re.search(r"(?:^|/):[A-Za-z]", x) for x in r[:2]))
+    sta = len(rules) - dyn
+    if sta > STATIC_MOST or dyn > DYNAMIC_MOST:
+        errors.append(f"_redirects holds {sta:,} static and {dyn} dynamic rules, over the {STATIC_MOST:,} and "
+                      f"{DYNAMIC_MOST} Cloudflare Pages keeps: it serves none after them, every tab's address among them")
+    elif sta > STATIC_NEAR:
+        warnings.append(f"_redirects holds {sta:,} static rules of the {STATIC_MOST:,} Cloudflare Pages keeps")
+    ways = {f.stem: m.group(1) for f in sorted((site / "request").glob("*.html"))
+            if (m := FORWARD.search(f.read_text(encoding="utf-8")))}
+    gone = [f"{k} to /{to}" for k, to in ways.items()
+            if not ((site / f"{to}.html").is_file() or (site / to).is_file())]
+    if gone:
+        errors.append(f"{len(gone)} moved requests' pages go to a page that is not there, e.g. {', '.join(gone[:3])}")
+    print(f"\nredirects: {sta:,} static rules of {STATIC_MOST:,}, {dyn} dynamic of {DYNAMIC_MOST}; "
+          f"{len(ways):,} moved requests' pages send their reader on")
+    return sta, dyn
 
 
 def redirected(site, target, rules):
@@ -645,6 +678,8 @@ def main():
     brand_at = {(site / f).resolve() for f in no_brand}
     to_brand = 0
     print(f"\nlogo and icons: {len(BRAND_FILES) - len(no_brand)}/{len(BRAND_FILES)} present")
+
+    redirect_count(site, errors, warnings)
 
     # ---- every internal link resolves ---------------------------------------
     print("\nlinks:")

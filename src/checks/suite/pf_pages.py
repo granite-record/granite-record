@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.65
+# GRANITE_VERSION: 2026-11-16.66
 """
 preflight's checks of the pages the builders write, the shell, exports, feeds and the built site read back.
 
@@ -6253,6 +6253,45 @@ def _redirects_cloudflare(BP):
     return "ok", (f"forty movers: {sta} static rules, then the {dyn} tab rewrites; the fixture's "
                   f"{fs} static and {fd} dynamic, in that order, under Cloudflare's "
                   f"{CF_STATIC_MOST:,} and {CF_DYNAMIC_MOST}")
+
+
+@check("build", "a built site is held to Cloudflare's 2,000 static and 100 dynamic redirects, warned of near "
+                "them, and a moved request's page goes to a page that is there", needs=("check_site",))
+def _redirects_counted_on_the_site(CS):
+    """A rehearsal of Convening Day (26 December 2026) wrote 1,685 rules with 171 requests forwarded
+    and a thousand to come; past 2,000 Cloudflare serves none of the rules after. Only the
+    fixture's file was held to the count (_redirects_cloudflare). check_site.redirect_count, on
+    planted files."""
+    import contextlib
+    import io
+    root = Path(tempfile.mkdtemp(prefix="gr-redirect-count-"))
+    try:
+        (root / "bill" / "2027").mkdir(parents=True)
+        (root / "request").mkdir()
+        (root / "bill" / "2027" / "hb45.html").write_text("x", encoding="utf-8")
+        (root / "bills.html").write_text("x", encoding="utf-8")
+        def said(static, dynamic, **ways):
+            (root / "_redirects").write_text("# a comment\n" + "".join(
+                f"/a{i} /b 301\n" for i in range(static)) + "".join(
+                f"/c{i}/:x/votes /c{i}/:x 200\n" for i in range(dynamic)), encoding="utf-8")
+            for f in (root / "request").glob("*.html"):
+                f.unlink()
+            for i, to in enumerate(ways.values()):
+                (root / "request" / f"2027-000{i}.html").write_text(
+                    f'<meta http-equiv="refresh" content="0; url=/{to}">', encoding="utf-8")
+            errors, warnings = [], []
+            with contextlib.redirect_stdout(io.StringIO()):
+                got = CS.redirect_count(root, errors, warnings)
+            assert got == (static, dynamic), got
+            return len(errors), len(warnings)
+        got = [said(1900, 100), said(1901, 14), said(2000, 14), said(2001, 14), said(10, 101),
+               said(1, 1, a="bill/2027/hb45", b="bills?term=2027-requests"), said(1, 1, a="bill/2027/hb46")]
+        assert got == [(0, 0), (0, 1), (0, 1), (1, 0), (1, 0), (0, 0), (1, 0)], got
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    assert "redirect_count(site, errors, warnings)" in _source("src/checks/check_site.py").split("def main():")[1], (
+        "check_site no longer counts the site's redirects")
+    return "ok", "1,900 pass, 1,901 warn, 2,001 or 101 dynamic stop the night, and so does a forward to no page"
 
 
 @check("pipeline", "feed titles cut at a word boundary", needs=("build_feeds",))

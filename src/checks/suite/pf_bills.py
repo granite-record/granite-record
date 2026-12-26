@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.88
+# GRANITE_VERSION: 2026-11-16.89
 """
 preflight's checks of the bill pages, versions, requests and topics (build_site_v2.py).
 
@@ -1510,9 +1510,9 @@ def _request_pages():
         (site / "idx" / "2027-requests.json").write_text(json.dumps(rows), encoding="utf-8")
         n, gone, moved = RP.write(site, "https://x")
         pages = sorted(p.name for p in (site / "request").glob("*.html"))
-        assert pages == ["2027-0001.html", "2027-0002.html"] and gone == 1 and moved == 1, (
-            f"request pages {pages}, {gone} taken away: one for each still a request, the withdrawn "
-            "one kept, and the one now a bill taken away")
+        assert pages == ["2027-0001.html", "2027-0002.html", "2027-0003.html"] and gone == 0 and moved == 1, (
+            f"request pages {pages}, {gone} taken away, {moved} moved: one for each still a request, the "
+            "withdrawn one kept, and the one now a bill sending its reader there")
         page = (site / "request" / "2027-0001.html").read_text(encoding="utf-8")
         assert '<meta name="robots" content="noindex,follow">' in page \
             and "Requests, not bills yet." in page \
@@ -1591,16 +1591,15 @@ def _request_pages():
         assert L.route("HR") == ["House", "Adopted"] and L.route("SCR") == ["Senate", "House"] \
             and L.route("CACR") == ["Voters"] and L.route("SB")[-2:] == ["Governor", "Law"], (
             "build_lsrs.route's stops are not a bill's route")
-        red = BPG.moved_requests(site)
-        assert "/request/2027-0003 /bill/2027/hb45 301\n" in red and "2027-0001" not in red, (
-            f"the 301s for the requests read {red!r}")
-        # ONE RULE A REQUEST: Cloudflare's 2,000 static rules would not hold
-        # three spellings for a session's thousand-odd requests (the review
-        # of 8 November 2026).
-        assert red.count("\n") == 1, f"a moved request takes {red.count(chr(10))} rules: {red!r}"
-        # Every address is a page or a 301, never both.
-        both = [p for p in pages if f"/request/{p[:-5]} " in red]
-        assert not both, f"a page and a 301 at one address: {both}"
+        # A MOVED REQUEST'S ADDRESS IS A PAGE THAT SENDS ITS READER ON, AND NO RULE OF _redirects
+        # (26 December 2026): a session's thousand-odd would pass the 2,000 Cloudflare keeps.
+        fwd = (site / "request" / "2027-0003.html").read_text(encoding="utf-8")
+        assert '<meta http-equiv="refresh" content="0; url=/bill/2027/hb45">' in fwd and 'content="noindex' in fwd \
+            and re.search(r'<p>2027-0003 is now <a href="/bill/2027/hb45">HB ?45</a>\.</p>', fwd), (
+            f"the moved request's page does not send its reader to HB 45: {fwd[fwd.find('id=\"results'):][:400]!r}")
+        assert not any('http-equiv="refresh"' in (site / "request" / p).read_text(encoding="utf-8")
+                       for p in pages if p != "2027-0003.html"), "a request still a request sends its reader away"
+        assert "/request/" not in BPG.redirects_file(site), "a request takes a rule of _redirects"
         # A RETURNING FORMER MEMBER HOLDS NO SEAT (13 November 2026): a request
         # whose sponsor's slug is in former.json only is drawn as the row's own
         # "Ben Baroody (D)", linked, never as former.json's "Rep. ... (D - Hills
@@ -3084,7 +3083,7 @@ def _requests_not_returning():
     """Alice, 12 November 2026: requests of members who lost reelection are
     removed, not labelled withdrawn. build_lsrs.not_returning reads the
     election's winners by slug; drop_unreturned drops only a request that left
-    the list; build_pages.moved_requests forwards its address."""
+    the list; build_request_pages.forward_page forwards its address."""
     import inspect
     import tempfile
     import build_lsrs as L
@@ -3153,14 +3152,16 @@ def _requests_not_returning():
         (site / "meta.json").write_text(json.dumps({"requests": req}), encoding="utf-8")
         (site / "idx" / "2027-requests.json").write_text(json.dumps(kept), encoding="utf-8")
         (site / "legislators.json").write_text("[]", encoding="utf-8")
-        # A page an earlier night wrote for a dropped request goes; its address forwards.
+        # The page an earlier night wrote for a dropped request forwards.
         (site / "request" / "2027-0001.html").write_text("old", encoding="utf-8")
         RP.write(site, "https://x")
         pages = sorted(p.name for p in (site / "request").glob("*.html"))
-        assert pages == ["2027-0003.html", "2027-0004.html", "2027-0005.html", "2027-0006.html"], pages
-        red = BPG.moved_requests(site)
-        assert red == ("/request/2027-0001 /bills?term=2027-requests 301\n"
-                       "/request/2027-0002 /bills?term=2027-requests 301\n"), red
+        assert pages == [f"2027-000{i}.html" for i in range(1, 7)], pages
+        for p in pages:
+            on = '<meta http-equiv="refresh" content="0; url=/bills?term=2027-requests">' in (
+                site / "request" / p).read_text(encoding="utf-8")
+            assert on == (p in ("2027-0001.html", "2027-0002.html")), f"{p} forwards: {on}"
+        assert "/request/" not in BPG.redirects_file(site)
     # No file of results: nobody is dropped.
     with tempfile.TemporaryDirectory() as d:
         assert L.not_returning(Path(d)) == ({}, {})
@@ -7383,16 +7384,6 @@ def _load_stops_on_corrupt_input(B2, BP):
             assert "former.json" in str(e), e
         else:
             raise AssertionError("an unreadable former.json dropped the moved members' 301s silently")
-        (site / "meta.json").write_text('{"requests": {"term": "2027"}}', encoding="utf-8")
-        assert BP.moved_requests(site) == "", "no index file is no moved requests"
-        (site / "idx").mkdir()
-        (site / "idx" / "2027.json").write_text("[{", encoding="utf-8")
-        try:
-            BP.moved_requests(site)
-        except SystemExit:
-            pass
-        else:
-            raise AssertionError("an unreadable requests index dropped their 301s silently")
     finally:
         os.chdir(here)
         shutil.rmtree(tmp, ignore_errors=True)
@@ -11610,9 +11601,9 @@ def _request_stays_until_introduced(L, RP, BPG, AR):
                                         encoding="utf-8")
         with contextlib.redirect_stdout(io.StringIO()):
             n, gone, moved = RP.write(site, "https://x")
-        assert n == 4 and moved == 1 and gone == 1 and not (site / "request" / "2027-0001.html").exists(), \
-            (n, gone, moved)
-        assert "/request/2027-0001 /bill/2027/hb45 301\n" in BPG.moved_requests(site), BPG.moved_requests(site)
+        assert n == 4 and moved == 1 and gone == 0, (n, gone, moved)
+        assert '<meta http-equiv="refresh" content="0; url=/bill/2027/hb45">' in \
+            (site / "request" / "2027-0001.html").read_text(encoding="utf-8")
     finally:
         L.REQUEST_TEXTS = saved
         shutil.rmtree(tmp, ignore_errors=True)
