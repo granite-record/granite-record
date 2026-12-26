@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-08.37
+# GRANITE_VERSION: 2026-11-08.38
 """
 A page for each bill request of the session the site lists, so a request can
 be shared by its own address rather than by the search.
@@ -19,11 +19,16 @@ the request is a bill or filing is complete, its "moved_to".
 
 WHICH ARE WRITTEN. Every request with no "moved_to": filed, or withdrawn (a
 withdrawn request keeps its page, as a withdrawn bill does). One with
-"moved_to" has no page: its address answers with a 301 there, which
-build_pages writes into _redirects (moved_requests). So no night leaves a
-page and a redirect at one address -- and a page an earlier night wrote for a
-request that has since moved is taken away here, as is one for a request no
-longer listed.
+"moved_to" has a page that sends its reader there at once (forwards,
+forward_page), as has a withdrawn request dropped from the list; a page for a
+request no longer listed at all is taken away.
+
+A PAGE AND NOT A RULE OF _redirects (26 December 2026). Each was a 301 there
+until a rehearsal of Convening Day counted them: Cloudflare Pages keeps 2,000
+static rules, the members' moved pages had come to 1,319 of them, and a
+session's thousand-odd requests, forwarded together from January, would have
+passed it -- after which it serves no rule that follows, every tab's address
+among them. check_site holds the file's count.
 
 A REQUEST STAYS A REQUEST UNTIL IT IS INTRODUCED (the owner, 17 November
 2026; build_lsrs): filed as a numbered bill, its page stays, saying the bill
@@ -547,8 +552,43 @@ def follow_key(r, num):
     return f"bill:{m.group(1)}/{m.group(2).upper()}" if m else f"lsr:{num}"
 
 
+def forwards(req, rows):
+    """[(address, where it goes now, that page's name)] of the requests whose page has moved:
+    the bill's page once it is introduced, the prime sponsor's once filing is complete (each
+    row with a "moved_to", build_lsrs.py; the owner, 8 November 2026), and the requests' list
+    for a withdrawn one dropped from it (build_lsrs.drop_unreturned)."""
+    out = [(r["address"], r["moved_to"],
+            r.get("introduced") if str(r["moved_to"]).startswith("bill/") and r.get("introduced")
+            else r.get("sponsor_label") or r.get("sponsor") or "the sponsor's page")
+           for r in rows if r.get("address") and r.get("moved_to")]
+    return out + [(addr, f"bills?term={req['term']}", req.get("label") or "the bill requests")
+                  for addr in req.get("dropped") or []]
+
+
+def forward_page(t, base, addr, to, name, abbr=""):
+    """The page at a moved request's address: the site's own frame around one line, that
+    the request is now its bill, and the browser sent on to `to` at once, with or without
+    script. noindex, as every request's page is. `abbr` is the word before its number
+    (meta.requests's abbr)."""
+    num = addr.rsplit("/", 1)[-1]
+    n = f"{abbr} {num}".strip()
+    said = f"{E(n)} is now" if to.startswith("bill/") else "This page has moved to"
+    page = S.page(t, path=f"/{addr}", base=base, title=f"{n} | Granite Record",
+                  og_title=n, og_image="og-bill.png",
+                  og_alt="Granite Record: the New Hampshire General Court's bills",
+                  description=f"The page of {n} has moved to {name}.",
+                  globals={"GR_STATIC": True, "GR_REPORT": f"request:{num}"}, noscript="", cite=False,
+                  skip_label="Skip to the link", nav_current="bills.html", sr_title="")
+    page = page.replace('<div id="results"></div>', '<div id="results"><div class="clist"><h1>'
+                        f'{E(n)}</h1><p>{said} <a href="/{E(to)}">{E(name)}</a>.</p></div></div>', 1)
+    go = f'<meta http-equiv="refresh" content="0; url=/{E(to)}">'
+    page = page.replace('<link rel="canonical"', go + "\n" + ROBOTS + '\n<link rel="canonical"', 1)
+    assert go in page and f'href="/{E(to)}"' in page, f"/{addr}: the template has no place for the way on"
+    return S.clean_links(page)
+
+
 def write(site, base):
-    """Write the pages; take away the ones no longer wanted. (written, removed)."""
+    """Write the pages; take away the ones no longer wanted. (written, removed, forwarding)."""
     meta = json.loads((site / "meta.json").read_text(encoding="utf-8"))
     req = meta.get("requests") or {}
     out_dirs = set()
@@ -590,15 +630,24 @@ def write(site, base):
         assert ROBOTS in page, f"{path}: the template has no canonical link to put noindex before"
         dest.write_text(S.clean_links(page), encoding="utf-8")
         wanted.add(dest.resolve())
-    # A page for a request now a bill, retired, or no longer listed goes:
-    # its address is a 301 now, or nothing.
+    pages = len(wanted)
+    moved = forwards(req, rows)
+    for addr, to, name in moved:
+        dest = site / f"{addr}.html"
+        assert dest.resolve() not in wanted, f"/{addr} is a request's page and a moved one's"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        out_dirs.add(dest.parent)
+        dest.write_text(forward_page(t, base, addr, to, name, next(iter(req.get("abbr") or {}), "")),
+                        encoding="utf-8")
+        wanted.add(dest.resolve())
+    # A page for a request no longer listed goes.
     removed = 0
     for d in out_dirs | {site / "request"}:
         for old in (d.glob("*.html") if d.is_dir() else []):
             if old.resolve() not in wanted:
                 old.unlink()
                 removed += 1
-    return len(wanted), removed, sum(1 for r in rows if r.get("moved_to"))
+    return pages, removed, len(moved)
 
 
 def main():

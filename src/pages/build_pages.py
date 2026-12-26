@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.319
+# GRANITE_VERSION: 2026-09-04.320
 """
 Build the pages the navigation links to: legislators, town lookup, how it
 works, and about.
@@ -538,45 +538,14 @@ def moved_elect(site):
     return "".join(out)
 
 
-def moved_requests(site):
-    """The 301s from a bill request's page to where it now is (Alice, 8
-    November 2026): a bill's page once it is introduced, its prime sponsor's
-    once filing is complete -- each row of the requests' list with a
-    "moved_to" (build_lsrs.py). build_request_pages writes no page at these
-    addresses, so none is both a page and a redirect."""
-    try:
-        req = json.loads((Path(site) / "meta.json").read_text(encoding="utf-8")).get("requests") or {}
-        rows = json.loads((Path(site) / "idx" / f"{req['term']}.json").read_text(encoding="utf-8"))
-    except (FileNotFoundError, KeyError, TypeError, AttributeError):
-        return ""       # no requests window, or none listed yet
-    except (OSError, ValueError) as e:
-        sys.exit(f"the requests' meta.json or index in {site} could not be read, and "
-                 f"_redirects would lose their 301s: {e!r}")
-    # ONE RULE A REQUEST (the review of 8 November 2026): Cloudflare Pages
-    # allows 2,000 static rules, 616 are in use, and a session files over a
-    # thousand requests, most of them introduced by January -- three
-    # spellings each, as a member's moved page has, would pass the limit
-    # this winter and stop the nightly. The address as it is shared is the
-    # one without .html; Pages sends the .html spelling there itself.
-    out = []
-    for r in rows if isinstance(rows, list) else []:
-        if r.get("address") and r.get("moved_to"):
-            out.append(f"/{r['address']} /{r['moved_to']} 301\n")
-    # A withdrawn request of a member not returning is dropped from the list
-    # (build_lsrs.drop_unreturned): its address, if a page was ever published,
-    # forwards to the requests' list.
-    for addr in req.get("dropped") or []:
-        out.append(f"/{addr} /bills?term={req['term']} 301\n")
-    return "".join(sorted(out))
-
-
 def redirects_file(site):
     """_redirects as written: the head, every static rule -- the moved
     members' (moved_members), the members-elect's (moved_elect) and
     REDIRECTS_STATIC -- and then the dynamic tab rewrites (STATIC RULES
     FIRST)."""
-    return (REDIRECTS_HEAD + moved_members(site) + moved_elect(site) + moved_requests(site)
-            + REDIRECTS_STATIC + REDIRECTS_DYNAMIC)
+    # A moved request's address is a page (build_request_pages.forward_page), not a rule here:
+    # a session's thousand and more would pass Cloudflare's 2,000 (26 December 2026).
+    return REDIRECTS_HEAD + moved_members(site) + moved_elect(site) + REDIRECTS_STATIC + REDIRECTS_DYNAMIC
 
 
 # THE REPOSITORY, NAMED ONCE: chrome.REPO, which the footer links too.

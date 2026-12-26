@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-18.51
+# GRANITE_VERSION: 2026-09-18.52
 """
 Next session's bill requests, as a term the bill search can open.
 
@@ -1392,7 +1392,7 @@ def drop_unreturned(rows, gone):
     """(kept rows, the rows dropped): a request that left the General Court's
     list (withdrawn, and not a bill) whose prime sponsor, identified by slug,
     is not returning is dropped -- no page, not counted, forwarded to the
-    requests' list by build_pages.moved_requests. A request still on the
+    requests' list by build_request_pages.forwards. A request still on the
     list is never dropped, whatever its sponsor, and a withdrawn request of a
     returning member, or of a sponsor with no slug, is left as it is."""
     kept, dropped = [], []
