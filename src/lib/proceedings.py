@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.25
+# GRANITE_VERSION: 2026-09-05.26
 """
 Read proceedings.csv. Every tool that needs to know what happened on which
 recording imports this and nothing else.
@@ -65,6 +65,7 @@ live table.
 """
 
 import csv
+import datetime
 import os
 import re
 from collections import defaultdict
@@ -441,6 +442,22 @@ def session_term(folder="."):
                 if len(y) == 4 and y.isdigit() and y > newest:
                     newest = y
     return term_of(newest) if newest else ""
+
+
+def none_yet(on_file, term, today):
+    """Whether the database may truly hold nothing of `term` yet, where a view
+    of the session came back with no rows (26 December 2026).
+
+    A new term's files are turned in December and its first hearing is in
+    January: 2025-2026's first sign-ins are of 13 January 2025 and its first
+    Senate report of 14 January. Until then an empty answer is the record, and
+    read as a failure it warned every night that a file "was not taken". So it
+    is taken for none yet where the {term: {bill: ...}} file holds nothing of
+    the term and it is before 1 February of the term's first year. From then
+    on, or of a term the file holds, an empty answer is a failure again."""
+    if not term or not isinstance(on_file, dict) or on_file.get(term):
+        return False
+    return today < datetime.date(int(term[:4]), 2, 1)
 
 
 def per_term(data, term, current=""):

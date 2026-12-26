@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.15
+# GRANITE_VERSION: 2026-11-16.16
 """
 preflight's checks of the General Court's database and day files, and the fetchers' parsers.
 
@@ -9,6 +9,8 @@ uses pf_core, pf_fixture, pf_harness, pf_runner, pf_shared and itself, and
 another area's module only for a check of it that one of these reads.
 """
 
+import contextlib
+import io
 import json
 import os
 import re
@@ -6719,6 +6721,57 @@ def _reports_keep_terms(fetch_reports_db, senate_hearing_reports):
                for e in kit["kit"]), "the kit does not carry db/term/, so GitHub's build would not"
     return "ok", ("a 2027 run keeps 2025-2026 and is judged against 2027 alone; a frozen term "
                   "supplies only what the current dump lacks; the kit carries it")
+
+
+@check("reports", "a new term with no hearing yet is 'none yet', and an empty answer later is a failure",
+       needs=("fetch_reports_db", "fetch_testimony_db", "proceedings"))
+def _none_yet_of_a_new_term(fetch_reports_db, fetch_testimony_db, proceedings):
+    """From 24 December 2026 every night warned that senate_reports.json and
+    testimony_db.json "were not taken": the files had turned to 2027-2028, whose
+    first hearing is in January, and both fetches read no rows as a failure.
+    Driven on both fetches with the database stubbed: nothing back leaves the
+    file as it is and exits 0 only where the file holds none of the term and
+    January is not over."""
+    import datetime as D
+    P, day = proceedings, D.date
+    old, both = {"2025-2026": {"SB1": [{}]}}, {"2025-2026": {"SB1": [{}]}, "2027-2028": {"SB2": [{}]}}
+    assert P.none_yet(old, "2027-2028", day(2026, 12, 26)) and P.none_yet(old, "2027-2028", day(2027, 1, 31))
+    assert not P.none_yet(old, "2027-2028", day(2027, 2, 1)), "an empty view after January is 'none yet'"
+    assert not P.none_yet(both, "2027-2028", day(2027, 1, 20)), "a term the file holds is 'none yet'"
+    assert not P.none_yet(old, "", day(2026, 12, 26)) and not P.none_yet([], "2027-2028", day(2026, 12, 26))
+    tmp = Path(tempfile.mkdtemp())
+    argv, term, real = sys.argv, P.session_term, P.none_yet
+    try:
+        P.session_term = lambda folder=".": "2027-2028"
+        for mod in (fetch_reports_db, fetch_testimony_db):
+            asked, run = mod.probe_db, mod.probe_db.run_to_file
+            f = tmp / (mod.__name__ + ".json")
+            sys.argv = [mod.__name__, "--out", str(f)]
+            try:
+                for held, today, err, ok in (
+                        (old, day(2026, 12, 26), "", True), (old, day(2027, 2, 1), "", False),
+                        (both, day(2027, 1, 20), "", False), (None, day(2026, 12, 26), "", False),
+                        (old, day(2026, 12, 26), "timed out", False)):
+                    f.unlink(missing_ok=True)
+                    if held is not None:
+                        f.write_text(json.dumps(held), encoding="utf-8")
+                    P.none_yet = lambda on_file, t, _now, today=today: real(on_file, t, today)
+                    asked.run_to_file = lambda *a, **k: (0, err)
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        try:
+                            code = mod.main()
+                        except SystemExit as e:
+                            code = e.code
+                    assert (code == 0) is ok, (mod.__name__, str(today), err, held and list(held), code)
+                    assert held is None and not f.exists() or json.loads(f.read_text(encoding="utf-8")) == held, \
+                        mod.__name__ + " changed the file when nothing came back"
+            finally:
+                asked.run_to_file = run
+    finally:
+        sys.argv, P.session_term, P.none_yet = argv, term, real
+        shutil.rmtree(tmp, ignore_errors=True)
+    return "ok", ("no rows before February of a term's first year, with none of it on file, exits 0 and "
+                  "leaves the file; after that, of a term on file, with no file, or on an error, it is refused")
 
 
 # ------------------------------------------- what the database fills (1 Oct 2026) --
