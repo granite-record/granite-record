@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.69
+# GRANITE_VERSION: 2026-11-16.70
 """
 preflight's checks of members-elect and election results.
 
@@ -9,6 +9,7 @@ uses pf_core, pf_fixture, pf_harness, pf_runner, pf_shared and itself, and
 another area's module only for a check of it that one of these reads.
 """
 
+import html
 import json
 import os
 import re
@@ -20,7 +21,7 @@ from pathlib import Path
 import _paths
 
 from pf_core import (_in_suite, _parsed, _run, _source, _suite_files, check)
-from pf_harness import (_app_js)
+from pf_harness import (_app_js, _with_components)
 from pf_runner import (REMINDERS)
 from pf_shared import (_ELECT_DEADLINE, _ELECT_FORMER, _ELECT_HAND, _ELECT_IN, _ELECT_PAGES,
                        _ELECT_TAG, _elect_absent, _elect_blocks, _elect_built, _elect_fixture,
@@ -1501,6 +1502,8 @@ def _elections_page(BE, BME):
             for w in ("PRIVATE-NOT-FINAL", "PRIVATE-HELD"):
                 assert all(w not in p.read_text(encoding="utf-8") for p in (site / "elections").iterdir()), (
                     f"a private reason, {w}, reached the elections pages")
+            # The search of every race says what this page does, card for card.
+            _search_is_the_page(BE, site / "elections", {"2026-11-03": html}, res["races"])
             low = re.sub(r"<[^>]+>", " ", html).lower()
             for w in ("projected", "projection", "leading", "too close to call", "race call", "unofficial"):
                 assert w not in low, f"the official page says {w!r}"
@@ -1523,6 +1526,428 @@ def _elections_page(BE, BME):
                       "the bars adding up, Grafton 9's total said")
     finally:
         shutil.rmtree(root, ignore_errors=True)
+
+
+def _search_is_the_page(BE, folder, pages, races=None):
+    """/elections/'s cards against the years' pages, `pages` {day: its HTML}: for every race on a
+    page, races.json has one row with the page's name for it, its margin's label, and the page's
+    own candidates -- each with the votes, the share, the Elected and the Incumbent mark and the
+    link the page gives them -- and what the card opens onto is the page's card, word for word.
+    Returns (races, candidates) compared. `races`: the results file's, where the caller has it,
+    which must all be there."""
+    doc = json.loads((folder / "races.json").read_text(encoding="utf-8"))
+    rows = {(doc["years"][r["e"]]["d"], r["i"]): r for r in doc["races"]}
+    assert len(rows) == len(doc["races"]), "races.json has two rows of one race"
+    assert sorted(y["d"] for y in doc["years"]) == sorted(pages), (
+        f"races.json is of {[y['d'] for y in doc['years']]}; the pages are {sorted(pages)}")
+    n = people = 0
+    for day, page in pages.items():
+        cards = json.loads((folder / f"{day}-cards.json").read_text(encoding="utf-8"))
+        assert not re.search(r'href="[^"]*\.html', "".join(cards.values())), f"{day}: a card links a page's .html"
+        # The page's first card of each race: Closest Races may draw a second of some.
+        seen = {}
+        for m in re.finditer(r'<article class="er-race" id="(r-[a-z0-9-]+)"[^>]*>(.*?)</article>', page, re.S):
+            seen.setdefault(m.group(1), m.group(2))
+        assert races is None or set(seen) == {BE.race_id(k) for k in races}, f"{day}: the page's races are not the file's"
+        assert {i for d, i in rows if d == day and i.startswith("r-")} == set(seen), (
+            f"{day}: the search's races are not the page's")
+        assert {i for d, i in rows if d == day} == set(cards), f"{day}: a card opens onto nothing"
+        for i, card in seen.items():
+            r = rows[(day, i)]
+            head, rest = card.split('<ul class="er-rows er-ckcol">', 1)
+            words = lambda h: html.unescape(re.sub(r"<[^>]+>", "", h)).strip()          # noqa: E731
+            name = words(re.search(r"<h[34]>(.*?)</h[34]>", head).group(1))
+            assert r["t"] in (name, "State " + name), f"{day} {i}: {r['t']!r}, the page {name!r}"
+            chip = re.search(r'<span class="chip er-mg[^"]*">(.*?)</span>', head)
+            assert r.get("m", "") == (words(chip.group(1)) if chip else ""), (
+                f"{day} {i}: the margin {r.get('m')!r}, the page's {chip and chip.group(1)!r}")
+            want = []
+            for li in re.findall(r'<li class="er-row[^"]*">(.*?)</li>', rest.split("</ul>", 1)[0], re.S):
+                who, count = li.split('<span class="er-n">', 1)
+                if 'class="mchip' not in who:
+                    continue                                 # the scattered write-ins' row
+                link = re.search(r'href="legislator/([^"]+)"', who)
+                tag = re.search(r'<span class="mtag">\(([^)]*)\)', who)
+                nm = re.search(r'<span class="mchip[^>]*>(?:<a [^>]*>)?([^<]*)', who).group(1).strip()
+                share = re.search(r"&middot; ([\d.]+%)", count)
+                want.append([html.unescape(nm), tag.group(1) if tag else "",
+                             int(re.match(r"[\d,]+", count).group(0).replace(",", "")),
+                             share.group(1) if share else "", 'title="Elected"' in who, 'class="er-inc"' in who,
+                             'class="er-wi"' in who, "Tied for the last seat" in who, link.group(1) if link else ""])
+            got = [[c[0], c[1], c[2], c[3], bool(c[4] & 1), bool(c[4] & 2), bool(c[4] & 4), bool(c[4] & 8), c[5]]
+                   for c in r["x"]]
+            assert got == want, f"{day} {i}: the search's candidates {got}, the page's {want}"
+            assert cards[i].startswith('<ul class="er-rows er-ckcol">' + rest), (
+                f"{day} {i}: the card opens onto {cards[i][:300]!r}, not the page's own {rest[:300]!r}")
+            n, people = n + 1, people + len(got)
+    return n, people
+
+
+@check("data", "on the built site every card of the elections search says what its year's page says: the "
+               "race, the margin, and each candidate's votes, share, marks and link, and it opens onto the "
+               "page's own card", needs=("build_elections",))
+def _elections_search_built(BE):
+    """/elections/ (elections_search.py, the owner's approval of 26 December 2026) against
+    site/elections/<day>-general.html, where a build has written both (_search_is_the_page)."""
+    folder = Path("site/elections")
+    if not (folder / "races.json").is_file():
+        return "skip", "no site/elections/races.json here: no build has drawn the elections search"
+    pages = {p.name[:10]: p.read_text(encoding="utf-8") for p in sorted(folder.glob("*-general.html"))}
+    n, people = _search_is_the_page(BE, folder, pages)
+    return "ok", (f"{n:,} races of {len(pages)} elections, {people:,} candidates: names, votes, shares, marks, "
+                  "links and margins the page's, and each card opens onto the page's own")
+
+
+_CARD_SEARCH_JS = r"""
+require("./stub.js");
+const fs = require("fs"), fx = JSON.parse(fs.readFileSync("./fx.json", "utf8")), HEARD = {}, wrote = [];
+globalThis.addEventListener = (t, f) => { (HEARD[t] = HEARD[t] || []).push(f); };
+history.replaceState = (a, b, u) => { wrote.push(String(u)); };
+const $ = id => document.getElementById(id), root = $("cs"), out = {cases: {}, asked: []};
+root.getAttribute = k => ({"data-kind": fx.kind, "data-file": "data.json"})[k] || null;
+globalThis.fetch = async u => { out.asked.push(String(u));
+  return {ok: true, status: 200, json: async () => /-cards\.json/.test(String(u)) ? fx.cards : JSON.parse(JSON.stringify(fx.data))}; };
+const settle = async () => { for (let i = 0; i < 30; i++) await null; };
+(async () => {
+  try { (0, eval)(fs.readFileSync("./page.js", "utf8")); }
+  catch (e) { console.log("LOAD " + e.constructor.name + ": " + e.message); process.exit(1); }
+  await settle();
+  const look = () => ({count: $("cscount").textContent, side: $("csfacets").innerHTML, list: $("cslist").innerHTML,
+    bar: $("csbar").innerHTML, pick: $("csyear").innerHTML, sorts: $("cssort").innerHTML, sort: $("cssort").value, box: $("csq").value});
+  for (const q of fx.cases) {
+    location.search = q; wrote.length = 0;
+    (HEARD.popstate || []).forEach(f => f({}));
+    out.cases[q] = Object.assign(look(), {wrote: wrote[wrote.length - 1] || null});
+  }
+  // THE CONTROLS HEARD: a box ticked, the words typed and entered, a card opened.
+  location.search = ""; (HEARD.popstate || []).forEach(f => f({}));
+  const hear = (t, ev) => root.fire(t, ev), attr = o => ({getAttribute: k => (k in o ? o[k] : null)});
+  hear("change", {target: Object.assign(attr({"data-cf": fx.tick[0]}), {value: fx.tick[1], checked: true, id: ""})});
+  out.ticked = Object.assign(look(), {wrote: wrote[wrote.length - 1]});
+  hear("click", {detail: 1, target: {closest: s => s === "[data-csclear]" ? {} : null}});
+  out.cleared = look();
+  $("csq").value = fx.type;
+  hear("input", {target: Object.assign(attr({}), {id: "csq"})});
+  out.typed = Object.assign(look(), {wrote: wrote[wrote.length - 1]});
+  const card = attr({"data-csopen": fx.open});
+  hear("click", {detail: 1, target: {closest: s => s === "[data-csopen]" ? card : null}});
+  await settle();
+  location.search = "?q=" + encodeURIComponent(fx.type); (HEARD.popstate || []).forEach(f => f({}));
+  out.opened = look();
+  process.stdout.write("\n@@" + JSON.stringify(out));
+})().catch(e => { console.log("RUN " + e.stack); process.exit(1); });
+"""
+
+
+def _card_search(kind, data, cases, tick, typed, opened, cards=None):
+    """card-search.js in node after app.js, as /elections/ and /directory/members load it, over `data`:
+    what each address in `cases` draws, and the controls heard. None where node is not here."""
+    if not shutil.which("node"):
+        return None
+    root = Path(tempfile.mkdtemp(prefix="gr-cards-"))
+    try:
+        (root / "page.js").write_text(_with_components(_source("src/pages/app.js")) + "\n;"
+                                      + _source("src/pages/card-search.js"), encoding="utf-8")
+        (root / "stub.js").write_text(_source("tests/dom_stub.js"), encoding="utf-8")
+        (root / "fx.json").write_text(json.dumps({"kind": kind, "data": data, "cases": cases, "tick": tick,
+                                                  "type": typed, "open": opened, "cards": cards or {}}), encoding="utf-8")
+        (root / "go.js").write_text(_CARD_SEARCH_JS, encoding="utf-8")
+        r = _run(["node", "go.js"], cwd=root, capture_output=True, text=True, timeout=60)
+        assert r.returncode == 0 and "@@" in (r.stdout or ""), (
+            "card-search.js did not run under node: " + (r.stderr or r.stdout or "").strip()[:700])
+        return json.loads(r.stdout.rsplit("@@", 1)[1])
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def _cards_named(drawn):
+    """The cards of a list as card-search.js drew it, by their ids, in order."""
+    return re.findall(r'<article class="card[^>]* data-id="([^"]+)"', drawn["list"])
+
+
+def _side_words(drawn):
+    """{group: {value: the words its box is under}} of the side, tags dropped."""
+    out = {}
+    for g, v, w in re.findall(r'data-cf="(\w+)" value="([^"]*)"[^>]*>\s*<span>(.*?)</span>\s*<span class="c">', drawn["side"], re.S):
+        out.setdefault(g, {})[v] = re.sub(r"<[^>]+>", "", w).strip()
+    return out
+
+
+def _side_counts(drawn, group):
+    """{value: count} of one group of the side."""
+    return {v: int(c.replace(",", "")) for v, c in re.findall(
+        r'data-cf="' + group + r'" value="([^"]*)"[^>]*>.*?<span class="c">([\d,]+)</span>', drawn["side"], re.S)}
+
+
+# Five races and a question of two elections: a seat won, one of two seats, one tied, one of older lines.
+_ES_FIX = {
+    "years": [{"d": "2026-11-03", "u": "elections/2026-11-03-general", "l": "2022"},
+              {"d": "2020-11-03", "u": "elections/2020-11-03-general", "l": "2012", "surnames": 1,
+               "gone": "the State Senate results"}],
+    "abbr": {"Merrimack": "Merr", "Strafford": "Straf"},
+    "races": [
+        {"e": 0, "i": "r-s-4", "o": "S", "n": "4", "t": "State Senate District 4", "k": 1, "s": "contested",
+         "w": ["Dover Ward 1", "Dover Ward 21"], "m": "D+10.0", "mp": "D", "b": "10-20", "p": 10.0, "g": 100,
+         "x": [["Ann O'Neil", "D", 550, "55.0%", 3, "ann-oneil-sd-4"], ["Bo Lee", "R", 450, "45.0%", 0, ""]]},
+        {"e": 0, "i": "r-h-strafford-21", "o": "H", "n": "21", "c": "Strafford", "t": "Strafford District 21", "k": 2,
+         "s": "contested", "w": ["Dover Ward 1", "Dover Ward 2", "Lee"], "m": "R+0.5", "mp": "R", "b": "u5", "p": 0.5, "g": 1,
+         "x": [["Cy <Wade>", "D", 900, "36.0%", 1, "cy-wade-straf-21"], ["Di Fox", "R", 801, "32.0%", 1, ""],
+               ["Ed Roy", "D", 800, "32.0%", 2, ""], ["Flo Hill", "", 3, "0.1%", 4, ""]]},
+        {"e": 0, "i": "r-h-merrimack-2", "o": "H", "n": "2", "c": "Merrimack", "t": "Merrimack District 2", "k": 1,
+         "s": "tie", "w": ["Bow"], "m": "Tied", "b": "u5", "p": 0, "g": 0, "nf": 1, "st": "Result not final",
+         "x": [["Gil Ash", "R", 70, "50.0%", 8, ""], ["Hal Orr", "D", 70, "50.0%", 10, ""]]},
+        {"e": 0, "i": "q-1", "o": "Q", "t": "Question No. 1 (CACR 13)", "k": 0, "w": [], "m": "Not ratified",
+         "x": [["Yes", "", 60, "60.0%", 0, ""], ["No", "", 40, "40.0%", 0, ""]]},
+        {"e": 1, "i": "r-h-strafford-21", "o": "H", "n": "21", "c": "Strafford", "t": "Strafford District 21", "k": 1,
+         "s": "unopposed", "w": ["Dover Ward 6"], "m": "Unopposed", "b": "unopposed",
+         "x": [["Oneil", "D", 500, "99.0%", 1, "ann-oneil-sd-4"]]},
+        {"e": 1, "i": "r-h-merrimack-21", "o": "H", "n": "21", "c": "Merrimack", "t": "Merrimack District 21", "k": 1,
+         "s": "contested", "w": ["Bow", "Hooksett", "Dunbarton", "Allenstown", "Epsom"], "m": "R+2.0", "mp": "R",
+         "b": "u5", "p": 2.0, "g": 20, "rc": 1,
+         "x": [["Ivy", "R", 510, "51.0%", 1, ""], ["Joy", "D", 490, "49.0%", 0, ""],
+               ["Kit Low", "", 9, "0.9%", 6, ""], ["Lou May", "", 2, "0.2%", 4, ""]]}]}
+
+
+@check("frontend", "the elections search finds a typed seat, candidate or town and nothing else, counts each "
+                   "filter with the others on, keeps it all in the address, and says a race is decided only "
+                   "where it is")
+def _elections_search_works():
+    """card-search.js (KINDS.elections, the owner's approval of 26 December 2026) over five planted
+    races and a question. Held:
+
+    - A SEAT TYPED is that seat: "Straf 21", "strafford 21" and "SD 4" each one race of 2026, and
+      "Dover 2" the ward, never Dover Ward 21; an apostrophe or its lack finds one name; a winner is
+      found by their full name in a year whose files print surnames only, through the member's page
+      they link to; a race of another election the words find is offered, never dropped unsaid;
+    - THE FILTERS as the bill search's (fgroupFrame, fcheck), each counted with the others on, in
+      the address and out of it when cleared, and drawn again from the address alone;
+    - "Not elected" only where every seat is decided; a tie or a result not final names nobody
+      elected, is under no incumbents' filter, and says its own words; the votes and the names are
+      the file's, escaped; a number of older lines says so beside today's;
+    - what of a year is not on file, or in surnames only, is said while the year is in the list;
+    - a card opened draws the builder's own card, and the district's other elections."""
+    straf, sen, merr = "2026-11-03.r-h-strafford-21", "2026-11-03.r-s-4", "2026-11-03.r-h-merrimack-2"
+    old, bow = "2020-11-03.r-h-strafford-21", "2020-11-03.r-h-merrimack-21"
+    find = {"?q=Straf+21": [straf], "?q=strafford%2021": [straf], "?q=Strafford+District+21": [straf],
+            "?q=SD+4": [sen], "?q=senate+4": [sen], "?q=dover+2": [straf], "?q=dover+ward+1": [sen, straf],
+            "?q=oneil": [sen], "?q=O%27Neil": [sen], "?q=lee": [sen, straf], "?q=ann+oneil&election=all": [sen, old],
+            "?q=cacr": ["2026-11-03.q-1"], "?q=strafford": [straf], "?q=bow+straf": [], "?q=dover+3": [],
+            "?election=all&q=straf+21": [straf, old], "?election=2020": [old, bow],
+            "?election=all&q=merrimack+21": [bow], "?election=2020&incumbent=lost": [bow], "?election=2020&incumbent=none": [old]}
+    cases = ["", "?office=house", "?office=house&margin=u5", "?incumbent=lost", "?incumbent=none", "?sort=close", "?sort=wide",
+             "?office=nonsense&election=1812&sort=x", "?q=%3Cimg+src%3Dx%3E", *find]
+    got = _card_search("elections", _ES_FIX, cases, ["office", "senate"], "straf 21", straf,
+                       {"r-h-strafford-21": '<ul class="er-rows er-ckcol">THE PAGE\u2019S CARD</ul>'})
+    if got is None:
+        return "skip", "node is not installed"
+    c, bad = got["cases"], []
+    for q, want in find.items():
+        if _cards_named(c[q]) != want:
+            bad.append(f"{q} finds {_cards_named(c[q])}, not {want}")
+    if "races and 1 ballot question in the 2026 general election" not in c[""]["count"] or \
+            _cards_named(c[""]) != [sen, straf, merr, "2026-11-03.q-1"]:
+        bad.append(f"the page opens on {c['']['count']!r}, {_cards_named(c[''])}")
+    if "finds 1 in other elections" not in c["?q=Straf+21"]["list"]:
+        bad.append("a district's race of 2020 is not offered beside 2026's")
+    # Every word of the side and of the pickers, which name a party, a result and a chamber.
+    words = {"office": {"senate": "State Senate", "house": "State House", "question": "Ballot question"},
+             "margin": {"u5": "Under 5 points", "5-10": "5 to 10 points", "10-20": "10 to 20 points",
+                        "20": "20 points or more", "unopposed": "Unopposed"},
+             "party": {"R": "Republican", "D": "Democrat"},
+             "incumbent": {"won": "Re-elected", "lost": "Lost", "none": "None running"},
+             "county": {"Merrimack": "Merrimack", "Strafford": "Strafford"}}
+    if _side_words(c["?office=house"]) != words:
+        bad.append(f"the filters read {_side_words(c['?office=house'])}")
+    if re.findall(r'<option value="([^"]*)"[^>]*>([^<]*)<', c[""]["pick"]) != [
+            ("2026", "2026 General"), ("2020", "2020 General"), ("all", "All Elections")]:
+        bad.append(f"the elections to pick are {c['']['pick']}")
+    f = c["?office=house&margin=u5"]
+    if _cards_named(f) != [straf, merr] or _side_counts(f, "office") != {"senate": 0, "house": 2, "question": 0} or \
+            _side_counts(f, "margin") != {"u5": 2, "5-10": 0, "10-20": 0, "20": 0, "unopposed": 0} or \
+            f["bar"].count('class="pill fpill"') != 2 or "2 races of 4 in the 2026 general election" != f["count"]:
+        bad.append(f"House and under 5 points: {f['count']!r}, {_cards_named(f)}, {_side_counts(f, 'office')}")
+    if _cards_named(c["?incumbent=lost"]) != [straf] or _cards_named(c["?incumbent=none"]) != []:
+        bad.append(f"incumbents: lost {_cards_named(c['?incumbent=lost'])}, none {_cards_named(c['?incumbent=none'])}")
+    if _cards_named(c["?sort=close"])[:3] != [merr, straf, sen] or _cards_named(c["?sort=wide"])[:3] != [sen, straf, merr]:
+        bad.append(f"by margin: {_cards_named(c['?sort=close'])}, {_cards_named(c['?sort=wide'])}")
+    if _cards_named(c["?office=nonsense&election=1812&sort=x"]) != _cards_named(c[""]):
+        bad.append("an address of nothing on file is not read as the page's own")
+    if "<img" in c["?q=%3Cimg+src%3Dx%3E"]["list"] or "<Wade>" in c[""]["list"] or "Cy &lt;Wade&gt;" not in c[""]["list"]:
+        bad.append("typed words or a name reach the page unescaped")
+    card = {i: re.search(re.escape(f'data-id="{i}"') + r".*?</article>", c["?election=all&q=straf+21"]["list"]
+                         if i == old else c["?election=2020"]["list"] if i == bow else c[""]["list"], re.S).group(0)
+            for i in (straf, sen, merr, old, bow, "2026-11-03.q-1")}
+    if card[straf].count("cs-h") != 2 or "Last seat won by 1 vote<" not in card[straf] or "Flo Hill" in card[straf] or \
+            card[straf].count('title="Elected"') != 2 or \
+            [re.findall(r"cs-who.*?>([A-Z][a-z]+ [^<]*?) ?<", x) for x in re.split("Not elected", card[straf])] != [
+                ["Cy &lt;Wade&gt;", "Di Fox"], ["Ed Roy"]] or \
+            [w for w in re.findall(r'<p class="cs-h">(.*?)</p>', card[straf])] != ["Elected", "Not elected"] or "Dover Ward 1, Dover Ward 2, Lee \u00b7 2 seats" not in card[straf]:
+        bad.append(f"the race for two seats: {card[straf][:900]}")
+    if "Won by 100 votes" not in card[sen] or "Not elected" in card[sen] or '<b>550</b>' not in card[sen] or \
+            'href="legislator/ann-oneil-sd-4"' not in card[sen] or card[sen].count('class="er-inc"') != 1:
+        bad.append(f"the race for one seat: {card[sen][:900]}")
+    if 'title="Elected"' in card[merr] or "Not elected" in card[merr] or "Result not final" not in card[merr] or \
+            card[merr].count(">Tied<") != 3:
+        bad.append(f"the tie: {card[merr][:900]}")
+    if "Won by 20 votes" not in card[bow] or "Recounted" not in card[bow] or "Kit Low" not in card[bow] or \
+            "Lou May" in card[bow] or "Bow, Hooksett, Dunbarton and 2 more \u00b7 1 seat" not in card[bow] or \
+            "Recounted" in card[sen] or "write-in" not in card[bow] or "District lines" in card[bow]:
+        bad.append(f"a recounted race, a member running as a write-in: {card[bow][:1200]}")
+    q1 = card["2026-11-03.q-1"]
+    if "Statewide" not in q1 or "seat" in q1 or "Elected" in q1 or "votes<" in q1 or "Counties and what it needed" not in q1:
+        bad.append(f"the ballot question: {q1[:900]}")
+    if re.findall(r'<option value="(\w+)"[^>]*>([^<]*)<', c[""]["sorts"]) != [
+            ("best", "Best match"), ("district", "District order"), ("close", "Smallest margin first"),
+            ("wide", "Largest margin first")]:
+        bad.append(f"the sorts to pick are {c['']['sorts']}")
+    if "District lines of 2012" not in card[old] or "District lines" in card[straf]:
+        bad.append("a number of older lines is not marked beside today's")
+    if "Not on file for 2020: the State Senate results" not in c["?election=2020"]["list"] or \
+            "of 2020 print each candidate\u2019s surname only" not in c["?election=2020"]["list"] or \
+            "Not on file" in c[""]["list"]:
+        bad.append("what is not on file for 2020 is not said with 2020's races, or is said with 2026's")
+    t = got["ticked"]
+    if _cards_named(t) != [sen] or not str(t["wrote"]).endswith("?office=senate") or \
+            not re.search(r'data-cf="office" value="senate" checked', t["side"]) or _cards_named(got["cleared"]) != _cards_named(c[""]):
+        bad.append(f"a box ticked: {_cards_named(t)}, {t['wrote']}")
+    if _cards_named(got["typed"]) != [straf] or not str(got["typed"]["wrote"]).endswith("?q=straf+21"):
+        bad.append(f"words typed: {_cards_named(got['typed'])}, {got['typed']['wrote']}")
+    o = got["opened"]["list"]
+    if "THE PAGE\u2019S CARD" not in o or 'aria-expanded="true"' not in o or \
+            'href="elections/2020-11-03-general#r-h-strafford-21">2020</a> Oneil (D) \u00b7 Unopposed' not in o or \
+            "On the district lines drawn in 2012" not in o or "merrimack-21" in o or got["asked"].count(got["asked"][-1]) != 1:
+        bad.append(f"a card opened: {o[-1500:]}")
+    assert not bad, "; ".join(bad[:5])
+    return "ok", (f"{len(find)} searches, the filters counted together and kept in the address, a tie and a result "
+                  "not final naming nobody, 2020's gaps said, a card opened on the page's own")
+
+
+# Three members: one serving now who sat before, one of both chambers, one with a term no source seats.
+_MS_FIX = {
+    "terms": ["2027-2028", "2025-2026", "2023-2024", "2021-2022", "2011-2012", "1997-1998"], "whole": "1999-2000",
+    "abbr": {"Merrimack": "Merr", "Strafford": "Straf"}, "lines": [[2023, "2022"], [2013, "2012"], [0, ""]],
+    "members": [
+        {"u": "ann-ash-merr-12", "n": "Rep. Ann Ash", "s": "ash, ann", "p": "D", "v": 1200, "b": 1,
+         "t": [[0, "H", "Merr 12"], [1, "H", "Merr 12"], [3, "H", "Merr 2"]], "y": [["H", [[2021, 2022], [2025, 2026]]]]},
+        {"u": "bo-ashe-sd-4", "n": "Sen. Bo Ashe", "s": "ashe, bo", "p": "R", "v": 9, "b": 2, "f": 1,
+         "t": [[4, "S", "SD4"], [5, "H", "Merr 12"]], "y": [["H", [[1997, 1998]]], ["S", [[2011, 2012]]]]},
+        {"u": "cy-ann-straf-1", "n": "Rep. Cy Ann", "s": "ann, cy", "p": "R", "v": 5, "b": 0, "f": 1,
+         "t": [[2, "H", ""], [3, "H", "Merr 12"]], "y": [["H", [[2021, 2024]]]]}]}
+
+
+@check("frontend", "the search of all members lists a seat's holders newest first under the district lines each sat "
+                   "on, a seat only where one is on record, and says who is not there")
+def _member_search_works():
+    """card-search.js (KINDS.members, the owner's approval of 26 December 2026) over three planted
+    members. Held: a seat typed or ticked lists everyone on record at it, under the lines of each
+    term, newest first, with the years they held it and not their last seat; a term picked lists
+    who sat in it, each at that term's seat, "Seat not on record" where no source gives it; the
+    chambers apart, a member of both under each; "Former" on a member not serving now, "since" for
+    one who is; a surname before a first name; and before 1999, or for a seat, that the list is not
+    everyone."""
+    ann, bo, cy = "ann-ash-merr-12", "bo-ashe-sd-4", "cy-ann-straf-1"
+    find = {"": [bo, ann, bo, cy], "?q=merr+12": [ann, cy, bo], "?seat=Merr+12": [ann, cy, bo], "?q=Merr+12&term=2021-2022": [cy],
+            "?q=SD4": [bo], "?q=ash": [bo, ann, bo], "?q=ann": [cy, ann], "?term=2023-2024": [cy], "?status=now": [ann],
+            "?chamber=H&party=R": [bo, cy], "?county=Merrimack&term=2011-2012": [], "?sort=recent": [bo, ann, cy, bo]}
+    got = _card_search("members", _MS_FIX, list(find) + ["?term=1997-1998", "?term=2011-2012"], ["status", "now"], "ann ash", ann)
+    if got is None:
+        return "skip", "node is not installed"
+    c, bad = got["cases"], []
+    for q, want in find.items():
+        if _cards_named(c[q]) != want:
+            bad.append(f"{q!r} lists {_cards_named(c[q])}, not {want}")
+    heads = lambda q: re.findall(r'<h2 class="cs-g">(.*?) <span>', c[q]["list"])           # noqa: E731
+    if heads("?q=merr+12") != ["Merr 12, district lines of 2022", "Merr 12, district lines of 2012",
+                               "Merr 12, district lines before 2012"] or heads("?seat=Merr+12") != heads("?q=merr+12"):
+        bad.append(f"Merr 12's holders are under {heads('?q=merr+12')}")
+    seats = lambda q: re.findall(r'<span class="cs-seat">(.*?)</span>', c[q]["list"])           # noqa: E731
+    if seats("?q=merr+12") != ["2025\u20132028", "2021\u20132022", "1997\u20131998"]:
+        bad.append(f"the years at Merr 12 are {seats('?q=merr+12')}")
+    if seats("?term=2023-2024") != ["Seat not on record"] or seats("") != ["Last seat SD4", "Merr 12", "Last seat SD4"]:
+        bad.append(f"the seats: {seats('?term=2023-2024')}, {seats('')}")
+    page = c[""]["list"]
+    if _side_words(c["?status=now"]) != {
+            "status": {"now": "Serving now", "former": "Former"}, "chamber": {"S": "Senate", "H": "House"},
+            "party": {"R": "Republican", "D": "Democrat"}, "county": {"Merrimack": "Merrimack"},
+            "seat": {"Merr 12": "Merr 12", "Merr 2": "Merr 2"}}:
+        bad.append(f"the filters read {_side_words(c['?status=now'])}")
+    if "<span>Party (latest on record)</span>" not in c["?term=2011-2012"]["side"]:
+        bad.append("an earlier term's members are counted by party with no word that it is their latest")
+    if heads("") != ["Senate", "House of Representatives"] or "Former Sen. Bo Ashe" not in page or "Former Rep. Ann" in page or \
+            "House 2021\u20132022 and since 2025" not in page or "House 1997\u20131998 \u00b7 Senate 2011\u20132012" not in page:
+        bad.append(f"the list as it opens: {re.sub('<[^>]+>', ' ', page)[:700]}")
+    if c[""]["count"] != "3 members on record since 1997" or c["?term=2023-2024"]["count"] != "1 member in the 2023\u20132024 term":
+        bad.append(f"the counts: {c['']['count']!r}, {c['?term=2023-2024']['count']!r}")
+    if "earlier holders are not all here" not in c["?q=merr+12"]["list"] or "cs-note" in page or \
+            "not everyone who sat in the term" not in c["?term=1997-1998"]["list"]:
+        bad.append("who is not in the list is not said, or is said where nobody is missing")
+    o = got["opened"]["list"]
+    if "<td>2025\u20132026</td><td>House</td><td>Merr 12</td><td>2022</td>" not in o or "1,200 recorded votes and 1 sponsored bill." not in o:
+        bad.append(f"a member's card opened: {o[-900:]}")
+    assert not bad, "; ".join(bad[:5])
+    return "ok", f"{len(find)} searches; Merr 12's three holders under three sets of lines, each with the years there"
+
+
+@check("frontend", "a member's terms in the search of all members carry the seat a source on hand gives for that "
+                   "term, in the order the sources stand, and \"\" where none does",
+       needs=("build_member_search",))
+def _member_search_seats(BMS):
+    """build_member_search.member_row on planted records: the documents' seat over the general
+    election's, the Manual's for 1989-1998, the roster's for the term in session, a joined page's
+    second number, never the last seat beside an earlier term, and two sources that differ said."""
+    every = ["2027-2028", "2025-2026", "2023-2024", "2021-2022", "1997-1998"]
+    floor = {"2023-2024": {"7": "Rep. Ann Doe (D - Merr 9)"}, "2021-2022": {"8": "Sen. Ann Doe (D - SD10)", "7": "Rep. Ann Doe (D)"}}
+    m = {"id": "7", "member_ids": ["7", "8"], "chamber": "H", "slug": "ann-doe-merr-3", "display_plain": "Rep. Ann Doe",
+         "sort": "doe, ann", "party": "Democrat", "district_label": "Merr 3", "n_votes": 4}
+    rec = {"elections": [{"d": "2024-11-05", "k": "H|Merrimack|3", "r": "won"}, {"d": "2022-11-08", "k": "H|Merrimack|8", "r": "won"},
+                         {"d": "2020-11-03", "k": "H|Merrimack|30", "r": "lost"}, {"d": "2024-06-04", "k": "S|4", "r": "won", "st": "primary"}]}
+    years = [{"chamber": "H", "spans": [[1997, 1998], [2023, 2026]]}, {"chamber": "S", "spans": [[2021, 2022]]}]
+    said = []
+    row = BMS.member_row(m, rec, years, "2027-2028", every, floor, {"7": {"1997-1998": ["H", "Merr 21"]}}, said)
+    want = [[0, "H", "Merr 3"], [1, "H", "Merr 3"], [2, "H", "Merr 9"], [3, "S", "SD10"], [4, "H", "Merr 21"]]
+    assert row["t"] == want and "f" not in row, f"the terms {row['t']}, not {want}"
+    assert len(said) == 1 and "2023-2024" in said[0] and "Merr 9 (record), Merr 8 (won)" in said[0], said
+    gone = BMS.member_row(m, {}, years, "", every, {}, {}, [])
+    assert gone["f"] == 1 and [s for _t, _c, s in gone["t"]] == ["", "", "", ""], (
+        f"with no source for a term a former member's seats read {gone['t']}")
+    return "ok", "four sources in their order, a second number read, a primary and a loss not, no seat guessed"
+
+
+@check("data", "every member with a page is in the search of all members, with their page's years, and every seat "
+               "it gives a term is the one the record names", needs=("build_member_search", "build_legislator_pages"))
+def _member_search_built(BMS, BLP):
+    """site/directory/members.json, where a build has written it: a card for every sitting and former
+    member's page and no other; each seat of a 1999-or-later term the floor record names, for that
+    member, that term and that chamber, is on the card as it is printed there; and the terms are
+    those of the page's own "On Record" years, with the term in session for a member serving now."""
+    p = Path("site") / BMS.DATA
+    if not (p.is_file() and BMS.FLOOR.is_file()):
+        return "skip", "no site/directory/members.json here: no build has drawn the search of all members"
+    doc = json.loads(p.read_text(encoding="utf-8"))
+    rows, every = {r["u"]: r for r in doc["members"]}, doc["terms"]
+    now, former = BMS.people(Path("site"))
+    slugs = [m["slug"] for m in now + former]
+    assert sorted(slugs) == sorted(rows) and len(set(slugs)) == len(slugs), "the cards are not the members' pages, one each"
+    assert {m["slug"] for m in former} == {u for u, r in rows.items() if r.get("f")}, "Former is on the wrong members"
+    floor, n, bad = json.loads(BMS.FLOOR.read_text(encoding="utf-8")).get("seats") or {}, 0, []
+    of = {str(i): m["slug"] for m in now + former for i in [m["id"], *(m.get("member_ids") or [])]}
+    session = BMS.in_session(Path("site"))
+    for t, seats in floor.items():
+        for i, label in seats.items():
+            seat = BMS.seat_of_label(label)
+            if not seat or i not in of or t == session or t not in every:
+                continue
+            got = [s for k, ch, s in rows[of[i]]["t"] if every[k] == t and ch == seat[0]]
+            n += 1
+            if got != [seat[1]]:
+                bad.append(f"{label} of {t}: the card has {got}")
+    for m in now + former:
+        want = {(t, c["chamber"]) for c in BLP.record_years(Path("site"), m) for t in BMS.terms_of(c["spans"], every)}
+        want |= {(session, m["chamber"])} if not rows[m["slug"]].get("f") else set()
+        if {(every[k], ch) for k, ch, _s in rows[m["slug"]]["t"]} != want:
+            bad.append(f"{m['slug']}: the terms are not the page's years")
+    assert not bad, f"{len(bad)}: " + "; ".join(bad[:5])
+    return "ok", f"{len(rows):,} members ({len(now)} serving now); {n:,} seats the record's own, and every member's terms their page's"
 
 
 @check("build", "the elections page lists no Notes on the Files: the reader's notes stay in the collected "

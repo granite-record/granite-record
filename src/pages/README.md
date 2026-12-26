@@ -307,6 +307,11 @@ The hubs and the sections:
   `map.css` copied beside it;
 - `build_addr_index`: the address box's street suggestions, `site/addr/`;
 - `build_indexes`: the whole record as plain lists a crawler can follow;
+- `build_member_search`: every member, current and former, for the search on
+  `/directory/members` (`build_indexes` calls it);
+- `elections_search`: every race of every election on file, for the search on
+  `/elections/` (`build_elections` calls it);
+- `card_search`: the controls both of those pages draw, and their script;
 - `build_search_index`: what each bill is about, in its own words, for the
   search (`site/sidx/`).
 
@@ -418,6 +423,8 @@ The browser's files, copied into `site/` (scripts without their comments):
   phone (`smapMount`);
 - `print.js` and `print.css`: a bill's print sheet;
 - `map.js` and `map.css`: the district map;
+- `card-search.js` and `card-search.css`: the search and its cards on
+  `/elections/` and `/directory/members`;
 - `live.js` and `live.css`: Live Now;
 - `live-past.js`: the search of past recordings on `/live`;
 - `motions.js`: which motion a vote was on, for the live session page.

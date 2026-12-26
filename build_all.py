@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.112
+# GRANITE_VERSION: 2026-09-05.113
 """
 Run the whole pipeline in the right order.
 
@@ -1007,7 +1007,7 @@ def plan(a):
              ["build_site_v2.py", "--data", "data", "--out", "site",
               "--segments", "work"],
              needs=["data/bills.json"],
-             produces=["site/meta.json", "site/idx"]),
+             produces=["site/meta.json", "site/idx", "data/floor_record.json", "data/member_seats.json"]),
 
         # MEMBERS-ELECT, STRAIGHT AFTER THE SITE DATA AND BEFORE EVERY PAGE
         # (the person's decisions of 16 October 2026). It reads what the site
@@ -1219,7 +1219,8 @@ def plan(a):
              produces=["site/elections/index.html"], sometimes=["site/elections/index.html"],
              note="one page per general election in collected/election_<year>.json: "
                   "every State Senate and State House race with every candidate's "
-                  "votes, Elected only once final by the members-elect rule"),
+                  "votes, Elected only once final by the members-elect rule; and "
+                  "/elections/, the search of every race (elections_search.py)"),
 
         # EACH MEMBER'S ELECTIONS TAB (the owner's design of 10 November
         # 2026). After the elections step, whose winners and race cards it
@@ -1237,12 +1238,15 @@ def plan(a):
 
         Step("the whole record, as lists",
              ["build_indexes.py", "--site", "site", "--base", a.base],
-             needs=["site/idx", "site/legislators.json", "site/towns.json", "site/town"],
-             produces=["site/directory.html"],
+             needs=["site/idx", "site/legislators.json", "site/towns.json", "site/town",
+                    "data/floor_record.json", "data/member_seats.json"],
+             produces=["site/directory.html", "site/directory/members.html", "site/directory/members.json"],
              note="every bill of every term, every legislator and every town as plain "
                   "links: the bill list and the legislator search are drawn by "
                   "script, so without these a page was reachable from the sitemap "
-                  "and almost nothing else"),
+                  "and almost nothing else; and the search of all members, by term "
+                  "and by seat (build_member_search.py), after the members' "
+                  "elections, which say seats the documents do not"),
 
         # AFTER the legislator pages, because a speaker's name becomes a link
         # only if site/legislators.json and site/former.json are on disk to

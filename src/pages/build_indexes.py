@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-13.42
+# GRANITE_VERSION: 2026-09-13.43
 """
 The whole record as plain lists: every bill of every term, every sitting
 legislator, every town -- each a link a person or a crawler can follow.
@@ -27,6 +27,8 @@ way to walk the record either. So:
     /directory/bills-2025-2026    one per term, every bill with its title and status
     /directory/legislators        every sitting member, by chamber, surname first: the
                                   members sitting now (who_sat.sitting_now)
+    /directory/former-legislators every former member, the same way
+    /directory/members            the search of both (build_member_search.py)
     /directory/towns              every town and ward page, by county
 
 Built from the same files the pages are (idx/<term>.json, legislators.json,
@@ -51,6 +53,8 @@ from urllib.parse import quote_plus
 import bill_order as BO
 import build_date
 import build_legislator_pages as BLP
+import build_member_search as BMS
+import card_search as CS
 import slugs
 import guides as G
 import members as MEM
@@ -80,7 +84,7 @@ def kind_of(bid):
 
 
 def write(site, base, path, title, description, heading, lead, body, urls, nav="directory.html",
-          changed=None):
+          changed=None, dress=None):
     html = S.page(S.template(site), path=path, base=base, title=title, description=description,
                   og_title=heading, globals={"GR_STATIC": True}, noscript="",
                   skip_label="Skip to the list", sr_title="", og_type="website",
@@ -95,6 +99,8 @@ def write(site, base, path, title, description, heading, lead, body, urls, nav="
     assert '<div class="clist dirlist">' in html, f"{path}: the template has no results slot"
     out = site / path.lstrip("/")
     out.parent.mkdir(parents=True, exist_ok=True)
+    if dress:                                   # a page's own stylesheet and script (card_search.styled)
+        html = dress(html)
     out.write_text(S.clean_links(html), encoding="utf-8")
     urls.append(base + S.canon(path))
 
@@ -218,38 +224,10 @@ def legislators_page(site, base, legs, urls, former=0):
           "Every sitting legislator",
           f"{len(by['S'])} senators and {len(by['H'])} representatives, by surname. "
           f'<a href="{S.canon("officials.html")}">Search by town or name</a> instead'
-          + (f', or see <a href="{S.canon("directory/former-legislators.html")}">former '
-             "legislators</a>." if former else "."),
+          + (f', or <a href="{S.canon("directory/members.html")}">every member, current and former</a>, '
+             "by term or seat." if former else "."),
           "".join(body), urls, nav="officials.html")
     return len(legs)
-
-
-_RECORDS = {}
-
-
-def member_record(site, m):
-    """The member's own file (site/legislators/<id>.json), which the page's "On Record" line
-    is worked out from; {} where it is not there."""
-    p = Path(site) / "legislators" / f"{m.get('id')}.json"
-    try:
-        st = p.stat()
-        key = (str(p), st.st_mtime_ns, st.st_size)
-        if key not in _RECORDS:
-            _RECORDS.clear()
-            _RECORDS[key] = json.loads(p.read_text(encoding="utf-8"))
-        return _RECORDS[key]
-    except (OSError, ValueError):
-        return {}
-
-
-def record_years(site, m):
-    """The years the member's page puts on its "On Record" line, as
-    build_legislator_pages.record_spans works them out -- [{"chamber": "H", "spans": [[1989,
-    2000]]}, ...], the 1989-1998 terms included (past_terms) -- so the directory and the
-    site search give the years the page does (the owner, 14 November 2026: a directory line
-    read "1999-2000" beside a page that said 1989-2000). [] where the record gives nothing."""
-    return [c for c in BLP.record_spans(m, member_record(site, m))
-            if c.get("chamber") in ("H", "S") and c.get("spans")]
 
 
 def span_said(spans):
@@ -310,7 +288,7 @@ def former_page(site, base, urls):
     by = {"H": [], "S": []}
     joined = 0
     for m in people:
-        m["_years"] = record_years(site, m)
+        m["_years"] = BLP.record_years(site, m)
         chs = sorted({c.get("chamber") for c in (m["_years"] or m.get("service") or [])
                       if c.get("chamber") in ("H", "S") and c.get("spans")})
         joined += len(chs) > 1
@@ -355,7 +333,8 @@ def former_page(site, base, urls):
           f"former representative{'' if len(by['H']) == 1 else 's'} on "
           "record, by surname."
           + (f" The {joined} who sat in both chambers are under each." if joined > 1 else
-             " The one who sat in both chambers is under each." if joined else ""),
+             " The one who sat in both chambers is under each." if joined else "")
+          + f' <a href="{S.canon("directory/members.html")}">Search them by term, party or seat</a>.',
           "".join(body), urls, nav="officials.html")
     return len(people)
 
@@ -812,7 +791,7 @@ def find_index(site, legs, towns):
         people[S.canon(f"legislator/{m['slug']}.html")] = m
         terms = (m.get("served") or {}).get("terms") or []
         span = f"{terms[0].split('-')[0]}–{terms[-1].split('-')[1]}" if terms else ""
-        years = record_years(site, m)
+        years = BLP.record_years(site, m)
         if len(years) == 1:
             span = span_said(years[0]["spans"])     # the page's own, 1989-1998 included
         last = re.search(r"(\d{4})", (m.get("served") or {}).get("last") or "")
@@ -934,6 +913,9 @@ def main():
     legs = json.loads((site / "legislators.json").read_text(encoding="utf-8"))
     assert all(m.get("slug") for m in legs), "a legislator has no slug in legislators.json"
     n_former = former_page(site, base, urls)
+    n_all = BMS.write(site, base, urls, write)
+    if n_all:
+        CS.ship(site)
     # THE MEMBERS SITTING NOW (who_sat.sitting_now; the owner, 5 December 2026: "Switch them
     # now"): from the day after Organization Day until the roster turns, as the election left
     # them, the new members among them, as former_page and the search already have them.
@@ -952,6 +934,8 @@ def main():
     hub += ["</ul>", '<h2>People and places</h2><ul class="dirterms">',
             f'<li><a href="{S.canon("directory/legislators.html")}">Every sitting legislator</a> '
             f'<span class="dircount">{n_leg}</span></li>',
+            (f'<li><a href="{S.canon("directory/members.html")}">All members</a> '
+             f'<span class="dircount">{n_all:,}</span></li>' if n_all else ""),
             (f'<li><a href="{S.canon("directory/former-legislators.html")}">Former legislators</a> '
              f'<span class="dircount">{n_former:,}</span></li>' if n_former else ""),
             f'<li><a href="{S.canon("directory/towns.html")}">Every town and ward</a> '

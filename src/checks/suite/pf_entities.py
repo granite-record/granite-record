@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.42
+# GRANITE_VERSION: 2026-11-16.43
 """
 preflight's checks of the model of people, offices, terms, districts and elections
 (src/lib/entities.py, written by src/parse/build_entities.py into data/entities/).
@@ -942,7 +942,10 @@ def _entities_step_in_the_plan(build_all):
     # The writer of site/districts.json (19 November 2026, src/towns/parse_districts.py) builds the
     # one district table and its view through the shapes' module (district_table, view_districts)
     # from the lists it reads; never the folder.
-    moved = set(SEAT_READERS) | {"election_margin.py", "parse_sos_specials.py", "parse_districts.py"}
+    # The search of all members (26 December 2026, src/pages/build_member_search.py) reads which
+    # district lines a term is on from the shapes' module (eras: the settings' own table); never
+    # the folder.
+    moved = set(SEAT_READERS) | {"build_member_search.py"} | {"election_margin.py", "parse_sos_specials.py", "parse_districts.py"}
     readers = []
     for f in _paths.code_files("*.py"):
         if f.name in allowed or "suite" in f.parent.name:

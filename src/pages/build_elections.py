@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-07.31
+# GRANITE_VERSION: 2026-11-07.32
 """
 The official results of each general election on file, one page each, under
 Officials (docs/design/elections/DESIGN.md and BUILD_PLAN.md; the owner's
@@ -10,7 +10,10 @@ State's files, for 2024 and 2026):
                                                 tab per office on file
     site/elections/<YYYY-MM-DD>-map.json       the district map's data, each
                                                 district filled by its winners
-    site/elections/index.html                  /elections/, the list of them
+    site/elections/index.html                  /elections/, the search of every race
+                                                (elections_search.py), with its data
+                                                beside it: races.json and an
+                                                election's <YYYY-MM-DD>-cards.json
 
     python3 src/pages/build_elections.py --site site [--collected collected]
 
@@ -93,8 +96,10 @@ from collections import Counter
 import build_date
 import build_district_map as BDM
 import build_members_elect as BME
+import card_search as CS
 import components as C
 import election_margin as EM
+import elections_search as ES
 import i18n
 import inline_js as IJ
 import shell as S
@@ -556,7 +561,7 @@ def margin_data(m):
 
 
 def race_card(key, race, me, results, tnotes, election, hand=None, h="h3", mine=None, anchor=True,
-              primary="", inc=frozenset(), links=None):
+              primary="", inc=frozenset(), links=None, detail_only=False):
     """One race as its card. The elections page draws every race so; a
     member's Elections tab draws each race the member is in by this same
     function (build_member_elections), with `mine` their candidate's name
@@ -569,6 +574,10 @@ def race_card(key, race, me, results, tnotes, election, hand=None, h="h3", mine=
     label with no letter, each nominee who is a member linked to their page
     (`links`, candidate_rows); the race's "other_votes", the votes for
     candidates of another party the tab leaves off, are said in the note.
+
+    `detail_only` is the card under its head: the rows, the gap and the notes, which
+    the elections search opens its own card onto (elections_search.py), so what it
+    opens is what the year's page draws.
 
     IN ENGLISH, AND SAID IN THE PAGE'S LANGUAGE ON THE TAB (the owner, 21 November
     2026): app.js's electionWords finds each word this writes by its English, the
@@ -620,15 +629,17 @@ def race_card(key, race, me, results, tnotes, election, hand=None, h="h3", mine=
                     "not shown.")
     at = (f' id="{race_id(key)}" data-towns="{E(" | ".join(towns).lower())}"' + margin_data(m)
           if anchor else "")
+    detail = (f'<ul class="er-rows er-ckcol">{candidate_rows(race, elected_names, held, mine, bool(primary), inc, key[0], unopp, links)}</ul>'
+              + margin_line(m, seats, not me.get("not_final"), bool(primary), last_winner(race, m))
+              + status_lines(me)
+              + "".join(f'<p class="er-note">{n}</p>' for n in notes)
+              + (f'<p class="er-foot">{" ".join(foot)}</p>' if foot else ""))
+    if detail_only:
+        return detail
     return (f'<article class="er-race"{at}>'
             f'<div class="er-hd"><{h}>{E(race_name(key, race))}</{h}>{margin_chip(m)}</div>'
             f'<p class="er-meta">{" &middot; ".join(E(x) if not x.startswith("<b>") else x for x in meta)}</p>'
-            f'<ul class="er-rows er-ckcol">{candidate_rows(race, elected_names, held, mine, bool(primary), inc, key[0], unopp, links)}</ul>'
-            + margin_line(m, seats, not me.get("not_final"), bool(primary), last_winner(race, m))
-            + status_lines(me)
-            + "".join(f'<p class="er-note">{n}</p>' for n in notes)
-            + (f'<p class="er-foot">{" ".join(foot)}</p>' if foot else "")
-            + "</article>")
+            + detail + "</article>")
 
 
 def seat_tally(keys, decided_races):
@@ -1078,27 +1089,6 @@ def page_body(election, results, decided_races, report, hand, site, ballots, set
             + tabs_html(panels) + TABS_JS + MARGIN_JS + "</div>")
 
 
-def index_body(items, today=None):
-    """The elections page: under its heading, the next election's dates
-    (key_dates.election_dates_html: the filing period, the state primary and
-    the general, each with its law, as the Calendar shows them; the owner,
-    19 November 2026), then each general election on file. No special
-    election is listed: none is on hand from a source (the specials' saved
-    pages are still to come). Nothing of candidates."""
-    import key_dates as KD
-    today = today or build_date.today()
-    upcoming = KD.election_dates_html(KD.election_dates(today), today, "en", "h2", "kdnext")
-    rows = "".join(
-        f'<li><a href="{page_path(e).lstrip("/")}">{year_of(e)} General Election</a>'
-        f'<span>{E(C.date_words(e, "full"))}</span></li>' for e, _ in items)
-    return ('<div class="officials er-page"><p class="er-crumb"><a href="officials.html">Officials</a>'
-            " &rsaquo; Elections</p><h1>Elections</h1>"
-            + upcoming
-            + '<p class="lead">The official results of each general election on file: every State Senate '
-            "and State House race, from the Secretary of State&rsquo;s results files.</p>"
-            f'<ul class="er-index">{rows}</ul></div>')
-
-
 def write_page(site, base, path, title, desc, body, into):
     html = S.page(S.template(site), path=path, base=base, title=title, description=desc,
                   og_title=title.split(" | ")[0], globals={"GR_STATIC": True}, noscript="",
@@ -1106,6 +1096,8 @@ def write_page(site, base, path, title, desc, body, into):
                   nav_current="officials.html", cite=False)
     html = html.replace('<div id="results"></div>', f'<div id="results">{body}</div>', 1)
     assert body[:40] in html, f"{path}: the template has no results slot"
+    if 'id="cs"' in body:
+        html = CS.styled(html)
     # Into the folder the build draws in, at the page's place under /elections/.
     out = Path(into) / path.lstrip("/").split("/", 1)[1]
     if path.endswith("/"):
@@ -1138,7 +1130,7 @@ def build(site, base, collected, hand_path, today, sponsors=BME.SPONSORS_DEFAULT
     if new.exists():
         shutil.rmtree(new)
     new.mkdir()
-    made, urls, warn = [], [], []
+    made, urls, warn, found = [], [], [], []
     pages = provisional(site)
     # The incumbents' marks are the member tab's rule (build_member_elections.incumbents),
     # imported here and not at the top: that module imports this one.
@@ -1173,11 +1165,16 @@ def build(site, base, collected, hand_path, today, sponsors=BME.SPONSORS_DEFAULT
             (new / f"{election}-map.json").write_text(
                 json.dumps(map_doc(base_map, races_me, places), ensure_ascii=False,
                            separators=(",", ":")), encoding="utf-8")
+        found.append((election, results, races_me, hand, inc, ballots, site))
         made.append((election, races_me))
         urls.append(base.rstrip("/") + S.canon(path))
+    # The search of every race, which draws with this module's own functions.
+    here = sys.modules[__name__]
+    ES.write(here, new, found)
+    CS.ship(site)
     write_page(site, base, INDEX, S.title_of("New Hampshire election results"),
-               "The official results of each New Hampshire general election on file.",
-               index_body(made, today), new)
+               "Search the official results of New Hampshire's general elections: State Senate and "
+               "State House races by candidate, town or district.", ES.body(here, made, today), new)
     urls.append(base.rstrip("/") + INDEX)
     if dest.exists():
         shutil.rmtree(dest)

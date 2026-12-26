@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.16
+# GRANITE_VERSION: 2026-11-16.17
 """
 preflight's checks of build checks with no module under test, for a person to sort.
 
@@ -886,7 +886,7 @@ def _proceedings_term_shrink():
 # The rules the .html in code may still be: a regex that reads an address, the
 # local-server fallback (fetch(url+".html"), r:fetch(...)), the key a script looks a page up
 # by (GR_HREFS["search.html"]), the calendar's own TAB, a property called html.
-_CLEAN_JS = ("app.js", "components.js", "find.js", "map.js", "live.js", "live-past.js")
+_CLEAN_JS = ("app.js", "components.js", "find.js", "map.js", "live.js", "live-past.js", "card-search.js")
 _HTML_IN_CODE = re.compile(r'(?<!\\)(?<=[\w$})\]])\.html(?=["\'`#?\\])')
 _HTML_OK = re.compile(r'GR_HREFS|\.test\(|\.replace\(/|[^\w]TAB=|r:fetch\(|url\+"\.html"|"\.html"')
 _HREF_IN_DATA = re.compile(r'(?:href|data-href)=\\?"([^"\\]*)')

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-19.7
+# GRANITE_VERSION: 2026-09-19.8
 """
 Which pages load which stylesheet, and which rules are dead.
 
@@ -77,7 +77,8 @@ def main():
 
     # Which pages load which stylesheet, read off the built page rather than
     # assumed: the answer is what a reader's browser actually fetches. map.css
-    # and print.css are additions a page takes beside app.css, not instead.
+    # and print.css are additions a page takes beside app.css, not instead, and so are
+    # live.css and card-search.css.
     by_sheet = collections.defaultdict(list)
     for f in sorted(site.rglob("*.html")):
         try:
@@ -87,7 +88,7 @@ def main():
         sheets = [h.lstrip("/") for h in re.findall(
             r'<link rel="stylesheet" href="([^"]+)"', t)
             if not h.startswith(("http:", "https:"))]
-        mine = [h for h in sheets if h not in ("map.css", "print.css")]
+        mine = [h for h in sheets if h not in ("map.css", "print.css", "live.css", "card-search.css")]
         by_sheet[" + ".join(mine) if mine else "no stylesheet"].append(f)
 
     print(f"{sum(len(v) for v in by_sheet.values()):,} built pages")

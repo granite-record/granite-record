@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.44
+# GRANITE_VERSION: 2026-11-16.45
 """
 preflight's checks of the browser's scripts (app.js, find.js, components.js, map.js).
 
@@ -2215,7 +2215,8 @@ def _directory_pages():
         for term, r in rows.items():
             (site / "idx" / f"{term}.json").write_text(json.dumps(r), encoding="utf-8")
         (site / "meta.json").write_text(json.dumps(
-            {"requests": {"term": "2027-requests", "label": "2027 Bill Requests",
+            {"terms": ["2025-2026", "1989-1990"],
+             "requests": {"term": "2027-requests", "label": "2027 Bill Requests",
                           "n": 1, "withdrawn": 0}}), encoding="utf-8")
         (site / "legislators.json").write_text(json.dumps([
             {"id": "1", "name": "Doe, Jane", "chamber": "H", "party": "Democratic",

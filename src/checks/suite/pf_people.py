@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.33
+# GRANITE_VERSION: 2026-11-16.34
 """
 preflight's checks of sponsors, members and officials.
 
@@ -1622,12 +1622,14 @@ def _officials_heads_and_judges():
 def _member_signposts(BLP):
     """The audit of 25 October 2026, S6: a former member's trail led to
     Officials, which lists only sitting members, and now goes through
-    /directory/former-legislators (build_indexes.former_page); and the towns
+    /directory/members (build_member_search; the plain list of former members
+    until 26 December 2026); and the towns
     under a member's name were words beside a page for each of them.
     towns_linked links a town by its page's slug and leaves a place the
     roster spells otherwise than the district maps -- "Atk. & Gilmanton
     Academy Gt" beside the map's "Atk. & Gil. Academy Grant" -- as words."""
     assert '"/directory/former-legislators.html"' in _source("src/pages/build_indexes.py"), "build_indexes no longer writes /directory/former-legislators"
+    assert 'ADDRESS = "/directory/members"' in _source("src/pages/build_member_search.py"), "no builder writes /directory/members"
     site = Path(tempfile.mkdtemp(prefix="gr-towns-"))
     try:
         (site / "districts.json").write_text(json.dumps(
@@ -1657,21 +1659,20 @@ def _member_signposts(BLP):
         return "ok", "the towns are linked in Python; node is not here to draw the head"
     here, left, bare, left_s = got
     trail = lambda h: re.search(r'<nav class="rtrail"[^>]*><ol>(.*?)</ol>', h).group(1)
-    # THE LAST STEP IS THE OFFICE ALONE (the owner, 26 October 2026): the
-    # step before it says Former Legislators, so "Former Representative"
-    # there said "former" twice. The heading keeps "Former Representative".
+    # THE LAST STEP IS THE OFFICE ALONE (the owner, 26 October 2026). The
+    # heading keeps "Former Representative".
     for h, office in ((left, "Representative"), (left_s, "Senator")):
         assert trail(h) == ('<li><a href="officials">Officials</a></li><li><a href="directory/'
-                            'former-legislators">Former Legislators</a></li><li aria-current="page">'
+                            'members">All Members</a></li><li aria-current="page">'
                             f'{office}</li>'), trail(h)
     assert '<h1 class="rh1">Former Representative Michael Gunski</h1>' in left, (
         "a former member's heading no longer says Former: " + left[:300])
-    assert "former-legislators" not in trail(here), trail(here)
+    assert "directory/members" not in trail(here), trail(here)
     assert ('<a href="/town/berlin">Berlin</a>, <a href="/town/concord-ward-3">Concord Ward 3</a> '
             'and Atk. &amp; Gilmanton Academy Gt</p>') in here, re.sub(r"\s+", " ", here)[:500]
     assert "/town/" not in bare and "Berlin, Concord Ward 3 and Atk." in bare, (
         "with no GR_TOWNS the towns are not left as words")
-    return "ok", ("a former member's trail is Officials, Former Legislators, Representative (or "
+    return "ok", ("a former member's trail is Officials, All Members, Representative (or "
                   "Senator); a sitting member's towns link /town/berlin and /town/concord-ward-3, and a "
                   "place spelled otherwise stays words")
 

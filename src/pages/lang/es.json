@@ -24418,14 +24418,14 @@
    "es": "Federal",
    "state": "draft"
   },
-  "nav.row.officials.former": {
-   "en": "Former members",
-   "es": "Exmiembros",
-   "state": "draft"
-  },
   "nav.row.officials.judicial": {
    "en": "Judicial",
    "es": "Judicial",
+   "state": "draft"
+  },
+  "nav.row.officials.members": {
+   "en": "All members",
+   "es": "Todos los miembros",
    "state": "draft"
   },
   "nav.row.officials.legislators": {
@@ -25441,6 +25441,11 @@
   "of.ov.all_legislators": {
    "en": "All {n} legislators",
    "es": "Los {n} legisladores",
+   "state": "draft"
+  },
+  "of.ov.all_members": {
+   "en": "Current and former members",
+   "es": "Miembros actuales y anteriores",
    "state": "draft"
   },
   "of.ov.both_parties": {

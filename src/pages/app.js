@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-09-07.400
+// GRANITE_VERSION: 2026-09-07.401
 // esc, dateWords and dateSpan, clock, cmteLink and pchip are components.js's,
 // which every page loads before this file (the component plan's C1 and C2),
 // and so is WORDBOOK, the words of src/pages/words/ that the build writes into
@@ -10349,14 +10349,13 @@ function renderMemberHead(m){
   else if(yrs)facts.push(["On Record",esc(yrs)]);
   // OFFICIALS, where Legislators was (decision 127, 8 October 2026: the
   // Legislators page is the Officials page, and /legislators 301s to it).
-  // A MEMBER WHO HAS LEFT, THROUGH THE LIST OF THOSE WHO HAVE (the audit of
-  // 25 October 2026, S6): Officials lists only sitting members.
-  // THE LAST STEP IS THE OFFICE ALONE (the owner, 26 October 2026): the step
-  // before it already says Former Legislators, and "Officials › Former
-  // Legislators › Former Representative" said "former" twice. The heading
+  // A MEMBER WHO HAS LEFT, THROUGH THE SEARCH THAT HAS THEM (the audit of 25
+  // October 2026, S6: Officials lists only sitting members; the list of former
+  // members until 26 December 2026, when All Members took its place).
+  // THE LAST STEP IS THE OFFICE ALONE (the owner, 26 October 2026); the heading
   // under the trail still says "Former Representative ...".
   const head=recordHead({trail:[["Officials","officials"],
-      ...(former&&!retPage?[["Former Legislators","directory/former-legislators"]]:[]),
+      ...(former&&!retPage?[["All Members","directory/members"]]:[]),
       [retPage?"Member-elect":m.chamber==="S"?"Senator":"Representative",""]],
     title:esc(fullTitle(named)),line,facts,rail:"",actions:"",kind:`member rh-p${code||"X"}`});
   // Not while the member-elect form shows: it contradicts the heading.

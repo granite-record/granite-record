@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.19
+# GRANITE_VERSION: 2026-11-16.20
 """
 preflight's checks of a bill's history as the site tells it (narrative.py).
 
@@ -14404,8 +14404,8 @@ def _primary_2028_not_september(KD, BT):
 @check("frontend", "the next election's filing period, primary and general are on every week of the Calendar and at "
                    "the top of the elections page, each with its law, on a build dated 19 November 2026: "
                    "March 3-10, June 13 and November 7, 2028",
-       needs=("key_dates", "build_calendar", "build_elections"))
-def _election_dates_on_calendar_and_hub(KD, BC, BE):
+       needs=("key_dates", "build_calendar", "build_elections", "elections_search"))
+def _election_dates_on_calendar_and_hub(KD, BC, BE, ES):
     """The owner, 19 November 2026: "The general info on upcoming election deadlines should be
     included on the calendar and on the elections page." key_dates.election_dates gives the next
     state general election's dates still ahead -- its primary's filing period, the primary and the
@@ -14419,8 +14419,9 @@ def _election_dates_on_calendar_and_hub(KD, BC, BE):
       list below the week's schedule, after the rule under its days (the owner, 25 November 2026;
       under the week's arrows in its head until then), in Spanish on the Spanish week, each row
       with its RSA citation and retiring the day after its last;
-    - the elections page (build_elections.index_body): the list under its heading, above the
-      results, with no candidate and no special election."""
+    - the elections page (elections_search.body): under its heading and above the search, the days
+      of the elections on one line, which opens onto the list, with no candidate and no special
+      election."""
     import contextlib
     import io
     from datetime import date
@@ -14501,11 +14502,14 @@ def _election_dates_on_calendar_and_hub(KD, BC, BE):
         if not head or 'class="kdnext"' in head.group(1) or not (
                 0 <= main.find('<hr class="calend">') < main.find('class="kdnext"')):
             bad.append(f"the Calendar ({lang}): the list is not below the week's schedule")
-    hub = BE.index_body([("2026-11-03", None)], "2026-11-19")
+    hub = ES.body(BE, [("2026-11-03", None)], "2026-11-19")
     holds(hub, "the elections page")
-    if not (hub.find("<h1>Elections</h1>") < hub.find('class="kdnext"') < hub.find('class="lead"')
-            < hub.find('class="er-index"')):
+    if not 0 <= hub.find("<h1>Elections</h1>") < hub.find('class="kdnext"') < hub.find('id="cs"'):
         bad.append("the elections page: the list is not at the top, above the results")
+    line = re.search(r'<details class="cs-next"><summary>(.*?)</summary>', hub)
+    if not line or flat(line.group(1)) != ("Next elections: State primary, June 13, 2028; "
+                                           "General election, November 7, 2028"):
+        bad.append(f"the elections page's one line says {line and flat(line.group(1))!r}")
     assert not bad, "; ".join(bad[:6])
     return "ok", (f"on 19 November 2026: March 3-10, June 13 and November 7, 2028, each with its RSA section, "
                   f"on the Calendar's week {k} in English and Spanish and at the top of the elections page; "

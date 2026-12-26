@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.62
+# GRANITE_VERSION: 2026-11-16.63
 """
 preflight's checks of the pages the builders write, the shell, exports, feeds and the built site read back.
 
@@ -15508,7 +15508,7 @@ def _officials_overview_switch(OV):
     legs = [{"chamber": "H"}] * 3
 
     def leg(today, elect):
-        return OV.legislature(_OV_COMP, elect, [], legs, today, "en", {"former": True})
+        return OV.legislature(_OV_COMP, elect, [], legs, today, "en")
 
     def text(h):
         import html as _h
@@ -16459,7 +16459,7 @@ def _frame_written_once():
 # A row item whose heading the fixture cannot build, and why: it is built on
 # every real night, and on site/, where one is built, every row link must
 # resolve with no exceptions. (A row item whose PAGE a build may not write --
-# the elections, the former members, the calendars and journals, Live now --
+# the elections, the calendars and journals, Live now --
 # is drawn only where it is written: chrome.row_facts, _row_comes_and_goes.)
 ROW_NEEDS_DATA = {
     "committees#archived": "a former committee, and the fixture has none",
@@ -16523,7 +16523,7 @@ ROW_PLACES = {("/bill/2026/hb1.html", None): ("bills.html", "search"),
               ("/directory/bills-2025-2026.html", None): ("bills.html", "terms"),
               ("/laws/91-a.html", None): ("laws.html", "statutes"),
               ("/legislator/x.html", None): ("officials.html", "legislators"),
-              ("/legislator/x.html", "GR_FORMER"): ("officials.html", "former"),
+              ("/legislator/x.html", "GR_FORMER"): ("officials.html", "members"),
               ("/elections/index.html", None): ("officials.html", "elections"),
               ("/elections/2026-11-03-general.html", None): ("officials.html", "elections"),
               ("/town/concord.html", None): ("officials.html", "overview"),
@@ -16767,15 +16767,15 @@ console.log(JSON.stringify([run(408,560,375,0),run(60,560,375,185),run(100,560,3
 
 
 @check("frontend", "the row's items that come and go -- the bill requests, the members-elect, the "
-                   "elections, the former members, Live now, the calendars and journals -- are drawn "
+                   "elections, Live now, the calendars and journals -- are drawn "
                    "only while their page is written, and Live now only while build_live.LINKED is on")
 def _row_comes_and_goes():
-    """Six of the row's items are drawn only where the run writes their page
+    """Five of the row's items are drawn only where the run writes their page
     (chrome.row_facts): the bill requests, named for their year (and not on
     the days the bill search opens on them, _row_requests_follow_the_search); the
     members-elect, who carry the day they take office (data-until) so a page
     read after it hides them, as the hub's own tab does; the elections, while
-    there are results to build them from; the former members' list; the
+    there are results to build them from; the
     calendars and journals; and Live now, only while the owner's switch is on
     (build_live.LINKED; the owner, 20 November 2026: "drawn only while
     LINKED is on"). Each is judged from a file every page builder runs after,
@@ -16790,7 +16790,7 @@ def _row_comes_and_goes():
     import i18n
     none = {k: None for k in set(CH.COMES_AND_GOES.values())}
     some = {"requests": {"term": "2027-requests", "year": "2027"}, "elect_until": "2099-12-01",
-            "elections": True, "former": True, "documents": True, "live": True}
+            "elections": True, "documents": True, "live": True}
     # Each section's header draws its own row (the phone's menu, which drew
     # every section's, holds the six sections alone since 4 December 2026),
     # and the footer's map every section's.
@@ -16799,7 +16799,6 @@ def _row_comes_and_goes():
     for href, words in (("bills.html?term=2027-requests", "2027 bill requests"),
                         ("officials.html#members-elect", "Members-elect"),
                         ("elections/index.html", "Elections"),
-                        ("directory/former-legislators.html", "Former members"),
                         ("live.html", "Live now"),
                         ("calendar/documents.html", "Calendars and journals")):
         assert f'href="{href}"' not in off, f"{words} is drawn with no page for it"
@@ -16842,7 +16841,7 @@ def _row_comes_and_goes():
     assert not missing, f"lang/es.json has no draft for {missing}"
     assert len(keys) == sum(len(v) for v in CH.ROWS.values()), (
         "chrome.row_words does not name every item of chrome.ROWS")
-    return "ok", (f"the six come and go with their pages, in the rows and the footer's map; LINKED is "
+    return "ok", (f"the five come and go with their pages, in the rows and the footer's map; LINKED is "
                   f"{'on' if build_live.LINKED else 'off'} and {len(live)} fixture pages link Live now; "
                   f"all {len(keys)} row labels have a Spanish draft")
 
@@ -16929,7 +16928,7 @@ def _row_requests_follow_the_search(CH):
             f"row_facts gives the row the requests {drawn}: on 3 November 2026 and 8 January 2027 "
             "they should have their item, on 4 November and 10 December none")
     # A REQUEST'S PAGE on a day the row has none: Search bills marked.
-    facts = {"requests": None, "elect_until": None, "elections": True, "former": True, "documents": True,
+    facts = {"requests": None, "elect_until": None, "elections": True, "documents": True,
              "live": False}
     off = CH.nav("bills.html", item="requests", facts=facts)
     on = CH.nav("bills.html", item="requests",
@@ -16965,7 +16964,7 @@ def _row_marks_english():
     import chrome as CH
     import i18n
     some = {"requests": {"term": "2027-requests", "year": "2027"}, "elect_until": "2099-12-01",
-            "elections": True, "former": True, "documents": True, "live": True}
+            "elections": True, "documents": True, "live": True}
     word = "(" + i18n.say("es", "guides.in_english", "in English") + ")"
     assert word == "(en inglés)", f"the catalog says {word}"
 
@@ -17007,7 +17006,7 @@ def _row_marks_english():
 
 @check("frontend", "the footer's map of the site is chrome.ROWS, as the header's row is: every "
                    "section, every page of its row but the ones the table marks as left out of the "
-                   "footer (Former members), in the row's order and words")
+                   "footer (All members), in the row's order and words")
 def _footer_map_one_table():
     """The owner, 20 November 2026 (navigation option A, answer 4): a footer
     site map on every page, drawn from the same table as the rows, so the
@@ -17028,23 +17027,23 @@ def _footer_map_one_table():
     marked as the page a reader is on, so the footer is one on every page;
     and the map sits above the footer's three columns. The mark names only
     items the table has, so a renamed item cannot quietly come back; and
-    Former members is marked: with its page written, the footer links it in
+    All members is marked: with its page written, the footer links it in
     neither language, and the Officials row links it in both. Fails if
-    Former members comes back to the footer, or leaves the row, or the
+    All members comes back to the footer, or leaves the row, or the
     footer drops anything the table does not mark. (The phone's menu listed
     every item too until 4 December 2026, and holds the six sections alone
     now: _phone_menu_is_the_sections.)"""
     import chrome as CH
     some = {"requests": {"term": "2027-requests", "year": "2027"}, "elect_until": "2099-12-01",
-            "elections": True, "former": True, "documents": True, "live": True}
+            "elections": True, "documents": True, "live": True}
     none = {k: None for k in set(CH.COMES_AND_GOES.values())}
     out = CH.FOOTER_LEAVES_OUT
     named = {(sec, iid) for sec, items in CH.ROWS.items() for iid, _a in items}
     assert set(out) <= named, (
         f"chrome.FOOTER_LEAVES_OUT names {sorted(set(out) - named)}, which chrome.ROWS does not have: "
         "the footer would draw the item it means to leave out")
-    assert ("officials.html", "former") in out, (
-        "chrome.FOOTER_LEAVES_OUT no longer marks Former members, which the owner took out of the "
+    assert ("officials.html", "members") in out, (
+        "chrome.FOOTER_LEAVES_OUT no longer marks All members, which the owner took out of the "
         "footer's map on 25 November 2026")
     n = left = 0
     for lang in ("en", "es"):
@@ -17079,20 +17078,20 @@ def _footer_map_one_table():
                 n += len(want)
                 left += len(every) - len(kept)
             assert 'aria-current' not in smap.group(0), "the footer's map marks a page as the one a reader is on"
-    # FORMER MEMBERS, BY ITS ADDRESS, with its page written: not in the
+    # ALL MEMBERS, BY ITS ADDRESS, with its page written: not in the
     # footer, and in the Officials row, in each language.
     for lang in ("en", "es"):
         smap = re.search(r'<nav class="smap"[^>]*>.*?</nav>', CH.footer_html(lang, facts=some), re.S).group(0)
         assert not [h for h in re.findall(r'<a href="([^"]*)"', smap)
-                    if _row_key(h) == "directory/former-legislators"], (
-            f"the {lang} footer's map still links Former members")
+                    if _row_key(h) == "directory/members"], (
+            f"the {lang} footer's map still links All members")
         _lit, items, _s = _row_read(CH.nav("officials.html", lang=lang, facts=some))
-        assert [h for h, _a, _lab, _on in (items or []) if _row_key(h) == "directory/former-legislators"], (
-            f"the {lang} Officials row no longer links Former members: it left the footer only")
+        assert [h for h, _a, _lab, _on in (items or []) if _row_key(h) == "directory/members"], (
+            f"the {lang} Officials row no longer links All members: it left the footer only")
     assert left, "no item was left out of the footer where every page that comes and goes is written"
     return "ok", (f"the footer's map is chrome.ROWS less the items the table marks, and the row all of "
                   f"it, in both languages, with and without the pages that come and go: {n} footer "
-                  f"links compared, none marked current; Former members ({left} times) in the row and "
+                  f"links compared, none marked current; All members ({left} times) in the row and "
                   "not in the footer")
 
 
@@ -17115,7 +17114,7 @@ def _phone_menu_is_the_sections():
     import chrome as CH
     import i18n
     some = {"requests": {"term": "2027-requests", "year": "2027"}, "elect_until": "2099-12-01",
-            "elections": True, "former": True, "documents": True, "live": True}
+            "elections": True, "documents": True, "live": True}
     six = [h for h, _l, _g in CH.NAV_TABS]
 
     def panel(t):
@@ -17168,7 +17167,7 @@ def _elections_votes_one_click():
     languages; and on site/, where a build has written the elections pages,
     on every page of it."""
     import chrome as CH
-    some = {"requests": None, "elect_until": None, "elections": True, "former": True,
+    some = {"requests": None, "elect_until": None, "elections": True,
             "documents": True, "live": False}
     for lang in ("en", "es"):
         foot = CH.footer_html(lang, facts=some)

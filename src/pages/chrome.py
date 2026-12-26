@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-10-23.23
+# GRANITE_VERSION: 2026-10-23.24
 """
 The frame every page shares, written once: the head's fonts, icons, share
 card, theme script and stylesheet; the header and its sections; the footer;
@@ -107,7 +107,7 @@ def tab_words(lang="en"):
 # footer_html() for both emitters -- shell.page()'s 34,000 record pages and
 # build_pages.shell()'s five. The row draws every item; the footer's map
 # leaves out the ones the table marks for it (FOOTER_LEAVES_OUT, below) and
-# nothing else, so Former members is the Officials strip's alone.
+# nothing else, so All members is the Officials strip's alone.
 #
 # Each entry is (id, address). The address is a page here, as NAV_TABS
 # writes one, or a hub's tab at its existing address ("officials.html
@@ -156,7 +156,7 @@ ROWS = {
                        ("elections", "elections/index.html"),
                        # In the row and the phone's menu, and not in the
                        # footer's map (FOOTER_LEAVES_OUT).
-                       ("former", "directory/former-legislators.html")),
+                       ("members", "directory/members.html")),
     "calendar.html": (("week", "calendar.html"),
                       ("sessions", "session/house.html"),
                       ("live", "live.html"),
@@ -183,11 +183,10 @@ TAB_HUBS = ("laws.html", "officials.html", "resources.html")
 COMES_AND_GOES = {("bills.html", "requests"): "requests",
                   ("officials.html", "members-elect"): "elect_until",
                   ("officials.html", "elections"): "elections",
-                  ("officials.html", "former"): "former",
                   ("calendar.html", "live"): "live",
                   ("calendar.html", "journals"): "documents"}
 
-# THE ITEMS THE FOOTER'S MAP LEAVES OUT, named as COMES_AND_GOES names one
+# THE ITEMS THE FOOTER'S MAP LEAVES OUT, each by its section and name
 # (the owner, 25 November 2026, of the map: "the officials section has way
 # more tabs than any of the other ones so it looks somewhat unbalanced ...
 # maybe we can remove former members from the footer since it's less relevant
@@ -197,7 +196,7 @@ COMES_AND_GOES = {("bills.html", "requests"): "requests",
 # it is said here, in the table they are all drawn from, so that an address,
 # a word or an order still cannot come to differ between them
 # (site_map; preflight's _footer_map_one_table).
-FOOTER_LEAVES_OUT = {("officials.html", "former")}
+FOOTER_LEAVES_OUT = {("officials.html", "members")}
 
 
 def row_words(lang="en", year=""):
@@ -223,7 +222,7 @@ def row_words(lang="en", year=""):
         ("officials.html", "federal"): say(lang, "nav.row.officials.federal", "Federal"),
         ("officials.html", "counties"): say(lang, "nav.row.officials.counties", "County"),
         ("officials.html", "elections"): say(lang, "nav.row.officials.elections", "Elections"),
-        ("officials.html", "former"): say(lang, "nav.row.officials.former", "Former members"),
+        ("officials.html", "members"): say(lang, "nav.row.officials.members", "All members"),
         ("calendar.html", "week"): say(lang, "nav.row.calendar.week", "This week"),
         ("calendar.html", "sessions"): say(lang, "nav.row.calendar.sessions", "Session days"),
         ("calendar.html", "live"): say(lang, "nav.row.calendar.live", "Live now"),
@@ -301,12 +300,10 @@ def row_facts():
       "elect_until": the day the members-elect retire, the day after they take
         office (build_members_elect.until_of), or None;
       "elections": whether there are election results to build pages of;
-      "former": whether any member who left has a page to list;
       "documents": whether there is a calendars' queue to list them from;
       "live": the owner's switch for Live now (build_live.LINKED).
     Each is a file a step before every page builder writes (build_all:
-    build_site_v2's former.json, build_members_elect's file, build_lsrs'
-    key in meta.json) or the source a later step builds its page from (the
+    build_members_elect's file, build_lsrs' key in meta.json) or the source a later step builds its page from (the
     election results build_elections reads, the calendars' queue, which
     build_calendar reads), so every page of a run draws the same row, menu
     and footer, and none links a page the run did not write -- check_site
@@ -344,10 +341,9 @@ def row_facts():
         until = elect["until"] if elect else None
     except (ImportError, SystemExit):
         until = None
-    former = any(isinstance(m, dict) and m.get("slug") for m in (read(site / "former.json", []) or []))
     _FACTS.update({"requests": req, "elect_until": until,
                    "elections": any((root / "collected").glob("election_*.json")),
-                   "former": former, "documents": (root / DOCUMENTS_QUEUE).is_file(),
+                   "documents": (root / DOCUMENTS_QUEUE).is_file(),
                    "live": live_linked()})
     return _FACTS
 
@@ -487,8 +483,8 @@ def locate(path, g=None):
             return "bills.html", "terms"
         if rest == "legislators":
             return "officials.html", "legislators"
-        if rest == "former-legislators":
-            return "officials.html", "former"
+        if rest in ("members", "former-legislators"):
+            return "officials.html", "members"
         if rest.startswith("sessions-"):
             return "calendar.html", "sessions"
         return "officials.html", "overview"  # every town and ward
@@ -500,7 +496,7 @@ def locate(path, g=None):
         return "officials.html", "elections"
     if top == "legislator":
         if g.get("GR_FORMER"):
-            return "officials.html", "former"
+            return "officials.html", "members"
         return "officials.html", "legislators"
     # A town's page is found from the Overview's "Find your town" (My Town,
     # until 21 November 2026, when it became the town panel).
@@ -566,7 +562,7 @@ def _elect_part(extra):
 def site_map(lang="en", facts=None):
     """The footer's map of the site: the six sections as headings, each with
     its row's pages (the owner, 20 November 2026) but the ones the table
-    marks as left out of it (FOOTER_LEAVES_OUT: Former members, the owner,
+    marks as left out of it (FOOTER_LEAVES_OUT: All members, the owner,
     25 November 2026). The same on every page -- nothing in it is marked as
     the page a reader is on -- and drawn from ROWS, as the row is. On a
     phone each section folds under its heading (find.js, smapMount); without

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.346
+# GRANITE_VERSION: 2026-09-05.347
 """
 Generate the faceted site from real General Court data.
 
@@ -397,7 +397,7 @@ from members import (ATTENDANCE_KIND, FLOOR_RECORD, FORMER_LABEL, MOVED_ADDRESSE
                      member_attendance,
                      member_office, printed_record, printed_seats, same_person, seat_of_the_lines,
                      seat_switched, site_rows, sponsored_in_order, term_seats, turned_addresses,
-                     write_floor_record)
+                     write_floor_record, write_member_seats)
 
 
 def build_composition(a, legs):
@@ -3725,7 +3725,10 @@ def main():
     write_rollcall_index(out, rollcalls, rc_cards, nobill)
     # The terms of 1989-1998 each member's Manual for the General Court seats them in with no
     # bill that term (manual_seats), and what was left out, said.
-    manual, manual_left = manual_seats({**legs, **former}, links, sponsored, votes_by_member)
+    held = {}
+    manual, manual_left = manual_seats({**legs, **former}, links, sponsored, votes_by_member,
+                                       seats_out=held)
+    write_member_seats(D, held)          # for the member search, which says who held a seat
     for _said in manual_said(manual, manual_left):
         print(_said)
     switched = seats_as_elected(a, legs, former, links, bills, term_rosters, votes_by_member,

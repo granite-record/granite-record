@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-20.14
+# GRANITE_VERSION: 2026-11-20.15
 """
 A member of the General Court as the site has them: how a member is named,
 the roll calls and the floor as a member's record reads them, and the
@@ -674,6 +674,25 @@ def term_seats(votes_by_member, printed=None, record=None, ballots=None, lines=N
         ballots.update({t: {m: next(iter(ls)) for m, ls in sorted(ms.items()) if len(ls) == 1}
                         for t, ms in sorted(seen.items())})
     return {t: dict(sorted(ms.items())) for t, ms in sorted(out.items()) if ms}
+
+
+MEMBER_SEATS = "member_seats.json"
+
+
+def write_member_seats(data_dir, seats):
+    """data/member_seats.json, for the member search (build_member_search.py) and published by
+    nothing: the seat the Manual for the General Court gives each member's page in each of its
+    1989-1998 terms, `seats` as manual_seats fills it, each seat as every label prints it."""
+    rows = {str(pid): {t: [ch, f"SD{n}" if ch == "S" else f"{ST.COUNTY_ABBR.get(c, c)} {n}"]
+                       for t, (ch, c, n) in sorted(v.items())} for pid, v in sorted(seats.items())}
+    p = Path(data_dir) / MEMBER_SEATS
+    p.write_text(json.dumps({
+        "_about": "Not published. {member page: {term: [chamber, seat]}} for 1989-1998, from the Manual "
+                  "for the General Court (generated/manual_seats.json), the certain matches of "
+                  "sponsors.manual_seats only.", "seats": rows}, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8")
+    print(f"  {p.as_posix()}: the seat held in {sum(map(len, rows.values())):,} terms of 1989-1998, "
+          f"{len(rows):,} members")
 
 
 def write_floor_record(data_dir, votes_by_member, cards, moments=None, nobill=None,

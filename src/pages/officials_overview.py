@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-20.9
+# GRANITE_VERSION: 2026-11-20.10
 """
 The Officials overview: the page the Officials section opens on (the owner's
 choice of draft A, 21 November 2026; the mock is the helpers' draft-a.html).
@@ -229,7 +229,7 @@ def presiding_chips(officers, legs, today, lang="en"):
     return m.group(1) if m else ""
 
 
-def legislature(comp, elect, officers, legs, today, lang="en", facts=None):
+def legislature(comp, elect, officers, legs, today, lang="en"):
     """The Legislature block: the incoming chambers, then the chambers as they
     sit, smaller, while the incoming legislature leads (leads_incoming); the
     chambers as they sit alone otherwise; the presiding officers; and the
@@ -244,7 +244,6 @@ def legislature(comp, elect, officers, legs, today, lang="en", facts=None):
     data-elect taken out, is the page without them, as every page's must be
     (_elect_pages_never_sitting), and a page read on the day by a reader's
     clock goes back to the sitting chambers at full size on its own."""
-    facts = facts or {}
     incoming = leads_incoming(elect, today)
     parts = []
     if incoming:
@@ -278,9 +277,8 @@ def legislature(comp, elect, officers, legs, today, lang="en", facts=None):
         more.append('<a href="officials.html#members-elect" data-elect'
                     f'{until_attrs(OT.until_of(elect).isoformat(), today)}>'
                     + I.say(lang, "nav.row.officials.members-elect", "Members-elect") + "</a>")
-    if facts.get("former"):
-        more.append('<a href="directory/former-legislators.html">'
-                    + I.say(lang, "nav.row.officials.former", "Former members") + "</a>")
+    more.append('<a href="directory/members.html">'
+                + I.say(lang, "of.ov.all_members", "Current and former members") + "</a>")
     return section("leg", I.say(lang, "of.ov.legislature", "Legislature"),
                    "officials.html#legislators",
                    "".join(parts) + f'<p class="ovmore">{"".join(more)}</p>')
@@ -550,7 +548,7 @@ def overview(lang="en", comp=None, elect=None, officers=None, legs=(), off=None,
     off = off or {}
     today = str(today)[:10]
     grid = "".join([
-        legislature(comp, elect, officers, list(legs), today, lang, facts),
+        legislature(comp, elect, officers, list(legs), today, lang),
         map_block(lang),
         executive(off, lang),
         federal(off, lang),

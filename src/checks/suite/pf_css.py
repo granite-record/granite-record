@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.9
+# GRANITE_VERSION: 2026-11-16.10
 """
 preflight's checks of the stylesheet (app.css).
 
@@ -1325,8 +1325,9 @@ def _print_is_light():
 # A stylesheet a page may take BESIDE app.css: the district map's, on the pages
 # that draw it. Anything else a page links is a second stylesheet.
 # And the live layer's, on /live and beside every committee page's live hook
-# (live_hook.place; workers/live/PATCHES.md 11, 2 November 2026).
-BESIDE_APP_CSS = ("/map.css", "/live.css")
+# (live_hook.place; workers/live/PATCHES.md 11, 2 November 2026). And the search
+# of cards', on Elections and All Members (card_search.py, 26 December 2026).
+BESIDE_APP_CSS = ("/map.css", "/live.css", "/card-search.css")
 
 
 @check("frontend", "every page links the one stylesheet, /app.css, and none links style.css")

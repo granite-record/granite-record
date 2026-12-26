@@ -1755,16 +1755,16 @@ a reader is on `aria-current="page"`), which on a phone is a strip under the bar
 scrolls sideways; and `chrome.site_map` the footer's map on every page, which folds
 by section on a phone (`find.js`, `smapMount`). The row draws every item; the
 footer's map leaves out the ones the table marks for it, `chrome.FOOTER_LEAVES_OUT`
--- Former members, which the owner took out of the footer on 25 November 2026
+-- All members (Former members until 26 December 2026), which the owner took out of the footer on 25 November 2026
 because Officials' column ran so much longer than the others -- and that is all the
 two may differ in (`_footer_map_one_table`). The phone's menu is the six sections
 alone and the site's settings (the owner, 4 December 2026: the menu had held every
 section with all its pages since 20 November, "it makes it very cluttered"), so a
 section's pages are reached on a phone from its strip and the footer's map, and
-Former members from the Officials strip and page. `chrome.locate` says
+All members from the Officials strip and page. `chrome.locate` says
 which section and item a page's address is in, and `shell.page` draws the whole
 header again for each record page from it. An item whose page a build may not write
--- the bill requests, the members-elect, the elections, the former members, the
+-- the bill requests, the members-elect, the elections, the
 calendars and journals, and Live now while `build_live.LINKED` is off -- is drawn
 only while it is written (`chrome.row_facts`, `COMES_AND_GOES`), so no page of a run
 links a page the run did not write. The bill requests are left out too on the days
@@ -3017,6 +3017,26 @@ Hillsborough District 11"), with the member-elect sentence beside it
 (`build_legislator_pages.elect_mode`, whose word `app.js` reads from
 `GR_ELECT`). Both end on the day they take office, by the build's day and the
 reader's clock.
+
+**The two searches of cards** (26 December 2026), `/elections/` and
+`/directory/members`, are one script, `card-search.js`, over one JSON file each:
+a box, the bill search's filters (`app.js`'s own `fgroupFrame` and `fcheck`,
+each option counted with the other filters on), a sort, and compact cards that
+open. Everything a reader picks is in the address. `card_search.py` draws the
+controls both pages carry. `/elections/races.json` (`elections_search.py`, with
+`build_elections`' own functions) has a row a race -- the names, votes, shares,
+marks and margin its year's page prints -- and what a card opens onto is that
+page's own card, kept in `/elections/<day>-cards.json` and asked for on the
+first opening of that election's; `_elections_search_built` compares the two card by
+card. `/directory/members.json` (`build_member_search.py`) has every member with
+a page and the seat they held in each term, from the first source on hand that
+gives it: the General Court's printed records of that term
+(`data/floor_record.json`), the Manual's for 1989-1998
+(`data/member_seats.json`), then a general election they won
+(`site/legislators/<id>.json`). A term no source gives a seat for says "Seat not
+on record"; the last seat is never put in its place. A seat picked lists its
+holders by the district lines each sat under, since a number moves when the lines
+do; before 1999 the list has only members who also served later, and says so.
 
 A race's margin is one function's, `src/pages/election_margin.py` (the
 elections display design of 19 November 2026): the two-way lead of the last
