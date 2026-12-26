@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.5
+# GRANITE_VERSION: 2026-11-16.6
 """
 preflight's checks of committees and study committees.
 
@@ -1610,6 +1610,13 @@ def _committee_lists_paged(BC):
     listed = re.findall(r'<li><a href="bill/2025/(hb\d+)">', plain)
     if sorted(listed) != sorted(i.lower() for i in ids):
         bad.append(f"the page without script lists {len(listed)} of the 45 bills")
+    # A bill only filed is not referred yet (26 December 2026), as the script's tab says it.
+    for sts, head in ((["Killed"], "Bills Referred, "), (["Filed"], "Bills to Be Referred, "),
+                      (["Killed", "Filed"], "Bills Referred or to Be Referred, ")):
+        page = BC.static_record("H07", committee["name"], "House", {"bills": {"2025-2026": [
+            dict(r, year=2025, status=st) for r, st in zip(rows, sts)]}}, [])
+        if "<h2>" + head not in page:
+            bad.append(f"the page without script heads {sts} {re.findall('<h2>Bills[^<]*', page)}")
     assert not bad, "; ".join(bad[:6])
     return "ok", ("twenty of 45 bills and of 30 days shown, Show more twenty further with focus "
                   "on the first it brought, the select's counts its cards, a named day shown "

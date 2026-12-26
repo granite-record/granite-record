@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-07.81
+# GRANITE_VERSION: 2026-09-07.82
 """
 A page's worth of data for every committee.
 
@@ -1078,7 +1078,11 @@ def static_record(code, name, chamber_word, rec, sessions):
     terms = sorted((t for t in (rec.get("bills") or {}) if t), reverse=True)
     if terms:
         t0, rows = terms[0], rec["bills"][terms[0]]
-        out.append(f"<h2>Bills Referred, {E(C.term_words(t0))}</h2><ul>" + "".join(
+        # As app.js's renderCommitteeBills says it: a bill only filed is not referred yet.
+        ahead = sum(1 for b in rows if b.get("status") == "Filed")
+        said = ("Referred" if not ahead else "to Be Referred" if ahead == len(rows)
+                else "Referred or to Be Referred")
+        out.append(f"<h2>Bills {said}, {E(C.term_words(t0))}</h2><ul>" + "".join(
             f'<li><a href="bill/{E(str(b.get("year")))}/{E(str(b.get("id", "")).lower())}">'
             f'{E(b.get("n") or b.get("id") or "")}</a>'
             + (f": {E(b['title'])}" if b.get("title") else "")

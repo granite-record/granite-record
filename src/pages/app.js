@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-09-07.401
+// GRANITE_VERSION: 2026-09-07.402
 // esc, dateWords and dateSpan, clock, cmteLink and pchip are components.js's,
 // which every page loads before this file (the component plan's C1 and C2),
 // and so is WORDBOOK, the words of src/pages/words/ that the build writes into
@@ -9765,6 +9765,12 @@ const isReqTerm=t=>!!(META.requests&&t&&t===META.requests.term);
 const termLabel=t=>isReqTerm(t)?(META.requests.label||`${reqYear()} Bill Requests`):termDash(t);
 const memberRequests=(m,prime=true)=>IDX.filter(b=>b.lsr&&isReqTerm(b.term)&&m.slug&&(prime
   ?b.sponsor_slug===m.slug:(b.cosponsors||[]).some(c=>c.slug===m.slug)));
+// THE NOTE ABOVE A LIST OF REQUESTS, Alice's two sentences (8 November 2026), one for the bill
+// search and a member's tab. "Not bills yet" is said only of a list none of which is filed: from
+// December 2026 it stood over requests whose cards read Filed (26 December 2026).
+const requestsNote=rows=>rows.some(b=>b.filed&&!b.withdrawn)
+  ?tr("bills.requests_note_filed","<b>Requests become bills as they are filed.</b> Each one, called an LSR (Legislative Service Request), is a member&rsquo;s request to have a bill drafted: a title and its sponsors, nothing more, until it is filed as a numbered {year} bill. Some are withdrawn first.",{year:esc(reqYear())})
+  :tr("bills.requests_note","<b>Requests, not bills yet.</b> Each one, called an LSR (Legislative Service Request), is a member&rsquo;s request to have a bill drafted: a title and its sponsors, nothing more, until it is filed as a numbered {year} bill. Some are withdrawn first.",{year:esc(reqYear())});
 function renderMemberRequests(m,prime){
   // Not "none" before the list has come: the page is drawn before
   // idx/<year>-requests.json is fetched (ensureTerm), and again after.
@@ -9773,9 +9779,8 @@ function renderMemberRequests(m,prime){
   if(!rows.length)return `<p class="src">${prime?`No bill requests for ${esc(reqYear())}.`
     :tr("req.none_cosponsored","No bill requests co-sponsored for {year}.",{year:esc(reqYear())})}</p>`;
   const left=rows.filter(b=>b.withdrawn).length;
-  // Alice's two sentences, the bill search's own note (bills.requests_note),
-  // and then how many are this member's.
-  return `<p class="src lsrnote">${tr("bills.requests_note","<b>Requests, not bills yet.</b> Each one, called an LSR (Legislative Service Request), is a member&rsquo;s request to have a bill drafted: a title and its sponsors, nothing more, until it is filed as a numbered {year} bill. Some are withdrawn first.",{year:esc(reqYear())})}
+  // The bill search's own note, and then how many are this member's.
+  return `<p class="src lsrnote">${requestsNote(rows)}
     ${prime?`${rows.length.toLocaleString()} filed for ${esc(reqYear())}`
     :tr("req.n_cosponsored","{n} co-sponsored for {year}",{n:rows.length.toLocaleString(),year:esc(reqYear())})}${
     left?`, ${left.toLocaleString()} of them withdrawn`:""}.</p>
@@ -10868,7 +10873,11 @@ function renderCommitteeBills(c){
   // .fill on the notes that stand in for an empty pane: the width it has (F9).
   if(!rows.length)return `<p class="src fill">No bills were referred to this
     committee in the ${esc(termDash(t))} term.</p>`;
-  return billPane(rows,(n,of)=>`${billsOf(n,of)} referred to
+  // A FILED BILL IS NOT REFERRED YET: the docket names its committee beside the day it is to be
+  // introduced, and 32 committees' pages said "referred" of them (26 December 2026).
+  const ahead=rows.filter(b=>b.status==="Filed").length,
+    said=!ahead?"referred":ahead===rows.length?"to be referred":"referred or to be referred";
+  return billPane(rows,(n,of)=>`${billsOf(n,of)} ${said} to
     this committee in ${esc(termDash(t))}.`,true);
 }
 
@@ -13078,7 +13087,7 @@ function render(more){
   const req=META.requests&&term===META.requests.term;
   $("#summary").className=req?"count lsrnote":"count";
   if(req){
-    $("#summary").innerHTML=tr("bills.requests_note","<b>Requests, not bills yet.</b> Each one, called an LSR (Legislative Service Request), is a member&rsquo;s request to have a bill drafted: a title and its sponsors, nothing more, until it is filed as a numbered {year} bill. Some are withdrawn first.",{year:esc(reqYear())});
+    $("#summary").innerHTML=requestsNote(rows);
   }else if(!fb&&!(ids&&ids.length>1)&&requestsAhead()){
     // NEXT SESSION'S REQUESTS, OFFERED FROM THE TERM THE SEARCH OPENS ON
     // (Alice, 7 November 2026): the search stays on the newest term, and this

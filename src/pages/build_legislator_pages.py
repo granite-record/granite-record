@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.56
+# GRANITE_VERSION: 2026-09-04.57
 """
 An address for every sitting legislator, and the sitemap entries for them.
 
@@ -544,7 +544,11 @@ def elect_requests_pane(reqs, req_meta, co=()):
     yet"), above any they co-sponsor."""
     year = C.esc((req_meta or {}).get("year") or "")
     # Alice's two sentences, as the bill search says them, and how many are theirs.
-    note = ('<p class="src lsrnote"><b>Requests, not bills yet.</b> Each one, called an LSR '
+    # "Not bills yet" only of a list none of which is filed (app.js requestsNote).
+    lead = ("Requests become bills as they are filed." if any(r.get("filed") and not r.get("withdrawn")
+                                                              for r in [*reqs, *(co or [])])
+            else "Requests, not bills yet.")
+    note = (f'<p class="src lsrnote"><b>{lead}</b> Each one, called an LSR '
             "(Legislative Service Request), is a member&rsquo;s request to have a bill drafted: "
             "a title and its sponsors, nothing more, until it is filed as a numbered "
             f"{year} bill. Some are withdrawn first. ")

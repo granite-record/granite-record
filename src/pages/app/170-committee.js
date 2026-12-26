@@ -74,7 +74,11 @@ function renderCommitteeBills(c){
   // .fill on the notes that stand in for an empty pane: the width it has (F9).
   if(!rows.length)return `<p class="src fill">No bills were referred to this
     committee in the ${esc(termDash(t))} term.</p>`;
-  return billPane(rows,(n,of)=>`${billsOf(n,of)} referred to
+  // A FILED BILL IS NOT REFERRED YET: the docket names its committee beside the day it is to be
+  // introduced, and 32 committees' pages said "referred" of them (26 December 2026).
+  const ahead=rows.filter(b=>b.status==="Filed").length,
+    said=!ahead?"referred":ahead===rows.length?"to be referred":"referred or to be referred";
+  return billPane(rows,(n,of)=>`${billsOf(n,of)} ${said} to
     this committee in ${esc(termDash(t))}.`,true);
 }
 

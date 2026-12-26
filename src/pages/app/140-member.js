@@ -133,6 +133,12 @@ const isReqTerm=t=>!!(META.requests&&t&&t===META.requests.term);
 const termLabel=t=>isReqTerm(t)?(META.requests.label||`${reqYear()} Bill Requests`):termDash(t);
 const memberRequests=(m,prime=true)=>IDX.filter(b=>b.lsr&&isReqTerm(b.term)&&m.slug&&(prime
   ?b.sponsor_slug===m.slug:(b.cosponsors||[]).some(c=>c.slug===m.slug)));
+// THE NOTE ABOVE A LIST OF REQUESTS, Alice's two sentences (8 November 2026), one for the bill
+// search and a member's tab. "Not bills yet" is said only of a list none of which is filed: from
+// December 2026 it stood over requests whose cards read Filed (26 December 2026).
+const requestsNote=rows=>rows.some(b=>b.filed&&!b.withdrawn)
+  ?tr("bills.requests_note_filed","<b>Requests become bills as they are filed.</b> Each one, called an LSR (Legislative Service Request), is a member&rsquo;s request to have a bill drafted: a title and its sponsors, nothing more, until it is filed as a numbered {year} bill. Some are withdrawn first.",{year:esc(reqYear())})
+  :tr("bills.requests_note","<b>Requests, not bills yet.</b> Each one, called an LSR (Legislative Service Request), is a member&rsquo;s request to have a bill drafted: a title and its sponsors, nothing more, until it is filed as a numbered {year} bill. Some are withdrawn first.",{year:esc(reqYear())});
 function renderMemberRequests(m,prime){
   // Not "none" before the list has come: the page is drawn before
   // idx/<year>-requests.json is fetched (ensureTerm), and again after.
@@ -141,9 +147,8 @@ function renderMemberRequests(m,prime){
   if(!rows.length)return `<p class="src">${prime?`No bill requests for ${esc(reqYear())}.`
     :tr("req.none_cosponsored","No bill requests co-sponsored for {year}.",{year:esc(reqYear())})}</p>`;
   const left=rows.filter(b=>b.withdrawn).length;
-  // Alice's two sentences, the bill search's own note (bills.requests_note),
-  // and then how many are this member's.
-  return `<p class="src lsrnote">${tr("bills.requests_note","<b>Requests, not bills yet.</b> Each one, called an LSR (Legislative Service Request), is a member&rsquo;s request to have a bill drafted: a title and its sponsors, nothing more, until it is filed as a numbered {year} bill. Some are withdrawn first.",{year:esc(reqYear())})}
+  // The bill search's own note, and then how many are this member's.
+  return `<p class="src lsrnote">${requestsNote(rows)}
     ${prime?`${rows.length.toLocaleString()} filed for ${esc(reqYear())}`
     :tr("req.n_cosponsored","{n} co-sponsored for {year}",{n:rows.length.toLocaleString(),year:esc(reqYear())})}${
     left?`, ${left.toLocaleString()} of them withdrawn`:""}.</p>

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.64
+# GRANITE_VERSION: 2026-11-16.65
 """
 preflight's checks of the pages the builders write, the shell, exports, feeds and the built site read back.
 
@@ -1608,9 +1608,13 @@ def _find_laws(BP):
                   "by the panel, /search and /bills")
 
 
-def _find_more_run(BP, *runs):
+def _find_more_run(BP, *runs, requests=None):
     """_find_more_fixture through _FIND_MORE_PANEL and _FIND_MORE_APP: each of
-    `runs` is (side, mode), side "panel" or "app"; their JSON, in order."""
+    `runs` is (side, mode), side "panel" or "app"; their JSON, in order. `requests`,
+    {id: fields}, is laid over the fixture's own requests."""
+    fixture = _find_more_fixture()
+    for r in fixture["/idx/2027-requests.json"]:
+        r.update((requests or {}).get(r["id"], {}))
     app = _source("src/pages/app.js")
     try:
         matcher = BP.bill_matcher_js(app)
@@ -1623,7 +1627,7 @@ def _find_more_run(BP, *runs):
         files = {"stub.js": _source("tests/dom_stub.js"),
                  "app.js": _with_components(app), "billmatch.js": matcher,
                  "find.js": _with_components(_source("src/pages/find.js")),
-                 "search.js": m.group(1), "fixture.json": json.dumps(_find_more_fixture()),
+                 "search.js": m.group(1), "fixture.json": json.dumps(fixture),
                  "queries.json": json.dumps(_FIND_MORE_QUERIES),
                  "panel.js": _FIND_MORE_PANEL, "app_side.js": _FIND_MORE_APP}
         for name, text in files.items():
@@ -1691,6 +1695,19 @@ def _find_requests(BP):
                 or "Nothing" in lead or "1 bill request." not in s[q]["say"]:
             raise AssertionError(f"/search?q={q} does not lead with the request: "
                                  f"{lead!r} {s[q]['say']!r} {h[:500]!r}")
+    # ONE FILED IS NOT "NOT A BILL YET" (26 December 2026): the bill it was filed as, or that it
+    # was filed; one withdrawn, that it was.
+    said = {}
+    for what, over in (("requested", {}), ("filed", {"filed": True, "introduced": "HB 118"}),
+                       ("filed, no number", {"filed": True}),
+                       ("withdrawn", {"filed": True, "introduced": "HB 118", "withdrawn": True})):
+        got, = _find_more_run(BP, ("panel", ""), requests={"LSR20270002": over}) if over else (P,)
+        said[what] = got["search"]["LSR 2027-0002"]["lead"]
+    assert said == {"requested": "A bill request for 2027. It is not a bill yet.",
+                    "filed": "A bill request for 2027, filed as HB 118.",
+                    "filed, no number": "A bill request for 2027, filed as a bill.",
+                    "withdrawn": "A bill request for 2027, since withdrawn."}, (
+        f"/search on a request's number says {said}")
     # /bills on the requests' list counts what /search said.
     assert R["term"] == "2027-requests" \
         and sorted(R["q"]["data centers"]["ids"]) == ["LSR20270002", "LSR20270091"] \

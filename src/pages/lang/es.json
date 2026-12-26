@@ -261,6 +261,11 @@
    "es": "<b>Solicitudes, todavía no proyectos de ley.</b> Cada una, llamada LSR (Legislative Service Request, solicitud de servicio legislativo), es la solicitud de un miembro para que se redacte un proyecto de ley: un título y sus patrocinadores, nada más, hasta que se presenta como un proyecto de ley numerado de {year}. Algunas se retiran antes.",
    "state": "draft"
   },
+  "bills.requests_note_filed": {
+   "en": "<b>Requests become bills as they are filed.</b> Each one, called an LSR (Legislative Service Request), is a member&rsquo;s request to have a bill drafted: a title and its sponsors, nothing more, until it is filed as a numbered {year} bill. Some are withdrawn first.",
+   "es": "<b>Las solicitudes pasan a ser proyectos de ley a medida que se presentan.</b> Cada una, llamada LSR (Legislative Service Request, solicitud de servicio legislativo), es la solicitud de un miembro para que se redacte un proyecto de ley: un título y sus patrocinadores, nada más, hasta que se presenta como un proyecto de ley numerado de {year}. Algunas se retiran antes.",
+   "state": "draft"
+  },
   "cal.coming": {
    "en": "Coming Up",
    "es": "Próximamente",
@@ -27425,9 +27430,29 @@
    "es": "{some} coincide. Ningún legislador, comité, municipio ni tema de este sitio coincide.",
    "state": "draft"
   },
+  "sr.lead.request_as": {
+   "en": "A bill request for {year}, filed as {bill}.",
+   "es": "Una solicitud de proyecto de ley para {year}, presentada como {bill}.",
+   "state": "draft"
+  },
+  "sr.lead.request_filed": {
+   "en": "A bill request for {year}, filed as a bill.",
+   "es": "Una solicitud de proyecto de ley para {year}, presentada como proyecto de ley.",
+   "state": "draft"
+  },
+  "sr.lead.request_gone": {
+   "en": "A bill request for {year}, since withdrawn.",
+   "es": "Una solicitud de proyecto de ley para {year}, retirada después.",
+   "state": "draft"
+  },
   "sr.lead.request_n": {
    "en": "{n} bill requests for {year}. They are not bills yet.",
    "es": "{n} solicitudes de proyecto de ley para {year}. Todavía no son proyectos de ley.",
+   "state": "draft"
+  },
+  "sr.lead.request_n_filed": {
+   "en": "{n} bill requests for {year}, some filed as bills.",
+   "es": "{n} solicitudes de proyecto de ley para {year}, algunas presentadas como proyectos de ley.",
    "state": "draft"
   },
   "sr.lead.request_one": {
