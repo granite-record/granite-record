@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.45
+# GRANITE_VERSION: 2026-11-16.46
 """
 preflight's checks of the browser's scripts (app.js, find.js, components.js, map.js).
 
@@ -4894,7 +4894,8 @@ def _bill_status_note_counts_the_tab():
             row("HB3", "done", "Withdrawn"),
             row("HB4", "law", "Became Law", "Signed into law"),
             row("HB5", "study", "Interim Study", "Referred for interim study"),
-            row("SB6", "done", "Died", "Killed")] \
+            row("SB6", "done", "Died", "Killed"),
+            row("HB6", "pending", "Filed"), row("HB7", "pending", "Filed")] \
         + [row(f"HB{1000 + i}", "done", "Died", "Killed") for i in range(1000)]
     ref = lambda ids: [{"id": i, "term": "2025-2026"} for i in ids]
     member = {"sponsored": [{"bill": b, "term": "2025-2026", "prime": p}
@@ -4902,6 +4903,9 @@ def _bill_status_note_counts_the_tab():
                                          ("HB4", False), ("HB5", False))]}
     committees = {"five": {"bills": {"2025-2026": ref(["HB1", "HB2", "HB4", "HB5", "SB6"])}},
                   "one": {"bills": {"2025-2026": ref(["HB4"])}},
+                  # A bill only filed is not referred yet (26 December 2026).
+                  "filed": {"bills": {"2025-2026": ref(["HB6", "HB7"])}},
+                  "some": {"bills": {"2025-2026": ref(["HB1", "HB6"])}},
                   "big": {"bills": {"2025-2026": ref(["HB1"] + [f"HB{1000 + i}"
                                                                  for i in range(1000)])}}}
     got = _node_app(_BILL_STATUS_NOTE_HARNESS,
@@ -4921,6 +4925,8 @@ def _bill_status_note_counts_the_tab():
         "five|Withdrawn": ("0 of 5 bills referred to this committee in 2025\u20132026.", 0),
         "five|Died": ("2 of 5 bills referred to this committee in 2025\u20132026.", 2),
         "one|": ("1 bill referred to this committee in 2025\u20132026.", 1),
+        "filed|": ("2 bills to be referred to this committee in 2025\u20132026.", 2),
+        "some|": ("2 bills referred or to be referred to this committee in 2025\u20132026.", 2),
         "one|Died": ("0 of 1 bill referred to this committee in 2025\u20132026.", 0),
         "big|": ("1,001 bills referred to this committee in 2025\u20132026.", 1001),
         "big|Died": ("1,000 of 1,001 bills referred to this committee in 2025\u20132026.", 1000),

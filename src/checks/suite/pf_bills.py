@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.87
+# GRANITE_VERSION: 2026-11-16.88
 """
 preflight's checks of the bill pages, versions, requests and topics (build_site_v2.py).
 
@@ -1997,7 +1997,7 @@ def _request_note_says_its_sponsors(build_lsrs, LP):
     About Requests (app.js lsrAbout) and a member's requests tab
     (renderMemberRequests), each saying "a title and its sponsors, nothing
     more" and none "a title and a sponsor"; app.js gives the note's key,
-    bills.requests_note, one English in both places it draws it (the bill
+    bills.requests_note, once, for both places it draws it (requestsNote; the bill
     search's note is the other; _search_polish holds its words there) and
     says "a title and a sponsor" nowhere; and the Spanish catalogue has that
     English for the key, with a Spanish naming "sus patrocinadores" and no
@@ -2021,9 +2021,23 @@ def _request_note_says_its_sponsors(build_lsrs, LP):
     if got is not None:
         said["a request's card (lsrAbout)"], said["a member's requests tab (renderMemberRequests)"] = got
     bad = [f"{where} says {text[:400]!r}" for where, text in said.items() if new not in text or old in text]
+    # "NOT BILLS YET" ONLY OF A LIST NONE OF WHICH IS FILED (26 December 2026), a filed one since
+    # withdrawn not counted, in the Python and in the script alike.
+    filed = dict(row, id="LSR20270002", filed=True, status="Filed", introduced="HB 118")
+    back = dict(filed, id="LSR20270003", withdrawn=True)
+    lists = {"none filed": ([row], True), "one filed": ([row, filed], False), "filed, withdrawn": ([back], True)}
+    drawn = _app_js("(() => { scope.setMeta({requests: " + json.dumps(dict(meta, n=1, withdrawn=0)) + "}); return ["
+                    + ", ".join(f"scope.requestsNote({json.dumps(rs)})" for rs, _ in lists.values()) + "]; })()",
+                    names=("requestsNote", "setMeta: x => (META = x)"))
+    for i, (what, (rs, yet)) in enumerate(lists.items()):
+        for where, text in [("a member-elect's page", LP.elect_requests_pane(rs, meta)),
+                            ("app.js", drawn[i] if drawn is not None else None)]:
+            if text is not None and (("Requests, not bills yet." in text) != yet
+                                     or ("Requests become bills as they are filed." in text) == yet or new not in text):
+                bad.append(f"{where}, {what}: {text[:300]!r}")
     app = _source("src/pages/app.js")
     english = re.findall(r'tr\("bills\.requests_note","([^"]*)"', app)
-    if len(english) != 2 or len(set(english)) != 1 or new not in english[0]:
+    if len(english) != 1 or new not in english[0]:
         bad.append(f"app.js gives bills.requests_note {len(english)} uses and these English: {sorted(set(english))}")
     if old in app:
         bad.append(f"app.js still says {old!r}: {app[app.index(old) - 200:app.index(old) + 60]!r}")
@@ -2036,7 +2050,7 @@ def _request_note_says_its_sponsors(build_lsrs, LP):
                   "not 'a title and a sponsor'" + (", and so do a request's card and a member's requests tab"
                                                     if got is not None else
                                                     " (node not here: the card and a member's tab not drawn)")
-                  + "; app.js gives bills.requests_note one English in its two uses and says the old words "
+                  + "; app.js gives bills.requests_note once and says the old words "
                   "nowhere; the Spanish has that English and 'sus patrocinadores'")
 
 

@@ -220,8 +220,16 @@ function draw(q){
     :tr("sr.n_pages","{n} pages on this site",{n:rows.length});
   const some=nB===1?tr("sr.one_bill","One bill {where}",{where:term})
     :tr("sr.n_bills","{n} bills {where}",{n:(nB||0).toLocaleString(),where:term});
+  // ONE FILED IS NOT "NOT A BILL YET" (26 December 2026): "2027-0004" was told so with its bill,
+  // HB 118, public. The number it was filed as, where the row has it.
+  const filed=reqRows.filter(b=>b.filed&&!b.withdrawn);
   lead.textContent=reqRows.length&&!rows.length&&!nB
-    ?(reqRows.length===1?tr("sr.lead.request_one","A bill request for {year}. It is not a bill yet.",{year:FREQ.year})
+    ?(reqRows.length===1&&filed.length?(filed[0].introduced
+        ?tr("sr.lead.request_as","A bill request for {year}, filed as {bill}.",{year:FREQ.year,bill:filed[0].introduced})
+        :tr("sr.lead.request_filed","A bill request for {year}, filed as a bill.",{year:FREQ.year}))
+      :reqRows.length===1&&reqRows[0].withdrawn?tr("sr.lead.request_gone","A bill request for {year}, since withdrawn.",{year:FREQ.year})
+      :reqRows.length===1?tr("sr.lead.request_one","A bill request for {year}. It is not a bill yet.",{year:FREQ.year})
+      :filed.length?tr("sr.lead.request_n_filed","{n} bill requests for {year}, some filed as bills.",{n:reqRows.length,year:FREQ.year})
       :tr("sr.lead.request_n","{n} bill requests for {year}. They are not bills yet.",{n:reqRows.length,year:FREQ.year}))
     :reqWait&&!rows.length&&!nB?tr("sr.lead.request_wait","Looking for that bill request…")
     :(!rows.length
