@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.63
+# GRANITE_VERSION: 2026-11-16.64
 """
 preflight's checks of the pages the builders write, the shell, exports, feeds and the built site read back.
 
@@ -8723,6 +8723,36 @@ def _status_note_in_spanish(BP, B):
     return "ok", ("note_es and milestone_es are read, shown in Spanish unmarked on /es/, and the "
                   "English stays marked where there is no twin; the Spanish 404 body is Spanish, "
                   "links Spanish pages and carries no script")
+
+
+@check("frontend", "the home page's phase changes on the day status.txt gives beforehand: Out of Session "
+                   "on January 5, 2027 and In Session from January 6, in both languages",
+       needs=("build_pages", "build_site_v2"))
+def _phase_changes_on_its_day(BP, B):
+    """session_status.phase_on (26 December 2026): "phase_from: DATE | PHASE" takes the place of
+    `phase` from that day's update on, so Convening Day waits on nobody's edit. Held on planted
+    lines -- the newest whose day has come, in any order, none before its day, a line that is
+    not a date and a phase refused -- and on the owner's own file."""
+    import types
+    import session_status as SS
+    lines = ["2027-06-30 | between sessions", "2027-01-06 | in session"]
+    got = [SS.phase_on(lines, d) for d in ("2027-01-05", "2027-01-06", "2027-06-29", "2027-06-30")]
+    assert got == ["", "in session", "in session", "between sessions"], got
+    for bad in ("in session", "2027-01-06 |", "January 6 | in session"):
+        try:
+            SS.phase_on([bad], "2027-02-01")
+        except (AssertionError, ValueError):
+            continue
+        raise AssertionError(f"phase_from takes {bad!r}")
+    real = types.SimpleNamespace(status="corrections/status/status.txt")
+    for day, en, es in (("2027-01-05", "Out of Session", "Fuera de sesi\u00f3n"), ("2027-01-06", "In Session", "En sesi\u00f3n")):
+        if "phase_from: 2027-01-06" not in Path(real.status).read_text(encoding="utf-8"):
+            break                                            # taken out once the day is past
+        st = B.build_status(real, [], {}, {}, day, {}, [])
+        for lang, word in (("en", en), ("es", es)):
+            box = BP.state_box(dict(st, stale_days=0), lang)
+            assert f"<b>{word}</b>".lower() in box.lower(), f"{day}, {lang}: {box[:300]}"
+    return "ok", "a dated phase begins on its day; Out of Session on January 5, 2027, In Session on January 6"
 
 
 @check("frontend", "the Spanish home page's way to the legislature's year opens it in Spanish")

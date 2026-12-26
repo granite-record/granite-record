@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-20.1
+# GRANITE_VERSION: 2026-11-20.2
 """
 Where the session is: the day the current term ran out of session days, as
 corrections/status/status.txt states it (session_over), that day only where
@@ -64,6 +64,22 @@ def session_over_in(day, current):
     return day if day and current and P.term_of(str(day)) == current else ""
 
 
+def phase_on(lines, today):
+    """The phase a dated line gives on the day `today`, or "": of the file's "phase_from:
+    DATE | PHASE" lines, the newest whose day has come.
+
+    A PHASE THAT CHANGES ON A DAY KNOWN BEFOREHAND CHANGES BY ITSELF (26 December 2026). The
+    phase was one line changed by hand, so on Convening Day the home page would have said Out
+    of Session until somebody edited it."""
+    got = []
+    for v in lines:
+        day, _, phase = (x.strip() for x in v.partition("|"))
+        assert phase and _date.fromisoformat(day), f"phase_from needs DATE | PHASE, not {v!r}"
+        if day <= today:
+            got.append((day, phase))
+    return max(got)[1] if got else ""
+
+
 def build_status(a, index, procs, floor, today, latest_by_body, upcoming):
     """The site's "where the session is" panel.
 
@@ -75,6 +91,7 @@ def build_status(a, index, procs, floor, today, latest_by_body, upcoming):
     # in the calendars, so they are edited rather than derived; the last session
     # date and the count of scheduled hearings come from the data.
     status = {"milestones": []}
+    dated = []  # phase_from: DATE | PHASE
     ms_es = {}  # milestone_es: DATE | LABEL | NOTE, matched to the English one by date
     sp = Path(a.status)
     if sp.exists():
@@ -110,8 +127,12 @@ def build_status(a, index, procs, floor, today, latest_by_body, upcoming):
                     ms_es[parts[0]] = {
                         "label_es": parts[1] if len(parts) > 1 else "",
                         "note_es": parts[2] if len(parts) > 2 else ""}
+            elif k == "phase_from":
+                dated.append(v)
             elif k in ("updated", "phase", "headline", "note", "note_es", "session_over"):
                 status[k] = v
+        if phase_on(dated, today):
+            status["phase"] = phase_on(dated, today)
         for m in status["milestones"]:
             m.update({x: y for x, y in ms_es.get(m["date"], {}).items() if y})
         status["milestones"].sort(key=lambda m: m["date"])
