@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.32
+# GRANITE_VERSION: 2026-11-16.33
 """
 preflight's checks of Learn, the guides, civics and the numbers pages.
 
@@ -2635,6 +2635,27 @@ def _guides_plain_text(G):
     assert not bad, "markup in a guide's plain text, which the page prints as typed: " + "; ".join(bad)
     n = sum(1 for g in G.GUIDES for _s in g["steps"])
     return "ok", f"{len(G.GUIDES)} guides and {n} steps: every plain-text field is plain text"
+
+
+@check("build", "no guide's claim rests on a database view the General Court starts afresh each term: it "
+       "names the finished term's kept copy, under db/term/", needs=("guides", "nightly"))
+def _guides_rest_on_kept_views(G, N):
+    """THE GUIDE THAT FAILED ON THE NEW TERM'S FILE (25 December 2026). Attend a
+    Hearing quotes the Senate's hearing reports, read in the copy of September.
+    The view turned with the term, and the weekly's machine, which holds the
+    night's copy, found none of the words: its check failed in a practice run,
+    and no check on a machine without the view had said so. A finished term's
+    copy never changes, so a claim on one of these views names that."""
+    turning = {f"db/{v}.psv" for v in N.TERM_VIEWS}
+    resting = lambda guides: [f"{g['slug']}: {c['path']}" for g in guides for c in g["claims"]
+                              if c.get("path") in turning]
+    probe = {"slug": "x", "claims": [G.record("x", "x", "db/CandH_Reports.psv", "x", "2099-01-01")]}
+    assert resting([probe]), "a claim on a view that turns was not caught"
+    bad = resting(G.GUIDES)
+    assert not bad, ("a guide's claim rests on a view that starts afresh each term; name the finished term's "
+                     "copy under db/term/: " + "; ".join(bad))
+    kept = sum(1 for g in G.GUIDES for c in g["claims"] if (c.get("path") or "").startswith("db/term/"))
+    return "ok", f"{kept} claim(s) on a finished term's kept copy, none on {', '.join(sorted(turning))}"
 
 
 @check("build", "a how-to guide is published only when every claim in it is checked, says when, "
