@@ -1,14 +1,14 @@
-// GRANITE_VERSION: 2026-12-05.6
+// GRANITE_VERSION: 2026-12-05.7
 /*
  * The admin dashboard's database calls (schema.sql, THE ADMIN DASHBOARD of
- * 5 December 2026), on BENCH_DB: what her own link's five tabs read
+ * 5 December 2026), on BENCH_DB: what her own link's six tabs read
  * (functions/api/bench/admin.js), her messages and each item's trail
  * (functions/api/bench/asks.js), the manager's key and its switch
  * (functions/api/bench/manager.js, functions/api/bench/links.js), and the
  * activity log. Every value is bound, never written into the SQL; a table's
  * name is one of this file's own constants.
  *
- * ONE COUNT FROM ANOTHER DATABASE. Home and Site show how many people follow
+ * ONE COUNT FROM ANOTHER DATABASE. Home and Visitors show how many people follow
  * bills: workers/follow/store.js countConfirmed, the figure /api/follow/count
  * already publishes, and how many confirmed in the last seven days -- two
  * numbers, read only where FOLLOW_DB is bound, and nothing else of it.
@@ -18,8 +18,8 @@
  *
  * WHAT THE WATCH MEASURED (watchView): the watch Worker (workers/watch/, the
  * design's D5) writes its looks at the site, Healthchecks' checks, the nights
- * and the days' visits and followers to this database, and Home and Site read
- * them here. What it has not measured -- a table not loaded, or no row in it
+ * and the days' visits and followers to this database, and Home, Visitors and
+ * Site read them here (visitorsView the visits, their sources and the pages). What it has not measured -- a table not loaded, or no row in it
  * yet -- is sent as nothing, and the page says "not measured yet", never a
  * number. What nothing measures (the bills' refresh, the most-read pages, the
  * reports waiting, the files deployed) is in no answer at all.
@@ -482,6 +482,21 @@ export async function readsView(db) {
 // true): uptime over 30 and 90 days, the health checks and their down periods, the last runs
 // and 30 days' outcomes, and when each of the watch's reads last ran. Each part null until the
 // watch has written one; the whole null on a database made before its tables.
+const watchDays = async (db, today) =>
+  await all(db.prepare("SELECT day, visits, views, followers FROM watch_days WHERE day > ?1 ORDER BY day")
+    .bind(addDays(today, -WATCH_DAYS)));
+
+// VISITORS (the owner, 26 December 2026: the visitor analytics on a tab of their own): the 90
+// days' visits and page views, the followers' month, and where readers came from and what they
+// read (readsView). null until the watch's tables are loaded, each part until it is counted.
+export async function visitorsView(db, now) {
+  return await orNone(async () => {
+    const today = nhClock(now).date, days = await watchDays(db, today);
+    return { visits: visitsOf(days), days: days.length ? days : null, follow30: followTrend(days, today),
+             reads: await readsView(db) };
+  }, null);
+}
+
 export async function watchView(db, now, { site = false } = {}) {
   return await orNone(async () => {
     const back = days => iso(new Date(now.getTime() - days * DAY_MS));
@@ -490,8 +505,7 @@ export async function watchView(db, now, { site = false } = {}) {
       "ORDER BY at DESC LIMIT 1").first();
     const pub = await db.prepare("SELECT commit_sha, built, since FROM watch_probes WHERE built IS NOT NULL " +
       "ORDER BY at DESC LIMIT 1").first();
-    const days = await all(db.prepare("SELECT day, visits, views, followers FROM watch_days WHERE day > ?1 ORDER BY day")
-      .bind(addDays(today, -WATCH_DAYS)));
+    const days = await watchDays(db, today);
     // The last night: the latest run on main that is not a dry run, by the name nightly.yml's
     // run-name gives a dry run ("nightly (dry run)"), which publishes nothing.
     const main = await db.prepare("SELECT run_id, title, event, branch, status, conclusion, started_at, updated_at " +
@@ -523,7 +537,6 @@ export async function watchView(db, now, { site = false } = {}) {
     return {
       ...out,
       to: iso(now), from,
-      reads: await readsView(db),
       uptime: Number(d90.looks) ? {
         d30: { looks: Number(d30.looks), up: Number(d30.up) }, d90: { looks: Number(d90.looks), up: Number(d90.up) },
         first, down: down ? { at: down.at, status: down.home_status } : null } : null,

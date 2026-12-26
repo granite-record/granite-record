@@ -1,7 +1,7 @@
-// GRANITE_VERSION: 2026-12-05.8
+// GRANITE_VERSION: 2026-12-05.9
 // Her admin dashboard, on the page (workers/bench/page.js; the owner, 5 December 2026): the
 // page's own script run in a context of its own, on a stub of its elements and of fetch, as
-// input_page.test.js runs it. Her link lands on Home, with five tabs and a menu of four; a
+// input_page.test.js runs it. Her link lands on Home, with six tabs and a menu of four; a
 // contributor's opens the bench alone and asks nothing of the dashboard. Home says "Not measured
 // yet" where nothing measures, and never a number in its place; Claude's last read comes from
 // the receipts; every time is the state's clock's. Your input carries the Message Claude box,
@@ -56,7 +56,8 @@ const ROADMAP = { items: [
     slip_why: "", waits_on: [], note: "One day." }],
   asks: { "nav-rows": { title: "Navigation in two rows", open: true, answered: false },
           "old-one": { title: "An old one", open: false, answered: false } } };
-const SITE = { followers: { count: 41, week: 3 }, issues: [
+const VISITORS = { followers: { count: 41, week: 3 }, watch: null };
+const SITE = { issues: [
   { key: "map-faint", status: "watching", began_at: "2026-12-01T15:00:00.000Z", ended_at: null, title: "Faint dots",
     saw: "Dots too faint.", why: "", back: "A darker dot.", check_added: "", checks: [] },
   { key: "night-late", status: "fixed", began_at: "2026-10-22T08:00:00.000Z", ended_at: "2026-10-23T09:00:00.000Z",
@@ -116,10 +117,11 @@ const WATCH = {
   published: { commit: "abcdef1" + "0".repeat(33), built: "2026-12-05T03:40:00", since: "2026-12-05T03:45:00.000Z" },
   nights: { main: NIGHT }, visits: { avg: 96, views: 300, days: 7, through: "2026-12-04", before: 90 }, days: DAYS,
   follow30: { now: 41, then: 35, since: "2026-11-21" } };
-const WATCH_SITE = { ...WATCH, from: "2026-09-06T06:10:00.000Z", to: NOW,
+const WATCH_VISITORS = { visits: WATCH.visits, days: DAYS, follow30: WATCH.follow30,
   reads: { through: "2026-12-04", days: 12, sources: [{ name: "Google", n7: 1240, n30: 2100 }, { name: "exa<b>mple", n7: 3, n30: 3 }],
            pages: [{ name: "/", n7: 900, n30: 1500 }, { name: "/calendar", n7: 40, n30: 66 }],
-           bills: [{ name: "HB 118 (2027)", path: "/bill/2027/hb118", n7: 12, n30: 12 }] },
+           bills: [{ name: "HB 118 (2027)", path: "/bill/2027/hb118", n7: 12, n30: 12 }] } };
+const WATCH_SITE = { ...WATCH, from: "2026-09-06T06:10:00.000Z", to: NOW,
   uptime: { d30: { looks: 8640, up: 8637 }, d90: { looks: 25920, up: 25900 }, first: "2026-09-01T00:00:00.000Z",
             down: { at: "2026-12-04T03:05:00.000Z", status: 0 } },
   checks: [
@@ -146,12 +148,12 @@ function run({ view = OWNER, data = {}, respond = null, confirmed = true, hash =
     setAttribute(k, v) { this.attrs[k] = String(v); }, appendChild() {}, focus() { this.focused++; }, addEventListener() {} });
   el("forget");
   // In the markup before the script runs, hidden: the panes, the tabs, the menu and its button.
-  for (const id of ["home", "input", "updates", "roadmap", "site", "links", "devices", "activity", "tabs", "menu", "menubtn"])
+  for (const id of ["home", "input", "updates", "roadmap", "visitors", "site", "links", "devices", "activity", "tabs", "menu", "menubtn"])
     el(id).hidden = true;
   const store = stored ? { "gr.bench": stored } : {};
   const storage = m => ({ getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); },
                           removeItem: k => { delete m[k]; } });
-  const d = { home: home(), updates: UPDATES, roadmap: ROADMAP, site: SITE, asks: ASKS, messages: MESSAGES,
+  const d = { home: home(), updates: UPDATES, roadmap: ROADMAP, visitors: VISITORS, site: SITE, asks: ASKS, messages: MESSAGES,
               activity: { rows: ACTIVITY, more: true, ready: true }, keys: [], devices: DEVICES, ...data };
   const answer = (path, body) => {
     if (respond) { const r = respond(path, body, d); if (r) return r; }
@@ -210,12 +212,12 @@ async function at(tab, opts) {
 
 const calls = p => p.sent.map(s => [s.path, s.body.action || ""]);
 
-test("her link lands on Home: five tabs in a bar or a rail, a menu of four; a contributor's opens the bench alone", async () => {
+test("her link lands on Home: six tabs in a bar or a rail, a menu of four; a contributor's opens the bench alone", async () => {
   const p = await at("home");
   assert.deepEqual(calls(p), [["/api/bench/next", ""], ["/api/bench/admin", "home"]]);
   assert.ok(p.sent.every(s => s.body.t === TOKEN), "the token in the body");
   assert.equal(p.els.home.hidden, false);
-  for (const pane of ["judge", "input", "updates", "roadmap", "site", "links", "devices", "activity"])
+  for (const pane of ["judge", "input", "updates", "roadmap", "visitors", "site", "links", "devices", "activity"])
     assert.equal(p.els[pane].hidden, true, pane);
   assert.equal(p.els.answers.hidden, true, "no answers bar off the bench");
   assert.deepEqual([p.els.tabs.hidden, p.els.menubtn.hidden, p.els.menu.hidden], [false, false, true]);
@@ -226,7 +228,8 @@ test("her link lands on Home: five tabs in a bar or a rail, a menu of four; a co
   const html = await benchPage().text();
   const tabs = html.slice(html.indexOf('<nav class="tabs"'), html.indexOf("</nav>", html.indexOf('<nav class="tabs"')));
   assert.deepEqual([...tabs.matchAll(/data-tab="(\w+)"><span class="ic">[^]*?<\/span><span>([^<]+)<\/span>/g)].map(m => [m[1], m[2]]),
-                   [["home", "Home"], ["input", "Your input"], ["updates", "Updates"], ["roadmap", "Roadmap"], ["site", "Site"]]);
+                   [["home", "Home"], ["input", "Your input"], ["updates", "Updates"], ["roadmap", "Roadmap"],
+                    ["visitors", "Visitors"], ["site", "Site"]]);
   const menu = html.slice(html.indexOf('<nav class="menu"'), html.indexOf("</nav>", html.indexOf('<nav class="menu"')));
   assert.deepEqual([...menu.matchAll(/data-tab="(\w+)">([^<]+)</g)].map(m => [m[1], m[2]]),
                    [["judge", "Judging"], ["links", "Links"], ["devices", "Devices"], ["activity", "Activity"]]);
@@ -243,7 +246,7 @@ test("her link lands on Home: five tabs in a bar or a rail, a menu of four; a co
   assert.equal(sam.els.brandword.textContent, "Bench");
   assert.equal(sam.els.main.className, "");
   assert.equal(sam.els.top.className, "top");
-  for (const tab of ["home", "input", "updates", "roadmap", "site", "links", "devices", "activity"]) sam.click({ tab });
+  for (const tab of ["home", "input", "updates", "roadmap", "visitors", "site", "links", "devices", "activity"]) sam.click({ tab });
   sam.click({ goask: "nav-rows" });
   sam.click({ do: "menu" });
   await sam.settle();
@@ -268,16 +271,17 @@ test("Home: what nothing measures yet says so, never a number; Claude's last rea
   assert.match(h, /The map&#39;s dots are faint <span class="flag amber">Watching<\/span>/);
   assert.match(h, /<p>Organization Day<\/p><p class="small">Fri 4 Dec, 12:21 pm<\/p>/);
   assert.match(h, /<span class="flag amber">Waiting for your word<\/span> The next batch/);
-  // Not measured: no number stands in, on Home or Site.
-  const site = (await at("site")).els.sitebody.innerHTML;
-  for (const x of [h, site]) {
+  // Not measured: no number stands in, on Home, Visitors or Site.
+  const site = (await at("site")).els.sitebody.innerHTML, visitors = (await at("visitors")).els.visitorsbody.innerHTML;
+  for (const x of [h, visitors]) {
     const unmeasured = [...x.matchAll(/<dt>([^<]+)<\/dt><dd><span class="none">Not measured yet<\/span><\/dd>/g)].map(m => m[1]);
     assert.ok(unmeasured.length >= 3, unmeasured);
   }
   assert.match(site, /<h2>Uptime<\/h2><p class="none">Not measured yet<\/p>/);
   assert.match(site, /<h2>Health checks<\/h2><p class="none">Not measured yet<\/p>/);
-  for (const what of ["Visits a day", "Page views a day", "Reader reports"])
-    assert.match(site, new RegExp(`<dt>${what}</dt><dd><span class="none">Not measured yet</span></dd>`), what);
+  assert.match(site, /<dt>Reader reports<\/dt><dd><span class="none">Not measured yet<\/span><\/dd>/);
+  for (const what of ["Visits a day", "Page views a day"])
+    assert.match(visitors, new RegExp(`<dt>${what}</dt><dd><span class="none">Not measured yet</span></dd>`), what);
   // The first three open their entry on Your input.
   p.click({ goask: "nav-rows" });
   await p.settle();
@@ -380,7 +384,7 @@ test("Updates, Roadmap, Site and Activity, from the records: a link the page's r
   assert.match(s, /<h3>The nightly started late<\/h3><span class="flag ok">Fixed<\/span><\/div><p class="small">Thu 22 Oct, 4:00 am to Fri 23 Oct, 5:00 am<\/p>/);
   assert.match(s, /<dt>How it came back<\/dt><dd>Our own timer\.<\/dd><dt>The check added so it cannot happen again<\/dt>/);
   assert.match(s, /Explains the down periods of: graniterecord nightly/);
-  assert.match(s, /<dt>People following bills<\/dt><dd>41 \(3 this week\)<\/dd>/);
+  assert.match((await at("visitors")).els.visitorsbody.innerHTML, /<dt>People following bills<\/dt><dd>41 \(3 this week\)<\/dd>/);
   // Activity, from the menu: what and which, with older ones on asking.
   const p = await at("home");
   p.click({ do: "menu" });
@@ -404,7 +408,7 @@ test("Updates, Roadmap, Site and Activity, from the records: a link the page's r
   assert.match(down.els.roadmapbody.innerHTML, /This cannot be read just now\. Try again in a minute\.[^]*data-do="adminretry"/);
 });
 
-test("what the watch measured: Home's look, publish, night and visits; Site's uptime, checks, nights, numbers and the watch's reads", async () => {
+test("what the watch measured: Home's look, publish, night and visits; Visitors' weeks, sources and pages; Site's uptime, checks, nights and the watch's reads", async () => {
   const h = (await at("home", { data: { home: home({ watch: WATCH }) } })).els.homebody.innerHTML;
   assert.match(h, /<dt>Up or down<\/dt><dd><span class="flag ok">Up<\/span> <small>412 ms, 5 min ago<\/small><\/dd>/);
   assert.match(h, /<dt>Last published<\/dt><dd>Fri 4 Dec, 10:45 pm <small>abcdef1<\/small><\/dd>/);
@@ -446,16 +450,30 @@ test("what the watch measured: Home's look, publish, night and visits; Site's up
   assert.match(s, /<li><span class="flag amber">Waiting for approval<\/span><span class="at">Sat 5 Dec, 12:00 am<\/span><span>nightly &lt;i&gt; <small>dev<\/small><\/span><\/li>/);
   assert.match(s, /<span class="flag bad">Failed<\/span><span class="at">Thu 3 Dec, 3:17 am, 2 h 3 min<\/span>/);
   assert.match(s, /In 30 days: 28 succeeded, 2 failed, 1 other\./);
-  assert.match(s, /<dt>Visits a day<\/dt><dd>96 <small>7-day average to 4 Dec<\/small><\/dd>/);
-  assert.match(s, /<dt>Page views a day<\/dt><dd>300 <small>7-day average to 4 Dec<\/small><\/dd>/);
-  assert.match(s, /<dt>Change in 30 days<\/dt><dd>Up 6 since 21 Nov<\/dd>/);
   for (const what of ["Reader reports", "Files deployed, of the 100,000 allowed"])
     assert.match(s, new RegExp(`<dt>${what}</dt><dd><span class="none">Not measured yet</span></dd>`), `${what}: nothing measures it`);
-  assert.match(s, /<h2>Readers<\/h2><p class="small">Totals to 4 Dec, from 12 days counted so far\. Nobody is followed from one page to the next\.<\/p><div class="reads"><div class="tv"><h3>Where visits came from<\/h3>/);
-  assert.match(s, /<tr><td>Google<\/td><td>1,240<\/td><td>2,100<\/td><\/tr><tr><td>exa&lt;b&gt;mple<\/td>/);
-  assert.match(s, /<td><a href="https:\/\/graniterecord\.org\/" target="_blank" rel="noopener noreferrer">Home page<\/a><\/td><td>900<\/td><td>1,500<\/td>/);
-  assert.match(s, /<h3>Most-viewed bills<\/h3>[^]*<a href="https:\/\/graniterecord\.org\/bill\/2027\/hb118"[^>]*>HB 118 \(2027\)<\/a><\/td><td>12<\/td>/);
-  const uncounted = (await at("site", { data: { site: { ...SITE, watch: { ...WATCH_SITE, reads: null } } } })).els.sitebody.innerHTML;
+  // Visitors, a tab of its own (the owner, 26 December 2026), and nothing of it on Site.
+  const v = (await at("visitors", { data: { visitors: { ...VISITORS, watch: WATCH_VISITORS } } })).els.visitorsbody.innerHTML;
+  assert.match(v, /^<section class="tile wide"><h2>Visits a day<\/h2><p class="big">96<small>7-day average to 4 Dec<\/small><\/p>/);
+  assert.match(v, /<svg class="spark"[^]*<details class="tv"><summary>Each day<\/summary>/, "the 90 days, drawn and as a table");
+  assert.doesNotMatch(v, /data-tab="visitors"/, "it leads nowhere it is not");
+  assert.match(h, /<button type="button" class="goask" data-tab="visitors">Every visitor number<\/button>/, "Home leads to it");
+  assert.match(v, /<dt>Visits a day<\/dt><dd>96 <small>7-day average to 4 Dec<\/small><\/dd>/);
+  assert.match(v, /<dt>Page views a day<\/dt><dd>300 <small>7-day average to 4 Dec<\/small><\/dd>/);
+  assert.match(v, /<dt>Pages viewed a visit<\/dt><dd>3\.1 <small>/);
+  assert.match(v, /<dt>Busiest day in 90<\/dt><dd>28 Nov <small>96 visits<\/small><\/dd>/, "the first of those as busy");
+  assert.match(v, /<dt>Change in 30 days<\/dt><dd>Up 6 since 21 Nov<\/dd>/);
+  assert.match(v, /<h2>By week<\/h2><div class="tv"><table><thead><tr><th scope="col">7 days to<\/th>/);
+  assert.deepEqual([...v.slice(v.indexOf("<h2>By week")).matchAll(/<tr><td>(.*?)<\/td><td>([\d,]+)<\/td><td>([\d,]+)<\/td><\/tr>/g)]
+    .slice(0, 3).map(m => m.slice(1)), [["4 Dec", "672", "2,100"], ["27 Nov", "630", "2,100"],
+    ["20 Nov <small>1 of 7 days counted</small>", "50", "120"]], "a week short of its days says so");
+  assert.doesNotMatch(s, /<h2>Readers<\/h2>|Visits a day<\/dt>|People following bills/);
+  assert.match(v, /<h2>Readers<\/h2><p class="small">Totals to 4 Dec, from 12 days counted so far\. Nobody is followed from one page to the next\.<\/p><div class="reads"><div class="tv"><h3>Where visits came from<\/h3>/);
+  assert.match(v, /<tr><td>Google<\/td><td>1,240<\/td><td>2,100<\/td><\/tr><tr><td>exa&lt;b&gt;mple<\/td>/);
+  assert.match(v, /<td><a href="https:\/\/graniterecord\.org\/" target="_blank" rel="noopener noreferrer">Home page<\/a><\/td><td>900<\/td><td>1,500<\/td>/);
+  assert.match(v, /<h3>Most-viewed bills<\/h3>[^]*<a href="https:\/\/graniterecord\.org\/bill\/2027\/hb118"[^>]*>HB 118 \(2027\)<\/a><\/td><td>12<\/td>/);
+  const uncounted = (await at("visitors", { data: { visitors: { ...VISITORS, watch: { ...WATCH_VISITORS, reads: null } } } }))
+    .els.visitorsbody.innerHTML;
   assert.match(uncounted, /<h2>Readers<\/h2><p class="none">Not measured yet<\/p>/);
   assert.match(s, /<h2>The watch<\/h2><dl class="rows"><div><dt>Last look<\/dt><dd>5 min ago<\/dd><\/div><div><dt>Health checks, hourly<\/dt><dd>30 min ago<\/dd>/);
   assert.match(s, /<dt>Nights, hourly<\/dt><dd><span class="flag amber">Not read<\/span> <small>refused \(401\); last read 25 hours ago<\/small><\/dd>/);
@@ -473,7 +491,9 @@ test("what the watch measured: Home's look, publish, night and visits; Site's up
   const none = (await at("site")).els.sitebody.innerHTML;
   assert.match(none, /<h2>The watch<\/h2><p class="none">Not running yet<\/p>/);
   assert.match(none, /<h2>Nights<\/h2><p class="none">Not measured yet<\/p>/);
-  assert.match(none, /<dt>Change in 30 days<\/dt><dd><span class="none">Not measured yet<\/span><\/dd>/);
+  const uncountedAll = (await at("visitors")).els.visitorsbody.innerHTML;
+  assert.match(uncountedAll, /<dt>Change in 30 days<\/dt><dd><span class="none">Not measured yet<\/span><\/dd>/);
+  assert.match(uncountedAll, /<h2>By week<\/h2><p class="none">Not measured yet<\/p>/);
 });
 
 test("every word either of us writes is drawn as text: an <img onerror> in every field", async () => {
@@ -481,11 +501,12 @@ test("every word either of us writes is drawn as text: an <img onerror> in every
     : Array.isArray(v) ? v.map(deep) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) =>
       [k, ["key", "status", "state", "lane", "actor", "what", "answer"].includes(k) ? x : deep(x)])) : v);
   const data = { home: deep(home({ watch: WATCH })), updates: deep(UPDATES), roadmap: deep(ROADMAP),
+                 visitors: deep({ ...VISITORS, watch: WATCH_VISITORS }),
                  site: deep({ ...SITE, watch: WATCH_SITE, reports: REPORTS }),
                  activity: deep({ rows: ACTIVITY, more: false, ready: true }), asks: deep(ASKS), messages: deep(MESSAGES),
                  keys: [{ id: BAD, state: BAD, made_on: BAD, last_at: "", checked_at: "" }], devices: deep(DEVICES) };
   const seen = [];
-  for (const tab of ["home", "updates", "roadmap", "site", "activity", "input", "links", "devices"]) {
+  for (const tab of ["home", "updates", "roadmap", "visitors", "site", "activity", "input", "links", "devices"]) {
     const p = await at(tab, { data });
     seen.push(p.els[`${tab}body`].innerHTML);
     if (tab === "input") seen.push(p.els.msgs.innerHTML, p.els.chips.innerHTML);

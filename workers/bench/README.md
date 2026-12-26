@@ -203,12 +203,12 @@ starts.
 ## The admin dashboard
 
 What her own link opens (the design's D1 to D9 but D4, answered 5 December
-2026): five tabs -- Home, Your input, Updates, Roadmap and Site -- and a menu
+2026): six tabs -- Home, Your input, Updates, Roadmap, Visitors and Site -- and a menu
 of Judging (the bench, as it was), Links (her links, and the manager's key
 with its switch), Devices (the devices she has signed in, *Her device*) and
 Activity (every change, hers and the manager's, newest first: what and which,
 never the words). On a phone, one column and a bar of
-the five tabs at the foot; on a desktop, a rail at the left and Home as a
+the six tabs at the foot; on a desktop, a rail at the left and Home as a
 grid. Times are Eastern. A contributor's link opens the judging bench alone,
 as before, and is told nothing of any of it.
 
@@ -221,9 +221,11 @@ follow database, where it is bound). The rest is what the watch measured
 (`workers/watch/`, every five minutes, into this database's `watch_*` tables;
 `admin.js`'s `watchView` reads them): on Home, up or down at the last look,
 the build last published and since when, the last night on `main`, and
-visits a day with their 90-day line; on Site, uptime over 30 and 90 days,
-each health check and its down periods, the nightly's last 14 runs, visits,
-page views and the followers' month, and when each of the watch's reads last
+visits a day with their 90-day line; on Visitors (a tab of their own since
+26 December 2026), the same line, visits and page views by week, the
+followers' month, and the sources, pages and bills most read; on Site, uptime
+over 30 and 90 days, each health check and its down periods, the nightly's
+last 14 runs, and when each of the watch's reads last
 worked. Each says "Not measured yet", never a number, until the watch has
 written its row, and four say so still because nothing measures them: when
 the bills were last refreshed, the most-read pages, reader reports waiting,

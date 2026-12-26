@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-05.6
+// GRANITE_VERSION: 2026-12-05.7
 // Her dashboard's reads (functions/api/bench/admin.js, workers/bench/admin.js), on the fake D1:
 // her own link's alone; Home's what waits and the first three, Claude's last read from the
 // receipts, followers as two counts and nothing else, the open issues, the latest update and
@@ -137,7 +137,7 @@ test("Home: what waits and the first three; Claude's last read from the receipts
   } finally { w.close(); }
 });
 
-test("Updates, Roadmap and Site: in their order, the entries an item waits on named, followers beside the issues", async () => {
+test("Updates, Roadmap and Site: in their order, the entries an item waits on named, followers beside the visits", async () => {
   const w = await world({ follow: followDb(["2026-11-19"]) });
   try {
     await w.manager({ action: "put", kind: "release", records: [
@@ -161,7 +161,8 @@ test("Updates, Roadmap and Site: in their order, the entries an item waits on na
                      "an entry no longer kept is not named");
     r = await w.admin("site");
     assert.deepEqual(r.data.issues.map(x => x.key), ["open-one", "fixed-one"]);
-    assert.deepEqual(r.data.followers, { count: 1, week: 1 });
+    assert.equal(r.data.followers, undefined);
+    assert.deepEqual((await w.admin("visitors")).data.followers, { count: 1, week: 1 });
   } finally { w.close(); }
 });
 
@@ -325,14 +326,17 @@ function watched(d1) {
   put("INSERT INTO watch_tasks (task, at, ok, said, ok_at) VALUES ('visits', '2026-11-20T11:05:00.000Z', 0, 'no-token', NULL)");
 }
 
-test("what the watch measured: nothing until it writes, then Home's look, build, night and visits, and Site's uptime, checks, runs and reads", async () => {
+test("what the watch measured: nothing until it writes, then Home's look, build, night and visits, Visitors' days and reads, and Site's uptime, checks and runs", async () => {
   const w = await world();
   try {
     let home = (await w.admin("home")).data.watch, site = (await w.admin("site")).data;
     assert.deepEqual(home, { look: null, published: null, nights: null, visits: null, days: null, follow30: null },
                      "a table loaded and empty is not measured yet: no number stands in");
-    assert.deepEqual([site.watch.uptime, site.watch.checks, site.watch.nights, site.watch.tasks, site.watch.visits, site.watch.reads],
-                     [null, null, null, null, null, null]);
+    assert.deepEqual([site.watch.uptime, site.watch.checks, site.watch.nights, site.watch.tasks, site.watch.visits],
+                     [null, null, null, null, null]);
+    let seen = (await w.admin("visitors")).data;
+    assert.deepEqual(seen.watch, { visits: null, days: null, follow30: null, reads: null });
+    assert.equal(seen.now, T0);
     assert.equal(site.now, T0);
     watched(w.d1);
     home = (await w.admin("home")).data.watch;
@@ -351,7 +355,10 @@ test("what the watch measured: nothing until it writes, then Home's look, build,
     site = (await w.admin("site")).data.watch;
     // The last 7 and 30 days counted, to 19 November: Google's hosts one row; a page or source
     // older than 30 days, and the addresses not kept, on no list; bills by their numbers.
-    assert.deepEqual(site.reads, { through: "2026-11-19", days: 3,
+    assert.equal(site.reads, undefined, "the sources and the pages are Visitors' alone");
+    seen = (await w.admin("visitors")).data.watch;
+    assert.deepEqual([seen.visits, seen.days, seen.follow30], [home.visits, home.days, home.follow30], "Home's own figures");
+    assert.deepEqual(seen.reads, { through: "2026-11-19", days: 3,
       sources: [{ name: "Google", n7: 14, n30: 34 }, { name: "Typed in, bookmarked or not named", n7: 3, n30: 3 }],
       pages: [{ name: "/", n7: 40, n30: 90 }, { name: "/calendar", n7: 0, n30: 6 }],
       bills: [{ name: "HB 118 (2027)", path: "/bill/2027/hb118", n7: 8, n30: 8 }] });
@@ -373,6 +380,7 @@ test("what the watch measured: nothing until it writes, then Home's look, build,
     try {
       assert.equal((await before.admin("home")).data.watch, null);
       assert.equal((await before.admin("site")).data.watch, null);
+      assert.equal((await before.admin("visitors")).data.watch, null);
     } finally { before.close(); }
   } finally { w.close(); }
 });
@@ -401,7 +409,7 @@ test("a database made before the dashboard's tables: Home, her list, her links a
     let r = await w.admin("home");
     assert.equal(r.status, 200);
     assert.deepEqual([r.data.waiting, r.data.top.length, r.data.claude, r.data.issues, r.data.release], [4, 3, null, [], null]);
-    for (const action of ["updates", "roadmap", "site"]) assert.equal((await w.admin(action)).status, 200, action);
+    for (const action of ["updates", "roadmap", "visitors", "site"]) assert.equal((await w.admin(action)).status, 200, action);
     assert.deepEqual((await w.admin("activity")).data, { rows: [], more: false, ready: false });
     r = await w.call("/api/bench/asks", { t, action: "list" });
     assert.deepEqual([r.status, r.data.messages, r.data.claude, r.data.asks.length], [200, [], null, 4]);
