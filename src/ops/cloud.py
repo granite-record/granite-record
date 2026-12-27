@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-25.37
+# GRANITE_VERSION: 2026-09-25.38
 """
 The nightly's kit and the laptop's backup, in the project's private R2 bucket.
 
@@ -869,6 +869,22 @@ def kit_files(root, kit):
     return files, missing, held
 
 
+# ---------------------------------------------------------------- swapping --
+
+def swap(tmp, dst, waits=(0.05, 0.1, 0.2, 0.4, 0.8, 1.6)):
+    """os.replace, tried again over about three seconds while Windows holds a
+    file that was just written: a virus scan or the search index opens it for
+    a moment, and the replace is refused with PermissionError (a pull on the
+    PC, 27 December 2026, twice in twenty runs). A file refused to the end is
+    refused, with its error, as before."""
+    for wait in waits:
+        try:
+            return os.replace(tmp, dst)
+        except PermissionError:
+            time.sleep(wait)
+    return os.replace(tmp, dst)
+
+
 # ----------------------------------------------------------------- hashing --
 
 def sha256_of(path):
@@ -912,7 +928,7 @@ class Hashes:
         tmp = self.path.with_name(self.path.name + ".tmp")
         with self.lock:
             tmp.write_text(json.dumps(self.seen), encoding="utf-8")
-        os.replace(tmp, self.path)
+        swap(tmp, self.path)
 
 
 def hash_all(hashes, rels, workers, what):
@@ -1010,7 +1026,7 @@ class FolderBucket:
         dst.parent.mkdir(parents=True, exist_ok=True)
         tmp = dst.with_name(dst.name + ".part")
         shutil.copyfile(src, tmp)
-        os.replace(tmp, dst)
+        swap(tmp, dst)
         m = self._meta(key)
         m.parent.mkdir(parents=True, exist_ok=True)
         m.write_text(json.dumps(meta), encoding="utf-8")
@@ -1041,7 +1057,7 @@ class FolderBucket:
         dst.parent.mkdir(parents=True, exist_ok=True)
         tmp = dst.with_name(dst.name + ".part")
         tmp.write_bytes(data)
-        os.replace(tmp, dst)
+        swap(tmp, dst)
 
 
 class NotAsked(FolderBucket):
@@ -1680,7 +1696,7 @@ def cmd_kit_down(a, root):
             if size != ent["size"] or sha != ent["sha256"]:
                 raise OSError(f"arrived as {size:,} bytes, sha256 {sha[:12]}; the "
                               f"manifest says {ent['size']:,}, {ent['sha256'][:12]}")
-            os.replace(tmp, dst)
+            swap(tmp, dst)
             ns = int(ent.get("mtime_ns") or 0)
             if ns:
                 os.utime(dst, ns=(ns, ns))
@@ -1796,7 +1812,7 @@ def save_state_record(root, rec):
     rec["at"] = datetime.now().isoformat(timespec="seconds")
     tmp = p.with_name(p.name + ".tmp")
     tmp.write_text(json.dumps(rec, indent=1), encoding="utf-8")
-    os.replace(tmp, p)
+    swap(tmp, p)
 
 
 def state_up(bucket, root, kit, rep, day, only=None):
@@ -2242,7 +2258,7 @@ def cmd_state_down(a, root):
         dst.parent.mkdir(parents=True, exist_ok=True)
         tmp = dst.with_name(dst.name + ".part")
         tmp.write_bytes(data)
-        os.replace(tmp, dst)
+        swap(tmp, dst)
         base[key] = _sha(data)
         n += 1
         size += len(data)
@@ -2783,7 +2799,7 @@ def cmd_site_down(a, root):
         dst.parent.mkdir(parents=True, exist_ok=True)
         part = dst.with_name(dst.name + ".part")
         part.write_bytes(raw)
-        os.replace(part, dst)
+        swap(part, dst)
         say(f"site-down: the first-seen ledger its build left, at {FIRST_SEEN_NEXT}")
     # And the data API's hashes, the same way: whole, or not at all.
     led = meta.get("api_hashes")
@@ -2796,7 +2812,7 @@ def cmd_site_down(a, root):
         dst.parent.mkdir(parents=True, exist_ok=True)
         part = dst.with_name(dst.name + ".part")
         part.write_bytes(raw)
-        os.replace(part, dst)
+        swap(part, dst)
         say(f"site-down: the data API's hashes its build left, at {API_HASHES_NEXT}")
     # Its own night's verdict, where --deploy-to production reads it: written
     # last, once the site is whole, so a verdict here always has its site.
@@ -2804,7 +2820,7 @@ def cmd_site_down(a, root):
     dst.parent.mkdir(parents=True, exist_ok=True)
     tmp = dst.with_name(dst.name + ".part")
     tmp.write_text(json.dumps(verdict, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-    os.replace(tmp, dst)
+    swap(tmp, dst)
     say(f"site-down: {len(files):,} files, {human(total)} unpacked into {a.site}/, "
         f"every one accounted for; run {a.run}'s verdict at {SITE_VERDICT}")
 
@@ -2891,7 +2907,7 @@ def copy_in(src, dst, data):
     tmp.write_bytes(data)
     st = src.stat()
     os.utime(tmp, ns=(st.st_atime_ns, st.st_mtime_ns))
-    os.replace(tmp, dst)
+    swap(tmp, dst)
     return True
 
 
@@ -3001,7 +3017,7 @@ def bundle_repository(root, out, git="git"):
         tmp.unlink(missing_ok=True)
         return [], [f"the new bundle did not verify ({(ok.stderr or '').strip()[-200:]}); the "
                     "last one stands"]
-    os.replace(tmp, bundle)
+    swap(tmp, bundle)
     write_whole(refs_file, listing.encode("utf-8"))
     return [f"the repository's bundle: made, {human(bundle.stat().st_size)}, {n:,} refs, "
             f"verified; the {read:,} objects no remote holds were read first, and none carries "
@@ -3371,13 +3387,13 @@ def restore_into(bucket, dest, picked, listed, workers):
             if size != ent["size"] or sha != ent["sha256"]:
                 aside = local(dest, f"{MISMATCHED}/{rel}")
                 aside.parent.mkdir(parents=True, exist_ok=True)
-                os.replace(tmp, aside)
+                swap(tmp, aside)
                 with lock:
                     out["mismatched"].append(
                         (rel, f"arrived as {size:,} bytes, sha256 {sha[:12]}; the manifest says "
                               f"{ent['size']:,}, {ent['sha256'][:12]}"))
                 return
-            os.replace(tmp, dst)
+            swap(tmp, dst)
             ns = int(ent.get("mtime_ns") or 0)
             if ns:
                 os.utime(dst, ns=(ns, ns))
@@ -3676,7 +3692,7 @@ def save_pull_record(root, rec):
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_name(p.name + ".tmp")
     tmp.write_text(json.dumps(rec, indent=1, sort_keys=True), encoding="utf-8")
-    os.replace(tmp, p)
+    swap(tmp, p)
 
 
 def write_whole(dst, data):
@@ -3684,7 +3700,7 @@ def write_whole(dst, data):
     dst.parent.mkdir(parents=True, exist_ok=True)
     tmp = dst.with_name(dst.name + ".part")
     tmp.write_bytes(data)
-    os.replace(tmp, dst)
+    swap(tmp, dst)
 
 
 def create_whole(dst, data):
@@ -4110,7 +4126,7 @@ def pull_kit(a, bucket, root, kit, known, take, day, today):
                     r["clash"].append(rel)
                     r["moved"].append(rel)
                 return
-            os.replace(tmp, dst)
+            swap(tmp, dst)
             ns = int(ent.get("mtime_ns") or 0)
             if ns:
                 os.utime(dst, ns=(ns, ns))

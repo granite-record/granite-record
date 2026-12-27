@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.7
+# GRANITE_VERSION: 2026-11-16.8
 """
 preflight's checks of the bucket and the refusals (cloud.py, refusal.py).
 
@@ -3211,6 +3211,46 @@ def _reached(tree, start, leaves=()):
             if isinstance(n, ast.Name) and n.id in defs:
                 todo.append(n.id)
     return {name: defs[name] for name in seen}
+
+
+@check("cloud", "a file Windows holds for a moment is put in place on a later try, one it holds to the end is "
+                "refused with its error, and cloud.py puts every file in place that way", needs=("cloud",))
+def _cloud_swap_waits(CL):
+    """cloud.swap (27 December 2026): a pull failed on the PC with "Access is denied" as it put a
+    file it had just written in place, which a scan had open. os.replace is planted to refuse
+    twice, and then always; no other error is waited on; and no line of cloud.py calls
+    os.replace itself but swap's own two."""
+    folder, real, calls = Path(tempfile.mkdtemp(prefix="gr-swap-")), os.replace, []
+    tmp, dst = folder / "a.part", folder / "a"
+
+    def held(times, error=PermissionError):
+        def replace(a, b):
+            calls.append(1)
+            if len(calls) <= times:
+                raise error(13, "held")
+            return real(a, b)
+        return replace
+    try:
+        for times, error, tries in ((0, PermissionError, 1), (2, PermissionError, 3), (99, PermissionError, 4), (99, FileNotFoundError, 1)):
+            tmp.write_text("new", encoding="utf-8")
+            dst.write_text("old", encoding="utf-8")
+            calls.clear()
+            CL.os.replace = held(times, error)
+            try:
+                CL.swap(tmp, dst, waits=(0, 0, 0))
+                got = "new"
+            except error:
+                got = "old"
+            finally:
+                CL.os.replace = real
+            assert dst.read_text(encoding="utf-8") == got == ("old" if times == 99 else "new") and len(calls) == tries, (
+                f"held {times} times by {error.__name__}: {got}, after {len(calls)} tries, not {tries}")
+    finally:
+        CL.os.replace = real
+        shutil.rmtree(folder, ignore_errors=True)
+    own = _source("src/ops/cloud.py").count("os.replace(")
+    assert own == 2, f"cloud.py calls os.replace {own} times: only swap may, twice"
+    return "ok", "refused twice and placed on the third try; refused to the end, the error stands"
 
 
 @check("cloud", "pull brings the nights' work to the laptop and writes nothing to the bucket, "
