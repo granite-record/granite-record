@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.71
+# GRANITE_VERSION: 2026-11-16.72
 """
 preflight's checks of members-elect and election results.
 
@@ -1668,8 +1668,10 @@ def _primary_search_is_the_files(BMEL, ES, EM):
     "add the primary election data for what we have") against collected/primary_<year>.json:
     each card's names and votes are the file's own; a check only on a candidate the count puts in
     the seats, never more of them than seats but for a race the file says is open; the margin is
-    election_margin's, with no party's letter; a race with nobody of the party on it is counted in
-    the notes, a race the reader refused is named there, and no other is missing."""
+    election_margin's, with no party's letter; a race with no vote for anybody of the party is counted in
+    the notes, a race the reader refused is named there, and no other is missing. Where one of two
+    level candidates is nominated the file's footnote says a tie-breaker chose, and so does the card
+    (2018's Merrimack 23 and 2022's Carroll 1, both Republican)."""
     p = Path("site/elections/races.json")
     docs = {day: doc for day, doc in BMEL.primaries_on_file(Path("collected"))}
     if not p.is_file():
@@ -1677,7 +1679,7 @@ def _primary_search_is_the_files(BMEL, ES, EM):
     data = json.loads(p.read_text(encoding="utf-8"))
     years = {y["d"]: (e, y) for e, y in enumerate(data["years"]) if y.get("pr")}
     assert sorted(years) == sorted(docs), f"the primaries to pick are {sorted(years)}; on file, {sorted(docs)}"
-    n = people = 0
+    n = people = ties = 0
     for day, doc in docs.items():
         e, y = years[day]
         general = json.loads((Path("collected") / f"election_{day[:4]}.json").read_text(encoding="utf-8"))["races"]
@@ -1687,9 +1689,9 @@ def _primary_search_is_the_files(BMEL, ES, EM):
         left = Counter()
         for ballot, key, race in BMEL.primary_races(doc, general):
             i = f"{BMEL.BE.race_id(key)}-{ballot.lower()}"
-            if not race["candidates"]:
+            if not any(c["votes"] for c in race["candidates"]):
                 left[ballot] += 1
-                assert i not in rows, f"{day} {i}: a card with nobody of the party"
+                assert i not in rows, f"{day} {i}: a card with no vote for anybody of the party"
                 continue
             r, file = rows.pop(i), _primary_votes(doc["races"][f"{ballot}|{key}"]["candidates"])
             shown = {(c[0], c[2]) for c in r["x"]}
@@ -1700,6 +1702,14 @@ def _primary_search_is_the_files(BMEL, ES, EM):
                 f"{day} {i}: nominated on the card, {sorted(won)}, for {r['k']} seats")
             assert all((c[4] & ES.WON) == 0 or cards[i].count('title="Nominated in this primary"') == len(won) for c in r["x"]), (
                 f"{day} {i}: the card opened marks others")
+            # Two level, one of them nominated: only by the file's own footnote, and the card says so.
+            level = {c["votes"] for c in race["candidates"] if c["nominated"] is True} & {
+                c["votes"] for c in race["candidates"] if c["nominated"] is not True}
+            footnote = any(f"{ballot}|{key}:" in t and re.search(r"tie[- ]?breaker", t) for t in doc.get("_notes") or [])
+            settled = "settled by a tie-breaker" in r.get("st", "")
+            assert settled == bool(level) and (footnote or not settled), (
+                f"{day} {i}: level at {sorted(level)}, the file's footnote on a tie-breaker {footnote}, the card {r.get('st')!r}")
+            ties += settled
             assert not re.match(r"[RDL]\+", r["m"]) and 'title="Elected"' not in cards[i], f"{day} {i}: {r['m']}"
             n, people = n + 1, people + len(shown)
         assert not rows, f"{day}: cards of no race on file: {sorted(rows)[:4]}"
@@ -1713,7 +1723,8 @@ def _primary_search_is_the_files(BMEL, ES, EM):
             name = "State Senate" if chamber and f"the {word} State Senate races" in said else \
                 "Senate District " + key.split("|")[1] if chamber else "{1} District {2}".format(*key.split("|"))
             assert name in said and word in said, f"{day}: {ballot} {key} is neither shown nor said: {said}"
-    return "ok", f"{n:,} races of {len(docs)} state primaries, {people:,} candidates with the files' votes; every other said"
+    return "ok", (f"{n:,} races of {len(docs)} state primaries, {people:,} candidates with the files' votes; {ties} ties "
+                  "a tie-breaker settled say so; every race not shown is said")
 
 
 _CARD_SEARCH_JS = r"""

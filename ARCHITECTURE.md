@@ -3036,7 +3036,7 @@ its own. The files mark no nominee: the reader takes the most votes, as many as
 the seats, and that stands for a candidate of the ballot's own party; anyone the
 file prints of another party, or of none, is Nominated only where November's
 ballot, a separate record, has them for the party (`primary_race`). A race whose
-file could not be read, or names nobody of the party, is not shown and is counted
+file could not be read, or has no vote for anybody of the party, is not shown and is counted
 on the page (`primary_year`). `/directory/members.json` (`build_member_search.py`) has every member with
 a page and the seat they held in each term, from the first source on hand that
 gives it: the General Court's printed records of that term
