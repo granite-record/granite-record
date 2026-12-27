@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-10.28
+# GRANITE_VERSION: 2026-11-10.29
 """
 Each member's Elections tab: the general elections on file in which the member
 is recorded, newest first (the owner's design of 10 November 2026,
@@ -783,13 +783,14 @@ def primary_people(ballot, gkey, race, day, roster, numbered=None):
 
 def primary_cards(day, doc, roster, generals, winners):
     """[(ballot, race key, race, {its incumbents}, {same_name: a nominee's page})] of one
-    primary for the elections search (elections_search.py): primary_races with somebody of the
-    ballot on them. A nominee links as a member's tab links one (nominee_links), and to the page
+    primary for the elections search (elections_search.py): primary_races with a vote for somebody
+    of the ballot (2016's Democratic Cheshire 11 gives its one name, O'Day, none, and November's
+    ballot has O'Day for the other party). A nominee links as a member's tab links one (nominee_links), and to the page
     the general election's card links its winner to, where November's ballot has the nominee for
     this party under the same surname: `winners` is {race key: {same_name: page}}."""
     out = []
     for ballot, gkey, race in primary_races(doc, generals):
-        if not race["candidates"]:
+        if not any(c["votes"] for c in race["candidates"]):
             continue
         found = primary_people(ballot, gkey, race, day, roster)
         links = nominee_links(race, {n: g[0] if g else None for n, (g, _w) in found.items()})

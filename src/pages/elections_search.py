@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-12-26.2
+# GRANITE_VERSION: 2026-12-26.3
 """
 The elections search: every race on file as a card, on /elections/.
 
@@ -36,7 +36,7 @@ for what we have"). Each party's primary is a race of its own, picked as an elec
 of its own ("2026 Primary"), from collected/primary_<year>.json by the functions a
 member's Elections tab draws its primaries with (build_member_elections.primary_cards),
 so the two say one thing. Nobody in one is elected: a check there is Nominated. Races
-where the file names nobody of the party are left out, and the page says how many.
+where the file has no vote for anybody of the party are left out, and the page says how many.
 
 WHAT IS NOT ON FILE IS SAID: the years whose files the Secretary of State's
 site no longer serves whole carry what is missing (build_elections.
@@ -140,7 +140,8 @@ def primary_row(BE, e, ballot, key, race, day, inc, links):
     """One party's primary for a race, as its compact card: race_row's shape with "pp", the
     ballot. Its margin has no letter (election_margin), and it says a nominee is not settled
     where the files leave one so: a tie, unnamed write-ins enough to displace the last, or a
-    write-in who is not on November's ballot for the party (primary_race)."""
+    write-in who is not on November's ballot for the party (primary_race). A tie the file's
+    footnote settles says that a tie-breaker did."""
     m = BE.margin_of(key, race, day, None, ballot)
     unopposed = m["status"] == "unopposed"
     k = BME.KEY_RE.match(key)
@@ -157,6 +158,11 @@ def primary_row(BE, e, ballot, key, race, day, inc, links):
         row["st"] = ("Tied for the last nomination" if m["status"] == "tie" else
                      "Not every nominee is settled by the file" if race["seats"] > 1 else
                      "The nominee is not settled by the file")
+    elif m["status"] == "tie":
+        # The reader marks one of two level candidates only on the file's own footnote
+        # (parse_sos_primary_results.tie_breaker): "Tied" beside a check says why.
+        row["st"] = "Tied for the last nomination, settled by a tie-breaker" if race["seats"] > 1 else \
+            "Tied, settled by a tie-breaker"
     for c in sorted(race["candidates"], key=lambda c: (-c["votes"], c["name"])):
         name = BE.same_name(c["name"])
         flags = ((WON if c.get("nominated") is True else UNSETTLED if c.get("nominated") is None else 0)
@@ -227,7 +233,7 @@ def primary_year(BE, day, doc, generals, shown):
     if left:
         words = listed([f"{n:,} {ST.party_words('adjective').get(b, b)}" for b, n in sorted(left.items())])
         n = sum(left.values())
-        notes.append(f"Also left out: {words} race{'s' if n != 1 else ''} where the file names no candidate of that party.")
+        notes.append(f"Also left out: {words} race{'s' if n != 1 else ''} where the file has no vote for a candidate of that party.")
     surnames = any(doc["races"][f"{b}|{k}"].get("surnames") for b, k in have)
     return {"d": day, "pr": 1, **({"surnames": 1} if surnames else {}), "l": "2022" if BE.mapped(day) else "2012", "notes": notes}
 
