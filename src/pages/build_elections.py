@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-07.32
+# GRANITE_VERSION: 2026-11-07.33
 """
 The official results of each general election on file, one page each, under
 Officials (docs/design/elections/DESIGN.md and BUILD_PLAN.md; the owner's
@@ -1168,13 +1168,20 @@ def build(site, base, collected, hand_path, today, sponsors=BME.SPONSORS_DEFAULT
         found.append((election, results, races_me, hand, inc, ballots, site))
         made.append((election, races_me))
         urls.append(base.rstrip("/") + S.canon(path))
-    # The search of every race, which draws with this module's own functions.
+    # The search of every race, which draws with this module's own functions: each general
+    # election's and each state primary's (the owner, 26 December 2026).
     here = sys.modules[__name__]
-    ES.write(here, new, found)
+    of = {e[:4]: (results["races"], {k: {w["n"]: chip_slug(w) for w in me.get("elected") or []}
+                                     for k, me in races_me.items()})
+          for e, results, races_me, *_x in found}
+    primaries = [(day, doc, BMEL.primary_cards(day, doc, roster, *of.get(day[:4], ({}, {}))))
+                 for day, doc in BMEL.primaries_on_file(collected)]
+    ES.write(here, new, found, primaries)
     CS.ship(site)
     write_page(site, base, INDEX, S.title_of("New Hampshire election results"),
-               "Search the official results of New Hampshire's general elections: State Senate and "
-               "State House races by candidate, town or district.", ES.body(here, made, today), new)
+               "Search the official results of New Hampshire's general elections and state primaries: "
+               "State Senate and State House races by candidate, town or district.",
+               ES.body(here, made, primaries, today), new)
     urls.append(base.rstrip("/") + INDEX)
     if dest.exists():
         shutil.rmtree(dest)

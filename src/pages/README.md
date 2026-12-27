@@ -309,7 +309,7 @@ The hubs and the sections:
 - `build_indexes`: the whole record as plain lists a crawler can follow;
 - `build_member_search`: every member, current and former, for the search on
   `/directory/members` (`build_indexes` calls it);
-- `elections_search`: every race of every election on file, for the search on
+- `elections_search`: every race of every general election and state primary on file, for the search on
   `/elections/` (`build_elections` calls it);
 - `card_search`: the controls both of those pages draw, and their script;
 - `build_search_index`: what each bill is about, in its own words, for the
