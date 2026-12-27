@@ -1,4 +1,4 @@
-/* GRANITE_VERSION: 2026-12-26.1 */
+/* GRANITE_VERSION: 2026-12-26.2 */
 /* THE SEARCH OF CARDS (card_search.py, card-search.js): Elections and All
    Members, the two pages that link this beside app.css. What the bill search
    and the Votes page already draw -- the frame (.vtop, .vlay), the groups, the
@@ -20,12 +20,10 @@
 #csfacets .fhead[data-g="seat"] + .fbody{max-height:440px}
 
 /* The head of the Elections page: the next election's days on one line, opened
-   for each one's law, and the years' own pages. */
+   for each one's law. */
 .cs-next{margin:var(--sp-5) 0 0;font-size:var(--t-ui)}
 .cs-next > summary{cursor:pointer;padding:var(--sp-3) 0}
 .cs-next .kdnext{margin:var(--sp-3) 0 0}
-.cs-years{margin:var(--sp-4) 0 0;font-size:var(--t-ui)}
-.cs-years a{display:inline-block;padding:var(--sp-2) var(--sp-1)}
 
 /* A CARD. Its head opens it, as a bill's card's does; the words at its foot
    are the control a keyboard and a screen reader use. */
@@ -57,9 +55,20 @@
 .cs-v{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink-2);text-align:right}
 .cs-v b{color:var(--ink);font-weight:600}
 .cs-s i{font-style:normal}
-.cs-key{margin:0 0 var(--sp-4);font-size:var(--t-sm);color:var(--ink-2)}
-.cs-note,.cs-over,.cs-none{margin:var(--sp-5) 0 0;font-size:var(--t-ui)}
-.cs-note{color:var(--ink-2)}
+/* What is not in the list, and what the marks are, over it: the list runs on under a
+   reader's scrolling, so what stood after it would not be met. */
+.cs-key,.cs-note{margin:0 0 var(--sp-4);font-size:var(--t-sm);color:var(--ink-2)}
+.cs-note{max-width:var(--measure,44rem)}
+.cs-over,.cs-none{margin:var(--sp-5) 0;font-size:var(--t-ui)}
+.cs-over:first-child{margin-top:0}
+/* A reader at the very end stays where they are when the next cards come in above the line:
+   held to the foot of the page instead, the line is never out of sight and the whole list loads. */
+body{overflow-anchor:none}
+.cs-fold{margin:0 0 var(--sp-4);font-size:var(--t-sm);color:var(--ink-2)}
+.cs-fold > summary{cursor:pointer;padding:var(--sp-2) 0}
+.cs-fold > .cs-note{margin:var(--sp-2) 0 var(--sp-3)}
+/* Which election, before a card's day, as a member's Elections tab labels one. */
+.cs-meta .er-kind{white-space:normal}
 
 /* What a card opens onto. */
 .cs-card .cbody h4{margin:var(--sp-7) 0 var(--sp-3);font:600 var(--t-lead)/1.3 var(--serif)}
@@ -97,7 +106,6 @@
   .cs-more{min-height:44px;margin-left:0}
   /* The button is a finger tall, which is room enough under it. */
   .cs-card .chead{padding-bottom:var(--sp-2)}
-  .cs-years a{padding:var(--sp-4) var(--sp-2)}
   .cs-seat{margin-left:0}
   .cs-person .chead{display:block}
   .cs-t :is(th,td){padding-right:var(--sp-5)}

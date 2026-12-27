@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-12-26.1
+// GRANITE_VERSION: 2026-12-26.2
 /* ONE SEARCH OF CARDS WITH THE BILL SEARCH'S FILTERS (the owner, 25 December
    2026: "I think the bill filter style is what we should generally go with for
    the sites search functions in terms of filtering"). Two pages: Elections, a
@@ -59,17 +59,22 @@ const code1=p=>p.length===1&&PARTY_NAME[p]?p:"X";
 const KINDS={};
 
 // ---- ELECTIONS ----------------------------------------------------------------
-// A candidate's marks, elections_search.py's own: elected, held a seat that day,
-// a named write-in, tied for the last seat.
-const WON=1,INC=2,WRITE_IN=4,TIED=8;
+// A candidate's marks, elections_search.py's own: elected (in a primary, nominated),
+// held a seat that day, a named write-in, tied for the last seat, and in a primary
+// one the files do not settle.
+const WON=1,INC=2,WRITE_IN=4,TIED=8,UNSETTLED=16;
+// A primary by its party's ballot ("Democratic primary"), a member's Elections tab's own words.
+const ballot=pp=>electionBallot({pp});
 KINDS.elections={
   pick:"election",
   load(d){
     ABBR=d.abbr||{};
     this.years=d.years;
+    // An election is picked by its year, a primary by its year and the word.
+    d.years.forEach(y=>{y.y=y.d.slice(0,4);y.v=y.y+(y.pr?"-primary":"");});
     d.races.forEach((r,i)=>{
-      r.i0=i;r.y=d.years[r.e].d.slice(0,4);r.id=d.years[r.e].d+"."+r.i;
-      r.wt=words(r.t+" "+(r.o==="H"?"State House "+(ABBR[r.c]||""):r.o==="S"?"SD":"Ballot question"));
+      r.i0=i;r.y=d.years[r.e].y;r.v=d.years[r.e].v;r.id=d.years[r.e].d+"."+r.i;
+      r.wt=words(r.t+" "+(r.pp?ballot(r.pp):"")+" "+(r.o==="H"?"State House "+(ABBR[r.c]||""):r.o==="S"?"SD":"Ballot question"));
       // A winner linked to a member's page is found by the name in its address too: four
       // years' House files print surnames only. The address's seat at its end is not a name.
       r.wx=r.o==="Q"?[]:r.x.map(c=>words(c[0]+" "+c[5].replace(/-[a-z]+-\d+[a-z]?$/,"")));
@@ -77,10 +82,13 @@ KINDS.elections={
     });
     return d.races;
   },
-  picks(){return this.years.map(y=>[y.d.slice(0,4),y.d.slice(0,4)+" General"])
+  picks(){return this.years.map(y=>[y.v,y.y+(y.pr?" Primary":" General")])
     .concat([["all","All Elections"]]);},
-  inPick:(r,v)=>v==="all"||r.y===v,
-  where(v){return v==="all"?`in ${this.years.length} general elections`:`in the ${v} general election`;},
+  inPick:(r,v)=>v==="all"||r.v===v,
+  where(v){
+    const y=this.years.find(x=>x.v===v),p=this.years.filter(x=>x.pr).length,g=this.years.length-p;
+    return y?`in the ${y.y} ${y.pr?"state primary":"general election"}`
+      :`in ${g} general election${g===1?"":"s"}${p?` and ${p} state primar${p===1?"y":"ies"}`:""}`;},
   others:"in other elections",
   count(rows){
     const q=rows.filter(r=>r.o==="Q").length,n=rows.length-q,out=[];
@@ -97,25 +105,28 @@ KINDS.elections={
     return !Q.w.some(w=>/^\d+$/.test(w))&&holds([].concat(r.wt,...r.wx,...r.wn),Q.w)?3:-1;
   },
   facets:[
-    {k:"office",label:"Office",open:true,all:["senate","house","question"],
+    // Said only where there is more than one to pick from: a primary's parties, or every election.
+    {k:"type",label:"Type of Election",open:true,all:["general","D","L","R"],few:true,most:true,vals:r=>[r.pp||"general"],
+      text:v=>v==="general"?"General election":ballot(v)},
+    {k:"office",label:"Office",open:true,all:["senate","house","question"],few:true,
       vals:r=>[r.o==="S"?"senate":r.o==="H"?"house":"question"],
       text:v=>({senate:"State Senate",house:"State House",question:"Ballot question"})[v]},
     {k:"margin",label:"Margin",open:true,all:["u5","5-10","10-20","20","unopposed"],vals:r=>r.b?[r.b]:[],
       text:v=>({"u5":"Under 5 points","5-10":"5 to 10 points","10-20":"10 to 20 points","20":"20 points or more",
         unopposed:"Unopposed"})[v]},
     {k:"party",label:"Party Elected",all:["R","D","I","L","X"],few:true,
-      vals:r=>uniq(r.x.filter(c=>c[4]&WON).map(c=>code1(c[1]))),
+      vals:r=>r.pp?[]:uniq(r.x.filter(c=>c[4]&WON).map(c=>code1(c[1]))),
       text:v=>v==="X"?"Other or cross-nominated":PARTY_NAME[v],word:v=>v==="X"?chip("Other or cross-nominated"):partyChip(v)},
     // Said only of a race that is decided and whole: one not final has no loser yet.
-    {k:"incumbent",label:"Incumbents",all:["won","lost","none"],
+    {k:"incumbent",label:"Incumbents",all:["won","renamed","lost","none"],few:true,
       vals(r){
-        if(r.o==="Q"||r.nf||r.h||r.s==="tie")return [];
+        if(r.o==="Q"||r.nf||r.h||r.s==="tie"||r.x.some(c=>c[4]&UNSETTLED))return [];
         const a=r.x.filter(c=>c[4]&INC),out=[];
-        if(a.some(c=>c[4]&WON))out.push("won");
+        if(a.some(c=>c[4]&WON))out.push(r.pp?"renamed":"won");
         if(a.some(c=>!(c[4]&WON)))out.push("lost");
         return a.length?out:["none"];
       },
-      text:v=>({won:"Re-elected",lost:"Lost",none:"None running"})[v]},
+      text:v=>({won:"Re-elected",renamed:"Nominated again",lost:"Lost",none:"None running"})[v]},
     {k:"county",label:"County (House)",vals:r=>r.c?[r.c]:[],text:v=>v}],
   sorts:[["best","Best match","Best match"],["district","District order","By district"],
     ["close","Smallest margin first","Smallest margin"],["wide","Largest margin first","Largest margin"]],
@@ -128,51 +139,61 @@ KINDS.elections={
   },
   button:"Write-ins, towns and past results",
   buttonFor(r){return r.o==="Q"?"Counties and what it needed":this.button;},
+  name(r){return `${r.t}, ${r.y}${r.pp?" "+ballot(r.pp):""}`;},
   gap(r){
     if(r.st)return r.st;
-    if(r.s==="tie")return "Tied for the last seat";
+    if(r.s==="tie")return "Tied for the last seat";   // a primary's says its own (r.st)
     if(r.s!=="contested"||r.o==="Q")return "";
-    return `${r.k>1?"Last seat won":"Won"} by ${said(r.g)} vote${r.g===1?"":"s"}`;
+    return `${r.k>1?(r.pp?"Last nomination won":"Last seat won"):"Won"} by ${said(r.g)} vote${r.g===1?"":"s"}`;
   },
-  one(c,share){
+  one(c,share,mark){
     const p=c[1],name=p?`${c[0]} (${p})`:c[0];
     const who=pchip({party_code:code1(p),display_full:name,slug:c[5]});
-    return `<li class="cs-c"><span class="cs-ck">${c[4]&WON?`<span title="Elected">${CHECK}<span class="sr">Elected</span></span>`:""}</span>`
+    return `<li class="cs-c"><span class="cs-ck">${c[4]&WON?`<span title="${mark}">${CHECK}<span class="sr">${mark}</span></span>`:""}</span>`
       +`<span class="cs-who">${c[4]&INC?who.replace(/<\/span>$/,'<span class="er-inc" title="Incumbent">*<span class="sr"> Incumbent</span></span></span>'):who}`
       +`${c[4]&WRITE_IN?' <span class="er-wi">write-in</span>':""}${c[4]&TIED?" "+chip("Tied"):""}</span>`
       +`<span class="cs-v"><b>${said(c[2])}</b>${share&&c[3]?`<span class="cs-s"><i> \u00b7 </i>${esc(c[3])}</span>`:""}</span></li>`;
   },
   card(r,st){
     const y=this.years[r.e],won=r.x.filter(c=>c[4]&WON),
-      lost=r.x.filter(c=>!(c[4]&WON)&&(r.o==="Q"||!(c[4]&WRITE_IN)||(c[4]&(INC|TIED))));
-    const list=(a,h)=>`<ul class="cs-cs">${a.map(c=>this.one(c,r.k<2)).join("")}</ul>`;
+      lost=r.x.filter(c=>!(c[4]&WON)&&(r.o==="Q"||!(c[4]&WRITE_IN)||(c[4]&(INC|TIED|UNSETTLED))));
+    const mark=r.pp?"Nominated":"Elected";
+    const list=a=>`<ul class="cs-cs">${a.map(c=>this.one(c,r.k<2,mark)).join("")}</ul>`;
     // TWO COLUMNS ONLY WHERE EVERY SEAT IS DECIDED: "Not elected" is a thing to say of a
     // candidate only then.
     const two=r.k>1&&!r.nf&&!r.h&&won.length===r.k&&lost.length;
     const body=two
-      ?`<div class="cs-two"><div><p class="cs-h">Elected</p>${list(won)}</div><div><p class="cs-h">Not elected</p>${list(lost)}</div></div>`
+      ?`<div class="cs-two"><div><p class="cs-h">${mark}</p>${list(won)}</div><div><p class="cs-h">Not ${mark.toLowerCase()}</p>${list(lost)}</div></div>`
       :list(won.concat(lost));
     const towns=r.w.length>4?r.w.slice(0,3).join(", ")+` and ${r.w.length-3} more`:r.w.join(", ");
     return {head:`<h3 class="cnum">${esc(r.t)}</h3>`,
       chip:r.m?chip(r.m,"cstat"+(r.mp?" pt-"+r.mp:""),"m"):"",
-      meta:[dateWords(y.d,"medium"),r.o==="Q"?"Statewide":towns,
+      meta:[r.pp||st.pick==="all"?{html:electionKind(r.pp?ballot(r.pp):"General election",r.pp)+esc(dateWords(y.d,"medium"))}
+        :dateWords(y.d,"medium"),r.o==="Q"?"Statewide":towns,
         r.o==="Q"?"":`${r.k} seat${r.k===1?"":"s"}`,r.rc?"Recounted":"",
         // Beside today's districts, a number of older lines is another place.
         st.pick==="all"&&r.o!=="Q"&&y.l!==this.years[0].l?`District lines of ${y.l}`:""],
       body,gap:this.gap(r)};
   },
   key(rows){
-    const x=[].concat(...rows.map(r=>r.x));
-    const out=[];
-    if(x.some(c=>c[4]&WON))out.push(`${CHECK} Elected`);
-    if(x.some(c=>c[4]&INC))out.push("* Incumbent");
+    const any=(f,p)=>rows.some(r=>(p==null||!!r.pp===p)&&r.x.some(c=>c[4]&f)),out=[];
+    const marks=[any(WON,false)?"Elected":"",any(WON,true)?"Nominated":""].filter(Boolean);
+    if(marks.length)out.push(`${CHECK} ${marks.join(" or ")}`);
+    if(any(INC))out.push("* Incumbent");
     return out.join(' <span aria-hidden="true">\u00b7</span> ');
   },
+  // A primary's own: folded under one line that says what it holds, so the list starts at the top.
+  fold(v){
+    const y=this.years.find(x=>x.v===v);
+    return y&&y.notes?{h:y.notes.length>1?`Not every ${y.y} race is shown: which, and how nominees are read`:"How nominees are read",p:y.notes}:null;
+  },
   notes(v){
-    const ys=this.years.filter(y=>v==="all"||y.d.slice(0,4)===v),out=[];
-    for(const y of ys)if(y.gone)out.push(`Not on file for ${y.d.slice(0,4)}: ${y.gone}, which the Secretary of State\u2019s site no longer serves.`);
-    const s=ys.filter(y=>y.surnames).map(y=>y.d.slice(0,4)).reverse();
-    if(s.length)out.push(`The State House files of ${s.length>1?s.slice(0,-1).join(", ")+" and "+s[s.length-1]:s[0]} print each candidate\u2019s surname only, so search for a candidate of those years by surname.`);
+    const ys=this.years.filter(y=>v==="all"||y.v===v),out=[];
+    for(const y of ys)if(y.gone)out.push(`Not on file for ${y.y}: ${y.gone}, which the Secretary of State\u2019s site no longer serves.`);
+    if(v==="all"){if(ys.some(y=>y.notes))out.push("Some races of the primaries are not shown: pick a primary to see which, and why.");}
+    const u=ys.filter(y=>y.surnames),s=uniq(u.map(y=>y.y)).reverse();
+    const of=[u.some(y=>!y.pr)&&"State House",u.some(y=>y.pr)&&"primary"].filter(Boolean).join(" and ");
+    if(s.length)out.push(`The ${of} files of ${s.length>1?s.slice(0,-1).join(", ")+" and "+s[s.length-1]:s[0]} print most candidates\u2019 surnames only, so search for a candidate of ${s.length>1?"those years":"that year"} by surname.`);
     return out;
   },
   files:{},
@@ -182,14 +203,20 @@ KINDS.elections={
     return this.files[y.d].then(cards=>{
       if(!cards[r.i])throw new Error(`${f} has no ${r.i}`);
       const same=r.o==="Q"?[]:ROWS.filter(x=>x!==r&&x.o===r.o&&x.n===r.n&&(x.c||"")===(r.c||""));
-      const past=same.map(x=>{
-        const u=this.years[x.e],w=x.x.filter(c=>c[4]&WON).map(c=>c[1]?`${c[0]} (${c[1]})`:c[0]).join(", ");
-        return `<li><a href="${esc(u.u)}#${esc(x.i)}">${esc(x.y)}</a> ${esc([w,x.m,x.st].filter(Boolean).join(" \u00b7 "))}${
-          u.l!==y.l?` <span class="cs-n">On the district lines drawn in ${esc(u.l)}, which may be other towns.</span>`:""}</li>`;});
+      const seat=r.t.replace(/ \(floterial\)$/,"");
+      // A general's race on its year's page; a primary's in this search, which is its only page.
+      const at=x=>x.pp?`elections/?election=${x.v}&amp;q=${encodeURIComponent(seat)}`:`${esc(this.years[x.e].u)}#${esc(x.i)}`;
+      const past=list=>`<ul class="cs-past">${list.map(x=>{
+        const u=this.years[x.e],w=x.x.filter(c=>c[4]&WON).map(c=>c[1]&&!x.pp?`${c[0]} (${c[1]})`:c[0]).join(", ");
+        return `<li><a href="${at(x)}">${esc(x.y)}${x.pp?" "+esc(ballot(x.pp)):""}</a> ${esc([w,x.m,x.st].filter(Boolean).join(" \u00b7 "))}${
+          u.l!==y.l?` <span class="cs-n">On the district lines drawn in ${esc(u.l)}, which may be other towns.</span>`:""}</li>`;}).join("")}</ul>`;
+      const G=same.filter(x=>!x.pp),P=same.filter(x=>x.pp);
       return `<h4>Full results</h4>${cards[r.i]}`
         +(r.o==="Q"?"":`<h4>Towns and wards</h4><p>${esc(r.w.join(", "))}</p>`)
-        +(past.length?`<h4>${esc(r.t.replace(/ \(floterial\)$/,""))} in other elections</h4><ul class="cs-past">${past.join("")}</ul>`:"")
-        +`<p class="cs-src"><a href="${esc(y.u)}${r.o==="Q"?"":"#"+esc(r.i)}">The ${esc(r.y)} election\u2019s page</a>, with the Secretary of State\u2019s files it is read from.</p>`;
+        +(G.length?`<h4>${esc(seat)} in ${r.pp?"":"other "}general elections</h4>${past(G)}`:"")
+        +(P.length?`<h4>${esc(seat)} in ${r.pp?"other ":""}state primaries</h4>${past(P)}`:"")
+        +(r.pp?`<p class="cs-src">From the Secretary of State\u2019s results files of the ${esc(dateWords(y.d,"full"))}, state primary.</p>`
+          :`<p class="cs-src"><a href="${esc(y.u)}${r.o==="Q"?"":"#"+esc(r.i)}">The ${esc(r.y)} election\u2019s page</a>, with the Secretary of State\u2019s files it is read from.</p>`);
     });
   }
 };
@@ -300,7 +327,7 @@ KINDS.members={
     const of=c=>st.sel.chamber.length&&!st.sel.chamber.includes(c)?[]:list.filter(r=>picked(r).some(t=>t[1]===c
       &&(!st.sel.seat.length||st.sel.seat.includes(t[2]))));
     const S=of("S"),H=of("H");
-    return [{k:"S",h:"Senate",rows:S,few:H.length?5:0,noun:"senators"},{k:"H",h:"House of Representatives",rows:H}].filter(g=>g.rows.length);
+    return [{k:"S",h:"Senate",rows:S},{k:"H",h:"House of Representatives",rows:H}].filter(g=>g.rows.length);
   },
   notes(v,st){
     const seat=st.sel.seat.length||ask(st.q).seat,old=v==="all"?seat:v<this.whole;
@@ -321,7 +348,7 @@ const K=KINDS[root.getAttribute("data-kind")];
 let ROWS=[],st=null,openG=new Set(),find={},drawn="",typing=0;
 const opened=new Map();        // a card's id -> its opened HTML, or "" while it loads
 const facet=k=>K.facets.find(f=>f.k===k);
-const blank=()=>({pick:K.picks()[0][0],q:"",sort:"",sel:Object.fromEntries(K.facets.map(f=>[f.k,[]])),show:STEP,all:{}});
+const blank=()=>({pick:K.picks()[0][0],q:"",sort:"",sel:Object.fromEntries(K.facets.map(f=>[f.k,[]])),show:STEP});
 function read(){
   const u=new URLSearchParams(location.search),s=blank(),p=u.get(K.pick);
   if(p&&K.picks().some(x=>x[0]===p))s.pick=p;
@@ -374,6 +401,9 @@ function side(base){
     const on=st.sel[f.k],n={};
     for(const r of base)if(pass(r,f.k))for(const v of f.vals(r,st))n[v]=(n[v]||0)+1;
     const has=new Set([].concat(...ROWS.filter(r=>K.inPick(r,st.pick)).map(r=>f.vals(r,st))));
+    // A group with nothing to pick in this election or term is not drawn: a primary elects
+    // no party, and one general election is of one kind (`most`).
+    if(!on.length&&has.size<(f.most?2:1))continue;
     let vals=f.all?f.all.filter(v=>!f.few||has.has(v)||on.includes(v))
       :[...new Set([...has,...on])].sort((a,b)=>f.text(a).localeCompare(f.text(b),"en",{numeric:true}));
     let box="";
@@ -422,8 +452,39 @@ function cardHtml(r,extra){
       on?` aria-controls="${body}"`:""}>${on?"Show less":esc(K.buttonFor?K.buttonFor(r):K.button)}<span class="sr">, ${esc(K.name?K.name(r):r.t+", "+r.y)}</span><span class="chev" aria-hidden="true">▸</span></button></div></div>`
     +(on?`<div class="cbody" id="${body}">${h||'<p class="cs-wait">Loading\u2026</p>'}</div>`:"")+"</article>";
 }
-const moreHtml=(n,shown)=>n>shown?`<p class="more">Showing ${said(shown)} of ${said(n)} \u2014 <button type="button" class="link" data-csmore="1">show ${Math.min(STEP,n-shown)} more</button></p>`:"";
-let AT={};                     // a card's id -> what its group told it, for drawing one card again
+/* THE LIST RUNS ON AS IT IS SCROLLED, as the bill search's does (the owner, 26 December
+   2026: "remove the show all 24 senators and show more ... and instead have it extend on
+   scrolling down like the bill search does"). ITEMS is the whole list, each group's heading
+   with its first card; LAID how many of its cards are on the page. The line after the last
+   (#csend) is the bill search's own: reaching it lays the next cards before it, and its button
+   does the same where nothing watches the scroll. */
+let AT={},ITEMS=[],LAID=0,watch=null;   // AT: a card's id -> what its group told it, for drawing one card again
+const laid=(from,to)=>ITEMS.slice(from,to).map(x=>x.h+cardHtml(x.r,x.at)).join("");
+// Counted by the group the list has reached, as its heading counts it: a member of both
+// chambers is a card in each, so the two together are more than the members found.
+const endLine=()=>{
+  const g=ITEMS[LAID-1].g,n=ITEMS.slice(0,LAID).filter(x=>x.g===g).length;
+  return `Showing ${said(n)} of ${said(g.rows.length)}${g.h?" in the "+esc(g.h):""} \u2014 <button type="button" class="link" data-csmore="1">show more</button>`;
+};
+function extend(){
+  const end=at("csend");
+  if(!end||LAID>=ITEMS.length)return;
+  const from=LAID,mine=end.contains(document.activeElement);
+  LAID=st.show=Math.min(ITEMS.length,LAID+STEP);
+  end.insertAdjacentHTML("beforebegin",laid(from,LAID));
+  if(LAID<ITEMS.length){end.innerHTML=endLine();look();}
+  else{end.remove();if(watch)watch.disconnect();}
+  // The button went with the line it was in: the first card it asked for takes the keyboard.
+  if(mine){const b=document.querySelectorAll("#cslist .card")[from];const o=b&&b.querySelector("[data-csopen]");if(o)o.focus({preventScroll:true});}
+}
+// Watched afresh after each batch: a line still in sight is not heard of twice.
+function look(){
+  if(watch)watch.disconnect();
+  const end=at("csend");
+  if(!end||!window.IntersectionObserver)return;
+  watch=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))extend();},{rootMargin:"600px"});
+  watch.observe(end);
+}
 function draw(){
   const hit=found(),inHere=hit.filter(x=>here(x.r)),base=inHere.map(x=>x.r);
   const list=sorted(inHere.filter(x=>pass(x.r))),all=ROWS.filter(r=>K.inPick(r,st.pick));
@@ -431,30 +492,26 @@ function draw(){
   const c=at("cscount"),w=K.where(st.pick);
   c.textContent=list.length<all.length?`${K.count(list)} of ${said(all.length)} ${w}`:`${K.count(all)} ${w}`;
   AT={};
-  let h="",seen=[];
-  if(K.groups){
-    for(const g of K.groups(list,st)){
-      const few=g.few&&!st.all[g.k]?g.few:st.show,rows=g.rows.slice(0,few);
-      seen=seen.concat(rows);
-      h+=`<h2 class="cs-g">${esc(g.h)} <span>${said(g.rows.length)}</span></h2>`
-        +rows.map(r=>{if(g.at)AT[r.id]=g.at(r);return cardHtml(r,AT[r.id]);}).join("")
-        +(g.few&&!st.all[g.k]?(g.rows.length>few?`<p class="more"><button type="button" class="link" data-csall="${esc(g.k)}">Show all ${said(g.rows.length)} ${esc(g.noun)}</button></p>`:"")
-          :moreHtml(g.rows.length,rows.length));
-    }
-  }else{
-    seen=list.slice(0,st.show);
-    h=`<h2 class="sr">Results</h2>`+seen.map(r=>cardHtml(r)).join("")+moreHtml(list.length,seen.length);
-  }
+  ITEMS=(K.groups?K.groups(list,st):[{h:"",rows:list}]).flatMap(g=>g.rows.map((r,i)=>{
+    if(g.at)AT[r.id]=g.at(r);
+    return {r,g,at:AT[r.id],h:i?"":g.h?`<h2 class="cs-g">${esc(g.h)} <span>${said(g.rows.length)}</span></h2>`:`<h2 class="sr">Results</h2>`};}));
+  LAID=Math.min(st.show,ITEMS.length);
+  const h=laid(0,LAID)+(LAID<ITEMS.length?`<p class="more" id="csend">${endLine()}</p>`:"");
   // WHAT THE SAME WORDS FIND ELSEWHERE: a name typed in one election, or one term, that is
   // in another is a press away and never taken for "not on file".
   const rest=st.q&&st.pick!==K.any?hit.filter(x=>!here(x.r)&&pass(x.r,"",{...st,pick:K.any})).length:0;
   const over=rest?`<p class="cs-over">${list.length?"The same search also finds":"The same search finds"} ${said(rest)} ${esc(K.others)}. <button type="button" class="link" data-csany="1">Search all of them</button></p>`:"";
-  if(!list.length)h=`<p class="cs-none">Nothing ${esc(w)} matches ${st.q?`\u201c${esc(st.q)}\u201d`:"these filters"}${st.q&&chosen()?" with these filters":""}.</p>`;
-  const key=K.key?K.key(seen):"";
-  const notes=K.notes?K.notes(st.pick,st):[];
+  const none=list.length?"":`<p class="cs-none">Nothing ${esc(w)} matches ${st.q?`\u201c${esc(st.q)}\u201d`:"these filters"}${st.q&&chosen()?" with these filters":""}.</p>`;
+  const key=K.key?K.key(list):"";
+  const notes=K.notes?K.notes(st.pick,st):[],fold=K.fold?K.fold(st.pick):null;
   const held=focusKey();
-  at("cslist").innerHTML=(key?`<p class="cs-key">${key}</p>`:"")+(list.length?h+over:h+over)
-    +notes.map(n=>`<p class="cs-note">${esc(n)}</p>`).join("");
+  // What else the words find is over a list that runs on, whose end is a long way down.
+  const far=LAID<ITEMS.length;
+  const note=n=>`<p class="cs-note">${esc(n)}</p>`;
+  at("cslist").innerHTML=(far?over:"")+notes.map(note).join("")
+    +(fold?`<details class="cs-fold"><summary>${esc(fold.h)}</summary>${fold.p.map(note).join("")}</details>`:"")
+    +(key?`<p class="cs-key">${key}</p>`:"")+none+h+(far?"":over);
+  look();
   refocus(held);
 }
 const rowOf=id=>ROWS.find(r=>r.id===id);
@@ -494,7 +551,7 @@ function controls(){
 }
 // A change of the words or the filters starts the list again from its top.
 function changed(){
-  st.show=STEP;st.all={};
+  st.show=STEP;
   const so=at("cssort");
   if(document.activeElement!==so)so.value=st.sort||K.sort0(st);
   draw();
@@ -543,15 +600,7 @@ root.addEventListener("click",e=>{
     if(e.detail===0)at("csq").focus();
     return;
   }
-  if(near("[data-csmore]")){
-    const n=document.querySelectorAll("#cslist .card").length;
-    st.show+=STEP;draw();
-    const nx=document.querySelectorAll("#cslist .card")[n];
-    if(e.detail===0&&nx){const b=nx.querySelector("[data-csopen]");if(b)b.focus({preventScroll:true});}
-    return;
-  }
-  const a=near("[data-csall]");
-  if(a){st.all[a.getAttribute("data-csall")]=1;draw();return;}
+  if(near("[data-csmore]")){extend();return;}
   if(near("[data-csany]")){st.pick=K.any;at("csyear").value=K.any;changed();window.scrollTo(0,Math.min(window.scrollY,root.offsetTop));return;}
   if(near("#cstoggle")){
     const l=at("cslay"),on=l.classList.toggle("fopen");
@@ -570,6 +619,20 @@ root.addEventListener("keydown",e=>{
   if(l.classList.contains("fopen")){l.classList.remove("fopen");b.setAttribute("aria-expanded","false");b.focus();}
 });
 window.addEventListener("popstate",()=>{if(st){st=read();controls();draw();}});
+/* BACK TO THE LIST AS IT WAS LEFT: how much of it was laid, and the place on it, kept for this
+   address while the tab is open, since a list that runs on starts again at its first cards. */
+const PLACE="gr.cards";
+window.addEventListener("pagehide",()=>{
+  if(st&&LAID>STEP)ssSet(PLACE,JSON.stringify([location.pathname+location.search,LAID,window.scrollY]));
+});
+function returned(){
+  let was=null;
+  try{
+    const nav=performance.getEntriesByType("navigation")[0];
+    if(nav&&nav.type==="back_forward")was=JSON.parse(ssGet(PLACE)||"null");
+  }catch(_){}
+  return was&&was[0]===location.pathname+location.search?was:null;
+}
 if(PHONE_ROW&&PHONE_ROW.addEventListener)PHONE_ROW.addEventListener("change",()=>{if(st)controls();});
 if(FACETS_NARROW&&FACETS_NARROW.addEventListener)FACETS_NARROW.addEventListener("change",()=>{if(st)draw();});
 
@@ -579,7 +642,10 @@ need(root.getAttribute("data-file")).then(d=>{
   ROWS=K.load(d);
   if(!ROWS.length)throw new Error("the list is empty");
   openG=new Set(K.facets.filter(f=>f.open).map(f=>f.k));
-  st=read();controls();draw();
+  const was=returned();
+  st=read();if(was)st.show=was[1];
+  controls();draw();
+  if(was)window.scrollTo(0,was[2]);
 }).catch(e=>{
   at("cscount").textContent="";
   at("cslist").innerHTML=`<p class="note" role="alert">The list could not be loaded. <code>${esc(e.message||String(e))}</code></p>`;

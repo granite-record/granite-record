@@ -3022,13 +3022,22 @@ reader's clock.
 `/directory/members`, are one script, `card-search.js`, over one JSON file each:
 a box, the bill search's filters (`app.js`'s own `fgroupFrame` and `fcheck`,
 each option counted with the other filters on), a sort, and compact cards that
-open. Everything a reader picks is in the address. `card_search.py` draws the
+open. The list runs on as its end is scrolled to, twenty-five cards at a time, and
+Back finds it where it was left. Everything a reader picks is in the address. `card_search.py` draws the
 controls both pages carry. `/elections/races.json` (`elections_search.py`, with
 `build_elections`' own functions) has a row a race -- the names, votes, shares,
 marks and margin its year's page prints -- and what a card opens onto is that
 page's own card, kept in `/elections/<day>-cards.json` and asked for on the
 first opening of that election's; `_elections_search_built` compares the two card by
-card. `/directory/members.json` (`build_member_search.py`) has every member with
+card. Each party's state primary is a race there too, from
+`collected/primary_<year>.json` by the functions a member's Elections tab draws
+its primaries with (`build_member_elections.primary_cards`), and has no page of
+its own. The files mark no nominee: the reader takes the most votes, as many as
+the seats, and that stands for a candidate of the ballot's own party; anyone the
+file prints of another party, or of none, is Nominated only where November's
+ballot, a separate record, has them for the party (`primary_race`). A race whose
+file could not be read, or names nobody of the party, is not shown and is counted
+on the page (`primary_year`). `/directory/members.json` (`build_member_search.py`) has every member with
 a page and the seat they held in each term, from the first source on hand that
 gives it: the General Court's printed records of that term
 (`data/floor_record.json`), the Manual's for 1989-1998

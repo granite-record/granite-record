@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-10.27
+# GRANITE_VERSION: 2026-11-10.28
 """
 Each member's Elections tab: the general elections on file in which the member
 is recorded, newest first (the owner's design of 10 November 2026,
@@ -212,7 +212,7 @@ import argparse
 import json
 import re
 import unicodedata
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 import build_date
 import build_elections as BE
@@ -665,23 +665,147 @@ def primaries_on_file(collected):
     return out
 
 
-def primary_race(race):
+# A write-in the file names with the party in the name's own cell: "Matthew Poulin, r".
+PARTY_TAIL = re.compile(r",\s*([rdl])$", re.I)
+
+
+def printed(c):
+    """A primary's candidate with the name as a card prints it: the party a write-in's name
+    ends with is their party, and a comma the file leaves after a name is none of it ("Jane
+    Alden,", 2020 Belknap 4)."""
+    name, party = str(c["name"]), c.get("party") or ""
+    m = None if party else PARTY_TAIL.search(name)
+    if m:
+        name, party = name[:m.start()], m.group(1).lower()
+    name = name.strip(" ,")
+    return c if (name, party) == (c["name"], c.get("party") or "") else dict(c, name=name, party=party)
+
+
+def one_letter_off(a, b):
+    """The same word, or one of six letters or more with a single letter added, dropped or
+    changed: "lamoreaux" and "lamoureaux"."""
+    if a == b:
+        return True
+    a, b = sorted((a, b), key=len)
+    if len(a) < 6 or len(b) - len(a) > 1:
+        return False
+    i = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), len(a))
+    return a[i + (len(a) == len(b)):] == b[i + 1:]
+
+
+def on_ballot(name, general, ballot, loose=False):
+    """The one candidate of the general election's race `general` who is on its ballot for the
+    party `ballot` ("R", or "R/D" of both) under this surname, and this first name where both
+    files print one; None where there is none, or more than one. `loose` takes a surname one
+    letter off, as the two files of one year spell some."""
+    mine, found = BME.readings(name)[0], []
+    for g in (general or {}).get("candidates") or []:
+        if ballot.upper() in BE.letters(g["party"]).split("/") and any(
+                (s == t or loose and one_letter_off(s, t)) and (not f or not h or BME.same_first(f, h))
+                for s, f in mine for t, h in BME.readings(g["name"])[0]):
+            found.append(g)
+    same = [g for g in found if BE.same_name(g["name"]) == BE.same_name(name)]
+    found = same or found
+    return found[0] if len(found) == 1 else None
+
+
+def primary_race(race, general=None):
     """A primary's race as its card draws it: the candidates on that party's
     ballot -- of its party, or of none the file prints -- and, as
     "other_votes", the votes for candidates of another party, which the file
     lists (a few written in, 2026's Republican Strafford 21 printing three
     Democrats with 3 to 5 votes; a 0 for 2024's Democratic Strafford 15's
-    Republican) and which are no campaign on this ballot."""
+    Republican) and which are no campaign on this ballot.
+
+    HELD TO THE GENERAL ELECTION'S BALLOT (26 December 2026). `general` is that
+    year's general election's race, read from other files of the Secretary of
+    State's. The files mark no nominee; the reader marks the most votes, as many
+    as the seats, and that is right of a candidate of the ballot's own party:
+    of 4,493 such, 2016 to 2026, all but 59 are on November's ballot for the
+    party by surname, and those are spelt another way there or left the race.
+    It is not a nomination of somebody with a few write-ins. So a candidate the
+    file prints of no party, or of another, is Nominated only where November's
+    ballot has them for this party, and is otherwise not settled (None). One of
+    another party whom it does have is on the card, with the party that ballot
+    gives, and "cross" where that is both parties' (a Republican the Democrats
+    nominated too): 2022's Republican Cheshire 15 prints Schmitt, its first with 955
+    votes, as a Democrat, and without that row its two seats read as unopposed.
+    With no `general` given, the count alone is taken."""
     ballot = str(race.get("party") or "").lower()
-    keep = [c for c in race["candidates"] if str(c.get("party") or "").lower() in (ballot, "")]
-    gone = [c for c in race["candidates"] if c not in keep]
+    keep, gone = [], []
+    for c in map(printed, race["candidates"]):
+        party = str(c.get("party") or "").lower()
+        held = (c.get("nominated") is True and general is not None and party != ballot
+                and on_ballot(c["name"], general, ballot, loose=True))
+        if party == ballot:
+            keep.append(c)
+        elif party:
+            cross = held and str(held["party"]).lower() != ballot
+            (keep if held else gone).append(dict(c, party=held["party"], cross=bool(cross)) if held else c)
+        else:
+            unsure = c.get("nominated") is True and general is not None and not held
+            keep.append(dict(c, nominated=None) if unsure else c)
     out = dict(race, candidates=keep)
     if gone:
         out["other_votes"], out["other_rows"] = sum(c["votes"] for c in gone), len(gone)
     return out
 
 
-def primary_rows(day, doc, roster, numbered=None):
+def primary_races(doc, generals=None):
+    """[(ballot, race key, the race as its card draws it)] of the State House and State Senate
+    primaries of one document, in the pages' order, each race's ballots by their letter.
+    `generals`, {race key: race} of that year's general election, holds each to November's
+    ballot (primary_race): a race it does not have confirms nobody."""
+    out = []
+    for key, race in doc["races"].items():
+        party, gkey = key.split("|", 1)
+        if BME.KEY_RE.match(gkey):
+            g = None if generals is None else generals.get(gkey) or {"candidates": []}
+            out.append((party.upper(), gkey, primary_race(race, g)))
+    return sorted(out, key=lambda r: (BME.race_order(r[1]), r[0]))
+
+
+def primary_people(ballot, gkey, race, day, roster, numbered=None):
+    """{the name printed: ([the member], or [], why it is nobody)} for a primary's race
+    (primary_rows says the rule)."""
+    found = {}
+    for c in race["candidates"]:
+        party = str(c.get("party") or "").upper()
+        got, why = roster.certain(c["name"], gkey, day, race, c.get("party"), initials=True)
+        if got and not party and got[0]["party"] != ballot:
+            got, why = [], f"printed with no party on the {ballot} ballot; the member is not of it"
+        m = (numbered or {}).get((gkey, BE.same_name(c["name"])))
+        if not got and m and c.get("nominated") is True and m["party"] == ballot:
+            got, why = [m], ""
+        found[c["name"]] = (got, why)
+    return found
+
+
+def primary_cards(day, doc, roster, generals, winners):
+    """[(ballot, race key, race, {its incumbents}, {same_name: a nominee's page})] of one
+    primary for the elections search (elections_search.py): primary_races with somebody of the
+    ballot on them. A nominee links as a member's tab links one (nominee_links), and to the page
+    the general election's card links its winner to, where November's ballot has the nominee for
+    this party under the same surname: `winners` is {race key: {same_name: page}}."""
+    out = []
+    for ballot, gkey, race in primary_races(doc, generals):
+        if not race["candidates"]:
+            continue
+        found = primary_people(ballot, gkey, race, day, roster)
+        links = nominee_links(race, {n: g[0] if g else None for n, (g, _w) in found.items()})
+        alone = Counter(s for c in race["candidates"] for s in {s for s, _f in BME.readings(c["name"])[0]})
+        for c in race["candidates"]:
+            n = BE.same_name(c["name"])
+            g = c.get("nominated") is True and n not in links and on_ballot(c["name"], generals.get(gkey), ballot)
+            if g and all(alone[s] == 1 for s, _f in BME.readings(c["name"])[0]):
+                page = (winners.get(gkey) or {}).get(BE.same_name(g["name"]))
+                if page:
+                    links[n] = page
+        out.append((ballot, gkey, race, incumbents(gkey, race, day, roster), links))
+    return out
+
+
+def primary_rows(day, doc, roster, numbered=None, generals=None):
     """({member id: [row, ...]}, [report line, ...]) for one primary day: a
     member's candidacy on their own party's ballot, by the general cards' own
     certain rule (Roster.certain: the whole name, or it but for a middle
@@ -693,28 +817,16 @@ def primary_rows(day, doc, roster, numbered=None):
     General Court has numbered: the nominee this ballot prints under the same
     name for the same race is that winner, however the roster writes them. Each row is
     the general's shape with "st": "primary" and "pp", the ballot's party, and
-    "c", the race's card (build_elections.race_card with primary=)."""
+    "c", the race's card (build_elections.race_card with primary=). `generals` as
+    primary_races has it."""
     rows, report = defaultdict(list), []
-    for key in sorted(doc["races"], key=lambda k: (k.split("|", 1)[0],) + tuple(
-            BME.race_order(k.split("|", 1)[1]) if BME.KEY_RE.match(k.split("|", 1)[1]) else (9,))):
-        party, gkey = key.split("|", 1)
-        if not BME.KEY_RE.match(gkey):
-            continue
-        race = primary_race(doc["races"][key])
-        ballot = party.upper()
-        found = {}
-        for c in race["candidates"]:
-            printed = str(c.get("party") or "").upper()
-            got, why = roster.certain(c["name"], gkey, day, race, c.get("party"), initials=True)
-            if got and not printed and got[0]["party"] != ballot:
-                got, why = [], f"printed with no party on the {ballot} ballot; the member is not of it"
-            m = (numbered or {}).get((gkey, BE.same_name(c["name"])))
-            if not got and m and c.get("nominated") is True and m["party"] == ballot:
-                got, why = [m], ""
-            found[c["name"]] = (got, why)
+    for ballot, gkey, race in primary_races(doc, generals):
+        found = primary_people(ballot, gkey, race, day, roster, numbered)
         links = nominee_links(race, {n: g[0] if g else None for n, (g, _w) in found.items()})
         for c in race["candidates"]:
             got, why = found[c["name"]]
+            if c.get("cross"):
+                continue            # their own party's ballot is the member's row
             if not got:
                 if why:
                     report.append((day, f"{ballot} primary {gkey}", c["name"],
@@ -1177,8 +1289,9 @@ def build(site, collected, hand_path, today, sponsors=BME.SPONSORS_DEFAULT, up=N
         report += rep
     # The primaries (the owner, 19 November 2026): each on the member's own party's ballot.
     prims = primaries_on_file(collected)
+    races_of = {e[:4]: r["races"] for e, _p, r in items}
     for day, doc in prims:
-        got, rep = primary_rows(day, doc, roster, numbered.get(day[:4]))
+        got, rep = primary_rows(day, doc, roster, numbered.get(day[:4]), races_of.get(day[:4], {}))
         for mid, rows in got.items():
             by_member[mid] += rows
         report += rep

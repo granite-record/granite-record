@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.20
+# GRANITE_VERSION: 2026-11-16.21
 """
 preflight's checks of a bill's history as the site tells it (narrative.py).
 
@@ -14502,7 +14502,7 @@ def _election_dates_on_calendar_and_hub(KD, BC, BE, ES):
         if not head or 'class="kdnext"' in head.group(1) or not (
                 0 <= main.find('<hr class="calend">') < main.find('class="kdnext"')):
             bad.append(f"the Calendar ({lang}): the list is not below the week's schedule")
-    hub = ES.body(BE, [("2026-11-03", None)], "2026-11-19")
+    hub = ES.body(BE, [("2026-11-03", None)], today="2026-11-19")
     holds(hub, "the elections page")
     if not 0 <= hub.find("<h1>Elections</h1>") < hub.find('class="kdnext"') < hub.find('id="cs"'):
         bad.append("the elections page: the list is not at the top, above the results")

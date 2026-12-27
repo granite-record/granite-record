@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-05.113
+# GRANITE_VERSION: 2026-09-05.114
 """
 Run the whole pipeline in the right order.
 
@@ -1220,7 +1220,8 @@ def plan(a):
              note="one page per general election in collected/election_<year>.json: "
                   "every State Senate and State House race with every candidate's "
                   "votes, Elected only once final by the members-elect rule; and "
-                  "/elections/, the search of every race (elections_search.py)"),
+                  "/elections/, the search of every race, the state primaries' too "
+                  "(elections_search.py)"),
 
         # EACH MEMBER'S ELECTIONS TAB (the owner's design of 10 November
         # 2026). After the elections step, whose winners and race cards it
