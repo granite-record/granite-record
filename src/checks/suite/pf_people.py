@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.34
+# GRANITE_VERSION: 2026-11-16.35
 """
 preflight's checks of sponsors, members and officials.
 
@@ -6622,3 +6622,56 @@ def _new_seats_from_the_roster(PR, BP, BDA, P):
         shutil.rmtree(tmp, ignore_errors=True)
     return "ok", ("waits on the old House's files, and on the new one's with the old seats; a short roster "
                   "says how many have none listed, in both languages")
+
+
+@check("people", "a member who has left keeps the seat they held: the weekly takes no new seat for one on file, "
+                 "and a finished term's own roster goes over the file", needs=("fetch_members_db", "build_data"))
+def _left_members_keep_their_seat(FM, BDA):
+    """After an election the General Court's Legislators table holds the seat a member who has left
+    last ran for. On 28 December 2026 the first weekly after one took it for nine who had run
+    elsewhere and lost: Richard Brown, of Carroll 8, voted from Carroll 3 on every roll call of
+    2023 to 2026, and the bill lists of six finished terms changed. fetch_members_db.merged_with
+    keeps the seat on file (a district is the same with a leading zero, and a field left empty is
+    still filled); build_data.former_members_named takes a member of a frozen term from its
+    roster, the latest term's first, over former_members.json, and names them in what it returns."""
+    on = lambda name, county, district, party="Republican": {"name": name, "party": party, "county": county,
+                                                              "district": district}
+    prior = {"1": on("Moved, Ann", "Hillsborough", "16"), "2": on("Padded, Bo", "Rockingham", "08"),
+             "3": on("Only, Cy", "Coos", "1"), "4": {"name": "Seatless, Di"}, "5": on("Same, Ed", "Merrimack", "2")}
+    got = {"1": on("Moved, Ann", "Belknap", "39"), "2": on("Padded, Bo", "Rockingham", "8"),
+           "4": on("Seatless, Di", "Grafton", "5"), "5": {"name": "Same, Ed", "county": "Merrimack", "district": "2"},
+           "6": on("New, Flo", "Carroll", "03")}
+    before = json.dumps([prior, got], sort_keys=True)
+    merged, kept, moved = FM.merged_with(prior, got)
+    seat = {k: (v.get("county"), str(v.get("district")).lstrip("0")) for k, v in merged.items()}
+    assert seat == {"1": ("Hillsborough", "16"), "2": ("Rockingham", "8"), "3": ("Coos", "1"),
+                    "4": ("Grafton", "5"), "5": ("Merrimack", "2"), "6": ("Carroll", "3")}, seat
+    assert kept == 1 and moved == {"1": ("Hillsborough 16", "Belknap 39")}, (kept, moved)
+    assert merged["5"]["party"] == "Republican", "a field the database left empty was not kept"
+    assert json.dumps([prior, got], sort_keys=True) == before, "merged_with changed what it was given"
+
+    import contextlib
+    import io
+    here, tmp = os.getcwd(), Path(tempfile.mkdtemp(prefix="gr-left-"))
+    row = lambda i, last, dist: "|".join([i, last, "Pat", "", "", "H", "02", dist, "r", "", "", "", "", "", ""]) + "\n"
+    try:
+        os.chdir(tmp)
+        Path("former_members.json").write_text(json.dumps(
+            {"10": on("Brown, Pat", "Carroll", "03"), "11": on("Older, Pat", "Carroll", "7"),
+             "12": on("Both, Pat", "Carroll", "5")}), encoding="utf-8")
+        for term, text in (("2023-2024", row("12", "Both", "6") + row("13", "Early", "4")),
+                           ("2025-2026", row("10", "Brown", "8") + row("12", "Both", "2") + row("14", "Sits", "1"))):
+            day = tmp / "frozen" / term / "day"
+            day.mkdir(parents=True)
+            (day / "Counties.txt").write_text("02|Carroll|Carr.\n", encoding="utf-8")
+            (day / "legislators.txt").write_text(text, encoding="utf-8")
+        for order in (["2023-2024", "2025-2026"], ["2025-2026", "2023-2024"]):
+            with contextlib.redirect_stdout(io.StringIO()):
+                former, named = BDA.former_members_named(tmp, {"14": {"name": "Sits, Pat"}}, order)
+            said = {k: (former.get(k) or {}).get("district") for k in ("10", "11", "12", "13", "14")}
+            assert said == {"10": "8", "11": "7", "12": "2", "13": "4", "14": None}, (order, said)
+            assert named == {"10", "12", "13"}, (order, named)
+    finally:
+        os.chdir(here)
+        shutil.rmtree(tmp, ignore_errors=True)
+    return "ok", "the seat on file kept over the one last run for, and a finished term's roster over the file"

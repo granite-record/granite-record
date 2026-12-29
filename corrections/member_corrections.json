@@ -16,6 +16,60 @@
         "One person with member 11083, whom the General Court's roster names so; the owner's word, 22 December 2026 (same_person, below). Both numbers' votes and bills carry the one name."
       ]
     },
+    "486": {
+      "county": "Hillsborough",
+      "district": "16",
+      "was": "Hillsborough 39",
+      "why": [
+        "The last seat William Infantine held is Hillsborough 16, won in the 2022 general election (1,903 votes); on the roll calls to 10 October 2024.",
+        "The seat this id carried from 28 December 2026 is one they ran for and lost on 3 November 2026: Hillsborough 39 (4,449 votes), the Secretary of State's results (records/sources). The General Court's Legislators view gives a member who has left the seat they last ran for, as Wendy Chase's entry below found; the weekly keeps the seat on file since (fetch_members_db.merged_with)."
+      ]
+    },
+    "512": {
+      "county": "Hillsborough",
+      "district": "5",
+      "was": "Hillsborough 40",
+      "why": [
+        "The last seat William O'Brien held is Hillsborough 5, as the bills of 2013-2014 and 2015-2016 print it beside the name; on the roll calls to 16 June 2016.",
+        "The seat this id carried from 28 December 2026 is one they ran for and lost on 3 November 2026: Hillsborough 40, as Bill O'Brien (5,320 votes), the Secretary of State's results (records/sources). The General Court's Legislators view gives a member who has left the seat they last ran for, as Wendy Chase's entry below found; the weekly keeps the seat on file since (fetch_members_db.merged_with)."
+      ]
+    },
+    "884": {
+      "county": "Rockingham",
+      "district": "37",
+      "was": "Hillsborough 22; before that Rockingham 40",
+      "why": [
+        "The last seat Max Abramson held is Rockingham 37, won in the 2020 general election (8,756 votes); on the roll calls to 15 September 2022.",
+        "The seat this id carried from 28 December 2026 is one they ran for and lost on 3 November 2026: Hillsborough 22 (755 votes), the Secretary of State's results (records/sources). The General Court's Legislators view gives a member who has left the seat they last ran for, as Wendy Chase's entry below found; the weekly keeps the seat on file since (fetch_members_db.merged_with)."
+      ]
+    },
+    "8431": {
+      "county": "Rockingham",
+      "district": "8",
+      "was": "Belknap 2",
+      "why": [
+        "The last seat Scott Wallace held is Rockingham 8, won in the 2022 general election (1,348 votes); on the roll calls to 10 October 2024.",
+        "The seat this id carried from 28 December 2026 is one they ran for and lost on 3 November 2026: Belknap 2 (1,666 votes), the Secretary of State's results (records/sources). The General Court's Legislators view gives a member who has left the seat they last ran for, as Wendy Chase's entry below found; the weekly keeps the seat on file since (fetch_members_db.merged_with)."
+      ]
+    },
+    "9877": {
+      "county": "Cheshire",
+      "district": "18",
+      "was": "Cheshire 13",
+      "why": [
+        "The last seat Matthew Santonastaso held is Cheshire 18, won in the 2022 general election (2,917 votes); on the roll calls to 10 October 2024.",
+        "The seat this id carried from 28 December 2026 is one they ran for and lost on 3 November 2026: Cheshire 13 (1,362 votes), the Secretary of State's results (records/sources). The General Court's Legislators view gives a member who has left the seat they last ran for, as Wendy Chase's entry below found; the weekly keeps the seat on file since (fetch_members_db.merged_with)."
+      ]
+    },
+    "10587": {
+      "county": "Cheshire",
+      "district": "11",
+      "was": "Cheshire 6",
+      "why": [
+        "The last seat Zachary Nutting held is Cheshire 11, won in the 2022 general election (766 votes); on the roll calls to 13 June 2024.",
+        "The seat this id carried from 28 December 2026 is one they ran for and lost on 3 November 2026: Cheshire 6 (1,491 votes), the Secretary of State's results (records/sources). The General Court's Legislators view gives a member who has left the seat they last ran for, as Wendy Chase's entry below found; the weekly keeps the seat on file since (fetch_members_db.merged_with)."
+      ]
+    },
     "9237": {
       "name": "Chase, Wendy",
       "party": "Democrat",

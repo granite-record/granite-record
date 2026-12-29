@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.81
+# GRANITE_VERSION: 2026-09-04.82
 """
 Turn the General Court's bulk files into the data the site runs on.
 
@@ -2565,10 +2565,9 @@ def sponsors_said(frozen, sess, bills, sponsors, term_legs, flags, missing_lsr, 
 def former_members_named(d, legs, roster_terms):
     """{member id: record} for the members the roster does not hold, from
     former_members.json, then past_members' list of everyone who served under it,
-    then member_party.json filling a party where there is none, then each roster
-    term's frozen roster where nothing above names a member; and the ids that
-    last named (`_frozen_named`). The corrections a person made go over it in
-    main, after.
+    then member_party.json filling a party where there is none, then, over all of
+    those, each roster term's frozen roster; and the ids that last named
+    (`_frozen_named`). The corrections a person made go over it in main, after.
     A step of main, lifted out of it as it stood (20 November 2026)."""
     # ------------------------------------------------------- roll calls ---
     # Names for members who left mid-term, from resolve_members.py.
@@ -2664,17 +2663,24 @@ def former_members_named(d, legs, roster_terms):
     # rehearsal of the turn 477 bills' roll calls tallied their ballots under
     # no party and 1,392 bills drew their sponsors without one. The roster
     # frozen with the term (freeze_term.py) is the term's own record of them:
-    # their name, party, county and district as they sat. It fills only where
-    # nothing above names a member, and the corrections below still come last.
+    # their name, party, county and district as they sat. The corrections below
+    # still come last.
+    #
+    # AND IT GOES OVER THE FILES ABOVE, NOT UNDER THEM (28 December 2026). It
+    # filled only where nothing above named a member, until the weekly brought
+    # former_members.json the 197 who left at the election: the General Court's
+    # table gives a member who has left the seat they last ran for, and Richard
+    # Brown, of Carroll 8, who lost Carroll 3 in November, voted from Carroll 3
+    # on every roll call of 2023 to 2026. The latest term's roster first.
     # Every term whose own roster is frozen and not the installed one
     # (roster_terms): the session's too, once Organization Day has turned
     # the roster before the files show the next term (the review of 5
     # October 2026).
     _frozen_gave, _frozen_named = 0, set()
-    for _t in roster_terms:
+    for _t in sorted(roster_terms, reverse=True):
         _counties = {r[0]: r[1] for r in rows(d / "frozen" / _t / "day" / "Counties.txt", 3)}
         for r in rows(d / "frozen" / _t / "day" / "legislators.txt", 15):
-            if r[0] in legs or r[0] in former:
+            if r[0] in legs or r[0] in _frozen_named:
                 continue
             former[r[0]] = {"name": f"{r[1]}, {r[2]}".strip(", "),
                             "party": (r[8] or "").upper(),

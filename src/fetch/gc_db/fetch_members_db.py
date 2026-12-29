@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-07.5
+# GRANITE_VERSION: 2026-09-07.6
 """
 Members who have left, from the General Court's own database.
 
@@ -36,7 +36,9 @@ former_members.json, in the shape it already has:
                "county": "Cheshire", "district": "1"}}
 
 Merged, never replaced. resolve_members.py resolved some of these from member
-pages and may know one this does not.
+pages and may know one this does not. And a member already on file as having left
+keeps the seat on file (merged_with): after an election the table holds the seat
+such a member last ran for, won or not.
 
 THIS IS NOT THE WEB SERVER. It is the SQL host the General Court publishes
 credentials for, at gc.nh.gov/downloads. Nothing here touches gc.nh.gov, and
@@ -86,6 +88,35 @@ def counties(path="Counties.txt"):
         if len(f) >= 2 and f[0].strip():
             out[f[0].strip()] = f[1].strip()
     return out
+
+
+def merged_with(prior, got):
+    """(merged, kept, moved): the database's members over the file's. `kept` counts the ones only
+    the file has; a field the database leaves empty stays as filed. `moved` is {id: (seat on
+    file, the database's)} of the members on file whose seat the database gives another of, and
+    the seat on file stands.
+
+    THE TABLE HOLDS THE SEAT A MEMBER LAST RAN FOR (28 December 2026). Six members who left in
+    2016 to 2024 ran again in November 2026, elsewhere, and lost; the first weekly after it took
+    those districts as theirs, and William Infantine's votes since 2003 went from Hillsborough 16
+    to 39. Someone who has left holds no new seat, so a change is never theirs. One who sat again
+    since is named from that term's own roster, which outranks this file (build_data.
+    former_members_named)."""
+    def seat(v):
+        return (v.get("county") or "", str(v.get("district") or "").lstrip("0"))
+    merged, kept, moved = {k: dict(v) for k, v in got.items()}, 0, {}
+    for k, v in prior.items():
+        if k not in merged:
+            merged[k] = v
+            kept += 1
+            continue
+        for field, val in v.items():
+            if val and not merged[k].get(field):
+                merged[k][field] = val
+        if all(seat(v)) and seat(v) != seat(merged[k]):
+            moved[k] = (" ".join(seat(v)), " ".join(seat(merged[k])))
+            merged[k].update(county=v["county"], district=v["district"])
+    return merged, kept, moved
 
 
 def main():
@@ -146,20 +177,13 @@ def main():
             prior = json.loads(p.read_text(encoding="utf-8"))
         except ValueError:
             prior = {}
-    # Merged, never replaced: resolve_members.py read some of these off member
-    # pages and may hold one the database does not.
-    merged = dict(got)
-    kept = 0
-    for k, v in prior.items():
-        if k not in merged:
-            merged[k] = v
-            kept += 1
-        else:
-            for field, val in v.items():
-                if val and not merged[k].get(field):
-                    merged[k][field] = val
+    merged, kept, moved = merged_with(prior, got)
     print(f"  {len(prior):,} already on file, {kept:,} of them the database "
           "does not have")
+    if moved:
+        print(f"  {len(moved):,} already on file given another seat by the database, the one they "
+              "last ran for; the seat on file kept: "
+              + "; ".join(f"{merged[k]['name']} ({k}) {a}, not {b}" for k, (a, b) in sorted(moved.items())))
 
     if a.dry_run:
         print(f"\n--dry-run: nothing written to {a.out}")
