@@ -70,6 +70,15 @@
         "The seat this id carried from 28 December 2026 is one they ran for and lost on 3 November 2026: Cheshire 6 (1,491 votes), the Secretary of State's results (records/sources). The General Court's Legislators view gives a member who has left the seat they last ran for, as Wendy Chase's entry below found; the weekly keeps the seat on file since (fetch_members_db.merged_with)."
       ]
     },
+    "7888": {
+      "county": "Merrimack",
+      "district": "21",
+      "was": "Merrimack 14",
+      "why": [
+        "The last seat John Klose held is Merrimack 21 (Epsom and Pittsfield), won in the general elections of 2016 (2,154 votes), 2018 (1,638) and 2020 (2,579), the Secretary of State's results (records/sources, 2020-ge-house-merrimack.xls).",
+        "Merrimack 14 was Concord's Ward 4 in 2020, won by James MacKay, and has been Epsom since the redrawing of 2022: a seat this member never held. No bill of 2021-2022 prints their seat, so their page and address read it off this file. Found on 28 December 2026 by comparing every seat shown since 2017 with the race won: 2,405 agree, and this was the one that did not."
+      ]
+    },
     "9237": {
       "name": "Chase, Wendy",
       "party": "Democrat",

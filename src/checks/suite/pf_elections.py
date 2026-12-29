@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.73
+# GRANITE_VERSION: 2026-11-16.74
 """
 preflight's checks of members-elect and election results.
 
@@ -16,12 +16,13 @@ import re
 import shutil
 import sys
 import tempfile
-from collections import Counter
+import unicodedata
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import _paths
 
-from pf_core import (_in_suite, _parsed, _run, _source, _suite_files, check)
+from pf_core import (RecordFinding, _in_suite, _parsed, _run, _source, _suite_files, check)
 from pf_harness import (_app_js, _with_components)
 from pf_runner import (REMINDERS)
 from pf_shared import (_ELECT_DEADLINE, _ELECT_FORMER, _ELECT_HAND, _ELECT_IN, _ELECT_PAGES,
@@ -2165,6 +2166,79 @@ def _member_search_built(BMS, BLP):
             bad.append(f"{m['slug']}: the terms are not the page's years")
     assert not bad, f"{len(bad)}: " + "; ".join(bad[:5])
     return "ok", f"{len(rows):,} members ({len(now)} serving now); {n:,} seats the record's own, and every member's terms their page's"
+
+
+def _seats_not_won(cards, every, abbr, results):
+    """(the seats a member won, [the seats shown that they did not win while they won another]), of the
+    search's cards against {term: the results' races}. A race not on file says nothing; nor does a
+    member who won none (a special election's), or whose surname's race is another member's: shown with
+    it (in 2020 "Boyd" of Merrimack 24 was not the Bill Boyd of 2021's special), or one of two."""
+    letters = lambda s: re.sub("[^a-z ]", "", unicodedata.normalize("NFKD", str(s)).lower().replace("-", " ")).split()
+    n, bad = 0, []
+    won, by_name = defaultdict(dict), defaultdict(lambda: defaultdict(list))
+    for t, races in results.items():
+        for key, race in races.items():
+            k = key.split("|")
+            seat = f"SD{k[1]}" if k[0] == "S" else f"{abbr[k[1]]} {k[2]}"
+            top = sorted(race["candidates"], key=lambda c: -c["votes"])
+            least = top[min(race["seats"], len(top)) - 1]["votes"] if top else 0
+            won[t][seat] = []
+            for c in top:
+                words = [w for w in letters(c["name"].split(",")[0] if "," in c["name"] else c["name"])
+                         if w not in ("jr", "sr", "ii", "iii", "iv")]
+                if words and c["votes"] >= least:
+                    won[t][seat].append(words[-1])
+                    by_name[t][words[-1]].append((seat, words[0][:1] if len(words) > 1 else ""))
+    surname = lambda m: (letters(m["s"].split(",")[0]) or [""])[-1]
+    shown = {(every[k], seat, surname(m)) for m in cards for k, _ch, seat in m["t"]}
+    for m in cards:
+        last, first = surname(m), (letters((m["s"].split(",") + [""])[1]) or [""])[0][:1]
+        for k, _ch, seat in m["t"]:
+            t = every[k]
+            if seat not in won.get(t, {}):
+                continue
+            if last in won[t][seat]:
+                n += 1
+                continue
+            theirs = [s for s, f in by_name[t].get(last, []) if (not f or f == first) and (t, s, last) not in shown]
+            if len(theirs) == 1:
+                bad.append(f"{m['n']}, {t}: shown at {seat}, won {theirs[0]}")
+    return n, bad
+
+
+@check("data", "every seat a member is shown with since 2017 is one they won, wherever the state's results have them "
+               "winning a race of that term", needs=("build_member_search",))
+def _seats_shown_were_won(BMS):
+    """site/directory/members.json against collected/election_<year>.json (_seats_not_won). The General
+    Court's Legislators table gives a member who has left the seat they last ran for, won or not; the
+    site says the seat their term's bills print, and that table's only where no bill of the term
+    does. On 28 December 2026 2,405 seats agreed and one did not, wrong so for months: John Klose,
+    who won Merrimack 21 three times, read Merrimack 14, a seat drawn after they left. Against
+    the record, so on the night it warns (RECORD_CHECKS): the answer is an entry of
+    corrections/member_corrections.json, with the race."""
+    race = lambda seats, *cands: {"seats": seats, "candidates": [{"name": n, "votes": v} for n, v in cands]}
+    card = lambda n, s, seat: {"n": n, "s": s, "t": [[0, "H", seat]]}
+    made = {"2021-2022": {"H|Merrimack|21": race(2, ("Birch", 90), ("Ash", 80), ("Cedar", 10)),
+                          "H|Merrimack|14": race(1, ("Dan Elm", 70)), "S|5": race(1, ("Eve Fir", 60)),
+                          "H|Merrimack|3": race(1, ("Gus Gum", 50)), "H|Merrimack|4": race(1, ("Hal Gum", 50))}}
+    n, bad = _seats_not_won([card("Ann Ash", "ash, ann", "Merr 14"), card("Bo Birch", "birch, bo", "Merr 21"),
+                             card("Ida Fir", "fir, ida", "Merr 14"), card("Cy Cedar", "cedar, cy", "Merr 14"),
+                             card("Jo Gum", "gum, jo", "Merr 14"), card("Kit Elm", "elm, kit", "Merr 99"),
+                             card("Lu Birch", "birch, lu", "Merr 3")],
+                            ["2021-2022"], {"Merrimack": "Merr"}, made)
+    assert (n, bad) == (1, ["Ann Ash, 2021-2022: shown at Merr 14, won Merr 21"]), (
+        f"the made-up seats: {n} won, {bad}")
+    p = Path("site") / BMS.DATA
+    files = {int(f.stem[-4:]): f for f in Path("collected").glob("election_[0-9][0-9][0-9][0-9].json")}
+    if not p.is_file() or not files:
+        return "skip", "the made-up seats are read right; no built search of all members, or no results, here"
+    doc = json.loads(p.read_text(encoding="utf-8"))
+    results = {f"{y + 1}-{y + 2}": json.loads(f.read_text(encoding="utf-8"))["races"] for y, f in sorted(files.items())}
+    n, bad = _seats_not_won(doc["members"], doc["terms"], doc["abbr"], results)
+    assert n > 1000, f"only {n} seats were matched with a race won, so nothing was compared"
+    if bad:
+        raise RecordFinding(f"{len(bad)} seat(s) shown that the member did not win: " + "; ".join(bad[:6]))
+    return "ok", f"{n:,} seats of {len(results)} terms are ones the member won"
 
 
 @check("build", "the elections page lists no Notes on the Files: the reader's notes stay in the collected "
