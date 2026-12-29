@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-12-26.3
+# GRANITE_VERSION: 2026-12-26.4
 """
 The elections search: every race on file as a card, on /elections/.
 
@@ -154,15 +154,9 @@ def primary_row(BE, e, ballot, key, race, day, inc, links):
         row["p"], row["g"] = m["points"] or 0, m["gap"]
     if race.get("recounted"):
         row["rc"] = 1
-    if any(c.get("nominated") is None for c in race["candidates"]):
-        row["st"] = ("Tied for the last nomination" if m["status"] == "tie" else
-                     "Not every nominee is settled by the file" if race["seats"] > 1 else
-                     "The nominee is not settled by the file")
-    elif m["status"] == "tie":
-        # The reader marks one of two level candidates only on the file's own footnote
-        # (parse_sos_primary_results.tie_breaker): "Tied" beside a check says why.
-        row["st"] = "Tied for the last nomination, settled by a tie-breaker" if race["seats"] > 1 else \
-            "Tied, settled by a tie-breaker"
+    said = BE.nominee_words(race, m)
+    if said:
+        row["st"] = said
     for c in sorted(race["candidates"], key=lambda c: (-c["votes"], c["name"])):
         name = BE.same_name(c["name"])
         flags = ((WON if c.get("nominated") is True else UNSETTLED if c.get("nominated") is None else 0)

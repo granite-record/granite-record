@@ -26593,6 +26593,31 @@
    "es": "Empate",
    "state": "draft"
   },
+  "race.nom_broken": {
+   "en": "Tied, settled by a tie-breaker",
+   "es": "Empate, resuelto por desempate",
+   "state": "draft"
+  },
+  "race.nom_one": {
+   "en": "The nominee is not settled by the file",
+   "es": "El archivo no permite determinar la nominación",
+   "state": "draft"
+  },
+  "race.nom_some": {
+   "en": "Not every nominee is settled by the file",
+   "es": "El archivo no permite determinar todas las nominaciones",
+   "state": "draft"
+  },
+  "race.nom_tie": {
+   "en": "Tied for the last nomination",
+   "es": "Empate por la última nominación",
+   "state": "draft"
+  },
+  "race.nom_tie_broken": {
+   "en": "Tied for the last nomination, settled by a tie-breaker",
+   "es": "Empate por la última nominación, resuelto por desempate",
+   "state": "draft"
+  },
   "race.nominated": {
    "en": "Nominated",
    "es": "Nominado/a",

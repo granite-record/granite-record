@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-07.33
+# GRANITE_VERSION: 2026-11-07.34
 """
 The official results of each general election on file, one page each, under
 Officials (docs/design/elections/DESIGN.md and BUILD_PLAN.md; the owner's
@@ -498,6 +498,21 @@ def margin_of(key, race, election, hand=None, primary=""):
     return EM.margin(race, EM.results_contest(election, key, stage, primary.lower()), primary=bool(primary))
 
 
+def nominee_words(race, m):
+    """What a primary's card says of a nominee the count alone does not settle, or "". A nominee
+    left open ("nominated": null, build_member_elections.primary_race): a tie, unnamed write-ins
+    enough to displace the last, or a write-in who is not on November's ballot for the party. And a
+    tie the file's own footnote settles (parse_sos_primary_results.tie_breaker), which is why one of
+    two level candidates has the check. The elections search's card and a member's tab both say it."""
+    many, tie = race["seats"] > 1, bool(m) and m["status"] == "tie"
+    if any("nominated" in c and c["nominated"] is None for c in race["candidates"]):
+        return ("Tied for the last nomination" if tie else "Not every nominee is settled by the file" if many
+                else "The nominee is not settled by the file")
+    if not tie:
+        return ""
+    return "Tied for the last nomination, settled by a tie-breaker" if many else "Tied, settled by a tie-breaker"
+
+
 def margin_chip(m):
     """The margin's label in the one chip, coloured by the last winner's party
     as the party chip is (pt-R, pt-D, pt-I); a cross-nomination, a party with
@@ -629,8 +644,11 @@ def race_card(key, race, me, results, tnotes, election, hand=None, h="h3", mine=
                     "not shown.")
     at = (f' id="{race_id(key)}" data-towns="{E(" | ".join(towns).lower())}"' + margin_data(m)
           if anchor else "")
+    # The search's own card says it already over what it opens (detail_only).
+    said = nominee_words(race, m) if primary and not detail_only else ""
     detail = (f'<ul class="er-rows er-ckcol">{candidate_rows(race, elected_names, held, mine, bool(primary), inc, key[0], unopp, links)}</ul>'
               + margin_line(m, seats, not me.get("not_final"), bool(primary), last_winner(race, m))
+              + (f'<p class="elnf"><b>{said}</b></p>' if said else "")
               + status_lines(me)
               + "".join(f'<p class="er-note">{n}</p>' for n in notes)
               + (f'<p class="er-foot">{" ".join(foot)}</p>' if foot else ""))

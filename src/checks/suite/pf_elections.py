@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.72
+# GRANITE_VERSION: 2026-11-16.73
 """
 preflight's checks of members-elect and election results.
 
@@ -4689,7 +4689,8 @@ def _race_cards_every_word(BE):
     primary's most votes at one place and more), a result not final with a recount, no
     member-elect for one seat and for more, a file's total that is not its towns', and
     each footnote (unopposed, of one seat and of more, many seats, a winner held back,
-    scattered write-ins one and more, candidates of another party in their four forms)."""
+    scattered write-ins one and more, candidates of another party in their four forms), and
+    each line on a primary's nominee the count does not settle."""
     def c(name, votes, elected=False, party="r", write_in=False, nominated=None):
         r = {"name": name, "party": party, "votes": votes, "write_in": write_in, "elected": elected}
         if nominated is not None:
@@ -4738,6 +4739,16 @@ def _race_cards_every_word(BE):
         cands = [c("Fe Fig", 300, nominated=True), c("Gil Ginkgo", 250, nominated=seats > 1),
                  c("Hu Hazel", 100, nominated=False)]
         card(key, race(seats, cands, other_votes=votes, other_rows=rows), {}, primary="R")
+    # what a primary's card says of a nominee the count does not settle (build_elections.nominee_words)
+    for key, seats, flags, level in (("H|Merrimack|20", 1, (True, False), True), ("H|Merrimack|21", 2, (True, True, False), True),
+                                     ("H|Merrimack|22", 2, (True, None, None), True), ("H|Merrimack|23", 2, (True, None, None), False),
+                                     ("H|Merrimack|24", 1, (None, None), False)):
+        votes = [300, 200, 200] if len(flags) == 3 else [200, 200]
+        cands = [c(n, v if level or not i else v - 9 * i, nominated=True) for i, (n, v) in
+                 enumerate(zip(("Fe Fig", "Gil Ginkgo", "Hu Hazel"), votes))]
+        for x, y in zip(cands, flags):
+            x["nominated"] = y
+        card(key, race(seats, cands), {}, primary="R")
     return cards
 
 
@@ -4746,7 +4757,8 @@ def _race_cards_every_word(BE):
 _CARD_ENGLISH = re.compile(r"\b(Elected|Nominated|Unopposed|Tied|Recounted|Result not final|recount|"
                            r"write-ins?|Write-ins|seats?|votes?|voters?|points|[Ww]on by|won the|Most votes|gap|"
                            r"Each voter|scattered|candidates?|another party|not shown|Senate|District|"
-                           r"floterial|No member-elect|Secretary of State|over|places|winner)\b")
+                           r"floterial|No member-elect|Secretary of State|over|places|winner|tie-breaker|"
+                           r"nominees?|nomination|settled)\b")
 
 
 @check("frontend", "a race card on a Spanish page says every chip and note in Spanish -- Elected, "
@@ -4788,6 +4800,14 @@ def _election_card_spanish(BE):
     en, sp = got
     for (key, card), e in zip(cards, en):
         assert card[card.index(">") + 1:] in e, f"the English tab changed {key}'s card"
+    # A tied primary with a check beside one of the two says why, on the tab as in the search
+    # (28 December 2026: a member's 2022 card read "Tied" over their own check).
+    said = {key: (re.findall(r'<p class="elnf"><b>([^<]*)</b></p>', card) or [""])[0] for key, card in cards}
+    want = {"H|Merrimack|20": "Tied, settled by a tie-breaker",
+            "H|Merrimack|21": "Tied for the last nomination, settled by a tie-breaker",
+            "H|Merrimack|22": "Tied for the last nomination", "H|Merrimack|23": "Not every nominee is settled by the file",
+            "H|Merrimack|24": "The nominee is not settled by the file", "H|Merrimack|16": "", "H|Merrimack|17": ""}
+    assert {k: said[k] for k in want} == want, f"a primary's nominees: {said}"
     left = {}
     for (key, card), s in zip(cards, sp):
         text = " ".join(_h.unescape(re.sub(r"<[^>]+>", " ", s.split('<p class="er-when">', 1)[0]

@@ -1,4 +1,4 @@
-// GRANITE_VERSION: 2026-09-07.402
+// GRANITE_VERSION: 2026-09-07.403
 // esc, dateWords and dateSpan, clock, cmteLink and pchip are components.js's,
 // which every page loads before this file (the component plan's C1 and C2),
 // and so is WORDBOOK, the words of src/pages/words/ that the build writes into
@@ -10614,6 +10614,10 @@ function electionWordTable(tr){
       tr("race.out_won","{name} won by {gap}. {n} voters choosing the other way would have changed the result."),
       tr("race.out_last_one","{name} won the last seat by {gap}. {n} vote moved from the last winner to the first out would have changed the result."),
       tr("race.out_last","{name} won the last seat by {gap}. {n} votes moved from the last winner to the first out would have changed the result."),
+      tr("race.nom_tie_broken","Tied for the last nomination, settled by a tie-breaker"),
+      tr("race.nom_tie","Tied for the last nomination"),tr("race.nom_broken","Tied, settled by a tie-breaker"),
+      tr("race.nom_some","Not every nominee is settled by the file"),
+      tr("race.nom_one","The nominee is not settled by the file"),
       tr("elect.not_final","Result not final"),tr("elect.recount","&mdash; a recount was requested"),
       tr("elect.none_one","No member-elect on file for {n} seat."),tr("elect.none","No member-elect on file for {n} seats."),
       tr("race.note_total","The Secretary of State&rsquo;s file prints {printed} as {name}&rsquo;s total, but its own town counts add up to {sum}, the count shown here: the file&rsquo;s total leaves out {diff}."),
