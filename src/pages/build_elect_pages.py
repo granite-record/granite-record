@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-08.14
+# GRANITE_VERSION: 2026-11-08.15
 """
 A provisional page for each new member-elect: who they are until the General
 Court numbers them.
@@ -226,6 +226,21 @@ def numbered_as(e_name, chamber, county, district, sitting, people=None):
     return next((m for m in sitting if str(m.get("id")) == fits[0]["id"]), None)
 
 
+def initial_spelled(a, b):
+    """Whether two given names are one, an initial in the first and spelled out in the other:
+    the same middle name of three letters or more after them, and the initial its first letter.
+
+    29 December 2026: the General Court's roster turned "Allen, W. Gordon" into William, with
+    Gordon in its middle column, under the same number (build_data.given_name keeps it), and the
+    ballot's W. Gordon Allen was given a second page beside his own. "J. Alan" is John Alan, and
+    never Robert Alan, John A. or John."""
+    a, b = (re.findall(r"[a-z']+", BME.fold(x).lower()) for x in (a, b))
+    if len(a) < 2 or len(b) < 2 or a[1] != b[1] or len(a[1]) < 3:
+        return False
+    short, full = sorted((a[0], b[0]), key=len)
+    return len(short) == 1 < len(full) and full.startswith(short)
+
+
 def last_of_the_seat(e_name, key, elected, sitting, numbers, people=None):
     """The one sitting member this winner is by being the only one left, or None.
 
@@ -238,7 +253,8 @@ def last_of_the_seat(e_name, key, elected, sitting, numbers, people=None):
     elected, and every other winner is one of them by their number or by
     numbered_as, the member left is the winner left. The names must still agree
     in part -- one surname inside the other, and the first three letters of a
-    first name -- because a winner who never sat is replaced by somebody else."""
+    first name, or an initial and the same middle name (initial_spelled) --
+    because a winner who never sat is replaced by somebody else."""
     chamber, county, district = race_parts(key)
     d = str(district or "").strip()
     if not d.isdigit():
@@ -261,7 +277,8 @@ def last_of_the_seat(e_name, key, elected, sitting, numbers, people=None):
         return None
     (mid, p), = left.items()
     alike = any(min(len(s), len(ps)) >= 4 and (s in ps or ps in s)
-                and {x[:3] for x in BME.first_names(f)} & {x[:3] for x in BME.first_names(pf)}
+                and ({x[:3] for x in BME.first_names(f)} & {x[:3] for x in BME.first_names(pf)}
+                     or initial_spelled(f, pf))
                 for s, f in BME.readings(e_name)[0] for ps, pf in p["readings"])
     return next((m for m in sitting if str(m.get("id")) == mid), None) if alike else None
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-04.82
+# GRANITE_VERSION: 2026-09-04.83
 """
 Turn the General Court's bulk files into the data the site runs on.
 
@@ -1870,6 +1870,21 @@ def frozen_rosters(root, terms):
     return out
 
 
+def given_name(first, middle, email):
+    """A member's given name as the site writes it: the roster's first name, with its middle name
+    after it where the General Court's own e-mail address for them goes by the middle name.
+
+    29 December 2026: the roster's "W. Gordon" Allen became William, with Gordon in the middle
+    column, which the site leaves out as it does every middle initial -- so Gordon.Allen@ would
+    have been "Rep. William Allen", a name neither the ballot nor a colleague knows them by. One
+    member of the 424, and none of the 406 before them."""
+    letters = re.sub(r"[^a-z]", "", (middle or "").lower())
+    goes_by = re.sub(r"[^a-z.]", "", (email or "").partition("@")[0].lower()).split(".")[0]
+    if len(letters) < 3 or goes_by != letters or letters in re.sub(r"[^a-z]", "", (first or "").lower()):
+        return first
+    return f"{first} {middle}".strip()
+
+
 def read_roster(folder, counties, report=None):
     """{id: member} from legislators.txt in `folder`, with each member's
     committees from Members.txt beside it: the roster as build_data reads it.
@@ -1895,9 +1910,10 @@ def read_roster(folder, counties, report=None):
         if r[8] and r[8] != pcode:
             bad_party[r[8]] += 1          # the file contains a lowercase 'r'
         c = counties.get(r[6].zfill(2), {})
-        name = f"{r[1]}, {r[2]}".strip(", ")
+        first = given_name(r[2], r[3], r[14])
+        name = f"{r[1]}, {first}".strip(", ")
         legs[r[0]] = {
-            "id": r[0], "last": r[1], "first": r[2], "middle": r[3],
+            "id": r[0], "last": r[1], "first": first, "middle": r[3],
             "name": name, "chamber": r[4],
             "county_code": r[6].zfill(2), "county": c.get("name", ""),
             "county_abbr": c.get("abbr", ""), "district": r[7],
@@ -1930,7 +1946,7 @@ def read_roster(folder, counties, report=None):
             # committee and on their own page. This was
             # "Abbas, Daryl(R) Rock 22" -- a database row rather than a person.
             "label": names.legislator({
-                "first": r[2], "last": r[1], "chamber": r[4],
+                "first": first, "last": r[1], "chamber": r[4],
                 "party_code": pcode, "county_abbr": c.get("abbr", ""),
                 "district": r[7]}),
             # The parameter is pid, and it takes the id from THIS file -- not

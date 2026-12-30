@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.16
+# GRANITE_VERSION: 2026-11-16.17
 """
 preflight's checks of the General Court's database and day files, and the fetchers' parsers.
 
@@ -3697,6 +3697,35 @@ def _members_utf16(GT, BD, DF, SG):
     assert not bad, "; ".join(bad[:6])
     return "ok", (f"{len(_MEMBERS_AS)} encodings of one Members.txt: 40 members' committees, title and phone the same, "
                   f"the roster named, {len(_MEMBERS_AS) ** 2} nights installed and as many short files held")
+
+
+@check("build", "a member the General Court's own e-mail address calls by the middle name keeps it: William "
+                "Gordon Allen, never William Allen, and nobody else's middle name is shown")
+def _middle_name_gone_by():
+    """29 December 2026: the General Court's roster turned "Allen, W. Gordon" into William, with
+    Gordon in the middle column, which the site leaves out as it does every middle initial. The
+    member would have been "Rep. William Allen", and their election's page and their own would
+    have been two people's (build_elect_pages.initial_spelled)."""
+    import build_data as BD
+    for args, want in ((("William", "Gordon", "Gordon.Allen@gc.nh.gov"), "William Gordon"),
+                       (("Mary", "Beth", "Mary.Raven@gc.nh.gov"), "Mary"),
+                       (("Mary Beth", "Beth", "Beth.Raven@gc.nh.gov"), "Mary Beth"),
+                       (("Beth", "S.", "S.Richards@gc.nh.gov"), "Beth"),
+                       (("William", "Gordon", "Gordona.Allen@gc.nh.gov"), "William"),
+                       (("William", "", ""), "William")):
+        got = BD.given_name(*args)
+        assert got == want, f"given_name{args} is {got!r}, not {want!r}"
+    tmp = Path(tempfile.mkdtemp(prefix="gr-middle-name-"))
+    try:
+        (tmp / "legislators.txt").write_text(
+            "7782|Allen|William|Gordon|H|1014|06|30|D||1 Main St|Antrim|NH|03440|Gordon.Allen@gc.nh.gov\n",
+            encoding="utf-8")
+        m = BD.read_roster(tmp, {"06": {"name": "Hillsborough", "abbr": "Hills"}})["7782"]
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    assert (m["name"], m["label"]) == ("Allen, William Gordon", "Rep. William Gordon Allen (D - Hills 30)"), (
+        m["name"], m["label"])
+    return "ok", "a middle name is shown where the member's own address goes by it, and nowhere else"
 
 
 @check("data", "the sitting members' titles were read from the installed Members.txt")

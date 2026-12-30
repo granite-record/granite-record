@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.74
+# GRANITE_VERSION: 2026-11-16.75
 """
 preflight's checks of members-elect and election results.
 
@@ -308,6 +308,20 @@ def _elect_numbered_by_seat_rule():
         got = (EP.last_of_the_seat(who, key, elected, roster, {}) or {}).get("id")
         assert got == want, (f"the last of the seat among {[m['name'] for m in roster]} for "
                              f"{[w['n'] for w in elected]} is {got}, not {want}")
+    # AN INITIAL SPELLED OUT (29 December 2026): the General Court's roster turned "Allen, W.
+    # Gordon" into William Gordon Allen, under one number, and he was given a second page.
+    for a, b, want in (("W. Gordon", "William Gordon", True), ("William Gordon", "W Gordon", True),
+                       ("W. Gordon", "Robert Gordon", False), ("W. Gordon", "William", False),
+                       ("W. Gordon", "William G.", False), ("W.", "William", False),
+                       ("W. G.", "William G.", False), ("Will Gordon", "William Gordon", False)):
+        assert EP.initial_spelled(a, b) is want, f"initial_spelled({a!r}, {b!r}) is not {want}"
+    gordon = {"id": "4", "name": "Allen, William Gordon", "chamber": "H", "county": "Hillsborough",
+              "district": "30", "slug": "william-gordon-allen-hills-30"}
+    for m, want in ((gordon, "4"), (dict(gordon, name="Allen, Robert Gordon"), None),
+                    (dict(gordon, name="Stone, William Gordon"), None)):
+        got = (EP.last_of_the_seat("W. Gordon Allen", "H|Hillsborough|30",
+                                   [{"n": "W. Gordon Allen", "k": "new"}], [m], {}) or {}).get("id")
+        assert got == want, f"W. Gordon Allen, the last of the seat of {m['name']}, is {got}, not {want}"
     results = {"election": "2026-11-03", "term": "2027-2028", "races": {}}
     districts = {"Nashua Ward 1": {"0": {"house": [], "senate": 12}}}
     new = {"S|12": {"seats": 1, "not_final": 0, "held": 0,
