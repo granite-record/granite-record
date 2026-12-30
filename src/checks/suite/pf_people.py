@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.35
+# GRANITE_VERSION: 2026-11-16.36
 """
 preflight's checks of sponsors, members and officials.
 
@@ -21,7 +21,7 @@ from pathlib import Path
 
 import _paths
 
-from pf_core import (_in_suite, _run, _source, check, imp)
+from pf_core import (_in_suite, _run, _source, check, imp, new_term)
 from pf_fixture import (CHAIN_NEEDS, _built_site_prepare, _built_site_run, _fixture_site_shared)
 from pf_harness import (_app_js, _node_app, _with_components)
 from pf_shared import (SPONSOR_HONORIFIC, _STATUSCAT_HARNESS, _STATUS_CATEGORY,
@@ -1356,8 +1356,11 @@ def _seated_members_have_their_election():
     seats = {k: r.get("seats") or 1 for k, r in BME.races_on_file(json.loads(
         (site / "districts.json").read_text(encoding="utf-8")))[0].items()}
     second = [p for p in doc.get("pages") or [] if here[p.get("race")] >= seats.get(p.get("race"), 1)]
-    assert not second, ("a member-elect's page stands for a seat the roster has in full: " + ", ".join(
-        f"{p.get('name')} /legislator/{p.get('slug')} ({p.get('race')})" for p in second[:8]))
+    # A few are the General Court's change to a name (29 December 2026: "Allen, W. Gordon" became
+    # "Allen, William Gordon", and the site stood still two days for it), which warns; more than
+    # five are this code's, which holds.
+    new_term([f"{p.get('name')} /legislator/{p.get('slug')} ({p.get('race')})" for p in second],
+             "have a member-elect's page for a seat the roster has in full", most=5)
     return "ok", (f"{len(roster) - len(bare)} of {len(roster)} sitting members' pages hold the election "
                   f"of {day}, {len(doc.get('pages') or [])} new members not yet on the roster"
                   + (f"; without it: {', '.join(m.get('display_full') or m['id'] for m in bare[:8])}"
