@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.17
+# GRANITE_VERSION: 2026-11-16.18
 """
 preflight's checks of the General Court's database and day files, and the fetchers' parsers.
 
@@ -3725,7 +3725,28 @@ def _middle_name_gone_by():
         shutil.rmtree(tmp, ignore_errors=True)
     assert (m["name"], m["label"]) == ("Allen, William Gordon", "Rep. William Gordon Allen (D - Hills 30)"), (
         m["name"], m["label"])
-    return "ok", "a middle name is shown where the member's own address goes by it, and nowhere else"
+    # And the request list's own two names for that member reach their page, which four requests
+    # lost on 30 December: "William Allen" and "W. Gordon Allen". Another William Allen keeps the
+    # name, and a form two members would have is nobody's. The rows are the roster list's own shape.
+    import build_lsrs as L
+    page = lambda ident, first, middle, last, slug: {  # noqa: E731
+        "id": ident, "name": f"{last}, {first}", "email": f"{middle or first}.{last}@gc.nh.gov",
+        "chamber": "H", "slug": slug, "display": f"Rep. {first} {last} (D)"}
+    allen = page("7782", "William Gordon", "Gordon", "Allen", "gordon")
+    for others, form, want in (
+            ([], "William Allen", "gordon"), ([], "W. Gordon Allen", "gordon"),
+            ([], "William Gordon Allen", "gordon"), ([], "Gordon Allen", None), ([], "W. Allen", None),
+            ([page("1", "William", "", "Allen", "other")], "William Allen", "other"),
+            ([page("2", "Walter Gordon", "Gordon", "Allen", "walter")], "W. Gordon Allen", None)):
+        tmp = Path(tempfile.mkdtemp(prefix="gr-list-name-"))
+        try:
+            (tmp / "legislators.json").write_text(json.dumps([allen, *others]), encoding="utf-8")
+            got = (L.roster(tmp, str(tmp / "none")).get(L._fold(form)) or (None, None))[1]
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        assert got == want, f"a request of {form} goes to {got}, not {want} (beside {[o['name'] for o in others]})"
+    return "ok", ("a middle name is shown where the member's own address goes by it, and nowhere else; "
+                  "the request list's two forms of the name reach the member")
 
 
 @check("data", "the sitting members' titles were read from the installed Members.txt")

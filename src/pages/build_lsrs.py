@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-09-18.52
+# GRANITE_VERSION: 2026-09-18.53
 """
 Next session's bill requests, as a term the bill search can open.
 
@@ -137,6 +137,22 @@ def _fold(s):
     return re.sub(r"[^a-z]", "", str(s or "").lower())
 
 
+def list_forms(m):
+    """The other names the General Court's list gives a member the site calls by a middle name
+    (build_data.given_name): the first name alone, and its initial with the middle name. `m` is a
+    row of the site's roster, which has no middle name of its own: the e-mail address says it.
+
+    31 December 2026: LSR 2027-0592 is "William Allen" on it and 2027-1178 "W. Gordon Allen", both
+    of them Rep. William Gordon Allen's (Gordon.Allen@), and with neither form known four requests
+    lost the link to their page."""
+    last, _comma, given = (x.strip() for x in str(m.get("name") or "").partition(","))
+    alone, _space, middle = given.rpartition(" ")
+    goes_by = _fold(str(m.get("email") or "").partition("@")[0].partition(".")[0])
+    if not (alone and last and len(goes_by) > 2 and _fold(middle) == goes_by):
+        return []
+    return [_fold(f"{alone} {last}"), _fold(f"{alone[0]} {middle} {last}")]
+
+
 def roster(site, collected="collected", year=None):
     """{folded name: (label, slug, chamber[, the chamber they sit in now])}
     for the sitting members.
@@ -150,7 +166,7 @@ def roster(site, collected="collected", year=None):
     p = site / "legislators.json"
     if not p.exists():
         return {}
-    out = {}
+    out, also = {}, {}
     # AND FROM THE DAY AFTER THEY TAKE OFFICE, A SITTING MEMBER ELECTED TO THE
     # OTHER CHAMBER IS LABELLED AS THE OFFICE THEY HOLD (chamber_moves; 25
     # November 2026): a House request of Laura Telerski's, or her name as a
@@ -208,6 +224,12 @@ def roster(site, collected="collected", year=None):
             now = (won,)
         out[key] = None if key in out else (
             (label, m.get("slug")) + ((ch,) + now if ch in ("H", "S") else ()))
+        for form in list_forms(m):
+            also.setdefault(form, set()).add(key)
+    # A form of the list's own (list_forms) is the member's where no sitting member has it as
+    # their name, and nobody's where two would.
+    for form, keys in also.items():
+        out.setdefault(form, out[min(keys)] if len(keys) == 1 else None)
     # AND THE NEW MEMBERS-ELECT, WHO HAVE A PROVISIONAL PAGE (Alice, 7 November
     # 2026; build_elect_pages.py): matched "by name only where certain" -- the
     # same folded name, the request's chamber theirs (the third field, which

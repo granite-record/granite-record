@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.89
+# GRANITE_VERSION: 2026-11-16.90
 """
 preflight's checks of the bill pages, versions, requests and topics (build_site_v2.py).
 
@@ -2583,6 +2583,34 @@ def _request_sponsor_cacr_and_record(build_lsrs):
                   "Goley's, whom the owner matched to his record, and is nobody's without it; a "
                   "CACR by less than the whole name, by a name two winners or two sitting "
                   "members share, and a member-elect's Senate request match nobody")
+
+
+def _requests_with_no_member(rows):
+    """The requests still standing whose sponsor the list names and the site leads to nobody's page:
+    "<request>, <the name as the list has it>"."""
+    return [f"{r.get('n')}, {r['sponsor']}" for r in rows
+            if r.get("sponsor") and not r.get("sponsor_slug") and not r.get("withdrawn")]
+
+
+@check("data", "every bill request on the built site leads to its sponsor's page")
+def _requests_lead_to_their_member():
+    """31 December 2026: the General Court's list turned "W. Gordon Allen" into William Allen, the
+    site's roster read William Gordon Allen, and a build that passed every check would have shown
+    four requests with a bare name. On the site of 28 December every one of 1,379 had its member.
+    Against the record, so on the night it warns (RECORD_CHECKS): the answer is the matching rule
+    (build_lsrs.roster) or an entry of corrections/name_forms.json."""
+    made = [{"n": "LSR 1", "sponsor": "Ann Ash", "sponsor_slug": "ann-ash"}, {"n": "LSR 2", "sponsor": "Bo Elm"},
+            {"n": "LSR 3", "sponsor": "Cy Fir", "withdrawn": True}, {"n": "LSR 4", "sponsor": ""}]
+    assert _requests_with_no_member(made) == ["LSR 2, Bo Elm"], _requests_with_no_member(made)
+    files = sorted(Path("site/idx").glob("[0-9][0-9][0-9][0-9]-requests.json"))
+    if not files:
+        return "skip", "the made-up requests are read right; no built list of requests here"
+    rows = json.loads(files[-1].read_text(encoding="utf-8"))
+    bad = _requests_with_no_member(rows)
+    if bad:
+        raise RecordFinding(f"{len(bad)} request(s) of {len(rows):,} show a bare name for their sponsor: "
+                            + "; ".join(bad[:6]))
+    return "ok", f"each of {len(rows):,} requests leads to its sponsor's page"
 
 
 @check("build", "a request's sponsor written in a form the owner confirmed (corrections/"

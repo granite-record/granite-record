@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-08.15
+# GRANITE_VERSION: 2026-11-08.16
 """
 A provisional page for each new member-elect: who they are until the General
 Court numbers them.
@@ -232,7 +232,7 @@ def initial_spelled(a, b):
 
     29 December 2026: the General Court's roster turned "Allen, W. Gordon" into William, with
     Gordon in its middle column, under the same number (build_data.given_name keeps it), and the
-    ballot's W. Gordon Allen was given a second page beside his own. "J. Alan" is John Alan, and
+    ballot's W. Gordon Allen was given a second page beside the member's own. "J. Alan" is John Alan, and
     never Robert Alan, John A. or John."""
     a, b = (re.findall(r"[a-z']+", BME.fold(x).lower()) for x in (a, b))
     if len(a) < 2 or len(b) < 2 or a[1] != b[1] or len(a[1]) < 3:

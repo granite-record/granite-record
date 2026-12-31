@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# GRANITE_VERSION: 2026-11-16.14
+# GRANITE_VERSION: 2026-11-16.15
 """
 The runner: what `python3 preflight.py` does with its checks.
 
@@ -168,6 +168,9 @@ RECORD_CHECKS = {
     # A seat shown that the state's results say the member did not win (28 December 2026): the
     # General Court's table, answered by a correction, never last night's.
     "_seats_shown_were_won",
+    # A bill request whose sponsor's name the roster does not have (31 December 2026): how the
+    # General Court's list writes a member, answered by the matching rule, never last night's.
+    "_requests_lead_to_their_member",
     # Members.txt in a shape the build does not read, or another roster's than the day's
     # (1 December 2026): members' committees missing, said, never a site to hold back.
     "_members_file_read",
